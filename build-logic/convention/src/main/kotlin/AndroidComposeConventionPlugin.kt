@@ -1,7 +1,9 @@
-import com.android.build.api.dsl.CommonExtension
+import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.dsl.LibraryExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.getByType
 
@@ -11,10 +13,11 @@ class AndroidComposeConventionPlugin : Plugin<Project> {
             pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
             val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
-            extensions.findByType(CommonExtension::class.java)?.apply {
-                buildFeatures {
-                    compose = true
-                }
+            pluginManager.withPlugin("com.android.application") {
+                extensions.configure<ApplicationExtension> { buildFeatures { compose = true } }
+            }
+            pluginManager.withPlugin("com.android.library") {
+                extensions.configure<LibraryExtension> { buildFeatures { compose = true } }
             }
 
             dependencies {

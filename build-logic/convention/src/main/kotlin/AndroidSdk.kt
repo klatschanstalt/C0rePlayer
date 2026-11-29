@@ -1,0 +1,23 @@
+import org.gradle.api.JavaVersion
+import org.gradle.api.Project
+import org.gradle.kotlin.dsl.withType
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+
+/** Zentrale SDK-/JVM-Vorgaben für alle Module. */
+object AndroidSdk {
+    const val COMPILE = 36
+    const val TARGET = 36
+
+    /** Android 10 – siehe DECISIONS.md (keine Anhebung ohne technische Notwendigkeit). */
+    const val MIN = 29
+    val JAVA = JavaVersion.VERSION_17
+}
+
+internal fun Project.configureKotlinJvmTarget() {
+    tasks.withType<KotlinCompile>().configureEach {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
+        }
+    }
+}
