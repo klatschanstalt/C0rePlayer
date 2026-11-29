@@ -41,6 +41,22 @@ jobs:
       - name: Unit tests & Debug-APK
         run: ./gradlew testDebugUnitTest :app-mobile:assembleDebug --no-daemon
 
+      # Lint über App und alle Module; bekannte Altlasten stehen in app-mobile/lint-baseline.xml.
+      # lint.baselines.continue: fehlt die Baseline, wird sie erzeugt statt abzubrechen.
+      - name: Lint
+        run: ./gradlew :app-mobile:lintDebug -Dlint.baselines.continue=true --no-daemon
+
+      - name: Upload Lint-Bericht
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: lint-report
+          path: |
+            app-mobile/build/reports/lint-results-debug.html
+            app-mobile/lint-baseline.xml
+          retention-days: 14
+          if-no-files-found: ignore
+
       # Debug-APK (ohne R8, Paket-ID *.debug) zum Testen parallel zur Release-Version.
       - name: Upload Debug-APK
         uses: actions/upload-artifact@v6
