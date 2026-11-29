@@ -16,3 +16,12 @@ Android kompiliert Regex mit ICU (strenger als java.util.regex, z. B. unmaskiert
 
 ## 2026-11-29 · minSdk 29 bleibt
 Keine technische Notwendigkeit für eine Anhebung. Effekte ab API 31 (RenderEffect-Blur) erhalten Fallbacks.
+
+## 2026-11-29 · Toolchain Ende 2026 (Paket 2)
+Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14, Compose BOM 2026.11.01, Media3 1.11.1, Room 2.8.5, Hilt 2.60.1, OkHttp 5.5.1, Retrofit 3.0.0 – jeweils neueste stabile Version laut Maven-Metadaten (2026-11-29).
+- **Eingebautes Kotlin (AGP 9):** `org.jetbrains.kotlin.android` wird nicht mehr angewendet; KGP 2.4.21 liegt nur über `apply false` im Root auf dem Classpath.
+- **build-logic kompiliert gegen KGP 2.2.10** (`kotlinBuildLogic`): Gradles eingebettetes Kotlin kann keine 2.4-Metadaten lesen; die genutzte API (`compilerOptions`, `JvmTarget`) ist identisch.
+- **compileSdk 37.2, targetSdk 36:** AndroidX 2026 (Compose 1.13, core 1.19) verlangt compileSdk ≥ 37.1. targetSdk bleibt 36, um das Android-17-Laufzeitverhalten (u. a. Local-Network-Berechtigung für LAN-Server wie Plex/Jellyfin) bewusst in einem eigenen Schritt zu übernehmen.
+- **hiltViewModel** aus `hilt-lifecycle-viewmodel-compose` (Nachfolger von `hilt-navigation-compose`).
+- **Lint** über alle Module mit Baseline (`app-mobile/lint-baseline.xml`); neue Funde brechen die CI.
+- **OSV-Abhängigkeitsscan** nach Paket 12 verschoben: braucht Gradle-Dependency-Locking.

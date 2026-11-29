@@ -15,13 +15,17 @@ Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-11-29, `main` = v1
 ## Tests (CI, `testDebugUnitTest`)
 37 Testklassen in 11 Modulen, alle grün (CI-Lauf zu PR #3). Keine instrumentierten, UI- oder Screenshot-Tests.
 
-## Toolchain
-AGP 8.7.3 · Gradle 8.11.1 · Kotlin 2.1.0 · Compose BOM 2024.12.01 · Media3 1.5.1 · Room 2.6.1 · Hilt 2.53.1 · compileSdk/targetSdk 35 · minSdk 29.
+## Toolchain (Branch `build/toolchain-2026`, PR #6 – CI und signierter R8-Release grün)
+Gradle 9.9.3 · AGP 9.5.3 · Kotlin 2.4.21 · KSP 2.3.14 · Compose BOM 2026.11.01 · Media3 1.11.1 · Room 2.8.5 · Hilt 2.60.1 · OkHttp 5.5.1 · compileSdk 37.2 · targetSdk 36 · minSdk 29. Lint in CI (Baseline: 2 Fehler, 7 Warnungen, 1 Hinweis – Altlasten).
+Auf `main` (v1.0.1): AGP 8.7.3 · Kotlin 2.1.0 · Media3 1.5.1 · compileSdk/targetSdk 35.
+
+## Offene PRs (Merge durch Nutzer)
+#4 Doku-Basis → #5 kritische Fixes (v1.0.2) → #6 Toolchain – gestapelt, jeweils CI grün.
 
 ## Bekannte Mängel (Bestandsaufnahme, Details in MASTERPLAN.md)
-- Datenverlust-Risiko bei teilweise fehlgeschlagenem Sync; ungeschwärzte Sync-Fehlermeldungen.
-- Cast ohne MIME-Typ (Absturzrisiko, nicht am Gerät verifiziert); MediaSession veraltet nach Player-Neubau.
+- Datenverlust-Risiko bei teilweise fehlgeschlagenem Sync; ungeschwärzte Sync-Fehlermeldungen (behoben in PR #5, noch nicht auf main).
+- Cast ohne MIME-Typ; MediaSession veraltet nach Player-Neubau (behoben in PR #5, noch nicht auf main).
 - Kein FFmpeg-Decoder (AC3/EAC3/DTS nur per Hardware); keine Qualitätsauswahl, Geschwindigkeit, Sleep-Timer, Statistiken.
 - Kein App-Icon, kein Splash, kein Designsystem-Modul; UI-Texte hart codiert (nur Deutsch).
 - Nicht TV-/D-Pad-tauglich; keine adaptiven List-Detail-Layouts; kein Paging.
-- Keine Baseline Profiles; kein Lint in CI.
+- Keine Baseline Profiles.

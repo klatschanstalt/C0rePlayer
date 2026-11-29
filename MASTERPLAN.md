@@ -35,8 +35,8 @@ CLAUDE.md (TV erlaubt, CI-only, PR-Workflow), AGENTS.md, ARCHITECTURE.md, DECISI
 | UI | EPG-Jetzt-Linie tickt (minütlicher Takt) | `EpgViewModel.kt` |
 **Abnahme:** Regressionstest je Bug, CI grün, Release-APK installierbar über v1.0.1.
 
-### ☐ 2 – Toolchain-Modernisierung
-Gradle 9.x, AGP 9.x (eingebautes Kotlin), Kotlin 2.4.x, KSP2, Compose BOM aktuell, Media3 1.11.x, Room 2.7+, Hilt aktuell, OkHttp 5, Coil 3.x, Navigation aktuell; compileSdk/targetSdk 36; Configuration Cache; Lint + OSV-Scanner in CI; JVM-Toolchain 21. Exakte Versionen aus Maven-Metadaten, Begründung in DECISIONS.md.
+### ☑ 2 – Toolchain-Modernisierung (PR #6, CI + signierter Release grün)
+Gradle 9.x, AGP 9.x (eingebautes Kotlin), Kotlin 2.4.x, KSP2, Compose BOM aktuell, Media3 1.11.x, Room 2.7+, Hilt aktuell, OkHttp 5, Coil 3.x, Navigation aktuell; compileSdk 37.2 / targetSdk 36; Configuration Cache; Lint (Baseline) in CI. OSV-Scan verschoben nach Paket 12 (benötigt Gradle-Lockfiles). Exakte Versionen aus Maven-Metadaten, Begründung in DECISIONS.md.
 **Abnahme:** CI grün, R8-Release baut + Zertifikatsprüfung ok, Migrationstests grün, keine neuen Lint-Fehler.
 
 ### ☐ 3 – Designsystem „C0re Glass“ + Branding
