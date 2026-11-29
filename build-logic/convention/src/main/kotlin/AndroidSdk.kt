@@ -1,5 +1,6 @@
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
+import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
@@ -21,5 +22,9 @@ internal fun Project.configureKotlinJvmTarget() {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
         }
+    }
+    // Gradle 9 bricht ab, wenn ein Modul nur generierte Testquellen (KSP/Hilt) ohne eigene Tests hat.
+    tasks.withType<Test>().configureEach {
+        failOnNoDiscoveredTests.set(false)
     }
 }
