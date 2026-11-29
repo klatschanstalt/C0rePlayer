@@ -94,11 +94,11 @@ class DesignGalleryScreenshotTest {
                 oledBlack = variant == Variant.OLED,
                 glassEnabled = false,
             ) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background),
-                ) { content() }
+                // Surface setzt wie Scaffold in der App die Inhaltsfarbe (onBackground).
+                androidx.compose.material3.Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                ) { Box { content() } }
             }
         }
         composeRule.onRoot().captureRoboImage("build/outputs/roborazzi/gallery_${page}_${variant.name.lowercase()}.png")

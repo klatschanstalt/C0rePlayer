@@ -60,7 +60,7 @@ object GlassDefaults {
         }
         val dark = glass.isDark
         val surface = colors.surface
-        val container = colors.surfaceContainer
+        val container = if (glass.isDark) colors.surfaceContainer else colors.surfaceContainerLowest
         val outlineVariant = colors.outlineVariant
         return remember(glass, level, dark, surface, container, outlineVariant) {
             val tint = Color.White.copy(alpha = if (dark) level.darkTintAlpha else level.lightTintAlpha)
@@ -69,7 +69,7 @@ object GlassDefaults {
             val hairline = if (dark) {
                 Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f)))
             } else {
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f), outlineVariant.copy(alpha = 0.55f)))
+                Brush.verticalGradient(listOf(outlineVariant.copy(alpha = 0.45f), outlineVariant))
             }
             val highlight = Brush.verticalGradient(
                 0f to Color.White.copy(alpha = if (dark) 0.07f else 0.28f),

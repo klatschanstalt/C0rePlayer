@@ -65,7 +65,7 @@ fun PosterCard(
         modifier = modifier
             .width(width)
             .c0reFocusIndication(shape = shape)
-            .clip(shape)
+            // Nur das Poster wird beschnitten – ein Clip der ganzen Spalte würde Titel/Untertitel an den Ecken abschneiden.
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { if (progressText != null) stateDescription = progressText },
         verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
