@@ -14,15 +14,17 @@ internal data class ItemBounds(val index: Int, val offset: Int, val size: Int) {
 }
 
 /**
- * Ermittelt beim Ziehen das Ziel: Liegt die Mitte des gezogenen Eintrags (Layoutlage + [dragOffset]) über der Mitte
- * eines Nachbarn hinaus, wird dessen Index geliefert – sonst `null`. Es wird jeweils nur der unmittelbare Nachbar
+ * Ermittelt beim Ziehen das Ziel: Überquert die Vorderkante des gezogenen Eintrags (Layoutlage + [dragOffset]) die Mitte
+ * eines Nachbarn, wird dessen Index geliefert – sonst `null`. Es wird jeweils nur der unmittelbare Nachbar
  * in Zugrichtung geprüft; so entstehen auch bei schnellen Bewegungen nachvollziehbare Einzelschritte.
  */
 internal fun findDropTarget(dragged: ItemBounds, dragOffset: Float, visible: List<ItemBounds>): Int? {
-    val draggedCenter = dragged.center + dragOffset
+    // Getauscht wird, sobald die Vorderkante des gezogenen Eintrags die Mitte des Nachbarn überquert.
+    val leadingEdgeDown = dragged.offset + dragged.size + dragOffset
+    val leadingEdgeUp = dragged.offset + dragOffset
     return when {
-        dragOffset > 0f -> visible.firstOrNull { it.index == dragged.index + 1 }?.takeIf { draggedCenter > it.center }?.index
-        dragOffset < 0f -> visible.firstOrNull { it.index == dragged.index - 1 }?.takeIf { draggedCenter < it.center }?.index
+        dragOffset > 0f -> visible.firstOrNull { it.index == dragged.index + 1 }?.takeIf { leadingEdgeDown > it.center }?.index
+        dragOffset < 0f -> visible.firstOrNull { it.index == dragged.index - 1 }?.takeIf { leadingEdgeUp < it.center }?.index
         else -> null
     }
 }
