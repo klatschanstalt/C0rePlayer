@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Logo-Motiv „C0re“: „0“-Ring mit Kern, darin ein ausgespartes Play-Dreieck (evenOdd).
+  108-dp-Leinwand des Adaptive Icons; das Motiv liegt vollständig im 66-dp-Safe-Zone-Kreis (max. Radius 26).
+  Weiß mit kühlem Verlauf nach unten und weichem Schatten = Lichtkante.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateY="1.5">
+        <path
+            android:fillColor="#40150C66"
+            android:fillType="evenOdd"
+            android:pathData="M54,28 A22,26 0 1,1 54,80 A22,26 0 1,1 54,28 Z M54,33.5 A16.5,20.5 0 1,1 54,74.5 A16.5,20.5 0 1,1 54,33.5 Z M54,38 A12,16 0 1,1 54,70 A12,16 0 1,1 54,38 Z M50.5,46.5 L61.5,54 L50.5,61.5 Z" />
+    </group>
+    <path
+        android:fillType="evenOdd"
+        android:pathData="M54,28 A22,26 0 1,1 54,80 A22,26 0 1,1 54,28 Z M54,33.5 A16.5,20.5 0 1,1 54,74.5 A16.5,20.5 0 1,1 54,33.5 Z M54,38 A12,16 0 1,1 54,70 A12,16 0 1,1 54,38 Z M50.5,46.5 L61.5,54 L50.5,61.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="28"
+                android:endX="54"
+                android:endY="80"
+                android:startColor="#FFFFFFFF"
+                android:endColor="#FFE1E6FF" />
+        </aapt:attr>
+    </path>
+</vector>

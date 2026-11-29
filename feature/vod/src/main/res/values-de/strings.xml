@@ -1,0 +1,70 @@
+<resources>
+    <string name="vod_nav_label">Filme &amp; Serien</string>
+    <string name="vod_back">Zurück</string>
+    <string name="vod_cancel">Abbrechen</string>
+    <string name="vod_delete">Löschen</string>
+    <string name="vod_retry">Erneut versuchen</string>
+    <string name="vod_locked">Gesperrt</string>
+
+    <string name="vod_tab_movies">Filme</string>
+    <string name="vod_tab_series">Serien</string>
+    <string name="vod_lock_again">Wieder sperren</string>
+    <string name="vod_downloads">Downloads</string>
+    <string name="vod_no_content_title">Noch keine Inhalte</string>
+    <string name="vod_no_content_message">Füge in den Einstellungen eine eigene Quelle hinzu (M3U, Xtream, Plex, Jellyfin, Emby oder Stremio). C0rePlayer enthält keine vorinstallierten Inhalte.</string>
+    <string name="vod_category_locked_title">Kategorie gesperrt</string>
+    <string name="vod_category_locked_message">Diese Kategorie ist durch die Kindersicherung gesperrt.</string>
+    <string name="vod_unlock_with_pin">Mit PIN entsperren</string>
+    <string name="vod_no_titles_title">Keine Titel</string>
+    <string name="vod_no_new_movies">Es wurden noch keine Filme hinzugefügt.</string>
+    <string name="vod_no_new_series">Es wurden noch keine Serien hinzugefügt.</string>
+    <string name="vod_category_empty">In dieser Kategorie gibt es keine Titel.</string>
+    <string name="vod_filter_new">Neu</string>
+
+    <string name="vod_detail_not_found_title">Titel nicht gefunden</string>
+    <string name="vod_detail_not_found_message">Dieser Inhalt ist nicht mehr verfügbar. Möglicherweise wurde die Quelle aktualisiert oder entfernt.</string>
+    <string name="vod_detail_rating">Bewertung</string>
+    <string name="vod_detail_play">Abspielen</string>
+    <string name="vod_detail_resume">Fortsetzen (%1$s)</string>
+    <string name="vod_detail_play_episode">Abspielen %1$s</string>
+    <string name="vod_detail_resume_episode">Fortsetzen %1$s (%2$s)</string>
+    <string name="vod_detail_download">Herunterladen</string>
+    <string name="vod_detail_download_again">Erneut herunterladen</string>
+    <string name="vod_detail_episodes_loading">Episoden werden geladen …</string>
+    <string name="vod_detail_no_episodes">Für diese Serie sind keine Episoden verfügbar.</string>
+    <string name="vod_detail_episodes_failed">Episoden konnten nicht von der Quelle geladen werden.</string>
+    <string name="vod_detail_specials">Specials</string>
+    <string name="vod_detail_season">Staffel %1$d</string>
+    <string name="vod_detail_next_up">Als Nächstes</string>
+    <string name="vod_detail_episode_fallback">Episode %1$d</string>
+    <string name="vod_detail_watched">Gesehen</string>
+    <string name="vod_detail_download_failed">Download fehlgeschlagen, erneut versuchen</string>
+
+    <string name="vod_runtime_hours_minutes">%1$d Std. %2$d Min.</string>
+    <string name="vod_runtime_hours">%1$d Std.</string>
+    <string name="vod_runtime_minutes">%1$d Min.</string>
+
+    <string name="vod_download_queued">In Warteschlange</string>
+    <string name="vod_download_downloading">Wird geladen · %1$d %%</string>
+    <string name="vod_download_paused">Pausiert · %1$d %%</string>
+    <string name="vod_download_completed">Heruntergeladen</string>
+    <string name="vod_download_failed">Fehlgeschlagen</string>
+    <string name="vod_download_removing">Wird entfernt</string>
+
+    <string name="vod_downloads_pause_all">Alle pausieren</string>
+    <string name="vod_downloads_resume_all">Alle fortsetzen</string>
+    <string name="vod_downloads_empty_title">Keine Downloads</string>
+    <string name="vod_downloads_empty_message">Filme und Episoden lassen sich in der Detailansicht für die Offline-Wiedergabe herunterladen.</string>
+    <string name="vod_downloads_delete_title">Download löschen?</string>
+    <string name="vod_downloads_delete_message">„%1$s“ wird vom Gerät entfernt und ist offline nicht mehr verfügbar.</string>
+    <string name="vod_downloads_play">Abspielen</string>
+
+    <string name="vod_pin_title">Gesperrte Kategorie</string>
+    <string name="vod_pin_label">PIN</string>
+    <plurals name="vod_pin_wrong">
+        <item quantity="one">Falscher PIN – noch %d Versuch</item>
+        <item quantity="other">Falscher PIN – noch %d Versuche</item>
+    </plurals>
+    <string name="vod_pin_locked_out">Zu viele Fehlversuche. Gesperrt bis %1$s</string>
+    <string name="vod_pin_unlock">Entsperren</string>
+</resources>

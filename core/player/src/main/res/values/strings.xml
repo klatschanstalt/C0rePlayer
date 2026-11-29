@@ -1,5 +1,5 @@
 <resources>
     <string name="download_channel_name">Downloads</string>
-    <string name="download_channel_description">Fortschritt von Offline-Downloads</string>
-    <string name="playback_channel_name">Wiedergabe</string>
+    <string name="download_channel_description">Progress of offline downloads</string>
+    <string name="playback_channel_name">Playback</string>
 </resources>

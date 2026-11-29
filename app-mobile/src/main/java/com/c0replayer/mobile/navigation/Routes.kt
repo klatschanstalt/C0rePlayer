@@ -1,5 +1,6 @@
 package com.c0replayer.mobile.navigation
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LiveTv
@@ -7,6 +8,11 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.c0replayer.feature.home.R as HomeR
+import com.c0replayer.feature.livetv.R as LiveTvR
+import com.c0replayer.feature.search.R as SearchR
+import com.c0replayer.feature.settings.R as SettingsR
+import com.c0replayer.feature.vod.R as VodR
 import kotlinx.serialization.Serializable
 
 @Serializable data object HomeRoute
@@ -30,10 +36,11 @@ data class PlayerRoute(
 @Serializable data object MultiViewRoute
 @Serializable data object DownloadsRoute
 
-enum class TopLevelDestination(val label: String, val icon: ImageVector, val route: Any) {
-    HOME("Start", Icons.Filled.Home, HomeRoute),
-    LIVE("Live-TV", Icons.Filled.LiveTv, LiveTvRoute),
-    VOD("Filme & Serien", Icons.Filled.Movie, VodRoute),
-    SEARCH("Suche", Icons.Filled.Search, SearchRoute),
-    SETTINGS("Einstellungen", Icons.Filled.Settings, SettingsRoute),
+/** Hauptziele der adaptiven Navigation. Die Beschriftungen liegen als String-Ressourcen im jeweiligen Feature-Modul. */
+enum class TopLevelDestination(@StringRes val labelRes: Int, val icon: ImageVector, val route: Any) {
+    HOME(HomeR.string.home_nav_label, Icons.Filled.Home, HomeRoute),
+    LIVE(LiveTvR.string.livetv_nav_label, Icons.Filled.LiveTv, LiveTvRoute),
+    VOD(VodR.string.vod_nav_label, Icons.Filled.Movie, VodRoute),
+    SEARCH(SearchR.string.search_nav_label, Icons.Filled.Search, SearchRoute),
+    SETTINGS(SettingsR.string.settings_nav_label, Icons.Filled.Settings, SettingsRoute),
 }

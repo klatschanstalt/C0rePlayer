@@ -1,5 +1,7 @@
 package com.c0replayer.feature.playerui.multiview
 
+import com.c0replayer.core.common.text.UiText
+import com.c0replayer.feature.playerui.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.util.UnstableApi
@@ -42,8 +44,8 @@ class MultiViewViewModel @Inject constructor(
     private val _openingSlot = MutableStateFlow<Int?>(null)
     val openingSlot: StateFlow<Int?> = _openingSlot.asStateFlow()
 
-    private val _messages = EventChannel<String>(EventChannel.BUFFERED)
-    val messages: Flow<String> = _messages.receiveAsFlow()
+    private val _messages = EventChannel<UiText>(EventChannel.BUFFERED)
+    val messages: Flow<UiText> = _messages.receiveAsFlow()
 
     fun setQuery(value: String) {
         _query.value = value
@@ -55,7 +57,7 @@ class MultiViewViewModel @Inject constructor(
             try {
                 val stream = contentResolver.resolvePlayback(channel.sourceId, channel.streamUrl)
                 if (stream == null) {
-                    _messages.send("Stream für „${channel.name}“ konnte nicht aufgelöst werden")
+                    _messages.send(UiText.of(R.string.playerui_multiview_unresolvable, channel.name))
                     return@launch
                 }
                 controller.open(slot, channel.name, stream.url, stream.userAgent, stream.referrer)

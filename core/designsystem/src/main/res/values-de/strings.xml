@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="c0re_retry">Erneut versuchen</string>
+    <string name="c0re_error_title">Etwas ist schiefgelaufen</string>
+    <string name="c0re_loading">Wird geladen …</string>
+    <string name="c0re_live">LIVE</string>
+    <string name="c0re_show_all">Alle anzeigen</string>
+    <string name="c0re_progress_watched">%1$d %% gesehen</string>
+</resources>

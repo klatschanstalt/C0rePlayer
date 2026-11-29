@@ -51,7 +51,10 @@ import com.c0replayer.feature.playerui.gesture.ChannelZap
 import com.c0replayer.feature.playerui.gesture.playerGestures
 import com.c0replayer.feature.playerui.gesture.rememberDeviceLevels
 import com.c0replayer.core.player.cast.CastError
-import java.util.Locale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import com.c0replayer.core.model.AspectMode
 import kotlinx.coroutines.delay
 
 private enum class PlayerSheet { TRACKS, AUDIO_DELAY }
@@ -85,8 +88,8 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
     LaunchedEffect(castError) {
         val error = castError ?: return@LaunchedEffect
         val message = when (error) {
-            CastError.UNSUPPORTED_FORMAT -> "Dieser Stream kann nicht auf das Cast-Gerät übertragen werden (Format nicht unterstützt)."
-            CastError.TRANSFER_FAILED -> "Übertragung auf das Cast-Gerät fehlgeschlagen."
+            CastError.UNSUPPORTED_FORMAT -> R.string.playerui_cast_unsupported
+            CastError.TRANSFER_FAILED -> R.string.playerui_cast_transfer_failed
         }
         android.widget.Toast.makeText(castContext, message, android.widget.Toast.LENGTH_LONG).show()
         viewModel.clearCastError()
@@ -98,7 +101,7 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
     var interactions by remember { mutableIntStateOf(0) }
     var sheet by remember { mutableStateOf<PlayerSheet?>(null) }
     var gestureHud by remember { mutableStateOf<GestureHud?>(null) }
-    var toast by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    var toast by remember { mutableStateOf<Pair<Int, AspectMode>?>(null) }
     var stylePreview by remember { mutableStateOf<SubtitleStyle?>(null) }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -179,7 +182,7 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
             interactions++
             val next = PlayerText.nextAspect(settings.aspectMode)
             viewModel.cycleAspectMode()
-            toast = interactions to PlayerText.aspectLabel(next)
+            toast = interactions to next
         },
         onEnterPip = { viewModel.pipState.requestEnter() },
         onOpenMultiView = onOpenMultiView,
@@ -199,7 +202,7 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
         )
 
         if (!inPip) {
-            val errorMessage = screen.resolveError ?: playback.errorMessage
+            val errorMessage = screen.resolveError?.resolve(LocalResources.current) ?: playback.errorMessage
             Box(
                 Modifier
                     .fillMaxSize()
@@ -234,7 +237,7 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                     nextProgram = screen.nextProgram,
                     nowMs = nowMs,
                     seekIncrementMs = settings.seekIncrementMs.toLong(),
-                    aspectLabel = PlayerText.aspectLabel(settings.aspectMode),
+                    aspectLabel = stringResource(PlayerText.aspectLabelRes(settings.aspectMode)),
                     castAvailable = castAvailable,
                     isCasting = isCasting,
                     actions = actions,
@@ -258,9 +261,9 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
 
             gestureHud?.let { GestureHudView(it, Modifier.align(Alignment.Center)) }
             if (gestureHud == null) {
-                toast?.let { (_, text) -> HudPill(Icons.Filled.AspectRatio, text, Modifier.align(Alignment.Center)) }
+                toast?.let { (_, mode) -> HudPill(Icons.Filled.AspectRatio, stringResource(PlayerText.aspectLabelRes(mode)), Modifier.align(Alignment.Center)) }
                 if (isCasting && toast == null) {
-                    HudPill(Icons.Filled.Cast, "Wiedergabe auf Cast-Gerät", Modifier.align(Alignment.Center).padding(top = 160.dp))
+                    HudPill(Icons.Filled.Cast, stringResource(R.string.playerui_casting), Modifier.align(Alignment.Center).padding(top = 160.dp))
                 }
             }
 
@@ -281,7 +284,7 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                 playback = playback,
                 hasApiKey = !apiKey.isNullOrBlank(),
                 initialQuery = title,
-                initialLanguage = PlayerText.subtitleSearchLanguage(settings.preferredSubtitleLanguage, Locale.getDefault().language),
+                initialLanguage = PlayerText.subtitleSearchLanguage(settings.preferredSubtitleLanguage, LocalConfiguration.current.locales[0].language),
                 search = subtitleSearch,
                 subtitleStyle = settings.subtitleStyle,
                 onSelectTrack = viewModel::selectTrack,

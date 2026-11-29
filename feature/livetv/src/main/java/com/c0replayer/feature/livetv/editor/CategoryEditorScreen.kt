@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -42,6 +43,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.ContentKind
+import com.c0replayer.feature.livetv.R
 import com.c0replayer.feature.livetv.components.PinDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,15 +58,25 @@ fun CategoryEditorRoute(onBack: () -> Unit, viewModel: CategoryEditorViewModel =
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("Kategorien verwalten") },
-                    navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück") } },
+                    title = { Text(stringResource(R.string.livetv_editor_title)) },
+                    navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.livetv_back)) } },
                 )
                 PrimaryTabRow(selectedTabIndex = state.kind.ordinal) {
                     ContentKind.entries.forEach { kind ->
                         Tab(
                             selected = state.kind == kind,
                             onClick = { viewModel.setKind(kind) },
-                            text = { Text(when (kind) { ContentKind.LIVE -> "Live"; ContentKind.MOVIE -> "Filme"; ContentKind.SERIES -> "Serien" }) },
+                            text = {
+                                Text(
+                                    stringResource(
+                                        when (kind) {
+                                            ContentKind.LIVE -> R.string.livetv_kind_live
+                                            ContentKind.MOVIE -> R.string.livetv_kind_movies
+                                            ContentKind.SERIES -> R.string.livetv_kind_series
+                                        },
+                                    ),
+                                )
+                            },
                         )
                     }
                 }
@@ -74,7 +86,7 @@ fun CategoryEditorRoute(onBack: () -> Unit, viewModel: CategoryEditorViewModel =
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (!state.isPinSet) {
                 Text(
-                    "Tipp: Lege in den Einstellungen einen Kindersicherungs-PIN fest, um Kategorien sperren zu können.",
+                    stringResource(R.string.livetv_editor_pin_tip),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
@@ -91,26 +103,26 @@ fun CategoryEditorRoute(onBack: () -> Unit, viewModel: CategoryEditorViewModel =
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                             if (category.customName != null) {
-                                Text("Original: ${category.name}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(R.string.livetv_editor_original, category.name), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         IconButton(onClick = { viewModel.move(category, -1) }, enabled = index > 0) {
-                            Icon(Icons.Filled.ArrowUpward, contentDescription = "Nach oben")
+                            Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.livetv_editor_move_up))
                         }
                         IconButton(onClick = { viewModel.move(category, 1) }, enabled = index < state.categories.lastIndex) {
-                            Icon(Icons.Filled.ArrowDownward, contentDescription = "Nach unten")
+                            Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.livetv_editor_move_down))
                         }
-                        IconButton(onClick = { renaming = category }) { Icon(Icons.Filled.Edit, contentDescription = "Umbenennen") }
+                        IconButton(onClick = { renaming = category }) { Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.livetv_editor_rename)) }
                         IconButton(onClick = { viewModel.setHidden(category, !category.isHidden) }) {
                             Icon(
                                 if (category.isHidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                contentDescription = if (category.isHidden) "Einblenden" else "Ausblenden",
+                                contentDescription = stringResource(if (category.isHidden) R.string.livetv_editor_show else R.string.livetv_editor_hide),
                             )
                         }
                         IconButton(onClick = { viewModel.setLocked(category, !category.isLocked) }, enabled = state.isPinSet) {
                             Icon(
                                 if (category.isLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
-                                contentDescription = if (category.isLocked) "Entsperren" else "Sperren",
+                                contentDescription = stringResource(if (category.isLocked) R.string.livetv_editor_unlock else R.string.livetv_editor_lock),
                             )
                         }
                     }
@@ -124,16 +136,16 @@ fun CategoryEditorRoute(onBack: () -> Unit, viewModel: CategoryEditorViewModel =
         var name by remember(category.id) { mutableStateOf(category.displayName) }
         AlertDialog(
             onDismissRequest = { renaming = null },
-            title = { Text("Kategorie umbenennen") },
-            text = { OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("Name") }) },
-            confirmButton = { TextButton(onClick = { viewModel.rename(category, name); renaming = null }) { Text("Speichern") } },
+            title = { Text(stringResource(R.string.livetv_editor_rename_title)) },
+            text = { OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text(stringResource(R.string.livetv_editor_name)) }) },
+            confirmButton = { TextButton(onClick = { viewModel.rename(category, name); renaming = null }) { Text(stringResource(R.string.livetv_save)) } },
             dismissButton = {
-                TextButton(onClick = { viewModel.rename(category, category.name); renaming = null }) { Text("Zurücksetzen") }
+                TextButton(onClick = { viewModel.rename(category, category.name); renaming = null }) { Text(stringResource(R.string.livetv_editor_reset)) }
             },
         )
     }
 
     if (pinVisible) {
-        PinDialog("PIN eingeben", pinResult, viewModel::submitPin, viewModel::dismissPin)
+        PinDialog(stringResource(R.string.livetv_pin_enter), pinResult, viewModel::submitPin, viewModel::dismissPin)
     }
 }

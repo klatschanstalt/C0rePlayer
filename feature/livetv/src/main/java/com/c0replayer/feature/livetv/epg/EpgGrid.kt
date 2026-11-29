@@ -47,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -54,8 +56,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.EpgProgram
-import java.text.DateFormat
-import java.util.Date
+import com.c0replayer.core.common.time.LocalizedTimeFormat
+import com.c0replayer.feature.livetv.R
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -146,7 +148,7 @@ fun EpgGrid(
                         }
                     },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                ) { Text("Jetzt", modifier = Modifier.padding(horizontal = 12.dp)) }
+                ) { Text(stringResource(R.string.livetv_epg_now), modifier = Modifier.padding(horizontal = 12.dp)) }
             }
         }
     }
@@ -154,7 +156,8 @@ fun EpgGrid(
 
 @Composable
 private fun TimeHeader(viewport: EpgViewport, window: LongRange, scrollProvider: () -> Float, modifier: Modifier) {
-    val format = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) { LocalizedTimeFormat.time(locale) }
     val tickMs = 30 * 60_000L
     val firstTick = window.first - Math.floorMod(window.first, tickMs)
     Box(modifier.clipToBounds().background(MaterialTheme.colorScheme.surfaceContainer)) {
@@ -162,7 +165,7 @@ private fun TimeHeader(viewport: EpgViewport, window: LongRange, scrollProvider:
         while (tick <= window.last) {
             val time = tick
             Text(
-                text = format.format(Date(time)),
+                text = LocalizedTimeFormat.format(format, time),
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier
                     .offset { IntOffset((viewport.xFor(time) - scrollProvider()).roundToInt() + 6, 0) }
@@ -207,10 +210,12 @@ private fun ProgramRow(
 ) {
     val visible = remember(programs, window) { viewport.visiblePrograms(programs, window) }
     val density = LocalDensity.current
+    val locale = LocalConfiguration.current.locales[0]
+    val timeFormat = remember(locale) { LocalizedTimeFormat.time(locale) }
     Box(modifier.clipToBounds()) {
         if (visible.isEmpty()) {
             Text(
-                if (channel.epgChannelId == null) "Keine EPG-Zuordnung" else "Keine Programmdaten",
+                stringResource(if (channel.epgChannelId == null) R.string.livetv_epg_no_mapping else R.string.livetv_epg_no_data),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp),
@@ -239,17 +244,17 @@ private fun ProgramRow(
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (program.id in reminders) {
-                            Icon(Icons.Filled.NotificationsActive, contentDescription = "Erinnerung", modifier = Modifier.size(12.dp))
+                            Icon(Icons.Filled.NotificationsActive, contentDescription = stringResource(R.string.livetv_epg_reminder), modifier = Modifier.size(12.dp))
                             Spacer(Modifier.width(4.dp))
                         }
                         if (past && channel.hasCatchup) {
-                            Icon(Icons.Filled.History, contentDescription = "Catch-up", modifier = Modifier.size(12.dp))
+                            Icon(Icons.Filled.History, contentDescription = stringResource(R.string.livetv_epg_catchup), modifier = Modifier.size(12.dp))
                             Spacer(Modifier.width(4.dp))
                         }
                         Text(program.title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Text(
-                        DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(program.startMs)),
+                        LocalizedTimeFormat.format(timeFormat, program.startMs),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

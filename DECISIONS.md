@@ -25,3 +25,13 @@ Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14, Compose BOM 2026.11.01, Medi
 - **hiltViewModel** aus `hilt-lifecycle-viewmodel-compose` (Nachfolger von `hilt-navigation-compose`).
 - **Lint** über alle Module mit Baseline (`app-mobile/lint-baseline.xml`); neue Funde brechen die CI.
 - **OSV-Abhängigkeitsscan** nach Paket 12 verschoben: braucht Gradle-Dependency-Locking.
+
+## 2026-11-29 · Designsystem „C0re Glass“ (Paket 3)
+Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenständig (von „Liquid Glass“ inspiriert, keine iOS-Kopie).
+- **Haze 2.1.0 (Apache-2.0)** für Hintergrundunschärfe. Seit Haze 2.0 liegt Blur im Artefakt `haze-blur` (`Modifier.hazeBlur`, `HazeBlurStyle`, `HazeColorEffect`); `hazeEffect`/`HazeStyle`/`HazeTint` existieren nicht mehr. Die Nutzung ist in `glass/HazeGlass.kt` gekapselt; öffentliche API: `rememberGlassState()`, `Modifier.glassSource()`, `Modifier.glassEffect()`, `GlassSurface`, `GlassCard`.
+- **Fallback ohne Blur** (deterministisch, gut lesbar): API < 31, `ActivityManager.isLowRamDevice`, „Animationen entfernen“ (`ANIMATOR_DURATION_SCALE == 0`) oder Nutzeroption (`C0reTheme(glassEnabled = false)`) → `surfaceContainer` mit 94 % Deckkraft, gleiche 1-dp-Lichtkante. Glas-Tönung mit Blur: Dark Weiß 8–12 %, Light Weiß 60–72 %.
+- **Farben:** Core Indigo `#6D5EF5`, Cyan `#19C3E6`, Coral `#FF7A59`, Live `#FF4D5E` (Badge-Fläche `#D3203A` für AA mit Weiß). Light: Hintergrund `#F6F7FB`, primary `#5546E0`. Dark: Hintergrund `#0B0D14`, primary `#BDB4FF` (entsättigt, nicht invertiert), tonale surfaceContainer-Stufen. OLED: Dark mit `#000000` für background/surface. Alle Text/Hintergrund-Paare ≥ 4.5:1, geprüft in `ColorContrastTest`. Dynamic Color bleibt optional (Nutzerpräferenz).
+- **Systemschrift** (`FontFamily.Default`) mit eigener Type-Scale statt eingebetteter Fonts: keine APK-Vergrößerung, volle Schrift-/Sprachabdeckung (inkl. CJK/Arabisch), Nutzer-Schriftgrößen bleiben wirksam.
+- **Kontinuierliche Ecken** (`SmoothCornerShape`, kubische Béziers, erbt `CornerBasedShape`) als Standard aller M3-Shapes.
+- **Branding als Vektoren** in `:core:designsystem/res/drawable` (`c0re_logo_*`, `c0re_splash_icon`, `c0re_banner`, `ic_stat_c0re`), damit Roborazzi sie rendern kann; `:app-mobile` referenziert sie (Adaptive Icon inkl. Themed Icon, Splash über `core-splashscreen`, TV-Banner).
+- **Screenshot-Tests** mit Roborazzi 1.79.0 (Robolectric, `GraphicsMode.NATIVE`, SDK 35); Bilder entstehen nur in CI per `recordRoborazziDebug` (Artefakt „design-screenshots“), `testDebugUnitTest` rendert nur.

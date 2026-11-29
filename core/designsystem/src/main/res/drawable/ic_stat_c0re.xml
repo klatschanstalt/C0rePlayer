@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Benachrichtigungs-Icon: einfarbig weiße Silhouette des Logos (Motiv der 108er-Leinwand auf 24 dp skaliert). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#FFFFFFFF">
+    <group
+        android:scaleX="0.4"
+        android:scaleY="0.4"
+        android:translateX="-9.6"
+        android:translateY="-9.6">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M54,28 A22,26 0 1,1 54,80 A22,26 0 1,1 54,28 Z M54,33.5 A16.5,20.5 0 1,1 54,74.5 A16.5,20.5 0 1,1 54,33.5 Z M54,38 A12,16 0 1,1 54,70 A12,16 0 1,1 54,38 Z M50.5,46.5 L61.5,54 L50.5,61.5 Z" />
+    </group>
+</vector>

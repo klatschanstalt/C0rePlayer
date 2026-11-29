@@ -22,9 +22,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.c0replayer.core.common.R as CommonR
 
 /**
  * Zeigt den beim letzten Lauf gespeicherten Absturz-/Fehlerbericht. Der Bericht ist bereits geschwärzt und wird
@@ -33,14 +35,15 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun CrashReportDialog(report: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val fatal = report.lineSequence().firstOrNull()?.contains("Absturzbericht") == true
+    // Der Berichtskopf stammt aus CrashReportFormatter und ist bewusst unübersetzt (siehe CrashReportFormatter).
+    val fatal = report.lineSequence().firstOrNull()?.contains(FATAL_REPORT_MARKER) == true
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (fatal) "C0rePlayer wurde unerwartet beendet" else "Wiedergabefehler protokolliert") },
+        title = { Text(stringResource(if (fatal) CommonR.string.crash_dialog_title_fatal else CommonR.string.crash_dialog_title_error)) },
         text = {
             Column {
                 Text(
-                    "Der folgende Bericht enthält keine Passwörter oder Zugangsdaten. Kopiere ihn, um den Fehler zu melden.",
+                    stringResource(CommonR.string.crash_dialog_message),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(Modifier.height(12.dp))
@@ -62,12 +65,12 @@ fun CrashReportDialog(report: String, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { copy(context, report) }) { Text("Kopieren") }
+            TextButton(onClick = { copy(context, report) }) { Text(stringResource(CommonR.string.crash_dialog_copy)) }
         },
         dismissButton = {
             Column {
-                TextButton(onClick = { share(context, report) }) { Text("Teilen") }
-                TextButton(onClick = onDismiss) { Text("Verwerfen") }
+                TextButton(onClick = { share(context, report) }) { Text(stringResource(CommonR.string.crash_dialog_share)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(CommonR.string.crash_dialog_discard)) }
             }
         },
     )
@@ -75,15 +78,18 @@ fun CrashReportDialog(report: String, onDismiss: () -> Unit) {
 
 private fun copy(context: Context, report: String) {
     val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText("C0rePlayer Absturzbericht", report))
-    Toast.makeText(context, "Bericht kopiert", Toast.LENGTH_SHORT).show()
+    clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(CommonR.string.crash_dialog_clip_label), report))
+    Toast.makeText(context, CommonR.string.crash_dialog_copied, Toast.LENGTH_SHORT).show()
 }
 
 private fun share(context: Context, report: String) {
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, "C0rePlayer Absturzbericht")
+        putExtra(Intent.EXTRA_SUBJECT, context.getString(CommonR.string.crash_dialog_clip_label))
         putExtra(Intent.EXTRA_TEXT, report)
     }
-    context.startActivity(Intent.createChooser(send, "Bericht teilen").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    context.startActivity(Intent.createChooser(send, context.getString(CommonR.string.crash_dialog_share_title)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
+
+/** Kennzeichen fataler Berichte im (unübersetzten) Kopf von CrashReportFormatter. */
+private const val FATAL_REPORT_MARKER = "Absturzbericht"

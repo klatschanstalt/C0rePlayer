@@ -1,0 +1,11 @@
+<resources>
+    <string name="crash_dialog_title_fatal">C0rePlayer wurde unerwartet beendet</string>
+    <string name="crash_dialog_title_error">Wiedergabefehler protokolliert</string>
+    <string name="crash_dialog_message">Der folgende Bericht enthält keine Passwörter oder Zugangsdaten. Kopiere ihn, um den Fehler zu melden.</string>
+    <string name="crash_dialog_copy">Kopieren</string>
+    <string name="crash_dialog_share">Teilen</string>
+    <string name="crash_dialog_discard">Verwerfen</string>
+    <string name="crash_dialog_clip_label">C0rePlayer Absturzbericht</string>
+    <string name="crash_dialog_copied">Bericht kopiert</string>
+    <string name="crash_dialog_share_title">Bericht teilen</string>
+</resources>

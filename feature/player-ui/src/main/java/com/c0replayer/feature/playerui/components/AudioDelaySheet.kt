@@ -15,6 +15,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.c0replayer.feature.playerui.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -59,7 +61,7 @@ fun AudioDelaySheet(delayMs: Int, onDelayChange: (Int) -> Unit, onDismiss: () ->
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Audio-Verzögerung", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.playerui_audio_delay), style = MaterialTheme.typography.titleMedium)
             Text(
                 TimeFormat.formatSignedMillis(value.toLong()),
                 style = MaterialTheme.typography.headlineMedium,
@@ -67,9 +69,9 @@ fun AudioDelaySheet(delayMs: Int, onDelayChange: (Int) -> Unit, onDismiss: () ->
             )
             Text(
                 when {
-                    value > 0 -> "Ton wird verzögert (Ton kommt zu früh)"
-                    value < 0 -> "Ton wird vorgezogen (Ton kommt zu spät)"
-                    else -> "Ton und Bild unverändert"
+                    value > 0 -> stringResource(R.string.playerui_audio_delay_later)
+                    value < 0 -> stringResource(R.string.playerui_audio_delay_earlier)
+                    else -> stringResource(R.string.playerui_audio_delay_none)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -81,12 +83,12 @@ fun AudioDelaySheet(delayMs: Int, onDelayChange: (Int) -> Unit, onDismiss: () ->
                 steps = (MAX_MS - MIN_MS) / STEP_MS - 1,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = { apply(value - STEP_MS) }) { Text("-50 ms") }
-                FilledTonalButton(onClick = { apply(0) }) { Text("Zurücksetzen") }
-                OutlinedButton(onClick = { apply(value + STEP_MS) }) { Text("+50 ms") }
+                OutlinedButton(onClick = { apply(value - STEP_MS) }) { Text(stringResource(R.string.playerui_audio_delay_minus)) }
+                FilledTonalButton(onClick = { apply(0) }) { Text(stringResource(R.string.playerui_reset)) }
+                OutlinedButton(onClick = { apply(value + STEP_MS) }) { Text(stringResource(R.string.playerui_audio_delay_plus)) }
             }
             Text(
-                "Bereich -2000 bis +2000 ms",
+                stringResource(R.string.playerui_audio_delay_range),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 16.dp),

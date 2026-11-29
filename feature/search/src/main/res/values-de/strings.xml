@@ -1,0 +1,22 @@
+<resources>
+    <string name="search_nav_label">Suche</string>
+    <string name="search_placeholder">Sender, Sendungen, Filme, Serien …</string>
+    <string name="search_clear_input">Eingabe löschen</string>
+    <string name="search_failed">Die Suche ist fehlgeschlagen. Bitte versuche es erneut.</string>
+    <string name="search_no_results_for">Keine Treffer für „%1$s“.</string>
+    <string name="search_no_results_in_category">Keine Treffer in dieser Kategorie.</string>
+    <string name="search_intro">Durchsuche Sender, EPG-Sendungen, Filme und Serien aller deiner Quellen gleichzeitig.</string>
+    <string name="search_recent">Letzte Suchen</string>
+    <string name="search_clear_history">Verlauf löschen</string>
+    <string name="search_label_with_count">%1$s (%2$d)</string>
+
+    <string name="search_filter_all">Alle</string>
+    <string name="search_type_channels">Sender</string>
+    <string name="search_type_programs">Sendungen</string>
+    <string name="search_type_movies">Filme</string>
+    <string name="search_type_series">Serien</string>
+
+    <string name="search_program_gone">Diese Sendung ist nicht mehr im EPG vorhanden.</string>
+    <string name="search_program_no_channel">Für diese Sendung wurde kein passender Sender gefunden.</string>
+    <string name="search_program_no_catchup">Für „%1$s“ ist auf „%2$s“ keine Catch-up-Wiedergabe verfügbar.</string>
+</resources>

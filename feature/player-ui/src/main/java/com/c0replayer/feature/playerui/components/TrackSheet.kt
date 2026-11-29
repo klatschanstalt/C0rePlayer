@@ -38,6 +38,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.c0replayer.feature.playerui.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,10 +61,10 @@ import com.c0replayer.feature.playerui.SubtitleSearchState
 import kotlin.math.roundToInt
 
 private val TEXT_COLOR_PRESETS = listOf(
-    "Weiß" to 0xFFFFFFFFL,
-    "Gelb" to 0xFFFFEB3BL,
-    "Cyan" to 0xFF4DD0E1L,
-    "Grün" to 0xFF81C784L,
+    R.string.playerui_color_white to 0xFFFFFFFFL,
+    R.string.playerui_color_yellow to 0xFFFFEB3BL,
+    R.string.playerui_color_cyan to 0xFF4DD0E1L,
+    R.string.playerui_color_green to 0xFF81C784L,
 )
 
 /** Tonspur-/Untertitel-Menü inkl. OpenSubtitles-Suche und Untertitel-Styler. */
@@ -98,17 +102,17 @@ fun TrackSheet(
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            item { SectionHeader("Tonspur") }
+            item { SectionHeader(stringResource(R.string.playerui_audio_track)) }
             if (playback.audioTracks.isEmpty()) {
-                item { Hint("Keine Tonspuren verfügbar") }
+                item { Hint(stringResource(R.string.playerui_no_audio_tracks)) }
             } else {
                 items(playback.audioTracks, key = { "a${it.groupIndex}_${it.trackIndex}" }) { track ->
                     SelectableRow(track.label, selected = track.isSelected, enabled = track.isSupported) { onSelectTrack(track) }
                 }
             }
 
-            item { SectionHeader("Untertitel") }
-            item { SelectableRow("Aus", selected = !playback.subtitlesEnabled, onClick = onDisableSubtitles) }
+            item { SectionHeader(stringResource(R.string.playerui_subtitles)) }
+            item { SelectableRow(stringResource(R.string.playerui_subtitles_off), selected = !playback.subtitlesEnabled, onClick = onDisableSubtitles) }
             items(playback.textTracks, key = { "t${it.groupIndex}_${it.trackIndex}" }) { track ->
                 SelectableRow(
                     track.label,
@@ -117,9 +121,9 @@ fun TrackSheet(
                 ) { onSelectTrack(track) }
             }
 
-            item { SectionHeader("OpenSubtitles durchsuchen") }
+            item { SectionHeader(stringResource(R.string.playerui_opensubtitles_search)) }
             if (!hasApiKey) {
-                item { Hint("API-Key in den Einstellungen hinterlegen (kostenlos auf opensubtitles.com)") }
+                item { Hint(stringResource(R.string.playerui_opensubtitles_missing_key)) }
             } else {
                 item {
                     Row(
@@ -132,7 +136,7 @@ fun TrackSheet(
                         OutlinedTextField(
                             value = query,
                             onValueChange = { query = it },
-                            label = { Text("Titel") },
+                            label = { Text(stringResource(R.string.playerui_subtitle_query)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { onSearch(query, language) }),
@@ -141,12 +145,12 @@ fun TrackSheet(
                         OutlinedTextField(
                             value = language,
                             onValueChange = { language = it.take(12) },
-                            label = { Text("Sprache") },
+                            label = { Text(stringResource(R.string.playerui_subtitle_language)) },
                             singleLine = true,
                             modifier = Modifier.width(96.dp),
                         )
                         IconButton(onClick = { onSearch(query, language) }, enabled = !search.isSearching) {
-                            Icon(Icons.Filled.Search, contentDescription = "Suchen")
+                            Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.playerui_search))
                         }
                     }
                 }
@@ -157,13 +161,13 @@ fun TrackSheet(
                         }
                     }
                 }
-                search.message?.let { message -> item { Hint(message) } }
+                search.message?.let { message -> item { Hint(message.resolve(LocalResources.current)) } }
                 items(search.results, key = { "os${it.fileId}" }) { result ->
                     SubtitleResultRow(result, downloading = search.downloadingFileId == result.fileId) { onDownload(result) }
                 }
             }
 
-            item { SectionHeader("Untertitel-Stil") }
+            item { SectionHeader(stringResource(R.string.playerui_subtitle_style)) }
             item { SubtitleStyler(style = style, onChange = ::updateStyle, onSave = { onSaveStyle(style) }) }
             item { Spacer(Modifier.size(24.dp)) }
         }
@@ -203,11 +207,11 @@ private fun SelectableRow(label: String, selected: Boolean, enabled: Boolean = t
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(24.dp)) {
-            if (selected) Icon(Icons.Filled.Check, contentDescription = "Ausgewählt", tint = MaterialTheme.colorScheme.primary)
+            if (selected) Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.playerui_selected), tint = MaterialTheme.colorScheme.primary)
         }
         Spacer(Modifier.width(12.dp))
         Text(
-            if (enabled) label else "$label (nicht unterstützt)",
+            if (enabled) label else stringResource(R.string.playerui_track_unsupported, label),
             style = MaterialTheme.typography.bodyLarge,
             color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
@@ -228,18 +232,21 @@ private fun SubtitleResultRow(result: SubtitleResult, downloading: Boolean, onCl
     ) {
         Column(Modifier.weight(1f)) {
             Text(result.release.ifBlank { result.fileName.orEmpty() }, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val downloads = pluralStringResource(R.plurals.playerui_subtitle_downloads, result.downloadCount, result.downloadCount)
+            val hearingImpaired = stringResource(R.string.playerui_subtitle_hearing_impaired)
+            val trusted = stringResource(R.string.playerui_subtitle_trusted)
             val details = buildList {
                 add(result.language.uppercase())
-                add("${result.downloadCount} Downloads")
-                if (result.hearingImpaired) add("Hörgeschädigte")
-                if (result.fromTrusted) add("Vertrauenswürdig")
+                add(downloads)
+                if (result.hearingImpaired) add(hearingImpaired)
+                if (result.fromTrusted) add(trusted)
             }.joinToString(" · ")
             Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (downloading) {
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
         } else {
-            Icon(Icons.Filled.Download, contentDescription = "Laden")
+            Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.playerui_subtitle_load))
         }
     }
 }
@@ -248,13 +255,13 @@ private fun SubtitleResultRow(result: SubtitleResult, downloading: Boolean, onCl
 private fun SubtitleStyler(style: SubtitleStyle, onChange: (SubtitleStyle) -> Unit, onSave: () -> Unit) {
     val backgroundAlpha = ((style.backgroundColor ushr 24) and 0xFF).toFloat() / 255f
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Textgröße: ${(style.textSizeScale * 100).roundToInt()} %", style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.playerui_text_size, (style.textSizeScale * 100).roundToInt()), style = MaterialTheme.typography.bodyMedium)
         Slider(
             value = style.textSizeScale,
             onValueChange = { onChange(style.copy(textSizeScale = (it * 20).roundToInt() / 20f)) },
             valueRange = 0.5f..2.0f,
         )
-        Text("Hintergrund-Deckkraft: ${(backgroundAlpha * 100).roundToInt()} %", style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.playerui_background_opacity, (backgroundAlpha * 100).roundToInt()), style = MaterialTheme.typography.bodyMedium)
         Slider(
             value = backgroundAlpha,
             onValueChange = { alpha ->
@@ -263,9 +270,9 @@ private fun SubtitleStyler(style: SubtitleStyle, onChange: (SubtitleStyle) -> Un
             },
             valueRange = 0f..1f,
         )
-        Text("Textfarbe", style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.playerui_text_color), style = MaterialTheme.typography.bodyMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 6.dp)) {
-            TEXT_COLOR_PRESETS.forEach { (name, color) ->
+            TEXT_COLOR_PRESETS.forEach { (nameRes, color) ->
                 val selected = style.textColor == color
                 Box(
                     Modifier
@@ -278,17 +285,17 @@ private fun SubtitleStyler(style: SubtitleStyle, onChange: (SubtitleStyle) -> Un
                         .clickable { onChange(style.copy(textColor = color)) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (selected) Icon(Icons.Filled.Check, contentDescription = name, tint = Color.Black, modifier = Modifier.size(18.dp))
+                    if (selected) Icon(Icons.Filled.Check, contentDescription = stringResource(nameRes), tint = Color.Black, modifier = Modifier.size(18.dp))
                 }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Umriss", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.playerui_outline), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Switch(checked = style.edgeOutline, onCheckedChange = { onChange(style.copy(edgeOutline = it)) })
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-            TextButton(onClick = { onChange(SubtitleStyle()) }) { Text("Standard") }
-            Button(onClick = onSave) { Text("Speichern") }
+            TextButton(onClick = { onChange(SubtitleStyle()) }) { Text(stringResource(R.string.playerui_default)) }
+            Button(onClick = onSave) { Text(stringResource(R.string.playerui_save)) }
         }
     }
 }

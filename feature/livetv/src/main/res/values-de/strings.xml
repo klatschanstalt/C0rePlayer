@@ -1,0 +1,61 @@
+<resources>
+    <string name="livetv_nav_label">Live-TV</string>
+    <string name="livetv_back">Zurück</string>
+    <string name="livetv_save">Speichern</string>
+    <string name="livetv_cancel">Abbrechen</string>
+
+    <string name="livetv_lock_again">Wieder sperren</string>
+    <string name="livetv_edit_categories">Kategorien bearbeiten</string>
+    <string name="livetv_tab_channels">Sender</string>
+    <string name="livetv_tab_guide">TV-Guide</string>
+    <string name="livetv_no_channels">Keine Sender vorhanden. Füge in den Einstellungen eine Quelle hinzu.</string>
+    <string name="livetv_locked_category">Gesperrte Kategorie</string>
+    <string name="livetv_favorites">Favoriten</string>
+    <string name="livetv_locked">Gesperrt</string>
+    <string name="livetv_category_locked_hint">Diese Kategorie ist per PIN gesperrt.</string>
+    <string name="livetv_no_favorites">Noch keine Favoriten. Tippe auf den Stern neben einem Sender.</string>
+    <string name="livetv_category_empty">Keine Sender in dieser Kategorie.</string>
+    <string name="livetv_favorite_remove">Favorit entfernen</string>
+    <string name="livetv_favorite_add">Als Favorit markieren</string>
+
+    <string name="livetv_watch_live">Live ansehen</string>
+    <string name="livetv_watch_catchup">Catch-up ansehen</string>
+    <string name="livetv_reminder_remove">Erinnerung entfernen</string>
+    <string name="livetv_reminder_add">Erinnern</string>
+    <string name="livetv_no_catchup">Keine Catch-up-Aufnahme verfügbar</string>
+
+    <string name="livetv_pin_label">PIN</string>
+    <plurals name="livetv_pin_wrong">
+        <item quantity="one">Falscher PIN – noch %d Versuch</item>
+        <item quantity="other">Falscher PIN – noch %d Versuche</item>
+    </plurals>
+    <string name="livetv_pin_locked_out">Zu viele Fehlversuche. Gesperrt bis %1$s</string>
+    <string name="livetv_pin_unlock">Entsperren</string>
+    <string name="livetv_pin_enter">PIN eingeben</string>
+
+    <string name="livetv_epg_now">Jetzt</string>
+    <string name="livetv_epg_no_mapping">Keine EPG-Zuordnung</string>
+    <string name="livetv_epg_no_data">Keine Programmdaten</string>
+    <string name="livetv_epg_reminder">Erinnerung</string>
+    <string name="livetv_epg_catchup">Catch-up</string>
+
+    <string name="livetv_editor_title">Kategorien verwalten</string>
+    <string name="livetv_kind_live">Live</string>
+    <string name="livetv_kind_movies">Filme</string>
+    <string name="livetv_kind_series">Serien</string>
+    <string name="livetv_editor_pin_tip">Tipp: Lege in den Einstellungen einen Kindersicherungs-PIN fest, um Kategorien sperren zu können.</string>
+    <string name="livetv_editor_original">Original: %1$s</string>
+    <string name="livetv_editor_move_up">Nach oben</string>
+    <string name="livetv_editor_move_down">Nach unten</string>
+    <string name="livetv_editor_rename">Umbenennen</string>
+    <string name="livetv_editor_show">Einblenden</string>
+    <string name="livetv_editor_hide">Ausblenden</string>
+    <string name="livetv_editor_unlock">Entsperren</string>
+    <string name="livetv_editor_lock">Sperren</string>
+    <string name="livetv_editor_rename_title">Kategorie umbenennen</string>
+    <string name="livetv_editor_name">Name</string>
+    <string name="livetv_editor_reset">Zurücksetzen</string>
+
+    <string name="livetv_reminder_channel_name">Sendungs-Erinnerungen</string>
+    <string name="livetv_reminder_channel_description">Benachrichtigt vor dem Start vorgemerkter Sendungen</string>
+</resources>

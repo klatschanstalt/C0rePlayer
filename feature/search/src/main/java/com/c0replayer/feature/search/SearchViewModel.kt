@@ -1,5 +1,6 @@
 package com.c0replayer.feature.search
 
+import com.c0replayer.core.common.text.UiText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0replayer.core.common.time.Clock
@@ -56,7 +57,7 @@ sealed interface SearchEvent {
     data class PlayChannel(val channelId: Long) : SearchEvent
     data class PlayCatchup(val channelId: Long, val programId: Long) : SearchEvent
     data class OpenVod(val vodId: Long) : SearchEvent
-    data class Message(val text: String) : SearchEvent
+    data class Message(val text: UiText) : SearchEvent
 }
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -147,12 +148,12 @@ class SearchViewModel @Inject constructor(
     private suspend fun openProgram(programId: Long) {
         val program = liveRepository.program(programId)
         if (program == null) {
-            _events.send(SearchEvent.Message("Diese Sendung ist nicht mehr im EPG vorhanden."))
+            _events.send(SearchEvent.Message(UiText.of(R.string.search_program_gone)))
             return
         }
         val channel = liveRepository.channelForEpgId(program.epgChannelId)
         if (channel == null) {
-            _events.send(SearchEvent.Message("Für diese Sendung wurde kein passender Sender gefunden."))
+            _events.send(SearchEvent.Message(UiText.of(R.string.search_program_no_channel)))
             return
         }
         val catchupDays = if (channel.hasCatchup) channel.catchupDays else 0
@@ -160,7 +161,7 @@ class SearchViewModel @Inject constructor(
             ProgramAction.WATCH_LIVE -> SearchEvent.PlayChannel(channel.id)
             ProgramAction.CATCHUP -> SearchEvent.PlayCatchup(channel.id, program.id)
             ProgramAction.UNAVAILABLE ->
-                SearchEvent.Message("Für „${program.title}“ ist auf „${channel.name}“ keine Catch-up-Wiedergabe verfügbar.")
+                SearchEvent.Message(UiText.of(R.string.search_program_no_catchup, program.title, channel.name))
         }
         _events.send(event)
     }

@@ -1,0 +1,7 @@
+<resources>
+    <!-- App-Theme (Dark). Theme.C0re.Starting erbt die Farben über @color/c0re_window_background (values-night). -->
+    <style name="Theme.C0rePlayer" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/c0re_window_background</item>
+        <item name="android:colorBackground">@color/c0re_window_background</item>
+    </style>
+</resources>

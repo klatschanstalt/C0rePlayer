@@ -1,0 +1,23 @@
+<resources>
+    <string name="search_nav_label">Search</string>
+    <string name="search_placeholder">Channels, programmes, movies, series …</string>
+    <string name="search_clear_input">Clear input</string>
+    <string name="search_failed">The search failed. Please try again.</string>
+    <string name="search_no_results_for">No results for “%1$s”.</string>
+    <string name="search_no_results_in_category">No results in this category.</string>
+    <string name="search_intro">Search channels, EPG programmes, movies and series across all your sources at once.</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_clear_history">Clear history</string>
+    <!-- Filter-Chip bzw. Sektionsüberschrift mit Trefferanzahl, z. B. "Movies (3)". -->
+    <string name="search_label_with_count">%1$s (%2$d)</string>
+
+    <string name="search_filter_all">All</string>
+    <string name="search_type_channels">Channels</string>
+    <string name="search_type_programs">Programmes</string>
+    <string name="search_type_movies">Movies</string>
+    <string name="search_type_series">Series</string>
+
+    <string name="search_program_gone">This programme is no longer in the EPG.</string>
+    <string name="search_program_no_channel">No matching channel was found for this programme.</string>
+    <string name="search_program_no_catchup">Catch-up playback of “%1$s” is not available on “%2$s”.</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.c0replayer.feature.vod
 
+import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,14 +14,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.c0replayer.core.common.time.TimeFormat
 import com.c0replayer.core.model.DownloadState
 import com.c0replayer.core.model.OfflineDownload
 import java.util.Locale
@@ -78,33 +82,56 @@ internal fun EmptyState(
     }
 }
 
-/** Kurze Laufzeitangabe: 5_400 s → "1 Std. 30 Min.", 2_700 s → "45 Min.". */
-internal fun formatRuntime(durationSec: Long): String {
+/** Laufzeit in ganze Stunden und Minuten zerlegt (mindestens 1 Minute, sprachneutral und JVM-testbar). */
+internal data class RuntimeParts(val hours: Int, val minutes: Int)
+
+internal fun runtimeOf(durationSec: Long): RuntimeParts {
     val totalMinutes = (durationSec.coerceAtLeast(0) / 60).toInt()
     val hours = totalMinutes / 60
     val minutes = totalMinutes % 60
+    return if (hours == 0) RuntimeParts(0, minutes.coerceAtLeast(1)) else RuntimeParts(hours, minutes)
+}
+
+/** Kurze Laufzeitangabe: 5_400 s → "1 h 30 min" bzw. "1 Std. 30 Min.", 2_700 s → "45 min". */
+@Composable
+@ReadOnlyComposable
+internal fun runtimeLabel(durationSec: Long): String {
+    val (hours, minutes) = runtimeOf(durationSec)
     return when {
-        hours > 0 && minutes > 0 -> "$hours Std. $minutes Min."
-        hours > 0 -> "$hours Std."
-        else -> "${minutes.coerceAtLeast(1)} Min."
+        hours > 0 && minutes > 0 -> stringResource(R.string.vod_runtime_hours_minutes, hours, minutes)
+        hours > 0 -> stringResource(R.string.vod_runtime_hours, hours)
+        else -> stringResource(R.string.vod_runtime_minutes, minutes)
     }
 }
 
-internal fun formatRating(rating: Double): String = String.format(Locale.GERMANY, "%.1f", rating)
+/** Bewertung mit einer Nachkommastelle im Zahlenformat der Locale ("7,5" bzw. "7.5"). */
+internal fun formatRating(rating: Double, locale: Locale): String = String.format(locale, "%.1f", rating)
 
+@Composable
+@ReadOnlyComposable
+internal fun ratingLabel(rating: Double): String = formatRating(rating, LocalConfiguration.current.locales[0])
+
+@Composable
+@ReadOnlyComposable
 internal fun OfflineDownload.statusLabel(): String = when (state) {
-    DownloadState.QUEUED -> "In Warteschlange"
-    DownloadState.DOWNLOADING -> "Wird geladen · ${percent.roundToInt()} %"
-    DownloadState.PAUSED -> "Pausiert · ${percent.roundToInt()} %"
-    DownloadState.COMPLETED -> "Heruntergeladen"
-    DownloadState.FAILED -> "Fehlgeschlagen"
-    DownloadState.REMOVING -> "Wird entfernt"
+    DownloadState.QUEUED -> stringResource(R.string.vod_download_queued)
+    DownloadState.DOWNLOADING -> stringResource(R.string.vod_download_downloading, percent.roundToInt())
+    DownloadState.PAUSED -> stringResource(R.string.vod_download_paused, percent.roundToInt())
+    DownloadState.COMPLETED -> stringResource(R.string.vod_download_completed)
+    DownloadState.FAILED -> stringResource(R.string.vod_download_failed)
+    DownloadState.REMOVING -> stringResource(R.string.vod_download_removing)
 }
 
-internal fun OfflineDownload.sizeLabel(): String = when {
-    state == DownloadState.COMPLETED && totalBytes > 0 -> TimeFormat.formatBytes(totalBytes)
-    totalBytes > 0 -> "${TimeFormat.formatBytes(bytesDownloaded)} / ${TimeFormat.formatBytes(totalBytes)}"
-    else -> TimeFormat.formatBytes(bytesDownloaded)
+/** Größenangabe über den lokalisierten System-Formatter ("1,5 MB" bzw. "1.5 MB"). */
+@Composable
+internal fun OfflineDownload.sizeLabel(): String {
+    val context = LocalContext.current
+    fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
+    return when {
+        state == DownloadState.COMPLETED && totalBytes > 0 -> size(totalBytes)
+        totalBytes > 0 -> "${size(bytesDownloaded)} / ${size(totalBytes)}"
+        else -> size(bytesDownloaded)
+    }
 }
 
 /** Ein fehlgeschlagener Download darf erneut angestoßen werden, alle anderen Zustände nicht. */
