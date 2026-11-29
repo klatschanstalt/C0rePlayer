@@ -33,6 +33,7 @@ Dieses Projekt läuft auf einem Produktiv-Server, auf dem bereits zahlreiche and
 * `:app-mobile` — Einstiegspunkt, NavigationSuiteScaffold (BottomBar auf Phones, NavigationRail auf Tablets), PiP-Controller, WorkManager-Initialisierung.
 * `:core:model` — Reine Kotlin Domain-Modelle (`SourceConfig`, `Channel`, `Category`, `EpgProgram`, `VodItem`, `Episode`, `WatchProgress`, `PlayerSettings`).
 * `:core:common` — Coroutine-Dispatcher, `AppResult<T>`, Fehlerklassen, Zeit-/Format-Helfer.
+* `:core:data` — Datenschicht: `SourceSyncRepository` (Quellen-Sync für M3U, Xtream, Plex, Jellyfin, Emby, Stremio inkl. XMLTV-EPG), `SourceSyncWorker`/`SyncScheduler` (WorkManager-Hintergrund-Abgleich), `SourceConnectionTester`, `SourceContentResolver`, Trakt-Anmeldung und -Scrobbling (`TraktRepository`, `TraktScrobbler`).
 * `:core:database` — Room Datenbank (`C0reDatabase`) inkl. SQLite **FTS5** Volltextsuche, DAOs, Indizes und Transaktions-Batching.
 * `:core:datastore` — Verschlüsselter DataStore (Zugangsdaten, PIN-Hash für Kindersicherung, optionale User-API-Keys für OpenSubtitles/Trakt, Player-Präferenzen).
 * `:core:network` — OkHttp + Retrofit Clients für **Xtream Codes API**, **Plex**, **Jellyfin**, **Emby**, **Stremio Addons**, **OpenSubtitles.com REST API** und **Trakt.tv OAuth/Sync**.
