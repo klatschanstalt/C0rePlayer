@@ -16,6 +16,7 @@
         <item quantity="one">%d second forward</item>
         <item quantity="other">%d seconds forward</item>
     </plurals>
+    <string name="playerui_seek_position">Position %1$s of %2$s</string>
     <string name="playerui_pause">Pause</string>
     <string name="playerui_play">Play</string>
     <string name="playerui_no_epg">No EPG data available</string>

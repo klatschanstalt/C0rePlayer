@@ -1,6 +1,8 @@
 package com.c0replayer.feature.vod
 
+import com.c0replayer.core.database.repository.VodPageQuery
 import com.c0replayer.core.model.Category
+import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.VodItem
 
 /** Auswahl im VOD-Browser: die virtuelle Kategorie „Neu“ oder eine echte Kategorie. */
@@ -34,5 +36,15 @@ object VodBrowserFilter {
         VodSelection.New -> selection
         is VodSelection.InCategory ->
             if (visibleCategories.any { it.id == selection.categoryId }) selection else VodSelection.New
+    }
+
+    /**
+     * Paging-Abfrage für das Raster: „Neu“ zeigt die neuesten Titel der Art ohne gesperrte/ausgeblendete
+     * Kategorien ([restrictedIds]), eine Kategorie ihre Titel alphabetisch. `null` = gesperrte Auswahl, nichts laden.
+     */
+    fun pageQuery(kind: ContentKind, selection: VodSelection, restrictedIds: Set<Long>, lockedIds: Set<Long>): VodPageQuery? = when {
+        isLocked(selection, lockedIds) -> null
+        selection is VodSelection.InCategory -> VodPageQuery.InCategory(selection.categoryId)
+        else -> VodPageQuery.RecentlyAdded(kind, restrictedIds)
     }
 }

@@ -1,26 +1,29 @@
 package com.c0replayer.feature.livetv
 
-import com.c0replayer.core.datastore.ParentalSession
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.database.repository.LiveRepository
+import com.c0replayer.core.datastore.ParentalSession
 import com.c0replayer.core.datastore.PinCheck
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.EpgProgram
+import com.c0replayer.feature.livetv.epg.minuteTicks
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -35,6 +38,10 @@ data class LiveTvUiState(
     val nowPlaying: Map<String, EpgProgram> = emptyMap(),
     val nowMs: Long = 0,
     val isPinSet: Boolean = false,
+    /** Noch keine Daten aus der Datenbank – „leer“ darf erst danach erscheinen. */
+    val isLoading: Boolean = false,
+    /** Laden ist fehlgeschlagen (z. B. Datenbankfehler); UI bietet „Erneut versuchen“. */
+    val loadFailed: Boolean = false,
 ) {
     val selectionLocked: Boolean get() = selectedCategoryId in lockedCategoryIds && !unlocked
 }
@@ -48,7 +55,7 @@ class LiveTvViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val selected = MutableStateFlow<Long?>(null)
-    private val nowPlaying = MutableStateFlow<Map<String, EpgProgram>>(emptyMap())
+    private val retry = MutableStateFlow(0)
 
     private val _pinRequest = MutableStateFlow<PinRequest?>(null)
     val pinRequest: StateFlow<PinRequest?> = _pinRequest.asStateFlow()
@@ -67,44 +74,43 @@ class LiveTvViewModel @Inject constructor(
         if (sel == FAVORITES_CATEGORY_ID) {
             repository.favorites().map { list -> if (unlocked) list else list.filter { it.categoryId !in lockedIds } }
         } else if (sel in lockedIds && !unlocked) {
-            flow { emit(emptyList()) }
+            flowOf(emptyList())
         } else {
             repository.channels(sel)
         }
     }
 
-    val uiState: StateFlow<LiveTvUiState> = combine(
-        combine(categories, selection, locked, parentalSession.unlocked, parentalSession.isPinSet) { c, s, l, u, p -> Quint(c, s, l, u, p) },
-        channels,
-        nowPlaying,
-    ) { meta, list, playing ->
-        LiveTvUiState(
-            categories = meta.categories,
-            selectedCategoryId = meta.selected,
-            lockedCategoryIds = meta.locked,
-            unlocked = meta.unlocked,
-            channels = list,
-            nowPlaying = playing,
-            nowMs = clock.nowMs(),
-            isPinSet = meta.pinSet,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LiveTvUiState())
+    /**
+     * „Jetzt läuft“ samt Uhrzeit: tickt wie das EPG zu jeder vollen Minute (gemeinsame [minuteTicks]-Quelle),
+     * sodass Fortschrittsbalken und laufende Sendung minütlich aktualisiert werden. Läuft nur, solange die UI sammelt.
+     */
+    private val nowPlaying = combine(channels, minuteTicks(clock::nowMs)) { list, now -> list to now }
+        .mapLatest { (list, now) -> NowPlaying(repository.nowPlaying(list.mapNotNull { it.epgChannelId }, now), now) }
 
-    init {
-        // "Jetzt läuft" für die sichtbare Senderliste minütlich aktualisieren.
-        viewModelScope.launch {
-            channels.collect { list -> refreshNowPlaying(list) }
+    val uiState: StateFlow<LiveTvUiState> = retry.flatMapLatest {
+        combine(
+            combine(categories, selection, locked, parentalSession.unlocked, parentalSession.isPinSet) { c, s, l, u, p -> Quint(c, s, l, u, p) },
+            channels,
+            nowPlaying,
+        ) { meta, list, playing ->
+            LiveTvUiState(
+                categories = meta.categories,
+                selectedCategoryId = meta.selected,
+                lockedCategoryIds = meta.locked,
+                unlocked = meta.unlocked,
+                channels = list,
+                nowPlaying = playing.programs,
+                nowMs = playing.nowMs,
+                isPinSet = meta.pinSet,
+            )
+        }.catch { error ->
+            if (error is CancellationException) throw error
+            emit(LiveTvUiState(loadFailed = true))
         }
-        viewModelScope.launch {
-            while (true) {
-                delay(60_000)
-                refreshNowPlaying(uiState.value.channels)
-            }
-        }
-    }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LiveTvUiState(isLoading = true))
 
-    private suspend fun refreshNowPlaying(list: List<Channel>) {
-        nowPlaying.value = repository.nowPlaying(list.mapNotNull { it.epgChannelId }, clock.nowMs())
+    fun retry() {
+        retry.value++
     }
 
     fun selectCategory(category: Category?) {
@@ -143,6 +149,8 @@ class LiveTvViewModel @Inject constructor(
     }
 
     data class PinRequest(val targetCategoryId: Long, val lastResult: PinCheck? = null)
+
+    private data class NowPlaying(val programs: Map<String, EpgProgram>, val nowMs: Long)
 
     private data class Quint(val categories: List<Category>, val selected: Long, val locked: Set<Long>, val unlocked: Boolean, val pinSet: Boolean)
 }

@@ -14,7 +14,7 @@
     <string name="livetv_favorites">Favorites</string>
     <string name="livetv_locked">Locked</string>
     <string name="livetv_category_locked_hint">This category is locked with a PIN.</string>
-    <string name="livetv_no_favorites">No favorites yet. Tap the star next to a channel.</string>
+    <string name="livetv_no_favorites">Tap the star next to a channel or long-press it.</string>
     <string name="livetv_category_empty">No channels in this category.</string>
     <string name="livetv_favorite_remove">Remove from favorites</string>
     <string name="livetv_favorite_add">Add to favorites</string>
@@ -64,4 +64,17 @@
     <!-- Erinnerungen (Benachrichtigungen) -->
     <string name="livetv_reminder_channel_name">Programme reminders</string>
     <string name="livetv_reminder_channel_description">Notifies you before bookmarked programmes start</string>
+    <!-- Paket 5/6: Zustände, Datumswähler, Editor -->
+    <string name="livetv_pin_hint">4 to 8 digits</string>
+    <string name="livetv_load_error">Channels could not be loaded.</string>
+    <string name="livetv_empty_title">No channels yet</string>
+    <string name="livetv_no_favorites_title">No favorites yet</string>
+    <string name="livetv_category_empty_title">Nothing here</string>
+    <string name="livetv_live_badge">LIVE</string>
+    <string name="livetv_epg_yesterday">Yesterday</string>
+    <string name="livetv_epg_today">Today</string>
+    <string name="livetv_epg_tomorrow">Tomorrow</string>
+    <string name="livetv_editor_empty_title">No categories</string>
+    <string name="livetv_editor_empty">Categories appear here after a source has been synced.</string>
+    <string name="livetv_editor_drag_hint">Long-press a row and drag to reorder, or use the arrow buttons.</string>
 </resources>

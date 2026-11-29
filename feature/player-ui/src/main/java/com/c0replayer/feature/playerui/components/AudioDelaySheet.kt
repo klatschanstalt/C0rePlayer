@@ -23,6 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import com.c0replayer.core.designsystem.focus.c0reFocusIndication
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.c0replayer.core.common.time.TimeFormat
@@ -81,6 +85,18 @@ fun AudioDelaySheet(delayMs: Int, onDelayChange: (Int) -> Unit, onDismiss: () ->
                 onValueChange = { apply(snapAudioDelay(it)) },
                 valueRange = MIN_MS.toFloat()..MAX_MS.toFloat(),
                 steps = (MAX_MS - MIN_MS) / STEP_MS - 1,
+                modifier = Modifier
+                    .c0reFocusIndication(shape = MaterialTheme.shapes.small, focusedScale = 1f)
+                    // D-Pad/Tastatur: Links/Rechts verstellen um genau einen 50-ms-Schritt.
+                    .onPreviewKeyEvent { event ->
+                        val delta = when (event.nativeKeyEvent.keyCode) {
+                            android.view.KeyEvent.KEYCODE_DPAD_LEFT -> -STEP_MS
+                            android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> STEP_MS
+                            else -> return@onPreviewKeyEvent false
+                        }
+                        if (event.type == KeyEventType.KeyDown) apply(value + delta)
+                        true
+                    },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = { apply(value - STEP_MS) }) { Text(stringResource(R.string.playerui_audio_delay_minus)) }

@@ -1,65 +1,89 @@
 package com.c0replayer.feature.home
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.outlined.LiveTv
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.c0replayer.core.common.time.LocalizedTimeFormat
 import com.c0replayer.core.common.time.TimeFormat
-import com.c0replayer.core.model.Channel
+import com.c0replayer.core.designsystem.component.ChannelTile
+import com.c0replayer.core.designsystem.component.EmptyState
+import com.c0replayer.core.designsystem.component.ErrorState
+import com.c0replayer.core.designsystem.component.POSTER_ASPECT_RATIO
+import com.c0replayer.core.designsystem.component.PosterCard
+import com.c0replayer.core.designsystem.component.ProgressStrip
+import com.c0replayer.core.designsystem.component.SectionHeader
+import com.c0replayer.core.designsystem.component.SkeletonBox
+import com.c0replayer.core.designsystem.focus.c0reFocusIndication
+import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.model.ChannelProgram
-import com.c0replayer.core.model.VodItem
 import com.c0replayer.core.model.WatchProgress
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun HomeRoute(
@@ -70,172 +94,326 @@ fun HomeRoute(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeScreen(state, onPlayChannel, onResume, onOpenVod, onOpenSettings)
+    HomeContent(
+        state = state,
+        onPlayChannel = onPlayChannel,
+        onResume = onResume,
+        onRemoveProgress = viewModel::removeFromContinueWatching,
+        onOpenVod = onOpenVod,
+        onOpenSettings = onOpenSettings,
+        onRetry = viewModel::retry,
+    )
 }
 
+/** Zustandslose Startseite (testbar mit Fake-State). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(
+internal fun HomeContent(
     state: HomeUiState,
     onPlayChannel: (Long) -> Unit,
     onResume: (WatchProgress) -> Unit,
+    onRemoveProgress: (WatchProgress) -> Unit,
     onOpenVod: (Long) -> Unit,
     onOpenSettings: () -> Unit,
+    onRetry: () -> Unit,
 ) {
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.home_app_title), fontWeight = FontWeight.Bold) }) }) { padding ->
-        when {
-            state.isLoading -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-            !state.hasSources -> EmptySources(Modifier.padding(padding), onOpenSettings)
-            state.isEmpty -> Box(Modifier.fillMaxSize().padding(padding).padding(32.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    stringResource(R.string.home_empty),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = padding.calculateTopPadding() + 8.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                section(R.string.home_section_continue_watching, state.continueWatching, key = { it.contentKey }) { ContinueCard(it) { onResume(it) } }
-                section(R.string.home_section_live_now, state.liveEvents, key = { "live-${it.program.id}" }) {
-                    EventCard(it, state.nowMs, live = true) { onPlayChannel(it.channel.id) }
-                }
-                section(R.string.home_section_upcoming, state.upcomingEvents, key = { "up-${it.program.id}" }) {
-                    EventCard(it, state.nowMs, live = false) { onPlayChannel(it.channel.id) }
-                }
-                section(R.string.home_section_favorites, state.favorites, key = { it.id }) { FavoriteChip(it) { onPlayChannel(it.id) } }
-                section(R.string.home_section_new_movies, state.newMovies, key = { it.id }) { PosterCard(it) { onOpenVod(it.id) } }
-                section(R.string.home_section_new_series, state.newSeries, key = { it.id }) { PosterCard(it) { onOpenVod(it.id) } }
-            }
-        }
-    }
-}
-
-private fun <T> LazyListScope.section(@StringRes titleRes: Int, items: List<T>, key: (T) -> Any, content: @Composable (T) -> Unit) {
-    if (items.isEmpty()) return
-    item(key = "header-$titleRes") {
-        Column {
-            Text(stringResource(titleRes), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(items, key = key) { content(it) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun EmptySources(modifier: Modifier, onOpenSettings: () -> Unit) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(Icons.Filled.LiveTv, contentDescription = null, modifier = Modifier.size(72.dp), tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.home_welcome_title), style = MaterialTheme.typography.headlineSmall)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            stringResource(R.string.home_welcome_message),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Spacer(Modifier.height(24.dp))
-        Button(onClick = onOpenSettings) {
-            Icon(Icons.Filled.Settings, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.home_add_source))
-        }
-    }
-}
-
-@Composable
-private fun ContinueCard(progress: WatchProgress, onClick: () -> Unit) {
-    Card(modifier = Modifier.width(220.dp).clickable(onClick = onClick)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(MaterialTheme.colorScheme.surfaceVariant)) {
-            AsyncImage(model = progress.posterUrl, contentDescription = progress.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            Icon(
-                Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.home_resume),
-                modifier = Modifier.align(Alignment.Center).size(48.dp).background(Color.Black.copy(alpha = 0.5f), CircleShape).padding(8.dp),
-                tint = Color.White,
-            )
-        }
-        LinearProgressIndicator(progress = { progress.fraction }, modifier = Modifier.fillMaxWidth())
-        Column(Modifier.padding(8.dp)) {
-            Text(progress.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                stringResource(R.string.home_time_left, TimeFormat.formatDuration(progress.durationMs - progress.positionMs)),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun EventCard(event: ChannelProgram, nowMs: Long, live: Boolean, onClick: () -> Unit) {
-    val program = event.program
-    Card(modifier = Modifier.width(260.dp).clickable(onClick = onClick)) {
-        Column(Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(
-                    model = event.channel.logoUrl, contentDescription = null,
-                    modifier = Modifier.size(32.dp).clip(RoundedCornerShape(6.dp)), contentScale = ContentScale.Fit,
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(event.channel.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                if (live) {
-                    Surface(color = MaterialTheme.colorScheme.error, shape = RoundedCornerShape(4.dp)) {
-                        Text(stringResource(R.string.home_live_badge), color = MaterialTheme.colorScheme.onError, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
-                    }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(program.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(4.dp))
-            val locale = LocalConfiguration.current.locales[0]
-            val time = remember(locale) { LocalizedTimeFormat.time(locale) }
-            Text(
-                "${LocalizedTimeFormat.format(time, program.startMs)} – ${LocalizedTimeFormat.format(time, program.endMs)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (live) {
-                Spacer(Modifier.height(6.dp))
-                LinearProgressIndicator(progress = { TimeFormat.progress(program.startMs, program.endMs, nowMs) }, modifier = Modifier.fillMaxWidth())
-            }
-        }
-    }
-}
-
-@Composable
-private fun FavoriteChip(channel: Channel, onClick: () -> Unit) {
-    Column(Modifier.width(88.dp).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+    Scaffold(
+        topBar = {
+            TopAppBar(title = { Text(stringResource(R.string.home_app_title), fontWeight = FontWeight.Bold) })
+        },
+    ) { padding ->
         Box(
-            Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
+            Modifier
+                .fillMaxSize()
+                .padding(padding),
         ) {
-            if (channel.logoUrl != null) {
-                AsyncImage(model = channel.logoUrl, contentDescription = null, modifier = Modifier.padding(8.dp).fillMaxSize(), contentScale = ContentScale.Fit)
-            } else {
-                Text(channel.name.take(2).uppercase(), style = MaterialTheme.typography.titleMedium)
+            when (state.status) {
+                HomeStatus.LOADING -> HomeSkeleton()
+                HomeStatus.ERROR -> CenteredState {
+                    ErrorState(message = stringResource(R.string.home_error_message), onRetry = onRetry)
+                }
+                HomeStatus.NO_SOURCES -> CenteredState {
+                    EmptyState(
+                        icon = Icons.Outlined.LiveTv,
+                        title = stringResource(R.string.home_welcome_title),
+                        message = stringResource(R.string.home_welcome_message),
+                        actionLabel = stringResource(R.string.home_add_source),
+                        onAction = onOpenSettings,
+                    )
+                }
+                HomeStatus.EMPTY -> CenteredState {
+                    EmptyState(
+                        icon = Icons.Outlined.Sync,
+                        title = stringResource(R.string.home_empty_title),
+                        message = stringResource(R.string.home_empty),
+                    )
+                }
+                HomeStatus.CONTENT -> HomeSections(state, onPlayChannel, onResume, onRemoveProgress, onOpenVod)
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(channel.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
-private fun PosterCard(item: VodItem, onClick: () -> Unit) {
-    Column(Modifier.width(120.dp).clickable(onClick = onClick)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-            AsyncImage(model = item.posterUrl, contentDescription = item.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+private fun HomeSections(
+    state: HomeUiState,
+    onPlayChannel: (Long) -> Unit,
+    onResume: (WatchProgress) -> Unit,
+    onRemoveProgress: (WatchProgress) -> Unit,
+    onOpenVod: (Long) -> Unit,
+) {
+    // Formatter einmal pro Locale, nicht pro Karte bzw. Rekomposition.
+    val locale = LocalConfiguration.current.locales[0]
+    val timeFormat = remember(locale) { LocalizedTimeFormat.time(locale) }
+    val firstFocus = remember { FocusRequester() }
+    val firstSection = listOf(
+        state.continueWatching,
+        state.liveEvents,
+        state.upcomingEvents,
+        state.favorites,
+        state.newMovies,
+        state.newSeries,
+    ).indexOfFirst { it.isNotEmpty() }
+    InitialFocus(firstFocus, ready = firstSection >= 0)
+    fun requesterFor(section: Int): FocusRequester? = if (section == firstSection) firstFocus else null
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = C0reTheme.spacing.s, bottom = C0reTheme.spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.l),
+    ) {
+        section(R.string.home_section_continue_watching, state.continueWatching, requesterFor(0), key = { it.contentKey }) { item, mod ->
+            ContinueCard(item, onClick = { onResume(item) }, onRemove = { onRemoveProgress(item) }, modifier = mod)
         }
-        Spacer(Modifier.height(4.dp))
-        Text(item.title, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        section(R.string.home_section_live_now, state.liveEvents, requesterFor(1), key = { "live-${it.program.id}" }) { event, mod ->
+            EventTile(event, state.nowMs, live = true, timeFormat = timeFormat, onClick = { onPlayChannel(event.channel.id) }, modifier = mod)
+        }
+        section(R.string.home_section_upcoming, state.upcomingEvents, requesterFor(2), key = { "up-${it.program.id}" }) { event, mod ->
+            EventTile(event, state.nowMs, live = false, timeFormat = timeFormat, onClick = { onPlayChannel(event.channel.id) }, modifier = mod)
+        }
+        section(R.string.home_section_favorites, state.favorites, requesterFor(3), key = { it.id }) { channel, mod ->
+            ChannelTile(
+                name = channel.name,
+                logoModel = channel.logoUrl,
+                onClick = { onPlayChannel(channel.id) },
+                modifier = mod.width(FavoriteWidth),
+            )
+        }
+        section(R.string.home_section_new_movies, state.newMovies, requesterFor(4), key = { it.id }) { item, mod ->
+            PosterCard(title = item.title, imageModel = item.posterUrl, onClick = { onOpenVod(item.id) }, subtitle = item.year?.toString(), modifier = mod)
+        }
+        section(R.string.home_section_new_series, state.newSeries, requesterFor(5), key = { it.id }) { item, mod ->
+            PosterCard(title = item.title, imageModel = item.posterUrl, onClick = { onOpenVod(item.id) }, subtitle = item.year?.toString(), modifier = mod)
+        }
     }
 }
+
+private val FavoriteWidth = 240.dp
+private val EventWidth = 300.dp
+private val ContinueWidth = 240.dp
+
+/**
+ * Abschnitt mit Überschrift und horizontaler Reihe. [requester] markiert das erste Element als Startfokus
+ * (nur für den ersten sichtbaren Abschnitt gesetzt).
+ */
+private fun <T> LazyListScope.section(
+    @StringRes titleRes: Int,
+    items: List<T>,
+    requester: FocusRequester?,
+    key: (T) -> Any,
+    content: @Composable (T, Modifier) -> Unit,
+) {
+    if (items.isEmpty()) return
+    item(key = "section-$titleRes", contentType = "section") {
+        Column {
+            SectionHeader(title = stringResource(titleRes))
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m),
+            ) {
+                itemsIndexed(items, key = { _, item -> key(item) }) { index, item ->
+                    val modifier = if (index == 0 && requester != null) Modifier.focusRequester(requester) else Modifier
+                    content(item, modifier)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Weiterschauen-Karte (16:9) mit Fortschritt. „Entfernen“ ist per langem Drücken, per Menü-Taste
+ * (D-Pad/Tastatur) und als Bedienungshilfen-Aktion erreichbar.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ContinueCard(progress: WatchProgress, onClick: () -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val shape = MaterialTheme.shapes.medium
+    val spacing = C0reTheme.spacing
+    val removeLabel = stringResource(R.string.home_remove_continue)
+    val timeLeft = stringResource(R.string.home_time_left, TimeFormat.formatDuration(progress.durationMs - progress.positionMs))
+    Box(modifier) {
+        Column(
+            modifier = Modifier
+                .width(ContinueWidth)
+                .c0reFocusIndication(shape = shape)
+                .onPreviewKeyEvent { event ->
+                    val isMenuKey = event.key == Key.Menu
+                    if (isMenuKey && event.type == KeyEventType.KeyUp) menuOpen = true
+                    isMenuKey
+                }
+                .combinedClickable(onClick = onClick, onLongClick = { menuOpen = true })
+                .semantics(mergeDescendants = true) {
+                    customActions = listOf(CustomAccessibilityAction(removeLabel) { onRemove(); true })
+                },
+            verticalArrangement = Arrangement.spacedBy(spacing.s),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .clip(shape)
+                    .background(placeholderBrush()),
+            ) {
+                if (progress.posterUrl != null) {
+                    AsyncImage(
+                        model = progress.posterUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Icon(
+                    Icons.Filled.PlayArrow,
+                    contentDescription = stringResource(R.string.home_resume),
+                    tint = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(48.dp)
+                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                        .padding(spacing.s),
+                )
+                ProgressStrip(
+                    progress = progress.fraction,
+                    trackColor = Color.Black.copy(alpha = 0.45f),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(spacing.s),
+                )
+            }
+            Column(Modifier.padding(horizontal = spacing.xxs)) {
+                Text(
+                    progress.title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    timeLeft,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(removeLabel) },
+                leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                onClick = {
+                    menuOpen = false
+                    onRemove()
+                },
+            )
+        }
+    }
+}
+
+/** Sport-/Event-Kachel auf Basis der Sender-Kachel des Designsystems: Zeitfenster und Titel als Unterzeile. */
+@Composable
+private fun EventTile(
+    event: ChannelProgram,
+    nowMs: Long,
+    live: Boolean,
+    timeFormat: DateTimeFormatter,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val program = event.program
+    val range = LocalizedTimeFormat.format(timeFormat, program.startMs) + " – " + LocalizedTimeFormat.format(timeFormat, program.endMs)
+    ChannelTile(
+        name = event.channel.name,
+        logoModel = event.channel.logoUrl,
+        onClick = onClick,
+        nowPlaying = stringResource(R.string.home_starts_at, range, program.title),
+        progress = if (live) TimeFormat.progress(program.startMs, program.endMs, nowMs) else null,
+        isLive = live,
+        liveLabel = stringResource(R.string.home_live_badge),
+        modifier = modifier.width(EventWidth),
+    )
+}
+
+@Composable
+private fun placeholderBrush(): Brush {
+    val colors = MaterialTheme.colorScheme
+    return Brush.linearGradient(listOf(colors.surfaceContainerHigh, colors.surfaceContainerHighest))
+}
+
+/** Zentrierter, bei großer Schrift scrollbarer Zustands-Hinweis. */
+@Composable
+private fun CenteredState(content: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight),
+            contentAlignment = Alignment.Center,
+        ) { content() }
+    }
+}
+
+/** Lade-Layout in Form der Startseite (Abschnitte mit Karten) statt eines Spinners. */
+@Composable
+private fun HomeSkeleton() {
+    val spacing = C0reTheme.spacing
+    val loading = stringResource(R.string.home_loading)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .semantics { contentDescription = loading }
+            .padding(vertical = spacing.s),
+        verticalArrangement = Arrangement.spacedBy(spacing.xl),
+    ) {
+        SkeletonRow(cardWidth = ContinueWidth, cardAspect = 16f / 9f)
+        SkeletonRow(cardWidth = EventWidth, cardAspect = 300f / 80f)
+        SkeletonRow(cardWidth = 128.dp, cardAspect = POSTER_ASPECT_RATIO)
+    }
+}
+
+@Composable
+private fun SkeletonRow(cardWidth: Dp, cardAspect: Float) {
+    val spacing = C0reTheme.spacing
+    Column(
+        modifier = Modifier.padding(horizontal = spacing.l),
+        verticalArrangement = Arrangement.spacedBy(spacing.m),
+    ) {
+        SkeletonBox(
+            Modifier
+                .width(160.dp)
+                .height(20.dp),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.m)) {
+            repeat(SKELETON_CARDS) {
+                SkeletonBox(
+                    Modifier
+                        .width(cardWidth)
+                        .aspectRatio(cardAspect),
+                    shape = MaterialTheme.shapes.medium,
+                )
+            }
+        }
+    }
+}
+
+private const val SKELETON_CARDS = 4

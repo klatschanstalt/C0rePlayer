@@ -88,3 +88,21 @@ object ProgramActions {
         else -> ProgramAction.UNAVAILABLE
     }
 }
+
+/** Was der Inhaltsbereich der Suche zeigt; reine Ableitung aus [SearchUiState]. */
+enum class SearchContentStatus { INTRO, HISTORY, LOADING, ERROR, NO_RESULTS, NO_RESULTS_IN_FILTER, RESULTS }
+
+object SearchContentStatuses {
+    fun of(state: SearchUiState): SearchContentStatus {
+        val loading = state.status == SearchStatus.Loading
+        return when {
+            state.showHistory -> if (state.history.isEmpty()) SearchContentStatus.INTRO else SearchContentStatus.HISTORY
+            state.status == SearchStatus.Error -> SearchContentStatus.ERROR
+            state.lastResults == null -> SearchContentStatus.LOADING
+            state.sections.isNotEmpty() -> SearchContentStatus.RESULTS
+            loading -> SearchContentStatus.LOADING
+            state.counts[SearchFilter.ALL] == 0 -> SearchContentStatus.NO_RESULTS
+            else -> SearchContentStatus.NO_RESULTS_IN_FILTER
+        }
+    }
+}

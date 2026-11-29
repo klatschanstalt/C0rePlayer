@@ -1,0 +1,16 @@
+<resources>
+    <!-- Onboarding (erster Start ohne Quellen) -->
+    <string name="onboarding_welcome_title">Willkommen bei C0rePlayer</string>
+    <string name="onboarding_welcome_body">Dein Player für deine eigenen Inhalte. Die App startet leer – ohne Sender, Logos oder Demo-Links. Du bringst deine eigenen Playlists und Server mit.</string>
+    <string name="onboarding_features_title">Was C0rePlayer kann</string>
+    <string name="onboarding_feature_live">Live-TV mit Programmführer, Catch-up und Erinnerungen</string>
+    <string name="onboarding_feature_vod">Filme und Serien aus allen Quellen, auch offline</string>
+    <string name="onboarding_feature_multiview">Multi-View, Bild-in-Bild und Cast</string>
+    <string name="onboarding_feature_free">Komplett kostenlos – ohne Werbung, Paywall oder Tracking</string>
+    <string name="onboarding_start_title">Erste Quelle hinzufügen</string>
+    <string name="onboarding_start_body">Unterstützt werden M3U-Playlists, Xtream Codes, Plex, Jellyfin, Emby und Stremio-Add-ons. Deine Zugangsdaten bleiben verschlüsselt auf diesem Gerät.</string>
+    <string name="onboarding_next">Weiter</string>
+    <string name="onboarding_later">Später</string>
+    <string name="onboarding_add_source">Quelle hinzufügen</string>
+    <string name="onboarding_page_indicator">Seite %1$d von %2$d</string>
+</resources>

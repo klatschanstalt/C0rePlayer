@@ -19,4 +19,10 @@
     <string name="search_program_gone">Diese Sendung ist nicht mehr im EPG vorhanden.</string>
     <string name="search_program_no_channel">Für diese Sendung wurde kein passender Sender gefunden.</string>
     <string name="search_program_no_catchup">Für „%1$s“ ist auf „%2$s“ keine Catch-up-Wiedergabe verfügbar.</string>
+
+    <!-- Paket 5: Zustände -->
+    <string name="search_intro_title">Alles durchsuchen</string>
+    <string name="search_no_results_title">Keine Treffer</string>
+    <string name="search_loading">Suche läuft</string>
+    <string name="search_history_entry">Erneut nach „%1$s“ suchen</string>
 </resources>

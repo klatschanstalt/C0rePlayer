@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.c0re.android.compose)
     alias(libs.plugins.c0re.android.hilt)
     alias(libs.plugins.kotlin.serialization)
+    // Screenshot-Tests (Shell, Onboarding); Bilder nur mit recordRoborazziDebug.
+    alias(libs.plugins.roborazzi)
 }
 
 /**
@@ -35,6 +37,11 @@ android {
         applicationId = "com.c0replayer.mobile"
         versionCode = 2
         versionName = "1.0.1"
+    }
+
+    testOptions {
+        // Robolectric/Roborazzi brauchen die Ressourcen (Strings, Drawables) im Unit-Test.
+        unitTests.isIncludeAndroidResources = true
     }
 
     lint {
@@ -96,4 +103,19 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.coil.svg)
     implementation(libs.kotlinx.serialization.json)
+    // Unverschlüsselter Onboarding-Status (keine sensiblen Daten), getrennt vom verschlüsselten :core:datastore.
+    implementation(libs.androidx.datastore.preferences)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.truth)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    // Stellt die ComponentActivity für createComposeRule() im Unit-Test-Manifest bereit.
+    debugImplementation(platform(libs.androidx.compose.bom))
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

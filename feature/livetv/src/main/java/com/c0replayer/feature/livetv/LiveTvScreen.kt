@@ -1,34 +1,30 @@
 package com.c0replayer.feature.livetv
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.LiveTv
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -36,30 +32,45 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
 import com.c0replayer.core.common.time.TimeFormat
+import com.c0replayer.core.designsystem.component.ChannelTile
+import com.c0replayer.core.designsystem.component.EmptyState
+import com.c0replayer.core.designsystem.component.ErrorState
+import com.c0replayer.core.designsystem.component.SkeletonBox
+import com.c0replayer.core.designsystem.focus.c0reFocusIndication
+import com.c0replayer.core.designsystem.haptics.rememberC0reHaptics
+import com.c0replayer.core.designsystem.theme.C0reTheme
+import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.EpgProgram
 import com.c0replayer.feature.livetv.components.PinDialog
-import com.c0replayer.feature.livetv.epg.EpgGrid
+import com.c0replayer.feature.livetv.components.longPressObserver
+import com.c0replayer.feature.livetv.components.menuKey
+import com.c0replayer.feature.livetv.epg.EpgContent
 import com.c0replayer.feature.livetv.epg.EpgViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Reiter des Live-TV-Bildschirms. */
+enum class LiveTvTab { CHANNELS, GUIDE }
+
 @Composable
 fun LiveTvRoute(
     onPlayChannel: (Long) -> Unit,
@@ -70,62 +81,41 @@ fun LiveTvRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val pinRequest by viewModel.pinRequest.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableStateOf(LiveTvTab.CHANNELS) }
     var details by remember { mutableStateOf<Pair<Channel, EpgProgram>?>(null) }
 
-    Scaffold(
-        topBar = {
-            Column {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.livetv_nav_label)) },
-                    actions = {
-                        if (state.unlocked && state.lockedCategoryIds.isNotEmpty()) {
-                            IconButton(onClick = viewModel::lockAgain) { Icon(Icons.Filled.LockOpen, contentDescription = stringResource(R.string.livetv_lock_again)) }
-                        }
-                        IconButton(onClick = onOpenCategoryEditor) { Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.livetv_edit_categories)) }
-                    },
-                )
-                PrimaryTabRow(selectedTabIndex = tab) {
-                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.livetv_tab_channels)) })
-                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.livetv_tab_guide)) })
-                }
-            }
+    LiveTvContent(
+        state = state,
+        tab = tab,
+        onTabChange = { tab = it },
+        onSelectCategory = viewModel::selectCategory,
+        onPlayChannel = onPlayChannel,
+        onToggleFavorite = viewModel::toggleFavorite,
+        onLockAgain = viewModel::lockAgain,
+        onOpenCategoryEditor = onOpenCategoryEditor,
+        onRetry = viewModel::retry,
+        guide = {
+            val loaded by epgViewModel.loadedChannels.collectAsStateWithLifecycle()
+            val programs by epgViewModel.programs.collectAsStateWithLifecycle()
+            val reminders by epgViewModel.reminders.collectAsStateWithLifecycle()
+            val nowMs by epgViewModel.now.collectAsStateWithLifecycle()
+            EpgContent(
+                channels = loaded.orEmpty(),
+                isLoading = loaded == null,
+                programs = programs,
+                reminders = reminders,
+                timelineStartMs = epgViewModel.timelineStartMs,
+                timelineEndMs = epgViewModel.timelineEndMs,
+                nowMs = nowMs,
+                onViewportChanged = epgViewModel::onViewportChanged,
+                onProgramClick = { channel, program ->
+                    if (program.isAiringAt(epgViewModel.currentTimeMs())) onPlayChannel(channel.id) else details = channel to program
+                },
+                onProgramLongClick = { channel, program -> details = channel to program },
+                onChannelClick = { onPlayChannel(it.id) },
+            )
         },
-    ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
-            when (tab) {
-                0 -> ChannelList(state, viewModel::selectCategory, onPlayChannel, viewModel::toggleFavorite)
-                else -> {
-                    val channels by epgViewModel.channels.collectAsStateWithLifecycle()
-                    val programs by epgViewModel.programs.collectAsStateWithLifecycle()
-                    val reminders by epgViewModel.reminders.collectAsStateWithLifecycle()
-                    val nowMs by epgViewModel.now.collectAsStateWithLifecycle()
-                    if (channels.isEmpty()) {
-                        EmptyHint(stringResource(R.string.livetv_no_channels))
-                    } else {
-                        EpgGrid(
-                            channels = channels,
-                            programs = programs,
-                            reminders = reminders,
-                            timelineStartMs = epgViewModel.timelineStartMs,
-                            timelineEndMs = epgViewModel.timelineEndMs,
-                            nowMs = nowMs,
-                            onViewportChanged = epgViewModel::onViewportChanged,
-                            onProgramClick = { channel, program ->
-                                val now = epgViewModel.currentTimeMs()
-                                when {
-                                    program.isAiringAt(now) -> onPlayChannel(channel.id)
-                                    else -> details = channel to program
-                                }
-                            },
-                            onProgramLongClick = { channel, program -> details = channel to program },
-                            onChannelClick = { onPlayChannel(it.id) },
-                        )
-                    }
-                }
-            }
-        }
-    }
+    )
 
     details?.let { (channel, program) ->
         val reminders by epgViewModel.reminders.collectAsStateWithLifecycle()
@@ -152,103 +142,235 @@ fun LiveTvRoute(
     }
 }
 
+/**
+ * Zustandsloser Live-TV-Bildschirm (Senderliste + TV-Guide-Slot). [guide] wird nur im Guide-Reiter komponiert,
+ * damit der Guide-ViewModel-Takt nicht im Hintergrund läuft.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LiveTvContent(
+    state: LiveTvUiState,
+    tab: LiveTvTab,
+    onTabChange: (LiveTvTab) -> Unit,
+    onSelectCategory: (Category?) -> Unit,
+    onPlayChannel: (Long) -> Unit,
+    onToggleFavorite: (Channel) -> Unit,
+    onLockAgain: () -> Unit,
+    onOpenCategoryEditor: () -> Unit,
+    onRetry: () -> Unit,
+    guide: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val startFocus = remember { FocusRequester() }
+    val inputMode = LocalInputModeManager.current.inputMode
+    // Startfokus nur bei D-Pad/Tastatur (TV), damit auf Touch-Geräten kein Fokusrahmen erscheint.
+    LaunchedEffect(Unit) {
+        if (inputMode == InputMode.Keyboard) runCatching { startFocus.requestFocus() }
+    }
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            Column {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.livetv_nav_label)) },
+                    actions = {
+                        if (state.unlocked && state.lockedCategoryIds.isNotEmpty()) {
+                            IconButton(onClick = onLockAgain, modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.extraLarge)) {
+                                Icon(Icons.Filled.LockOpen, contentDescription = stringResource(R.string.livetv_lock_again))
+                            }
+                        }
+                        IconButton(onClick = onOpenCategoryEditor, modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.extraLarge)) {
+                            Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.livetv_edit_categories))
+                        }
+                    },
+                )
+                PrimaryTabRow(selectedTabIndex = tab.ordinal) {
+                    LiveTvTab.entries.forEach { entry ->
+                        Tab(
+                            selected = tab == entry,
+                            onClick = { onTabChange(entry) },
+                            text = { Text(stringResource(if (entry == LiveTvTab.CHANNELS) R.string.livetv_tab_channels else R.string.livetv_tab_guide)) },
+                            modifier = Modifier
+                                .then(if (tab == entry) Modifier.focusRequester(startFocus) else Modifier)
+                                .c0reFocusIndication(shape = MaterialTheme.shapes.small, focusedScale = 1f),
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        Box(Modifier.padding(padding).fillMaxSize()) {
+            when (tab) {
+                LiveTvTab.CHANNELS -> ChannelList(state, onSelectCategory, onPlayChannel, onToggleFavorite, onOpenCategoryEditor, onRetry)
+                LiveTvTab.GUIDE -> guide()
+            }
+        }
+    }
+}
+
 @Composable
 private fun ChannelList(
     state: LiveTvUiState,
-    onSelectCategory: (com.c0replayer.core.model.Category?) -> Unit,
+    onSelectCategory: (Category?) -> Unit,
     onPlay: (Long) -> Unit,
     onToggleFavorite: (Channel) -> Unit,
+    onOpenCategoryEditor: () -> Unit,
+    onRetry: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize()) {
-        LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item(key = "fav") {
-                FilterChip(
-                    selected = state.selectedCategoryId == FAVORITES_CATEGORY_ID,
-                    onClick = { onSelectCategory(null) },
-                    label = { Text(stringResource(R.string.livetv_favorites)) },
-                    leadingIcon = { Icon(Icons.Filled.Star, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                )
-            }
-            items(state.categories, key = { it.id }) { category ->
-                FilterChip(
-                    selected = state.selectedCategoryId == category.id,
-                    onClick = { onSelectCategory(category) },
-                    label = { Text(category.displayName) },
-                    leadingIcon = if (category.isLocked) {
-                        { Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.livetv_locked), modifier = Modifier.size(18.dp)) }
-                    } else {
-                        null
-                    },
-                )
-            }
+    when {
+        state.isLoading -> ChannelListSkeleton()
+        state.loadFailed -> CenteredState {
+            ErrorState(message = stringResource(R.string.livetv_load_error), onRetry = onRetry)
         }
-        when {
-            state.selectionLocked -> EmptyHint(stringResource(R.string.livetv_category_locked_hint))
-            state.channels.isEmpty() && state.selectedCategoryId == FAVORITES_CATEGORY_ID ->
-                EmptyHint(stringResource(R.string.livetv_no_favorites))
-            state.channels.isEmpty() -> EmptyHint(stringResource(R.string.livetv_category_empty))
-            else -> LazyColumn(Modifier.fillMaxSize()) {
-                items(state.channels, key = { it.id }) { channel ->
-                    ChannelRow(
-                        channel = channel,
-                        program = channel.epgChannelId?.let { state.nowPlaying[it] },
-                        nowMs = state.nowMs,
-                        onClick = { onPlay(channel.id) },
-                        onToggleFavorite = { onToggleFavorite(channel) },
+        state.categories.isEmpty() && state.channels.isEmpty() -> CenteredState {
+            EmptyState(
+                title = stringResource(R.string.livetv_empty_title),
+                message = stringResource(R.string.livetv_no_channels),
+                icon = Icons.Outlined.LiveTv,
+            )
+        }
+        else -> Column(Modifier.fillMaxSize()) {
+            CategoryChips(state, onSelectCategory)
+            val selectedCategory = state.categories.firstOrNull { it.id == state.selectedCategoryId }
+            when {
+                state.selectionLocked -> CenteredState {
+                    EmptyState(
+                        title = stringResource(R.string.livetv_locked_category),
+                        message = stringResource(R.string.livetv_category_locked_hint),
+                        icon = Icons.Outlined.Lock,
+                        actionLabel = stringResource(R.string.livetv_pin_unlock),
+                        onAction = { onSelectCategory(selectedCategory) },
                     )
+                }
+                state.channels.isEmpty() && state.selectedCategoryId == FAVORITES_CATEGORY_ID -> CenteredState {
+                    EmptyState(
+                        title = stringResource(R.string.livetv_no_favorites_title),
+                        message = stringResource(R.string.livetv_no_favorites),
+                        icon = Icons.Outlined.StarOutline,
+                    )
+                }
+                state.channels.isEmpty() -> CenteredState {
+                    EmptyState(
+                        title = stringResource(R.string.livetv_category_empty_title),
+                        message = stringResource(R.string.livetv_category_empty),
+                        actionLabel = stringResource(R.string.livetv_edit_categories),
+                        onAction = onOpenCategoryEditor,
+                    )
+                }
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s),
+                    verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
+                ) {
+                    items(state.channels, key = { it.id }) { channel ->
+                        LiveChannelRow(
+                            channel = channel,
+                            program = channel.epgChannelId?.let { state.nowPlaying[it] },
+                            nowMs = state.nowMs,
+                            onClick = { onPlay(channel.id) },
+                            onToggleFavorite = { onToggleFavorite(channel) },
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ChannelRow(channel: Channel, program: EpgProgram?, nowMs: Long, onClick: () -> Unit, onToggleFavorite: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onToggleFavorite)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun CategoryChips(state: LiveTvUiState, onSelectCategory: (Category?) -> Unit) {
+    val chipShape = MaterialTheme.shapes.small
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s),
+        horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
     ) {
-        Box(
-            Modifier.size(56.dp, 40.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (channel.logoUrl != null) {
-                AsyncImage(model = channel.logoUrl, contentDescription = channel.name, contentScale = ContentScale.Fit, modifier = Modifier.padding(4.dp).fillMaxSize())
-            } else {
-                Text(channel.number?.toString() ?: channel.name.take(2), style = MaterialTheme.typography.labelMedium)
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                listOfNotNull(channel.number?.toString(), channel.name).joinToString("  "),
-                style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        item(key = "fav") {
+            FilterChip(
+                selected = state.selectedCategoryId == FAVORITES_CATEGORY_ID,
+                onClick = { onSelectCategory(null) },
+                label = { Text(stringResource(R.string.livetv_favorites)) },
+                leadingIcon = { Icon(Icons.Filled.Star, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                modifier = Modifier.c0reFocusIndication(shape = chipShape),
             )
-            if (program != null) {
-                Text(program.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                LinearProgressIndicator(
-                    progress = { TimeFormat.progress(program.startMs, program.endMs, nowMs) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                )
-            }
         }
-        IconButton(onClick = onToggleFavorite) {
+        items(state.categories, key = { it.id }) { category ->
+            FilterChip(
+                selected = state.selectedCategoryId == category.id,
+                onClick = { onSelectCategory(category) },
+                label = { Text(category.displayName) },
+                leadingIcon = if (category.isLocked) {
+                    { Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.livetv_locked), modifier = Modifier.size(18.dp)) }
+                } else {
+                    null
+                },
+                modifier = Modifier.c0reFocusIndication(shape = chipShape),
+            )
+        }
+    }
+}
+
+/**
+ * Senderzeile: Designsystem-[ChannelTile] (Logo/Initialen, „Jetzt läuft“, Live-Badge, minütlich tickender Fortschritt)
+ * plus Favoriten-Stern. Langer Druck, Menütaste (D-Pad) und Screenreader-Aktion schalten ebenfalls den Favoriten um.
+ */
+@Composable
+private fun LiveChannelRow(channel: Channel, program: EpgProgram?, nowMs: Long, onClick: () -> Unit, onToggleFavorite: () -> Unit) {
+    val haptics = rememberC0reHaptics()
+    val favoriteLabel = stringResource(if (channel.isFavorite) R.string.livetv_favorite_remove else R.string.livetv_favorite_add)
+    val toggle = {
+        haptics.confirm()
+        onToggleFavorite()
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ChannelTile(
+            name = listOfNotNull(channel.number?.toString(), channel.name).joinToString("  "),
+            logoModel = channel.logoUrl,
+            onClick = onClick,
+            nowPlaying = program?.title,
+            progress = program?.let { TimeFormat.progress(it.startMs, it.endMs, nowMs) },
+            isLive = program != null,
+            liveLabel = stringResource(R.string.livetv_live_badge),
+            modifier = Modifier
+                .weight(1f)
+                .longPressObserver { toggle() }
+                .menuKey { toggle() }
+                .semantics { customActions = listOf(CustomAccessibilityAction(favoriteLabel) { toggle(); true }) },
+        )
+        IconButton(
+            onClick = toggle,
+            modifier = Modifier
+                .padding(start = C0reTheme.spacing.xs)
+                .c0reFocusIndication(shape = MaterialTheme.shapes.extraLarge),
+        ) {
             if (channel.isFavorite) {
-                Icon(Icons.Filled.Star, contentDescription = stringResource(R.string.livetv_favorite_remove), tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Filled.Star, contentDescription = favoriteLabel, tint = MaterialTheme.colorScheme.primary)
             } else {
-                Icon(Icons.Outlined.StarOutline, contentDescription = stringResource(R.string.livetv_favorite_add))
+                Icon(Icons.Outlined.StarOutline, contentDescription = favoriteLabel)
             }
         }
     }
 }
 
 @Composable
-internal fun EmptyHint(text: String) {
-    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun ChannelListSkeleton() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s),
+        verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
+            repeat(3) { SkeletonBox(Modifier.size(width = 96.dp, height = 32.dp)) }
+        }
+        repeat(SKELETON_ROWS) {
+            SkeletonBox(Modifier.fillMaxWidth().height(80.dp), shape = MaterialTheme.shapes.medium)
+        }
     }
+}
+
+private const val SKELETON_ROWS = 6
+
+@Composable
+internal fun CenteredState(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
 }

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.c0replayer.core.designsystem.focus.c0reFocusIndication
 import com.c0replayer.core.model.SourceType
 
 @Composable
@@ -67,6 +68,7 @@ fun SourceEditorDialog(
     onTest: (SourceDraft) -> Unit,
     onSave: (SourceDraft) -> Unit,
     onDismiss: () -> Unit,
+    expertMode: Boolean = false,
 ) {
     var draft by remember { mutableStateOf(initial) }
     var offsetText by remember { mutableStateOf(initial.epgOffsetMinutes.toString()) }
@@ -83,7 +85,7 @@ fun SourceEditorDialog(
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(if (initial.id == 0L) R.string.settings_source_add_title else R.string.settings_source_edit_title)) },
-                    navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.settings_close)) } },
+                    navigationIcon = { IconButton(onClick = onDismiss, modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.extraLarge)) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.settings_close)) } },
                     actions = { TextButton(onClick = { onSave(draft) }, enabled = draft.isValid) { Text(stringResource(R.string.settings_save)) } },
                 )
             },
@@ -150,7 +152,7 @@ fun SourceEditorDialog(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                if (draft.type in setOf(SourceType.M3U, SourceType.XTREAM)) {
+                if (draft.type in setOf(SourceType.M3U, SourceType.XTREAM) && showSourceUserAgent(expertMode, initial.userAgent)) {
                     OutlinedTextField(draft.userAgent, { draft = draft.copy(userAgent = it) }, label = { Text(stringResource(R.string.settings_source_user_agent)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 }
                 Text(

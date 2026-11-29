@@ -15,6 +15,7 @@
         <item quantity="one">%d Sekunde vor</item>
         <item quantity="other">%d Sekunden vor</item>
     </plurals>
+    <string name="playerui_seek_position">Position %1$s von %2$s</string>
     <string name="playerui_pause">Pause</string>
     <string name="playerui_play">Wiedergabe</string>
     <string name="playerui_no_epg">Keine EPG-Daten verfügbar</string>

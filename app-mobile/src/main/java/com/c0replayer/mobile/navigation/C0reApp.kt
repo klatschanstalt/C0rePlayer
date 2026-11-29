@@ -1,11 +1,16 @@
 package com.c0replayer.mobile.navigation
 
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -16,7 +21,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import com.c0replayer.mobile.onboarding.OnboardingRoute
+import com.c0replayer.mobile.onboarding.OnboardingState
+import com.c0replayer.mobile.onboarding.OnboardingViewModel
 import com.c0replayer.feature.home.HomeRoute as HomeScreenRoute
 import com.c0replayer.feature.playerui.multiview.MultiViewRoute as MultiViewScreen
 import com.c0replayer.feature.playerui.PlayerArgs
@@ -30,34 +37,44 @@ import com.c0replayer.feature.livetv.LiveTvRoute as LiveTvScreenRoute
 import com.c0replayer.feature.livetv.editor.CategoryEditorRoute as CategoryEditorScreen
 
 /**
- * Adaptive App-Shell: [NavigationSuiteScaffold] wählt automatisch BottomBar (Phone, Hochformat)
- * oder NavigationRail (Tablet, Querformat, Split-Screen breit). Im Vollbild-Player wird die Navigation ausgeblendet.
+ * Adaptive App-Shell im Glas-Stil ([C0reShell]): Bottom-Bar auf Phones, linke Rail auf Tablets, Foldables (offen),
+ * im Querformat und immer auf Android TV ([rememberNavLayout]). Vollbild-Ziele (Player, Detail, Editor) blenden die
+ * Navigation aus. Beim ersten Start ohne Quellen erscheint darüber das Onboarding.
  */
 @Composable
 fun C0reApp(navController: NavHostController = rememberNavController()) {
     val backStack by navController.currentBackStackEntryAsState()
     val destination = backStack?.destination
-    val showNavigation = TopLevelDestination.entries.any { top -> destination?.hierarchy?.any { it.hasRoute(top.route::class) } == true }
+    val selected = TopLevelDestination.entries.firstOrNull { top -> destination?.hierarchy?.any { it.hasRoute(top.route::class) } == true }
+    // Vor dem ersten Frame (destination == null) ist das Startziel ein Hauptziel – Navigation sofort zeigen.
+    val showNavigation = destination == null || selected != null
 
-    if (!showNavigation && destination != null) {
-        AppNavHost(navController)
-        return
-    }
-    NavigationSuiteScaffold(
-        navigationSuiteItems = {
-            TopLevelDestination.entries.forEach { top ->
-                val selected = destination?.hierarchy?.any { it.hasRoute(top.route::class) } == true
-                item(
-                    selected = selected,
-                    onClick = { navController.navigateTopLevel(top) },
-                    // Die sichtbare Beschriftung benennt das Ziel bereits – das Icon ist rein dekorativ.
-                    icon = { Icon(top.icon, contentDescription = null) },
-                    label = { Text(stringResource(top.labelRes)) },
-                )
-            }
-        },
-    ) {
-        AppNavHost(navController)
+    val onboardingViewModel: OnboardingViewModel = hiltViewModel()
+    val onboarding by onboardingViewModel.state.collectAsStateWithLifecycle()
+    val showOnboarding = onboarding == OnboardingState.Show
+    val tv = isTelevision()
+
+    Box(Modifier.fillMaxSize()) {
+        C0reShell(
+            layout = rememberNavLayout(),
+            destinations = TopLevelDestination.entries,
+            selected = selected ?: TopLevelDestination.HOME.takeIf { destination == null },
+            onSelect = { navController.navigateTopLevel(it) },
+            navigationVisible = showNavigation,
+            requestInitialFocus = tv && !showOnboarding,
+        ) { padding ->
+            AppNavHost(navController, padding)
+        }
+        if (showOnboarding) {
+            OnboardingRoute(
+                onAddSource = {
+                    onboardingViewModel.markSeen()
+                    // Der Quellen-Editor ist Teil der Einstellungen (Dialog); dorthin führt „Quelle hinzufügen“.
+                    navController.navigateTopLevel(TopLevelDestination.SETTINGS)
+                },
+                onSkip = onboardingViewModel::markSeen,
+            )
+        }
     }
 }
 
@@ -70,8 +87,16 @@ fun NavHostController.navigateTopLevel(top: TopLevelDestination) {
 }
 
 @Composable
-private fun AppNavHost(navController: NavHostController) {
-    NavHost(navController, startDestination = HomeRoute) {
+private fun AppNavHost(navController: NavHostController, padding: PaddingValues) {
+    // Fläche der Glas-Navigation: Inhalt endet davor; die Insets darunter gelten als verbraucht, damit Scaffolds der
+    // Feature-Module die Systemleiste nicht doppelt einrechnen.
+    NavHost(
+        navController,
+        startDestination = HomeRoute,
+        modifier = Modifier
+            .padding(padding)
+            .consumeWindowInsets(padding),
+    ) {
         composable<HomeRoute> {
             HomeScreenRoute(
                 onPlayChannel = { navController.navigate(PlayerRoute(channelId = it)) },
@@ -92,6 +117,9 @@ private fun AppNavHost(navController: NavHostController) {
             VodBrowserRoute(
                 onOpenDetail = { navController.navigate(VodDetailRoute(it)) },
                 onOpenDownloads = { navController.navigate(DownloadsRoute) },
+                // List-Detail (breite Fenster): Wiedergabe direkt aus dem eingebetteten Detailbereich.
+                onPlayMovie = { navController.navigate(PlayerRoute(vodId = it)) },
+                onPlayEpisode = { navController.navigate(PlayerRoute(episodeId = it)) },
             )
         }
         composable<VodDetailRoute> { entry ->

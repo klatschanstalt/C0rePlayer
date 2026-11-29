@@ -13,4 +13,11 @@
     <string name="home_resume">Fortsetzen</string>
     <string name="home_time_left">Noch %1$s</string>
     <string name="home_live_badge">LIVE</string>
+    <!-- Paket 5: Zustände, Kontextmenü -->
+    <string name="home_loading">Startseite wird geladen</string>
+    <string name="home_error_message">Die Startseite konnte nicht geladen werden.</string>
+    <string name="home_remove_continue">Aus „Weiterschauen“ entfernen</string>
+    <string name="home_more_actions">Weitere Aktionen</string>
+    <string name="home_empty_title">Noch nichts zu sehen</string>
+    <string name="home_starts_at">%1$s · %2$s</string>
 </resources>

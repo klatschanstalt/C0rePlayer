@@ -66,13 +66,14 @@ class EpgViewModel @Inject constructor(
     val timelineStartMs: Long = TimeFormat.floorToSlot(clock.nowMs() - DAY_MS, 30)
     val timelineEndMs: Long = timelineStartMs + 8 * DAY_MS
 
-    val channels: StateFlow<List<Channel>> = combine(
+    /** Sichtbare Sender; `null`, bis die Datenbank erstmals geliefert hat (UI zeigt dann Skeleton statt „leer“). */
+    val loadedChannels: StateFlow<List<Channel>?> = combine(
         liveRepository.visibleChannels(),
         liveRepository.lockedCategoryIds(),
         parentalSession.unlocked,
     ) { channels, locked, unlocked ->
         if (unlocked || locked.isEmpty()) channels else channels.filter { it.categoryId !in locked }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val reminders: StateFlow<Set<Long>> = reminderRepository.programIdsWithReminder()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
@@ -92,7 +93,7 @@ class EpgViewModel @Inject constructor(
 
     /** Wird vom Raster bei Änderungen der sichtbaren Zeilen bzw. des Zeit-Chunks aufgerufen. */
     fun onViewportChanged(firstRow: Int, lastRow: Int, startMs: Long, endMs: Long) {
-        val list = channels.value
+        val list = loadedChannels.value.orEmpty()
         if (list.isEmpty()) return
         val from = (firstRow - ROW_PREFETCH).coerceAtLeast(0)
         val to = (lastRow + ROW_PREFETCH).coerceAtMost(list.lastIndex)

@@ -1,7 +1,9 @@
 package com.c0replayer.core.database.repository
 
+import androidx.paging.PagingSource
 import com.c0replayer.core.database.dao.VodDao
 import com.c0replayer.core.database.dao.WatchProgressDao
+import com.c0replayer.core.database.entity.VodItemEntity
 import com.c0replayer.core.database.entity.asModel
 import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.Episode
@@ -12,6 +14,15 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+/** Welche Titel ein VOD-Raster seitenweise lädt. */
+sealed interface VodPageQuery {
+    /** Neueste Titel einer Art; Titel aus [excludedCategoryIds] (gesperrt/ausgeblendet) fehlen. */
+    data class RecentlyAdded(val kind: ContentKind, val excludedCategoryIds: Set<Long> = emptySet()) : VodPageQuery
+
+    /** Alle Titel einer Kategorie, alphabetisch. */
+    data class InCategory(val categoryId: Long) : VodPageQuery
+}
+
 @Singleton
 class VodRepository @Inject constructor(
     private val vodDao: VodDao,
@@ -21,6 +32,20 @@ class VodRepository @Inject constructor(
         vodDao.observeRecentlyAdded(kind, limit).map { list -> list.map { it.asModel() } }
 
     fun byCategory(categoryId: Long): Flow<List<VodItem>> = vodDao.observeByCategory(categoryId).map { list -> list.map { it.asModel() } }
+
+    /**
+     * Neue Room-[PagingSource] für [query]. Jede Invalidierung (z. B. Sync) braucht eine frische Instanz,
+     * daher als Fabrik im `Pager` verwenden. Liefert Entities; das Mapping auf [VodItem] erfolgt auf PagingData-Ebene.
+     */
+    fun pagingSource(query: VodPageQuery): PagingSource<Int, VodItemEntity> = when (query) {
+        is VodPageQuery.RecentlyAdded ->
+            if (query.excludedCategoryIds.isEmpty()) {
+                vodDao.pagingRecentlyAdded(query.kind)
+            } else {
+                vodDao.pagingRecentlyAddedExcluding(query.kind, query.excludedCategoryIds.toList())
+            }
+        is VodPageQuery.InCategory -> vodDao.pagingByCategory(query.categoryId)
+    }
 
     fun item(id: Long): Flow<VodItem?> = vodDao.observeById(id).map { it?.asModel() }
 

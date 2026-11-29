@@ -1,10 +1,12 @@
 package com.c0replayer.feature.playerui
 
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +29,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import com.c0replayer.core.designsystem.haptics.rememberC0reHaptics
+import com.c0replayer.feature.playerui.input.PlayerKeyAction
+import com.c0replayer.feature.playerui.input.PlayerKeyContext
+import com.c0replayer.feature.playerui.input.PlayerKeyMap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
@@ -104,6 +116,17 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
     var toast by remember { mutableStateOf<Pair<Int, AspectMode>?>(null) }
     var stylePreview by remember { mutableStateOf<SubtitleStyle?>(null) }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val haptics = rememberC0reHaptics()
+
+    // D-Pad/Fernbedienung: Fokusziele und Eingabemodus (zuletzt Taste statt Touch).
+    val rootFocus = remember { FocusRequester() }
+    val playPauseFocus = remember { FocusRequester() }
+    val retryFocus = remember { FocusRequester() }
+    var keyboardMode by remember { mutableStateOf(false) }
+    var overlayFocused by remember { mutableStateOf(false) }
+    var errorFocused by remember { mutableStateOf(false) }
+    var pendingControlsFocus by remember { mutableStateOf(false) }
+    val consumedKeys = remember { mutableSetOf<Int>() }
 
     // Player-Instanz kann bei neuem Request (anderer User-Agent/Referrer) wechseln.
     val player = remember(playback.request, isCasting) { viewModel.player }
@@ -143,21 +166,32 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
         }
     }
 
+    // Zurück (auch Predictive Back): zuerst Sheet, dann (bei Fernbedienung) das Overlay, erst danach verlassen.
     BackHandler {
         when {
             sheet != null -> {
                 sheet = null
                 stylePreview = null
             }
+            keyboardMode && overlayVisible && playback.errorMessage == null -> {
+                overlayVisible = false
+            }
             else -> onBack()
         }
     }
 
+    // Startfokus beim Player selbst, damit Tasten ankommen; nach dem Ausblenden des Overlays dorthin zurück.
+    LaunchedEffect(overlayVisible, inPip) {
+        if (!overlayVisible || inPip) runCatching { rootFocus.requestFocus() }
+    }
+
     val title = playback.request?.title.orEmpty()
+    val canZap = playback.isLive && screen.channel != null
     val actions = OverlayActions(
         onBack = onBack,
         onTogglePlay = {
             interactions++
+            haptics.confirm()
             viewModel.togglePlayPause()
         },
         onSeekBy = {
@@ -168,9 +202,10 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
             interactions++
             viewModel.seekTo(it)
         },
-        onZap = if (playback.isLive && screen.channel != null) {
+        onZap = if (canZap) {
             { step: Int ->
                 interactions++
+                haptics.tick()
                 viewModel.zap(step)
             }
         } else {
@@ -189,10 +224,76 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
         onInteraction = { interactions++ },
     )
 
+    val errorShown = !inPip && (screen.resolveError != null || playback.errorMessage != null)
+
+    fun handleKey(action: PlayerKeyAction) {
+        overlayVisible = true
+        when (action) {
+            PlayerKeyAction.TogglePlayPause -> actions.onTogglePlay()
+            PlayerKeyAction.Play -> if (!playback.isPlaying) actions.onTogglePlay()
+            PlayerKeyAction.Pause -> if (playback.isPlaying) actions.onTogglePlay()
+            PlayerKeyAction.ShowOverlay -> Unit
+            PlayerKeyAction.FocusControls -> pendingControlsFocus = true
+            is PlayerKeyAction.SeekBy -> {
+                haptics.tick()
+                actions.onSeekBy(action.deltaMs)
+            }
+            is PlayerKeyAction.Zap -> actions.onZap?.invoke(action.step)
+        }
+    }
+
+    // Start: Fokus beim Player, Startfokus Play/Pause (greift nur ohne Touch-Modus, z. B. TV/Fernbedienung).
+    LaunchedEffect(Unit) {
+        runCatching { rootFocus.requestFocus() }
+        pendingControlsFocus = true
+    }
+    LaunchedEffect(errorShown) {
+        if (errorShown) pendingControlsFocus = true
+    }
+
+    // Fokus auf Play/Pause bzw. „Erneut versuchen“ erst setzen, wenn das Overlay komponiert ist.
+    LaunchedEffect(pendingControlsFocus, overlayVisible, errorShown) {
+        if (!pendingControlsFocus) return@LaunchedEffect
+        runCatching { if (errorShown) retryFocus.requestFocus() else playPauseFocus.requestFocus() }
+        pendingControlsFocus = false
+    }
+
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(Color.Black)
+            .onPreviewKeyEvent { event ->
+                val keyCode = event.nativeKeyEvent.keyCode
+                when (event.type) {
+                    KeyEventType.KeyDown -> {
+                        interactions++
+                        // Sheets liegen in eigenen Fenstern; Fehler- oder PiP-Zustand: nur Fokusnavigation.
+                        if (sheet != null || inPip) return@onPreviewKeyEvent false
+                        val context = PlayerKeyContext(
+                            canSeek = !playback.isLive && playback.durationMs > 0 && !errorShown,
+                            canZap = canZap,
+                            controlsFocused = (overlayVisible && overlayFocused) || (errorShown && errorFocused),
+                            seekIncrementMs = settings.seekIncrementMs.toLong(),
+                        )
+                        val action = PlayerKeyMap.map(keyCode, context)
+                        if (action == null) {
+                            // Unbehandelte Taste (z. B. Lautstärke): Overlay trotzdem einblenden, Taste nicht verbrauchen.
+                            if (!overlayVisible && keyCode != android.view.KeyEvent.KEYCODE_BACK) overlayVisible = true
+                            false
+                        } else {
+                            // Nur echte Steuertasten schalten in den Fernbedienungs-Modus (nicht Zurück/Lautstärke).
+                            keyboardMode = true
+                            consumedKeys += keyCode
+                            if (event.nativeKeyEvent.repeatCount == 0 || action is PlayerKeyAction.SeekBy) handleKey(action)
+                            true
+                        }
+                    }
+                    KeyEventType.KeyUp -> consumedKeys.remove(keyCode)
+                    else -> false
+                }
+            }
+            .focusRequester(rootFocus)
+            .focusable(),
     ) {
         VideoSurface(
             player = player,
@@ -212,16 +313,22 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                         levels = levels,
                         positionMs = { playback.positionMs },
                         durationMs = { playback.durationMs },
-                        onTap = { overlayVisible = !overlayVisible },
+                        onTap = {
+                            keyboardMode = false
+                            overlayVisible = !overlayVisible
+                        },
                         onDoubleTap = {
+                            keyboardMode = false
+                            haptics.confirm()
                             viewModel.togglePlayPause()
                             interactions++
                         },
                         onSeek = { viewModel.seekTo(it) },
                         onHud = { gestureHud = it },
-                        zapEnabled = playback.isLive && screen.channel != null,
+                        zapEnabled = canZap,
                         zapLabel = { step -> viewModel.zapTarget(step)?.let(ChannelZap::label) },
                         onZap = { step ->
+                            haptics.tick()
                             viewModel.zap(step)
                             interactions++
                         },
@@ -241,6 +348,8 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                     castAvailable = castAvailable,
                     isCasting = isCasting,
                     actions = actions,
+                    playPauseFocusRequester = playPauseFocus,
+                    modifier = Modifier.onFocusChanged { overlayFocused = it.hasFocus },
                 )
             }
 
@@ -272,7 +381,10 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                     message = errorMessage,
                     onRetry = viewModel::retry,
                     onBack = onBack,
-                    modifier = Modifier.align(Alignment.Center),
+                    retryFocusRequester = retryFocus,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .onFocusChanged { errorFocused = it.hasFocus },
                 )
             }
         }
@@ -318,12 +430,23 @@ private fun SystemBarsAndScreenEffect(onRestore: () -> Unit) {
     DisposableEffect(view) {
         val window = view.context.findActivity()?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        // Vollbild bis in die Display-Aussparung (Notch) an den kurzen Kanten; Steuerelemente bleiben über
+        // WindowInsets.safeDrawing außerhalb der Aussparung.
+        val previousCutoutMode = window?.attributes?.layoutInDisplayCutoutMode
+        window?.let {
+            it.attributes = it.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
         controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller?.hide(WindowInsetsCompat.Type.systemBars())
         val previousKeepOn = view.keepScreenOn
         view.keepScreenOn = true
         onDispose {
             controller?.show(WindowInsetsCompat.Type.systemBars())
+            if (window != null && previousCutoutMode != null) {
+                window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = previousCutoutMode }
+            }
             view.keepScreenOn = previousKeepOn
             onRestore()
         }

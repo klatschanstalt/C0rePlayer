@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 sealed interface SearchStatus {
@@ -76,10 +77,16 @@ class SearchViewModel @Inject constructor(
     private val _events = Channel<SearchEvent>(Channel.BUFFERED)
     val events: Flow<SearchEvent> = _events.receiveAsFlow()
 
-    private val status: Flow<SearchStatus> = query
-        .map(SearchQuery::normalize)
-        .debounce { normalized -> if (normalized == null) 0L else SearchQuery.DEBOUNCE_MS }
-        .distinctUntilChanged()
+    /** Zählt „Erneut versuchen“; jede Erhöhung startet die aktuelle Suche neu. */
+    private val retryTrigger = MutableStateFlow(0)
+
+    private val status: Flow<SearchStatus> = combine(
+        query
+            .map(SearchQuery::normalize)
+            .debounce { normalized -> if (normalized == null) 0L else SearchQuery.DEBOUNCE_MS }
+            .distinctUntilChanged(),
+        retryTrigger,
+    ) { normalized, _ -> normalized }
         .flatMapLatest { normalized ->
             if (normalized == null) {
                 lastResults.value = null
@@ -117,6 +124,11 @@ class SearchViewModel @Inject constructor(
     fun clearQuery() {
         query.value = ""
         filter.value = SearchFilter.ALL
+    }
+
+    /** Wiederholt die aktuelle Suche nach einem Fehler. */
+    fun retry() {
+        retryTrigger.update { it + 1 }
     }
 
     fun selectFilter(value: SearchFilter) {

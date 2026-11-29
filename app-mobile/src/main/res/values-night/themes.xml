@@ -3,5 +3,7 @@
     <style name="Theme.C0rePlayer" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/c0re_window_background</item>
         <item name="android:colorBackground">@color/c0re_window_background</item>
+        <!-- Edge-to-Edge bis in die Display-Aussparung an den kurzen Kanten (Vollbild-Player); Inhalte nutzen safeDrawing. -->
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 </resources>

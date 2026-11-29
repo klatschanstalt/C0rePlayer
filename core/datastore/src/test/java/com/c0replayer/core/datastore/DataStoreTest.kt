@@ -193,4 +193,14 @@ class DataStoreTest {
         repo.addSearchQuery("x")
         assertThat(repo.preferences.first().lastSearchQueries).containsExactly("tatort")
     }
+
+    @Test
+    fun userPreferences_oldJsonWithoutExpertModeDecodesWithDefault() {
+        // Altbestand ohne das Feld „expertMode“: muss kompatibel mit Default false gelesen werden.
+        val legacy = """{"themeMode":"DARK","oledBlack":true}"""
+        val prefs = EncryptedJsonSerializer.json.decodeFromString(UserPreferences.serializer(), legacy)
+        assertThat(prefs.expertMode).isFalse()
+        assertThat(prefs.oledBlack).isTrue()
+        assertThat(prefs.themeMode).isEqualTo(ThemeMode.DARK)
+    }
 }
