@@ -134,6 +134,8 @@ class CatchupUrlBuilder(private val zone: ZoneId) {
         const val HOUR_MS = 3_600_000L
         const val DAY_MS = 24 * HOUR_MS
         val XTREAM_LIVE = Regex("""^(https?://[^/]+)(?:/live)?/([^/]+)/([^/]+)/(\d+)(?:\.\w+)?$""")
-        val PLACEHOLDER = Regex("""\$?\{([A-Za-z-]+)(?::([^}]*))?}""")
+        // Android nutzt ICU-Regex: Anders als auf der JVM muss auch die schließende `}` maskiert sein,
+        // sonst wirft bereits die Klasseninitialisierung eine PatternSyntaxException.
+        val PLACEHOLDER = Regex("""\$?\{([A-Za-z-]+)(?::([^}]*))?\}""")
     }
 }
