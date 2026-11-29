@@ -5,14 +5,14 @@
 
   <p>
     <a href="https://github.com/klatschanstalt/C0rePlayer/releases/latest">
-      <img src="https://shields.io" alt="Download APK" />
+      <img src="https://img.shields.io/github/v/release/klatschanstalt/C0rePlayer?label=Download%20APK&logo=android&logoColor=white&color=3DDC84" alt="Download APK" />
     </a>
     <a href="https://github.com/klatschanstalt/C0rePlayer/blob/main/LICENSE">
-      <img src="https://shields.io" alt="MIT License" />
+      <img src="https://img.shields.io/badge/Lizenz-MIT-blue.svg" alt="MIT License" />
     </a>
-    <img src="https://shields.io" alt="Android 10+" />
-    <img src="https://shields.io" alt="Kotlin 2.1" />
-    <img src="https://shields.io" alt="Jetpack Compose" />
+    <img src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white" alt="Android 10+" />
+    <img src="https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.1" />
+    <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
   </p>
 
   <p>
