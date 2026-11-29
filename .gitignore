@@ -1,0 +1,34 @@
+# Lokale Pfade, Gradle Caches & System-Dateien
+local.properties
+*.iml
+.idea/
+.gradle/
+.gradle-local/
+.android-home/
+build/
+**/build/
+*.log
+
+# Android Signing Keys & Passwoerter (NIEMALS OEFFENTLICH MACHEN!)
+*.jks
+*.keystore
+signing.properties
+keystore.properties
+
+# API Keys & Lokale Secrets
+secrets.properties
+google-services.json
+.env
+*.local
+
+# Test-Playlists & EPG-Dumps (keine privaten IPTV-URLs committen!)
+*.m3u
+*.m3u8
+*.xml
+*.xml.gz
+!**/res/xml/*.xml
+!**/AndroidManifest.xml
+
+# Claude Code lokale Runtime- & Session-Artefakte
+.claude/settings.local.json
+.claude/*.log

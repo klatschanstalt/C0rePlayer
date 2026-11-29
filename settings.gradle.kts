@@ -1,0 +1,33 @@
+pluginManagement {
+    includeBuild("build-logic")
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "C0rePlayer"
+
+include(":app-mobile")
+include(":core:model")
+include(":core:common")
+include(":core:database")
+include(":core:datastore")
+include(":core:network")
+include(":core:parsers")
+include(":core:player")
+include(":feature:home")
+include(":feature:livetv")
+include(":feature:vod")
+include(":feature:search")
+include(":feature:player-ui")
+include(":feature:settings")
