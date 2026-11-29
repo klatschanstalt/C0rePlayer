@@ -1,4 +1,4 @@
-package com.c0replayer.feature.settings.sync
+package com.c0replayer.core.data.sync
 
 import com.c0replayer.core.common.AppResult
 import com.c0replayer.core.database.dao.VodDao

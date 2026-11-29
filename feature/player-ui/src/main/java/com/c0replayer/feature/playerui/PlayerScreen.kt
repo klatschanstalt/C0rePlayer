@@ -47,6 +47,7 @@ import com.c0replayer.feature.playerui.components.TrackSheet
 import com.c0replayer.feature.playerui.components.VideoSurface
 import com.c0replayer.feature.playerui.gesture.GestureHud
 import com.c0replayer.feature.playerui.gesture.findActivity
+import com.c0replayer.feature.playerui.gesture.ChannelZap
 import com.c0replayer.feature.playerui.gesture.playerGestures
 import com.c0replayer.feature.playerui.gesture.rememberDeviceLevels
 import java.util.Locale
@@ -152,6 +153,14 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
             interactions++
             viewModel.seekTo(it)
         },
+        onZap = if (playback.isLive && screen.channel != null) {
+            { step: Int ->
+                interactions++
+                viewModel.zap(step)
+            }
+        } else {
+            null
+        },
         onOpenTracks = { sheet = PlayerSheet.TRACKS },
         onOpenAudioDelay = { sheet = PlayerSheet.AUDIO_DELAY },
         onCycleAspect = {
@@ -195,6 +204,12 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                         },
                         onSeek = { viewModel.seekTo(it) },
                         onHud = { gestureHud = it },
+                        zapEnabled = playback.isLive && screen.channel != null,
+                        zapLabel = { step -> viewModel.zapTarget(step)?.let(ChannelZap::label) },
+                        onZap = { step ->
+                            viewModel.zap(step)
+                            interactions++
+                        },
                     ),
             )
 

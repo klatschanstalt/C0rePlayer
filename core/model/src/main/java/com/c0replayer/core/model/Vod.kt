@@ -20,6 +20,9 @@ data class VodItem(
     val streamUrl: String? = null,
     val containerExtension: String? = null,
     val addedAt: Long = 0,
+    /** Externe IDs (z. B. für Trakt-Scrobbling); nur gesetzt, wenn die Quelle sie liefert. */
+    val imdbId: String? = null,
+    val tmdbId: Long? = null,
 )
 
 @Serializable
@@ -35,6 +38,8 @@ data class Episode(
     val streamUrl: String,
     val durationSec: Long? = null,
     val thumbnailUrl: String? = null,
+    val imdbId: String? = null,
+    val tmdbId: Long? = null,
 )
 
 @Serializable

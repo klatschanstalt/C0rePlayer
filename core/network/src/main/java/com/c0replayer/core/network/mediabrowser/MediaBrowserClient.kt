@@ -142,7 +142,7 @@ class MediaBrowserClient internal constructor(
     companion object {
         const val DEFAULT_PAGE_SIZE = 100
         const val MAX_PAGE_SIZE = 500
-        private const val ITEM_FIELDS = "Overview,Genres,ProductionYear,DateCreated,CommunityRating,RunTimeTicks"
+        private const val ITEM_FIELDS = "Overview,Genres,ProductionYear,DateCreated,CommunityRating,RunTimeTicks,ProviderIds"
     }
 }
 

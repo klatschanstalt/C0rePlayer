@@ -1,0 +1,20 @@
+package com.c0replayer.core.data.di
+
+import com.c0replayer.core.data.sync.SourceContentResolver
+import com.c0replayer.core.data.trakt.TraktScrobbler
+import com.c0replayer.core.model.ContentResolver
+import com.c0replayer.core.model.PlaybackTracker
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class DataModule {
+    @Binds
+    abstract fun bindContentResolver(impl: SourceContentResolver): ContentResolver
+
+    @Binds
+    abstract fun bindPlaybackTracker(impl: TraktScrobbler): PlaybackTracker
+}

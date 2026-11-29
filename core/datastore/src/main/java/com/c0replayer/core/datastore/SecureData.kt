@@ -30,6 +30,10 @@ data class TraktTokens(val accessToken: String, val refreshToken: String, val ex
 @Serializable
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** Intervall des automatischen Hintergrund-Abgleichs aller Quellen. */
+@Serializable
+enum class SyncInterval(val hours: Long) { OFF(0), H6(6), H12(12), H24(24) }
+
 /** Nicht geheime, aber ebenfalls verschlüsselt gespeicherte Benutzer-Präferenzen. */
 @Serializable
 data class UserPreferences(
@@ -40,5 +44,7 @@ data class UserPreferences(
     val reminderLeadMinutes: Int = 5,
     val hideLockedCategories: Boolean = false,
     val epgDaysToKeep: Int = 7,
+    val backgroundSync: SyncInterval = SyncInterval.H12,
+    val syncWifiOnly: Boolean = false,
     val lastSearchQueries: List<String> = emptyList(),
 )

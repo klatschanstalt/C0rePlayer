@@ -1,5 +1,6 @@
 package com.c0replayer.feature.livetv.epg
 
+import com.c0replayer.core.datastore.ParentalSession
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0replayer.core.common.time.Clock
@@ -8,7 +9,6 @@ import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.ReminderRepository
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.EpgProgram
-import com.c0replayer.feature.livetv.ParentalSession
 import com.c0replayer.feature.livetv.reminder.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject

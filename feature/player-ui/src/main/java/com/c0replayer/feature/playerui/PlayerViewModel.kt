@@ -28,6 +28,9 @@ import com.c0replayer.core.player.engine.PlaybackRequest
 import com.c0replayer.core.player.engine.PlayerUiState
 import com.c0replayer.core.player.engine.TrackOption
 import com.c0replayer.core.player.pip.PictureInPictureState
+import com.c0replayer.core.datastore.ParentalSession
+import com.c0replayer.feature.playerui.gesture.ChannelZap
+import kotlinx.coroutines.flow.combine
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.DateFormat
 import java.util.Date
@@ -86,8 +89,18 @@ class PlayerViewModel @Inject constructor(
     private val secureStorage: SecureStorage,
     private val openSubtitles: OpenSubtitlesClient,
     private val clock: Clock,
+    parentalSession: ParentalSession,
     val pipState: PictureInPictureState,
 ) : ViewModel() {
+
+    /** Senderliste für den schnellen Senderwechsel (ohne gesperrte Kategorien, solange der PIN-Tresor zu ist). */
+    val zapChannels: StateFlow<List<Channel>> = combine(
+        liveRepository.visibleChannels(),
+        liveRepository.lockedCategoryIds(),
+        parentalSession.unlocked,
+    ) { channels, locked, unlocked ->
+        if (unlocked || locked.isEmpty()) channels else channels.filter { it.categoryId !in locked }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val playback: StateFlow<PlayerUiState> = manager.state
 
@@ -121,6 +134,21 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun initializeCast() = castManager.initialize()
+
+    /** Zielsender für einen Wechsel um [step] (nur bei Live-Wiedergabe eines Senders). */
+    fun zapTarget(step: Int): Channel? {
+        val current = _screen.value.channel ?: return null
+        if (startedArgs?.programId != 0L) return null
+        return ChannelZap.neighbor(zapChannels.value, current.id, step)
+    }
+
+    /** Schneller Senderwechsel: löst den Nachbarsender auf und startet ihn, ohne den Player zu verlassen. */
+    fun zap(step: Int) {
+        val target = zapTarget(step) ?: return
+        val args = PlayerArgs(channelId = target.id)
+        startedArgs = args
+        resolveAndPlay(args)
+    }
 
     private fun resolveAndPlay(args: PlayerArgs) {
         resolveJob?.cancel()

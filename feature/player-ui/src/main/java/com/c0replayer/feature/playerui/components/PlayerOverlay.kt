@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.GraphicEq
@@ -79,6 +81,8 @@ data class OverlayActions(
     val onEnterPip: () -> Unit,
     val onOpenMultiView: () -> Unit,
     val onInteraction: () -> Unit,
+    /** Senderwechsel (±1) bei Live-Streams; `null`, wenn nicht verfügbar. */
+    val onZap: ((Int) -> Unit)? = null,
 )
 
 @Composable
@@ -192,6 +196,12 @@ private fun CenterControls(
 ) {
     val seconds = seekIncrementMs / 1000
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+        val zap = actions.onZap
+        if (!showSeek && zap != null) {
+            IconButton(onClick = { zap(-1) }, modifier = Modifier.size(56.dp)) {
+                Icon(Icons.Filled.SkipPrevious, contentDescription = "Vorheriger Sender", tint = Color.White, modifier = Modifier.size(36.dp))
+            }
+        }
         if (showSeek) {
             IconButton(onClick = { actions.onSeekBy(-seekIncrementMs) }, modifier = Modifier.size(56.dp)) {
                 Icon(
@@ -226,6 +236,11 @@ private fun CenterControls(
                     tint = Color.White,
                     modifier = Modifier.size(36.dp),
                 )
+            }
+        }
+        if (!showSeek && zap != null) {
+            IconButton(onClick = { zap(1) }, modifier = Modifier.size(56.dp)) {
+                Icon(Icons.Filled.SkipNext, contentDescription = "Nächster Sender", tint = Color.White, modifier = Modifier.size(36.dp))
             }
         }
     }
@@ -337,6 +352,7 @@ fun GestureHudView(hud: GestureHud, modifier: Modifier = Modifier) {
         is GestureHud.Volume -> Icons.AutoMirrored.Filled.VolumeUp to "${hud.percent} %"
         is GestureHud.Seek -> (if (hud.deltaMs < 0) Icons.Filled.FastRewind else Icons.Filled.FastForward) to
             PlayerText.seekPreview(hud.deltaMs, hud.targetMs, TimeFormat::formatDuration)
+        is GestureHud.Zap -> (if (hud.step > 0) Icons.Filled.SkipNext else Icons.Filled.SkipPrevious) to hud.label
     }
     HudPill(icon, text, modifier)
 }

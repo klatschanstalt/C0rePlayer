@@ -39,6 +39,7 @@ class PlexClient internal constructor(
         size: Int? = null,
     ): AppResult<PlexPage> = safeNetworkCall(ioDispatcher) {
         val url = PlexUrls.api(server, "library", "sections", sectionKey, "all").apply {
+            addQueryParameter("includeGuids", "1")
             if (start != null) addQueryParameter("X-Plex-Container-Start", start.toString())
             if (size != null) addQueryParameter("X-Plex-Container-Size", size.toString())
         }.build()
@@ -55,7 +56,7 @@ class PlexClient internal constructor(
     /** Alle Episoden einer Serie über sämtliche Staffeln hinweg. */
     suspend fun getAllEpisodes(server: PlexServer, showRatingKey: String): AppResult<List<PlexMetadata>> =
         safeNetworkCall(ioDispatcher) {
-            get(server, PlexUrls.api(server, "library", "metadata", showRatingKey, "allLeaves").build()).metadata
+            get(server, PlexUrls.api(server, "library", "metadata", showRatingKey, "allLeaves").addQueryParameter("includeGuids", "1").build()).metadata
         }
 
     private suspend fun get(server: PlexServer, url: HttpUrl): PlexMediaContainer =

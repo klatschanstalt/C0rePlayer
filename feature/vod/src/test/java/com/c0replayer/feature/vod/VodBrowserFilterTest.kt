@@ -45,3 +45,15 @@ class VodBrowserFilterTest {
         assertThat(VodBrowserFilter.sanitize(VodSelection.InCategory(9), visible)).isEqualTo(VodSelection.New)
     }
 }
+
+class VodUnlockTest {
+    @org.junit.Test
+    fun unlockedVault_liftsAllLocks() {
+        val locked = setOf(1L, 2L)
+        com.google.common.truth.Truth.assertThat(VodBrowserFilter.effectiveLocked(locked, unlocked = false)).isEqualTo(locked)
+        com.google.common.truth.Truth.assertThat(VodBrowserFilter.effectiveLocked(locked, unlocked = true)).isEmpty()
+        com.google.common.truth.Truth.assertThat(
+            VodBrowserFilter.isLocked(VodSelection.InCategory(1), VodBrowserFilter.effectiveLocked(locked, unlocked = true)),
+        ).isFalse()
+    }
+}

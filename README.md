@@ -1,51 +1,137 @@
-# C0rePlayer (Android Smartphones & Tablets)
+<div align="center">
 
-Moderner, kostenloser Open-Source IPTV- und Medienserver-Player für Android Smartphones und Tablets (M3U/M3U8, Xtream Codes, Plex, Jellyfin, Emby, Stremio).
+  <h1>📺 C0rePlayer</h1>
+  <p><strong>Moderner, 100 % kostenloser & werbefreier IPTV- und Medienserver-Client für Android Smartphones & Tablets</strong></p>
 
-* **100 % Kostenlos & Open Source:** Keine Werbung, keine Paywalls, keine versteckten Gebühren.
-* **Striktes BYOC (Bring Your Own Content):** C0rePlayer enthält keinerlei vorinstallierte Sender, Playlists oder Medieninhalte.
+  <p>
+    <a href="https://github.com">
+      <img src="https://shields.io" alt="Download APK" />
+    </a>
+    <a href="https://github.com">
+      <img src="https://shields.io" alt="MIT License" />
+    </a>
+    <img src="https://shields.io" alt="Android 10+" />
+    <img src="https://shields.io" alt="Kotlin 2.1" />
+    <img src="https://shields.io" alt="Jetpack Compose" />
+  </p>
 
----
+  <p>
+    <a href="#-download--installation">Download</a> •
+    <a href="#-funktionsumfang">Features</a> •
+    <a href="#-architektur">Architektur</a> •
+    <a href="#-selbst-kompilieren">Build</a> •
+    <a href="https://github.com">Feedback & Issues</a>
+  </p>
 
-## Server-Setup & Autonomer Build mit Claude Code
-
-### 1. Paket entpacken & isoliertes Setup starten
-```bash
-mkdir -p /Projects
-unzip -q /tmp/C0rePlayer-Isolated-Pack.zip -d /Projects/
-cd /Projects/C0rePlayer
-chmod +x setup-debian13.sh
-./setup-debian13.sh
-```
-
-### 2. Frische Claude-Code-Session starten
-```bash
-cd /Projects/C0rePlayer
-claude
-```
-
-### 3. Einmaligen autonomen Start-Prompt übergeben
-> **Lies `CLAUDE.md` vollständig und befolge ab sofort alle Regeln aus Sektion 0 (strikte Isolation auf `/Projects/C0rePlayer`, kein Zugriff auf übergeordnete Verzeichnisse oder fremde Sessions, Sub-Agents und Skills dürfen genutzt werden, müssen aber dieselben Richtlinien einhalten). Plane und implementiere nun vollständig autonom alle 5 Sprints für C0rePlayer (Android Smartphones & Tablets, 100 % kostenlos ohne Paywall). Nutze für unabhängige Module gerne parallele Sub-Agents, verifiziere nach jedem Sprint den Build und die Unit-Tests mit `GRADLE_USER_HOME=/Projects/C0rePlayer/.gradle-local ./gradlew testDebugUnitTest :app-mobile:assembleDebug --no-daemon`, behebe Fehler selbstständig und erstelle nach jedem Sprint einen sauberen lokalen Git-Commit. Starte jetzt mit Sprint 1 und arbeite bis zum Abschluss von Sprint 5 durch.**
+</div>
 
 ---
 
-## Funktionen
+> [!IMPORTANT]
+> **Rechtlicher Hinweis (Bring Your Own Content):**
+> **C0rePlayer** ist ein reiner Medien- und IPTV-Player. Die App enthält **keinerlei vorinstallierte TV-Sender, Playlists, Filme, Serien oder Streams** und bietet selbst keine Inhalte an. Nutzer müssen ihre eigenen, legalen Quellen (z. B. eigene M3U-Playlists, Xtream Codes oder selbst gehostete Medienserver wie Plex, Jellyfin und Emby) hinterlegen.
 
-| Bereich | Umfang |
-|---|---|
-| Quellen | M3U/M3U8 (URL oder lokale Datei, gzip), Xtream Codes, Plex, Jellyfin, Emby, Stremio-Addons |
-| Live-TV | Senderliste mit Kategorien & Favoriten, 2D-TV-Guide mit Viewport-Culling, Catch-up (Xtream, Flussonic, Shift, Vorlagen), Erinnerungen |
-| VOD | Filme & Serien quellenübergreifend, Staffel-/Episoden-Matrix, Weiterschauen, Offline-Downloads |
-| Suche | SQLite-FTS5-Volltextsuche (automatischer FTS4-Fallback) über Sender, Sendungen, Filme und Serien |
-| Player | Media3/ExoPlayer, Smart Reconnect, Audio-Delay ±2000 ms, Tonspur/Untertitel inkl. OpenSubtitles (eigener Key), 2x2 Multi-View mit Decoder-Schutz, Bild-in-Bild, Google Cast |
-| Datenschutz | Zugangsdaten und Präferenzen AES-256-GCM-verschlüsselt (Android Keystore), PIN-Kindersicherung (PBKDF2) |
+---
 
-Alle Funktionen sind kostenlos. Für OpenSubtitles und Trakt trägt jeder Nutzer bei Bedarf seine **eigenen** kostenlosen API-Zugangsdaten in den Einstellungen ein. Die App enthält keine fest eingebauten Keys.
+## 📥 Download & Installation
 
-## Build
+Die fertige Android-App (`.apk`) steht kostenlos und ohne Registrierung unter **[GitHub Releases](https://github.com)** bereit:
 
-```bash
-GRADLE_USER_HOME=$PWD/.gradle-local ./gradlew testDebugUnitTest :app-mobile:assembleDebug --no-daemon
+| Schritt | Aktion |
+| :---: | :--- |
+| **1** | Öffne die **[Releases-Seite](https://github.com)** auf deinem Android-Smartphone oder Tablet und lade die aktuelle `.apk` herunter. |
+| **2** | Tippe auf die heruntergeladene Datei (erlaube bei Bedarf einmalig *„Installation unbekannter Apps“* für deinen Browser). |
+| **3** | Öffne **C0rePlayer → Einstellungen → Quellen** und füge deine Playlist oder deinen Medienserver hinzu. |
+
+---
+
+## ✨ Funktionsumfang
+
+Alle Funktionen sind **dauerhaft kostenlos** – ohne Paywall, ohne Abo-Modell und ohne Werbebanner.
+
+### 📡 Quellen & Medienserver
+
+| Quelle | Unterstützte Standards & Details |
+| :--- | :--- |
+| **IPTV-Playlists** | Unbegrenzt viele **M3U / M3U8**-Listen sowie vollständige **Xtream Codes API** (Live, VOD, Serien) |
+| **Medienserver** | Direkte Einbindung von **Plex**, **Jellyfin**, **Emby** und **Stremio** |
+| **TV-Guide (EPG)** | Speichersicherer Streaming-Parser für **XMLTV** inkl. manuellem Zeitversatz (EPG-Offset) |
+| **Auto-Sync** | Automatischer Hintergrund-Abgleich von Playlists & EPG via Android `WorkManager` (Intervall & WLAN-Filter wählbar) |
+
+### 🎬 High-End Videoplayer (`Media3 / ExoPlayer + FFmpeg`)
+* **💎 Maximale Bild- & Tonqualität:** Unterstützung für **4K HDR10, Dolby Vision & Dolby Atmos** sowie Software-Audio-Decoder-Fallback für AC3, EAC3, DTS und `.ts`-Live-Streams.
+* **🔄 Smart Reconnects:** Erkennt Verbindungsabbrüche oder Timeouts im Hintergrund und baut den Stream automatisch neu auf, während das letzte Bild stehen bleibt.
+* **⊞ Multi-View (2×2 Grid):** Bis zu **4 Live-Streams gleichzeitig** auf einem Bildschirm ansehen – mit Einzel-Audio-Umschaltung und Hardware-Decoder-Schutz.
+* **🎚️ Audio-Sync-Kalibrator:** Echtzeit-Anpassung der Tonspur (`-2000 ms` bis `+2000 ms` in 25-ms-Schritten) bei asynchronem Ton.
+* **💬 Untertitel & OpenSubtitles:** Eingebettete Spuren, anpassbares Styling (Größe, Farbe, Hintergrund) sowie optionale Live-Suche über **OpenSubtitles.com**.
+* **👆 Touch-Gesten & Casting:** Wischen für Helligkeit, Lautstärke, Spulen und Kanalwechsel, systemweites **Picture-in-Picture (PiP)** sowie **Google Cast / Chromecast**.
+
+### 📅 EPG, Catch-up, Offline & Datenschutz
+* **🏟️ Live-Sport- & Event-Carousels:** Automatische Erkennung laufender und kommender Sportereignisse aus dem EPG direkt auf dem Startbildschirm.
+* **⏪ Catch-up & Timeshift:** Bereits gelaufene Sendungen direkt aus dem TV-Guide abrufen (*Xtream*, *Flussonic* und *Shift*).
+* **⬇️ Offline-Downloads:** Filme, Serienfolgen und Catch-up-Sendungen lokal herunterladen und unterwegs ohne Internet ansehen.
+* **🔒 Lokaler Datenschutz:** Alle Zugangsdaten und API-Keys werden lokal über den **Android Keystore (AES-GCM)** verschlüsselt gespeichert. Integrierter **PIN-Tresor** für Live-TV- und VOD-Kategorien.
+* **📱 Adaptives Tablet- & Smartphone-UI:** Automatischer Wechsel zwischen Bottom-Navigation (Smartphone Hochformat) und Navigation Rail / Split-Screen (Tablets & Querformat).
+
+---
+
+## 🏗️ Architektur
+
+C0rePlayer setzt auf eine modulare **Clean Architecture** mit **Kotlin**, **Jetpack Compose**, **Dagger Hilt**, **Room (SQLite FTS5/FTS4)** und **AndroidX Media3**:
+
+<details>
+<summary><strong>📂 Modulstruktur anzeigen (15 Gradle-Module)</strong></summary>
+
+```text
+C0rePlayer/
+├── app-mobile/          # Einstiegspunkt für Smartphones & Tablets (Adaptive Navigation, PiP)
+├── build-logic/         # Gradle Convention Plugins
+├── core/
+│   ├── model/           # Domain-Modelle
+│   ├── common/          # Dispatcher, Result-Wrapper & Hilfsklassen
+│   ├── database/        # Room-Datenbank inkl. SQLite FTS5/FTS4-Volltextsuche
+│   ├── datastore/       # AES-GCM verschlüsselter Einstellungs- & Credential-Speicher
+│   ├── network/         # API-Clients (Xtream, Plex, Jellyfin, Emby, Stremio, OpenSubtitles, Trakt)
+│   ├── parsers/         # Speichersichere Streaming-Parser für M3U und XMLTV
+│   ├── data/            # SourceSyncRepository & WorkManager Hintergrund-Synchronisation
+│   └── player/          # Media3 ExoPlayer-Engine, Multi-View-Pool, Audio-Delay & Cast
+└── feature/
+    ├── home/            # Startbildschirm, Weiterschauen & Live-Event-Carousels
+    ├── livetv/          # 60-FPS 2D-EPG-Zeitleiste, Sender-Editor & PIN-Schutz
+    ├── vod/             # Filme & Serien-Detailseiten, Staffel-Matrix & Offline-Downloads
+    ├── search/          # Globale Echtzeit-Volltextsuche
+    ├── player-ui/       # Touch-HUD, Gestensteuerung, Multi-View-Grid & Untertitel-Styler
+    └── settings/        # Quellen-Verwaltung, Hintergrund-Sync-Intervalle & API-Keys
 ```
 
-Voraussetzungen: JDK 17+, Android SDK (Plattform 35), `local.properties` mit `sdk.dir`.
+</details>
+
+---
+
+## 🛠️ Selbst kompilieren
+
+<details>
+<summary><strong>Anleitung zum Bauen aus dem Quellcode (JDK 21 + Android SDK 35)</strong></summary>
+
+1. **Repository klonen:**
+   ```bash
+   git clone https://github.com
+   cd C0rePlayer
+   ```
+2. **Optional eigene API-Keys hinterlegen:**
+   ```bash
+   cp secrets.properties.example secrets.properties
+   ```
+3. **Debug-APK kompilieren:**
+   ```bash
+   ./gradlew :app-mobile:assembleDebug --no-daemon
+   ```
+   Die fertige APK liegt anschließend unter `app-mobile/build/outputs/apk/debug/app-mobile-debug.apk`.
+
+</details>
+
+---
+
+## 📄 Lizenz
+
+Dieses Projekt steht unter der **[MIT License](LICENSE)** – frei nutzbar, veränderbar und teilbar für jeden.

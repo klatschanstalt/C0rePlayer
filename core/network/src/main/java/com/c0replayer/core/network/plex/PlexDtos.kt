@@ -3,6 +3,7 @@ package com.c0replayer.core.network.plex
 import com.c0replayer.core.network.json.FlexibleDoubleSerializer
 import com.c0replayer.core.network.json.FlexibleIntSerializer
 import com.c0replayer.core.network.json.FlexibleLongSerializer
+import com.c0replayer.core.network.json.ExternalIds
 import com.c0replayer.core.network.json.FlexibleStringSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -43,6 +44,9 @@ data class PlexDirectory(
 )
 
 @Serializable
+data class PlexGuid(@Serializable(FlexibleStringSerializer::class) val id: String? = null)
+
+@Serializable
 data class PlexMetadata(
     @Serializable(FlexibleStringSerializer::class) val ratingKey: String? = null,
     @Serializable(FlexibleStringSerializer::class) val key: String? = null,
@@ -65,7 +69,11 @@ data class PlexMetadata(
     @Serializable(FlexibleIntSerializer::class) val childCount: Int? = null,
     @SerialName("Genre") val genres: List<PlexTag> = emptyList(),
     @SerialName("Media") val media: List<PlexMedia> = emptyList(),
+    /** Externe Guids (nur mit `includeGuids=1`), z. B. `imdb://tt0133093`. */
+    @SerialName("Guid") val guids: List<PlexGuid> = emptyList(),
 ) {
+    val externalIds: ExternalIds get() = ExternalIds.fromPlexGuids(guids.mapNotNull { it.id })
+
     /** Erster abspielbarer Part (Plex liefert Medien als Media → Part). */
     val firstPart: PlexPart? get() = media.firstNotNullOfOrNull { m -> m.parts.firstOrNull { it.key != null } }
 }

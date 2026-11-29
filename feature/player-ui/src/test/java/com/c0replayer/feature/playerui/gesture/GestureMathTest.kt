@@ -76,3 +76,28 @@ class GestureMathTest {
         assertThat(GestureMath.initialBrightness(windowBrightness = 0f, systemBrightness = null)).isEqualTo(GestureMath.MIN_BRIGHTNESS)
     }
 }
+
+class ChannelZapTest {
+    private fun ch(id: Long, number: Int? = null) =
+        com.c0replayer.core.model.Channel(id = id, sourceId = 1, remoteId = "$id", name = "Sender $id", number = number, streamUrl = "u")
+
+    @org.junit.Test
+    fun zapStep_requiresThresholdAndMapsDirection() {
+        com.google.common.truth.Truth.assertThat(GestureMath.zapStep(-50f, 1000f)).isEqualTo(0)
+        com.google.common.truth.Truth.assertThat(GestureMath.zapStep(-300f, 1000f)).isEqualTo(1)
+        com.google.common.truth.Truth.assertThat(GestureMath.zapStep(300f, 1000f)).isEqualTo(-1)
+        com.google.common.truth.Truth.assertThat(GestureMath.zapStep(300f, 0f)).isEqualTo(0)
+    }
+
+    @org.junit.Test
+    fun neighbor_wrapsAroundAndHandlesEdgeCases() {
+        val list = listOf(ch(1, 1), ch(2), ch(3))
+        com.google.common.truth.Truth.assertThat(ChannelZap.neighbor(list, 1, 1)?.id).isEqualTo(2)
+        com.google.common.truth.Truth.assertThat(ChannelZap.neighbor(list, 1, -1)?.id).isEqualTo(3)
+        com.google.common.truth.Truth.assertThat(ChannelZap.neighbor(list, 3, 1)?.id).isEqualTo(1)
+        com.google.common.truth.Truth.assertThat(ChannelZap.neighbor(list, 99, 1)?.id).isEqualTo(1)
+        com.google.common.truth.Truth.assertThat(ChannelZap.neighbor(listOf(ch(1)), 1, 1)).isNull()
+        com.google.common.truth.Truth.assertThat(ChannelZap.neighbor(list, 1, 0)).isNull()
+        com.google.common.truth.Truth.assertThat(ChannelZap.label(list.first())).isEqualTo("1  Sender 1")
+    }
+}

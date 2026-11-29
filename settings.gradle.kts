@@ -20,6 +20,7 @@ rootProject.name = "C0rePlayer"
 include(":app-mobile")
 include(":core:model")
 include(":core:common")
+include(":core:data")
 include(":core:database")
 include(":core:datastore")
 include(":core:network")

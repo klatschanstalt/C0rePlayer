@@ -72,6 +72,18 @@ object GestureMath {
         else -> 0.5f
     }
 
+    /** Mindestanteil der Breite, ab dem eine horizontale Live-Geste einen Senderwechsel auslöst. */
+    const val ZAP_THRESHOLD: Float = 0.18f
+
+    /**
+     * Senderwechsel bei Live-Streams: Wischen nach links → nächster Sender (+1), nach rechts → vorheriger (-1).
+     * Unterhalb von [threshold] × Breite passiert nichts (0), damit versehentliche Gesten ignoriert werden.
+     */
+    fun zapStep(dragDx: Float, width: Float, threshold: Float = ZAP_THRESHOLD): Int {
+        if (width <= 0f || abs(dragDx) < width * threshold) return 0
+        return if (dragDx < 0) 1 else -1
+    }
+
     /**
      * Zielposition nach einer horizontalen Wischstrecke [dragDx] (px, nach rechts positiv) auf einer Fläche
      * der Breite [width]. Volle Breite entspricht [SEEK_FULL_WIDTH_MS]. Ist [durationMs] bekannt (> 0), wird

@@ -22,6 +22,9 @@ object VodBrowserFilter {
     fun visibleItems(items: List<VodItem>, restrictedIds: Set<Long>): List<VodItem> =
         if (restrictedIds.isEmpty()) items else items.filter { it.categoryId == null || it.categoryId !in restrictedIds }
 
+    /** Nach erfolgreicher PIN-Eingabe (PIN-Tresor entsperrt) gilt keine Kategorie mehr als gesperrt. */
+    fun effectiveLocked(lockedIds: Set<Long>, unlocked: Boolean): Set<Long> = if (unlocked) emptySet() else lockedIds
+
     /** Ist die aktuelle Auswahl eine gesperrte Kategorie, wird kein Inhalt angezeigt. */
     fun isLocked(selection: VodSelection, lockedIds: Set<Long>): Boolean =
         selection is VodSelection.InCategory && selection.categoryId in lockedIds

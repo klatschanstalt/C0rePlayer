@@ -21,6 +21,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FiberNew
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material3.Button
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -54,13 +56,19 @@ import com.c0replayer.core.model.VodItem
 fun VodBrowserRoute(onOpenDetail: (vodId: Long) -> Unit, onOpenDownloads: () -> Unit) {
     val viewModel: VodBrowserViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val pinRequest by viewModel.pinRequest.collectAsStateWithLifecycle()
     VodBrowserScreen(
         state = state,
         onSelectKind = viewModel::selectKind,
         onSelect = viewModel::select,
         onOpenDetail = onOpenDetail,
         onOpenDownloads = onOpenDownloads,
+        onUnlock = viewModel::requestUnlock,
+        onLockAgain = viewModel::lockAgain,
     )
+    pinRequest?.let { request ->
+        VodPinDialog(lastResult = request.lastResult, onSubmit = viewModel::submitPin, onDismiss = viewModel::dismissPin)
+    }
 }
 
 private val tabs = listOf(ContentKind.MOVIE to "Filme", ContentKind.SERIES to "Serien")
@@ -73,12 +81,19 @@ internal fun VodBrowserScreen(
     onSelect: (VodSelection) -> Unit,
     onOpenDetail: (Long) -> Unit,
     onOpenDownloads: () -> Unit,
+    onUnlock: () -> Unit = {},
+    onLockAgain: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Filme & Serien") },
                 actions = {
+                    if (state.unlocked && state.lockedCategoryIds.isNotEmpty()) {
+                        IconButton(onClick = onLockAgain) {
+                            Icon(Icons.Filled.LockOpen, contentDescription = "Wieder sperren")
+                        }
+                    }
                     IconButton(onClick = onOpenDownloads) {
                         Icon(Icons.Filled.Download, contentDescription = "Downloads")
                     }
@@ -110,12 +125,17 @@ internal fun VodBrowserScreen(
                         message = "Füge in den Einstellungen eine eigene Quelle hinzu (M3U, Xtream, Plex, Jellyfin, " +
                             "Emby oder Stremio). C0rePlayer enthält keine vorinstallierten Inhalte.",
                     )
-                    state.selectionLocked -> EmptyState(
-                        icon = Icons.Filled.Lock,
-                        title = "Kategorie gesperrt",
-                        message = "Diese Kategorie ist durch die Kindersicherung gesperrt. " +
-                            "Die Sperre lässt sich in den Einstellungen bzw. im Kategorien-Editor aufheben.",
-                    )
+                    state.selectionLocked -> Column(
+                        Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        EmptyState(
+                            icon = Icons.Filled.Lock,
+                            title = "Kategorie gesperrt",
+                            message = "Diese Kategorie ist durch die Kindersicherung gesperrt.",
+                        )
+                        Button(onClick = onUnlock) { Text("Mit PIN entsperren") }
+                    }
                     state.isLoading && state.items.isEmpty() ->
                         CircularProgressIndicator(Modifier.align(Alignment.Center))
                     state.items.isEmpty() -> EmptyState(

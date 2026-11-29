@@ -1,5 +1,6 @@
 package com.c0replayer.core.network.stremio
 
+import com.c0replayer.core.network.json.ExternalIds
 import com.c0replayer.core.common.id.StableId
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.ContentKind
@@ -54,6 +55,8 @@ object StremioMapper {
             genre = meta.genres.joinToString(", ").ifEmpty { null },
             durationSec = MetaText.runtimeSeconds(meta.runtime),
             streamUrl = if (kind == ContentKind.MOVIE) StremioUrls.resource(baseUrl, "stream", type, id) else null,
+            imdbId = ExternalIds.fromStremioId(id).imdb,
+            tmdbId = ExternalIds.fromStremioId(id).tmdb,
         )
     }
 

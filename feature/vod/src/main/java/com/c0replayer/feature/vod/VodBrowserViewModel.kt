@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.VodRepository
+import com.c0replayer.core.datastore.ParentalSession
+import com.c0replayer.core.datastore.PinCheck
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.VodItem
@@ -14,6 +16,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -25,12 +29,16 @@ import kotlinx.coroutines.flow.stateIn
 data class VodBrowserUiState(
     val kind: ContentKind = ContentKind.MOVIE,
     val categories: List<Category> = emptyList(),
+    /** Alle gesperrten Kategorien (für das Schloss-Symbol), unabhängig vom Tresor-Zustand. */
     val lockedCategoryIds: Set<Long> = emptySet(),
+    /** PIN-Tresor in dieser Sitzung entsperrt (gemeinsam mit Live-TV). */
+    val unlocked: Boolean = false,
     val selection: VodSelection = VodSelection.New,
     val items: List<VodItem> = emptyList(),
     val isLoading: Boolean = true,
 ) {
-    val selectionLocked: Boolean get() = VodBrowserFilter.isLocked(selection, lockedCategoryIds)
+    val selectionLocked: Boolean
+        get() = VodBrowserFilter.isLocked(selection, VodBrowserFilter.effectiveLocked(lockedCategoryIds, unlocked))
 
     /** Keine einzige Kategorie und keine Titel: Es wurde noch keine Quelle mit VOD-Inhalten eingerichtet. */
     val hasNoContent: Boolean get() = !isLoading && categories.isEmpty() && items.isEmpty()
@@ -39,15 +47,24 @@ data class VodBrowserUiState(
 private data class BrowserContent(
     val visible: List<Category>,
     val restrictedIds: Set<Long>,
+    /** Wirksam gesperrt (leer, wenn der PIN-Tresor entsperrt ist). */
     val lockedIds: Set<Long>,
+    val allLockedIds: Set<Long>,
+    val unlocked: Boolean,
 )
+
+data class VodPinRequest(val categoryId: Long, val lastResult: PinCheck? = null)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class VodBrowserViewModel @Inject constructor(
     private val vodRepository: VodRepository,
     private val liveRepository: LiveRepository,
+    private val parentalSession: ParentalSession,
 ) : ViewModel() {
+
+    private val _pinRequest = MutableStateFlow<VodPinRequest?>(null)
+    val pinRequest: StateFlow<VodPinRequest?> = _pinRequest.asStateFlow()
 
     private val kind = MutableStateFlow(ContentKind.MOVIE)
     private val selections = MutableStateFlow<Map<ContentKind, VodSelection>>(emptyMap())
@@ -57,8 +74,10 @@ class VodBrowserViewModel @Inject constructor(
             liveRepository.categories(k),
             liveRepository.categories(k, includeHidden = true),
             liveRepository.lockedCategoryIds(),
-        ) { visible, all, locked ->
-            BrowserContent(visible, VodBrowserFilter.restrictedCategoryIds(all, locked), locked)
+            parentalSession.unlocked,
+        ) { visible, all, locked, unlocked ->
+            val effective = VodBrowserFilter.effectiveLocked(locked, unlocked)
+            BrowserContent(visible, VodBrowserFilter.restrictedCategoryIds(all, effective), effective, locked, unlocked)
         }
     }
 
@@ -79,7 +98,8 @@ class VodBrowserViewModel @Inject constructor(
         VodBrowserUiState(
             kind = k,
             categories = c.visible,
-            lockedCategoryIds = c.lockedIds,
+            lockedCategoryIds = c.allLockedIds,
+            unlocked = c.unlocked,
             selection = sel,
             items = list.orEmpty(),
             isLoading = list == null,
@@ -90,9 +110,35 @@ class VodBrowserViewModel @Inject constructor(
         kind.value = newKind
     }
 
+    /** Gesperrte Kategorie gewählt und Tresor zu → PIN abfragen, sonst direkt auswählen. */
     fun select(selection: VodSelection) {
+        val state = uiState.value
+        if (selection is VodSelection.InCategory && selection.categoryId in state.lockedCategoryIds && !state.unlocked) {
+            _pinRequest.value = VodPinRequest(selection.categoryId)
+        }
         selections.value = selections.value + (kind.value to selection)
     }
+
+    fun requestUnlock() {
+        val selection = uiState.value.selection as? VodSelection.InCategory ?: return
+        _pinRequest.value = VodPinRequest(selection.categoryId)
+    }
+
+    fun submitPin(pin: String) {
+        val request = _pinRequest.value ?: return
+        viewModelScope.launch {
+            when (val result = parentalSession.unlock(pin)) {
+                PinCheck.Success, PinCheck.NoPinSet -> _pinRequest.value = null
+                else -> _pinRequest.value = request.copy(lastResult = result)
+            }
+        }
+    }
+
+    fun dismissPin() {
+        _pinRequest.value = null
+    }
+
+    fun lockAgain() = parentalSession.lock()
 
     private companion object {
         const val NEW_LIMIT = 200

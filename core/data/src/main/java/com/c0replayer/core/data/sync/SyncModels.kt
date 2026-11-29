@@ -1,4 +1,4 @@
-package com.c0replayer.feature.settings.sync
+package com.c0replayer.core.data.sync
 
 /** Fortschritt eines Quellen-Abgleichs für die Oberfläche. */
 sealed interface SyncStatus {

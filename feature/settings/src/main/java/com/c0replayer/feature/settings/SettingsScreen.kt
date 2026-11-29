@@ -46,11 +46,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.c0replayer.core.data.trakt.TraktLoginState
+import com.c0replayer.core.datastore.SyncInterval
 import com.c0replayer.core.datastore.ThemeMode
 import com.c0replayer.core.model.DecoderMode
 import com.c0replayer.core.model.SourceConfig
-import com.c0replayer.feature.settings.sync.SyncPhase
-import com.c0replayer.feature.settings.sync.SyncStatus
+import com.c0replayer.core.data.sync.SyncPhase
+import com.c0replayer.core.data.sync.SyncStatus
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.roundToInt
@@ -116,6 +118,28 @@ fun SettingsRoute(
                 }
             }
             item { Clickable("Kategorien verwalten", "Umbenennen, sortieren, ausblenden, sperren", onOpenCategoryEditor) }
+
+            header("Automatischer Abgleich")
+            item {
+                Choice(
+                    title = "Quellen & TV-Guide im Hintergrund aktualisieren",
+                    options = listOf(
+                        SyncInterval.OFF to "Aus",
+                        SyncInterval.H6 to "Alle 6 Stunden",
+                        SyncInterval.H12 to "Alle 12 Stunden",
+                        SyncInterval.H24 to "Alle 24 Stunden",
+                    ),
+                    selected = prefs.backgroundSync,
+                    onSelect = { interval -> viewModel.setBackgroundSync(interval, prefs.syncWifiOnly) },
+                )
+            }
+            if (prefs.backgroundSync != SyncInterval.OFF) {
+                item {
+                    Toggle("Nur im WLAN", "Abgleich nur über nicht getaktete Verbindungen", prefs.syncWifiOnly) { v ->
+                        viewModel.setBackgroundSync(prefs.backgroundSync, v)
+                    }
+                }
+            }
 
             header("Wiedergabe")
             item {

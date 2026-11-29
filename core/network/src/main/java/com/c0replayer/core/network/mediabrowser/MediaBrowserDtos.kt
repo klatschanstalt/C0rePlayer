@@ -77,6 +77,7 @@ data class MediaBrowserItem(
     @Serializable(FlexibleStringSerializer::class) @SerialName("ChannelNumber") val channelNumber: String? = null,
     @Serializable(FlexibleStringSerializer::class) @SerialName("Number") val number: String? = null,
     @SerialName("Container") val container: String? = null,
+    @SerialName("ProviderIds") val providerIds: Map<String, String> = emptyMap(),
 )
 
 /** Eine Seite einer Item-Abfrage. */

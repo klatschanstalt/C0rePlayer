@@ -1,5 +1,6 @@
 package com.c0replayer.core.network.plex
 
+import com.c0replayer.core.network.json.ExternalIds
 import com.c0replayer.core.common.id.StableId
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.ContentKind
@@ -50,6 +51,8 @@ object PlexMapper {
             streamUrl = if (kind == ContentKind.MOVIE) part?.key?.let { PlexUrls.streamUrlFromPartKey(server, it) } else null,
             containerExtension = part?.container,
             addedAt = (meta.addedAt ?: 0L) * 1000L,
+            imdbId = meta.externalIds.imdb,
+            tmdbId = meta.externalIds.tmdb,
         )
     }
 
@@ -72,6 +75,8 @@ object PlexMapper {
             streamUrl = PlexUrls.streamUrlFromPartKey(server, partKey),
             durationSec = meta.duration?.let { it / 1000 },
             thumbnailUrl = PlexUrls.imageUrl(server, meta.thumb),
+            imdbId = meta.externalIds.imdb,
+            tmdbId = meta.externalIds.tmdb,
         )
     }
 

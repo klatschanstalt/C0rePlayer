@@ -111,12 +111,16 @@ class TraktClient(
         if (clientId.isBlank()) return missingClientId()
         if (media.ids.isEmpty) return AppResult.Error(AppError.Validation("Keine Trakt-/IMDb-/TMDB-/TVDB-ID angegeben"))
         return safeNetworkCall(ioDispatcher) {
-            val wrapper = TraktIdsWrapper(media.ids)
-            val body = TraktScrobbleRequest(
-                movie = wrapper.takeIf { media is TraktMedia.Movie },
-                episode = wrapper.takeIf { media is TraktMedia.Episode },
-                progress = progressPercent.coerceIn(0.0, 100.0),
-            )
+            val progress = progressPercent.coerceIn(0.0, 100.0)
+            val body = when (media) {
+                is TraktMedia.Movie -> TraktScrobbleRequest(movie = TraktIdsWrapper(media.ids), progress = progress)
+                is TraktMedia.Episode -> TraktScrobbleRequest(episode = TraktEpisodeRef(ids = media.ids), progress = progress)
+                is TraktMedia.ShowEpisode -> TraktScrobbleRequest(
+                    show = TraktIdsWrapper(media.ids),
+                    episode = TraktEpisodeRef(season = media.season, number = media.number),
+                    progress = progress,
+                )
+            }
             val dto = api.scrobble(clientId, bearer(accessToken), action.path, body).bodyOrThrow()
             TraktScrobbleResult(dto.id, dto.action, dto.progress)
         }
@@ -135,6 +139,7 @@ class TraktClient(
         return safeNetworkCall(ioDispatcher) {
             val body = TraktHistoryRequest(
                 movies = valid.filterIsInstance<TraktMedia.Movie>().map { TraktHistoryItem(it.ids, watchedAtIso) },
+                // Episoden ohne eigene IDs (ShowEpisode) lassen sich nicht über sync/history melden.
                 episodes = valid.filterIsInstance<TraktMedia.Episode>().map { TraktHistoryItem(it.ids, watchedAtIso) },
             )
             val dto = api.addToHistory(clientId, bearer(accessToken), body).bodyOrThrow()

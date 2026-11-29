@@ -18,7 +18,11 @@ import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.database.dao.WatchProgressDao
 import com.c0replayer.core.database.entity.asEntity
 import com.c0replayer.core.datastore.UserPreferencesRepository
+import com.c0replayer.core.model.PlaybackAction
+import com.c0replayer.core.model.PlaybackEvent
+import com.c0replayer.core.model.PlaybackTracker
 import com.c0replayer.core.model.PlayerSettings
+import com.c0replayer.core.model.ProgressType
 import com.c0replayer.core.model.WatchProgress
 import com.c0replayer.core.player.audio.AudioDelayProcessor
 import com.c0replayer.core.player.reconnect.ReconnectBackoff
@@ -50,6 +54,7 @@ class C0rePlayerManager @Inject constructor(
     private val preferences: UserPreferencesRepository,
     private val progressDao: WatchProgressDao,
     private val clock: Clock,
+    private val playbackTracker: PlaybackTracker,
     @Dispatcher(C0reDispatchers.Main) mainDispatcher: CoroutineDispatcher,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + mainDispatcher)
@@ -71,6 +76,12 @@ class C0rePlayerManager @Inject constructor(
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _state.update { it.copy(isPlaying = isPlaying) }
             if (!isPlaying) saveProgress()
+            // Beim Puffern meldet ExoPlayer ebenfalls "nicht spielend" – nur echte Pausen an Trakt melden.
+            val p = built?.player
+            when {
+                isPlaying -> track(PlaybackAction.START)
+                p != null && !p.playWhenReady -> track(PlaybackAction.PAUSE)
+            }
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -79,7 +90,10 @@ class C0rePlayerManager @Inject constructor(
                 reconnectJob?.cancel()
                 _state.update { it.copy(reconnectAttempt = 0, errorMessage = null) }
             }
-            if (playbackState == Player.STATE_ENDED) saveProgress(completed = true)
+            if (playbackState == Player.STATE_ENDED) {
+                saveProgress(completed = true)
+                track(PlaybackAction.STOP, completed = true)
+            }
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -100,6 +114,7 @@ class C0rePlayerManager @Inject constructor(
         val current = ensurePlayer(request.userAgent, request.referrer)
         reconnectJob?.cancel()
         saveProgress()
+        track(PlaybackAction.STOP)
 
         var startPosition = request.startPositionMs
         if (!request.isLive && startPosition == 0L && request.contentKey != null) {
@@ -337,6 +352,7 @@ class C0rePlayerManager @Inject constructor(
 
     fun stop() {
         saveProgress()
+        track(PlaybackAction.STOP)
         reconnectJob?.cancel()
         tickerJob?.cancel()
         player?.stop()
@@ -353,6 +369,17 @@ class C0rePlayerManager @Inject constructor(
         built?.let { release(it) }
         built = null
         builtForAgent = null
+    }
+
+    /** Meldet Start/Pause/Stop von Filmen und Episoden an den [PlaybackTracker] (z. B. Trakt). */
+    private fun track(action: PlaybackAction, completed: Boolean = false) {
+        val request = _state.value.request ?: return
+        val type = request.progressType?.takeIf { it == ProgressType.MOVIE || it == ProgressType.EPISODE } ?: return
+        val p = built?.player ?: return
+        val duration = p.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: return
+        val percent = if (completed) 100.0 else p.currentPosition * 100.0 / duration
+        val event = PlaybackEvent(type, request.itemId, action, percent)
+        scope.launch { playbackTracker.onPlaybackEvent(event) }
     }
 
     /** Wird vom CastManager genutzt, um die lokale Wiedergabe beim Session-Wechsel zu pausieren/fortzusetzen. */

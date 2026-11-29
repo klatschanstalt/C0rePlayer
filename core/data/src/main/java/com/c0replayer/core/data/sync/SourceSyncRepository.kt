@@ -1,4 +1,4 @@
-package com.c0replayer.feature.settings.sync
+package com.c0replayer.core.data.sync
 
 import android.content.Context
 import android.net.Uri
@@ -46,7 +46,7 @@ import kotlinx.coroutines.withContext
  * Sperren) bleiben dank partieller Upserts erhalten. Alles läuft streamend in 1.000er-Batches.
  */
 @Singleton
-class SourceSyncManager @Inject constructor(
+class SourceSyncRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val database: C0reDatabase,
     private val sources: SourceRepository,

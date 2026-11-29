@@ -1,5 +1,6 @@
 package com.c0replayer.core.network.mediabrowser
 
+import com.c0replayer.core.network.json.ExternalIds
 import com.c0replayer.core.common.id.StableId
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.Channel
@@ -56,6 +57,8 @@ object MediaBrowserMapper {
             streamUrl = if (kind == ContentKind.MOVIE) MediaBrowserUrls.stream(session, id) else null,
             containerExtension = item.container,
             addedAt = parseDateMs(item.dateCreated) ?: 0L,
+            imdbId = ExternalIds.fromProviderIds(item.providerIds).imdb,
+            tmdbId = ExternalIds.fromProviderIds(item.providerIds).tmdb,
         )
     }
 
@@ -75,6 +78,8 @@ object MediaBrowserMapper {
             streamUrl = MediaBrowserUrls.stream(session, id),
             durationSec = item.runTimeTicks?.let { it / TICKS_PER_SECOND },
             thumbnailUrl = item.imageTags["Primary"]?.let { MediaBrowserUrls.image(session, id, "Primary", it) },
+            imdbId = ExternalIds.fromProviderIds(item.providerIds).imdb,
+            tmdbId = ExternalIds.fromProviderIds(item.providerIds).tmdb,
         )
     }
 

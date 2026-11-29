@@ -1,0 +1,230 @@
+package com.c0replayer.core.data
+
+import com.c0replayer.core.common.time.Clock
+import com.c0replayer.core.data.sync.EpgImporter
+import com.c0replayer.core.data.sync.HttpStreams
+import com.c0replayer.core.data.sync.PlaylistImporter
+import com.c0replayer.core.data.sync.SourceSessions
+import com.c0replayer.core.data.sync.SourceSyncRepository
+import com.c0replayer.core.data.sync.SyncStatus
+import com.c0replayer.core.database.C0reDatabase
+import com.c0replayer.core.database.repository.SourceRepository
+import com.c0replayer.core.datastore.SecureStorage
+import com.c0replayer.core.datastore.UserPreferencesRepository
+import com.c0replayer.core.model.CatchupType
+import com.c0replayer.core.model.ContentKind
+import com.c0replayer.core.model.SourceConfig
+import com.c0replayer.core.model.SourceCredentials
+import com.c0replayer.core.model.SourceType
+import com.c0replayer.core.network.json.C0reNetworkJson
+import com.c0replayer.core.network.mediabrowser.MediaBrowserClient
+import com.c0replayer.core.network.plex.PlexClient
+import com.c0replayer.core.network.stremio.StremioClient
+import com.c0replayer.core.network.xtream.XtreamClient
+import com.c0replayer.core.parsers.m3u.M3uParser
+import com.c0replayer.core.parsers.xmltv.SportEventClassifier
+import com.c0replayer.core.parsers.xmltv.XmltvParser
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+/**
+ * End-to-End-Tests der Sync-Pipeline: MockWebServer liefert Playlist, XMLTV und Xtream-API,
+ * geschrieben wird in eine echte In-Memory-Room-Datenbank (inkl. FTS-Triggern).
+ */
+@RunWith(RobolectricTestRunner::class)
+class SourceSyncRepositoryTest {
+    private val server = MockWebServer()
+    private lateinit var db: C0reDatabase
+    private var now = 1_735_740_000_000L // 2025-01-01 14:00 UTC
+    private var playlistChannels = 3
+    private var xtreamAuth = 1
+    private var xtreamStatus = 200
+
+    @Before
+    fun setUp() {
+        db = C0reDatabase.inMemory(RuntimeEnvironment.getApplication())
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.requestUrl!!.encodedPath
+                return when {
+                    path == "/list.m3u" -> MockResponse().setBody(playlist())
+                    path == "/epg.xml" || path == "/xmltv.php" -> MockResponse().setBody(xmltv())
+                    path == "/player_api.php" -> xtream(request.requestUrl!!.queryParameter("action"))
+                    else -> MockResponse().setResponseCode(404)
+                }
+            }
+        }
+        server.start()
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+        server.shutdown()
+    }
+
+    private fun playlist() = buildString {
+        appendLine("""#EXTM3U url-tvg="${server.url("/epg.xml")}"""")
+        for (i in 0 until playlistChannels) {
+            appendLine("""#EXTINF:-1 tvg-id="ch$i" group-title="Gruppe",Sender $i""")
+            appendLine("https://stream.example.invalid/live/$i.ts")
+        }
+        appendLine("""#EXTINF:-1 group-title="Filme",Ein Film""")
+        appendLine("https://stream.example.invalid/movie/u/p/1.mkv")
+    }
+
+    private fun xmltv() = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <tv>
+          <programme start="20250101140000 +0000" stop="20250101160000 +0000" channel="ch0"><title>FC A vs. FC B</title><category>Fußball</category></programme>
+          <programme start="20250101160000 +0000" stop="20250101170000 +0000" channel="ch1"><title>Nachrichten</title></programme>
+          <programme start="20250101160000 +0000" stop="20250101170000 +0000" channel="fremd"><title>Ignoriert</title></programme>
+        </tv>
+    """.trimIndent()
+
+    private fun xtream(action: String?): MockResponse {
+        if (xtreamStatus != 200) return MockResponse().setResponseCode(xtreamStatus)
+        val body = when (action) {
+            null -> """{"user_info":{"auth":$xtreamAuth,"status":"Active"},"server_info":{"url":"example.invalid"}}"""
+            "get_live_categories" -> """[{"category_id":"1","category_name":"Sport"}]"""
+            "get_live_streams" -> """[
+                {"stream_id":101,"name":"Sport 1","category_id":"1","epg_channel_id":"ch0","tv_archive":1,"tv_archive_duration":"3"},
+                {"stream_id":"102","name":"News","category_id":"1","epg_channel_id":"ch1","tv_archive":0}
+            ]"""
+            "get_vod_categories" -> """[{"category_id":"10","category_name":"Action"}]"""
+            "get_vod_streams" -> """[{"stream_id":501,"name":"Matrix","category_id":"10","container_extension":"mkv","tmdb":"603"}]"""
+            "get_series_categories" -> """[{"category_id":"20","category_name":"Drama"}]"""
+            "get_series" -> """[{"series_id":900,"name":"Eine Serie","category_id":"20","tmdb_id":"1399"}]"""
+            else -> "[]"
+        }
+        return MockResponse().setBody(body).setHeader("Content-Type", "application/json")
+    }
+
+    private fun TestScope.repository(): Triple<SourceSyncRepository, SourceRepository, SecureStorage> {
+        val context = RuntimeEnvironment.getApplication()
+        val okHttp = OkHttpClient()
+        val json = C0reNetworkJson.default
+        val io = Dispatchers.IO
+        val secure = SecureStorage(DataTestSupport.secureStore(backgroundScope))
+        val prefs = UserPreferencesRepository(DataTestSupport.preferencesStore(backgroundScope))
+        val mediaBrowser = MediaBrowserClient(okHttp, json, io)
+        val sources = SourceRepository(db.sourceDao())
+        val repo = SourceSyncRepository(
+            context = context,
+            database = db,
+            sources = sources,
+            preferences = prefs,
+            sessions = SourceSessions(secure, mediaBrowser),
+            http = HttpStreams(okHttp),
+            playlistImporter = PlaylistImporter(db, M3uParser()),
+            epgImporter = EpgImporter(db, XmltvParser(), SportEventClassifier()),
+            xtream = XtreamClient(okHttp, json, io),
+            plex = PlexClient(okHttp, json, io),
+            mediaBrowser = mediaBrowser,
+            stremio = StremioClient(okHttp, json, io),
+            clock = Clock { now },
+        )
+        return Triple(repo, sources, secure)
+    }
+
+    @Test
+    fun m3uSync_importsChannelsVodAndFilteredEpg() = runTest {
+        val (repo, sources, _) = repository()
+        val id = sources.add(SourceConfig(name = "Playlist", type = SourceType.M3U, url = server.url("/list.m3u").toString()))
+
+        assertThat(repo.sync(id)).isTrue()
+
+        val status = repo.status.value as SyncStatus.Finished
+        assertThat(status.report.channels).isEqualTo(3)
+        assertThat(status.report.movies).isEqualTo(1)
+        assertThat(status.report.programs).isEqualTo(2) // "fremd" gehört zu keinem Sender
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(3)
+        assertThat(db.epgDao().observeSportEvents(now, now + 3_600_000).first()).hasSize(1)
+        assertThat(db.searchDao().searchPrograms("nachricht*", now)).hasSize(1)
+        assertThat(sources.get(id)!!.lastSyncedAt).isEqualTo(now)
+    }
+
+    @Test
+    fun resync_removesStaleEntriesButKeepsFavorites() = runTest {
+        val (repo, sources, _) = repository()
+        val id = sources.add(SourceConfig(name = "Playlist", type = SourceType.M3U, url = server.url("/list.m3u").toString()))
+        repo.sync(id)
+        val first = db.channelDao().observeVisible().first().first { it.name == "Sender 0" }
+        db.channelDao().toggleFavorite(first.id)
+
+        playlistChannels = 1
+        now += 60_000
+        assertThat(repo.sync(id)).isTrue()
+
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(1)
+        assertThat(db.channelDao().getById(first.id)!!.isFavorite).isTrue()
+        // EPG der entfernten Sender ist ebenfalls weg (neuer syncToken).
+        assertThat(db.epgDao().getInWindow(listOf("ch1"), 0, Long.MAX_VALUE)).isEmpty()
+    }
+
+    @Test
+    fun xtreamSync_importsLiveVodSeriesWithCatchupAndTmdbIds() = runTest {
+        val (repo, sources, secure) = repository()
+        val id = sources.add(SourceConfig(name = "Xtream", type = SourceType.XTREAM, url = server.url("/").toString(), username = "user"))
+        secure.setCredentials(id, SourceCredentials(password = "pass"))
+
+        assertThat(repo.sync(id)).isTrue()
+
+        val report = (repo.status.value as SyncStatus.Finished).report
+        assertThat(report.channels).isEqualTo(2)
+        assertThat(report.movies).isEqualTo(1)
+        assertThat(report.series).isEqualTo(1)
+        assertThat(report.programs).isEqualTo(2)
+
+        val sport = db.channelDao().observeVisible().first().first { it.name == "Sport 1" }
+        assertThat(sport.catchupType).isEqualTo(CatchupType.XTREAM)
+        assertThat(sport.catchupDays).isEqualTo(3)
+        assertThat(sport.streamUrl).endsWith("/live/user/pass/101.ts")
+
+        val movie = db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first().single()
+        assertThat(movie.tmdbId).isEqualTo(603L)
+        val series = db.vodDao().observeRecentlyAdded(ContentKind.SERIES).first().single()
+        assertThat(series.tmdbId).isEqualTo(1399L)
+        assertThat(db.categoryDao().observeByKind(ContentKind.LIVE).first().map { it.name }).containsExactly("Sport")
+    }
+
+    @Test
+    fun xtreamSync_failsWithReadableStatusOnBadCredentials() = runTest {
+        val (repo, sources, secure) = repository()
+        val id = sources.add(SourceConfig(name = "Xtream", type = SourceType.XTREAM, url = server.url("/").toString(), username = "user"))
+        secure.setCredentials(id, SourceCredentials(password = "falsch"))
+        xtreamAuth = 0
+
+        assertThat(repo.sync(id)).isFalse()
+        val failed = repo.status.value as SyncStatus.Failed
+        assertThat(failed.sourceId).isEqualTo(id)
+        assertThat(failed.message).isNotEmpty()
+        assertThat(failed.message).doesNotContain("falsch") // Passwort darf nie in Fehlermeldungen landen
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(0)
+    }
+
+    @Test
+    fun syncAll_skipsDisabledSources() = runTest {
+        val (repo, sources, _) = repository()
+        val active = sources.add(SourceConfig(name = "Aktiv", type = SourceType.M3U, url = server.url("/list.m3u").toString()))
+        val disabled = sources.add(SourceConfig(name = "Aus", type = SourceType.M3U, url = server.url("/list.m3u").toString(), enabled = false))
+
+        assertThat(repo.syncAll()).isTrue()
+        assertThat(db.channelDao().countBySource(active)).isEqualTo(3)
+        assertThat(db.channelDao().countBySource(disabled)).isEqualTo(0)
+    }
+}

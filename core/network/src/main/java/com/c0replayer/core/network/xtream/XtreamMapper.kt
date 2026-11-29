@@ -1,5 +1,6 @@
 package com.c0replayer.core.network.xtream
 
+import com.c0replayer.core.network.json.ExternalIds
 import com.c0replayer.core.common.id.StableId
 import com.c0replayer.core.model.CatchupType
 import com.c0replayer.core.model.Category
@@ -75,6 +76,7 @@ object XtreamMapper {
             streamUrl = XtreamUrls.movie(credentials.baseUrl, credentials.username, credentials.password, streamId, ext),
             containerExtension = ext,
             addedAt = (dto.added ?: 0L) * 1000L,
+            tmdbId = ExternalIds.tmdbOrNull(dto.tmdb ?: dto.tmdbIdAlt),
         )
     }
 
@@ -95,6 +97,7 @@ object XtreamMapper {
             genre = dto.genre,
             durationSec = MetaText.runtimeSeconds(dto.episodeRunTime),
             addedAt = (dto.lastModified ?: 0L) * 1000L,
+            tmdbId = ExternalIds.tmdbOrNull(dto.tmdb ?: dto.tmdbIdAlt),
         )
     }
 

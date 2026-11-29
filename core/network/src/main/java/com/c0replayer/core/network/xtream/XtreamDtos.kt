@@ -94,6 +94,8 @@ data class XtreamVodStream(
     @Serializable(FlexibleStringSerializer::class) val genre: String? = null,
     @Serializable(FlexibleStringSerializer::class) val year: String? = null,
     @Serializable(FlexibleStringSerializer::class) @SerialName("direct_source") val directSource: String? = null,
+    @Serializable(FlexibleStringSerializer::class) val tmdb: String? = null,
+    @Serializable(FlexibleStringSerializer::class) @SerialName("tmdb_id") val tmdbIdAlt: String? = null,
 )
 
 @Serializable
@@ -112,6 +114,8 @@ data class XtreamSeries(
     @Serializable(FlexibleDoubleSerializer::class) val rating: Double? = null,
     @Serializable(FlexibleStringListSerializer::class) @SerialName("backdrop_path") val backdropPath: List<String> = emptyList(),
     @Serializable(FlexibleStringSerializer::class) @SerialName("episode_run_time") val episodeRunTime: String? = null,
+    @Serializable(FlexibleStringSerializer::class) val tmdb: String? = null,
+    @Serializable(FlexibleStringSerializer::class) @SerialName("tmdb_id") val tmdbIdAlt: String? = null,
     @Serializable(FlexibleStringSerializer::class) @SerialName("category_id") val categoryId: String? = null,
 ) {
     val release: String? get() = releaseDate ?: releaseDateAlt

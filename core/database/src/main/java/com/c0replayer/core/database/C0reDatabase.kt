@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.c0replayer.core.database.dao.CategoryDao
 import com.c0replayer.core.database.dao.ChannelDao
@@ -37,7 +38,7 @@ import com.c0replayer.core.database.fts.FtsSchema
         ReminderEntity::class,
         DownloadEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class C0reDatabase : RoomDatabase() {
@@ -65,9 +66,22 @@ abstract class C0reDatabase : RoomDatabase() {
             }
         }
 
+        /** v2: externe IDs (IMDb/TMDb) für Filme, Serien und Episoden (Trakt-Scrobbling). */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE vod_items ADD COLUMN imdbId TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE vod_items ADD COLUMN tmdbId INTEGER DEFAULT NULL")
+                db.execSQL("ALTER TABLE episodes ADD COLUMN imdbId TEXT DEFAULT NULL")
+                db.execSQL("ALTER TABLE episodes ADD COLUMN tmdbId INTEGER DEFAULT NULL")
+            }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2)
+
         fun build(context: Context): C0reDatabase =
             Room.databaseBuilder(context, C0reDatabase::class.java, NAME)
                 .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
+                .addMigrations(*ALL_MIGRATIONS)
                 .addCallback(FTS_CALLBACK)
                 .build()
 

@@ -22,6 +22,8 @@ sealed interface GestureHud {
     data class Brightness(val percent: Int) : GestureHud
     data class Volume(val percent: Int) : GestureHud
     data class Seek(val deltaMs: Long, val targetMs: Long) : GestureHud
+    /** Vorschau eines Senderwechsels (Richtung + Name des Zielsenders). */
+    data class Zap(val step: Int, val label: String) : GestureHud
 }
 
 /** Zugriff auf Fensterhelligkeit und Medienlautstärke des Geräts. */
@@ -72,6 +74,7 @@ fun rememberDeviceLevels(): DeviceLevels {
  * - Einfachtipp → [onTap] (Overlay ein/aus), Doppeltipp → [onDoubleTap] (Play/Pause)
  * - Vertikal links → Helligkeit, vertikal rechts → Lautstärke
  * - Horizontal → Spulen (nur wenn [seekEnabled]); Vorschau über [onHud], Seek erst beim Loslassen über [onSeek]
+ * - Horizontal bei Live ([zapEnabled]) → Senderwechsel; Vorschau über [zapLabel], Wechsel beim Loslassen über [onZap]
  */
 @Composable
 fun Modifier.playerGestures(
@@ -84,6 +87,9 @@ fun Modifier.playerGestures(
     onDoubleTap: () -> Unit,
     onSeek: (Long) -> Unit,
     onHud: (GestureHud?) -> Unit,
+    zapEnabled: Boolean = false,
+    zapLabel: (Int) -> String? = { null },
+    onZap: (Int) -> Unit = {},
 ): Modifier {
     if (!enabled) return this
     val tap by rememberUpdatedState(onTap)
@@ -93,6 +99,9 @@ fun Modifier.playerGestures(
     val position by rememberUpdatedState(positionMs)
     val duration by rememberUpdatedState(durationMs)
     val canSeek by rememberUpdatedState(seekEnabled)
+    val canZap by rememberUpdatedState(zapEnabled)
+    val zapTarget by rememberUpdatedState(zapLabel)
+    val zap by rememberUpdatedState(onZap)
 
     return this
         .pointerInput(Unit) {
@@ -105,16 +114,19 @@ fun Modifier.playerGestures(
             var startLevel = 0f
             var startPosition = 0L
             var target = -1L
+            var zapStep = 0
 
             detectDragGestures(
                 onDragStart = { offset ->
                     axis = GestureAxis.NONE
                     total = Offset.Zero
                     target = -1L
+                    zapStep = 0
                     zone = GestureMath.zoneFor(offset.x, size.width.toFloat())
                 },
                 onDragEnd = {
                     if (axis == GestureAxis.HORIZONTAL && target >= 0) seek(target)
+                    if (axis == GestureAxis.HORIZONTAL && zapStep != 0) zap(zapStep)
                     hud(null)
                 },
                 onDragCancel = { hud(null) },
@@ -145,6 +157,11 @@ fun Modifier.playerGestures(
                     GestureAxis.HORIZONTAL -> if (canSeek) {
                         target = GestureMath.seekTarget(startPosition, total.x, size.width.toFloat(), duration())
                         hud(GestureHud.Seek(target - startPosition, target))
+                    } else if (canZap) {
+                        val step = GestureMath.zapStep(total.x, size.width.toFloat())
+                        val label = if (step != 0) zapTarget(step) else null
+                        zapStep = if (label != null) step else 0
+                        hud(label?.let { GestureHud.Zap(step, it) })
                     }
                     GestureAxis.NONE -> Unit
                 }

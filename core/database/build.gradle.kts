@@ -5,6 +5,10 @@ plugins {
 
 android {
     namespace = "com.c0replayer.core.database"
+    sourceSets {
+        // Exportierte Schemata für MigrationTestHelper verfügbar machen.
+        getByName("test").assets.srcDir("$projectDir/schemas")
+    }
 }
 
 ksp {
@@ -25,4 +29,5 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.truth)
     testImplementation(libs.sqlite.jdbc)
+    testImplementation(libs.androidx.test.core)
 }

@@ -1,4 +1,4 @@
-package com.c0replayer.feature.settings
+package com.c0replayer.core.data
 
 import com.c0replayer.core.database.C0reDatabase
 import com.c0replayer.core.database.entity.SourceEntity
@@ -7,9 +7,9 @@ import com.c0replayer.core.model.SourceType
 import com.c0replayer.core.parsers.m3u.M3uParser
 import com.c0replayer.core.parsers.xmltv.SportEventClassifier
 import com.c0replayer.core.parsers.xmltv.XmltvParser
-import com.c0replayer.feature.settings.sync.EpgImporter
-import com.c0replayer.feature.settings.sync.PlaylistImporter
-import com.c0replayer.feature.settings.sync.SourceContentResolver
+import com.c0replayer.core.data.sync.EpgImporter
+import com.c0replayer.core.data.sync.PlaylistImporter
+import com.c0replayer.core.data.sync.SourceContentResolver
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest

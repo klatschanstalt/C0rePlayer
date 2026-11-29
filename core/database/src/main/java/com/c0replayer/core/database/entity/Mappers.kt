@@ -33,11 +33,11 @@ fun Channel.asImport(syncToken: Long) = ChannelImport(
 fun EpgProgramEntity.asModel() = EpgProgram(id, sourceId, epgChannelId, startMs, endMs, title, subtitle, description, category, iconUrl, episodeNum, isSportEvent, isLive)
 fun EpgProgram.asEntity(id: Long, syncToken: Long) = EpgProgramEntity(id, sourceId, epgChannelId, startMs, endMs, title, subtitle, description, category, iconUrl, episodeNum, isSportEvent, isLive, syncToken)
 
-fun VodItemEntity.asModel() = VodItem(id, sourceId, categoryId, remoteId, kind, title, plot, posterUrl, backdropUrl, year, rating, genre, durationSec, streamUrl, containerExtension, addedAt)
-fun VodItem.asEntity(syncToken: Long) = VodItemEntity(id, sourceId, categoryId, remoteId, kind, title, plot, posterUrl, backdropUrl, year, rating, genre, durationSec, streamUrl, containerExtension, addedAt, syncToken)
+fun VodItemEntity.asModel() = VodItem(id, sourceId, categoryId, remoteId, kind, title, plot, posterUrl, backdropUrl, year, rating, genre, durationSec, streamUrl, containerExtension, addedAt, imdbId, tmdbId)
+fun VodItem.asEntity(syncToken: Long) = VodItemEntity(id, sourceId, categoryId, remoteId, kind, title, plot, posterUrl, backdropUrl, year, rating, genre, durationSec, streamUrl, containerExtension, addedAt, syncToken, imdbId, tmdbId)
 
-fun EpisodeEntity.asModel() = Episode(id, seriesId, sourceId, remoteId, season, episode, title, plot, streamUrl, durationSec, thumbnailUrl)
-fun Episode.asEntity() = EpisodeEntity(id, seriesId, sourceId, remoteId, season, episode, title, plot, streamUrl, durationSec, thumbnailUrl)
+fun EpisodeEntity.asModel() = Episode(id, seriesId, sourceId, remoteId, season, episode, title, plot, streamUrl, durationSec, thumbnailUrl, imdbId, tmdbId)
+fun Episode.asEntity() = EpisodeEntity(id, seriesId, sourceId, remoteId, season, episode, title, plot, streamUrl, durationSec, thumbnailUrl, imdbId, tmdbId)
 
 fun WatchProgressEntity.asModel() = WatchProgress(contentKey, type, itemId, title, posterUrl, streamUrl, positionMs, durationMs, updatedAt)
 fun WatchProgress.asEntity() = WatchProgressEntity(contentKey, type, itemId, title, posterUrl, streamUrl, positionMs, durationMs, updatedAt, isCompleted)

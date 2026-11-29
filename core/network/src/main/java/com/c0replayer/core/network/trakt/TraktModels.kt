@@ -78,6 +78,9 @@ sealed interface TraktMedia {
 
     data class Movie(override val ids: TraktIds) : TraktMedia
     data class Episode(override val ids: TraktIds) : TraktMedia
+
+    /** Episode über die IDs der Serie + Staffel/Folge (wenn die Episode selbst keine IDs hat). */
+    data class ShowEpisode(override val ids: TraktIds, val season: Int, val number: Int) : TraktMedia
 }
 
 data class TraktScrobbleResult(
@@ -138,8 +141,16 @@ internal data class TraktIdsWrapper(val ids: TraktIds)
 @Serializable
 internal data class TraktScrobbleRequest(
     val movie: TraktIdsWrapper? = null,
-    val episode: TraktIdsWrapper? = null,
+    val show: TraktIdsWrapper? = null,
+    val episode: TraktEpisodeRef? = null,
     val progress: Double,
+)
+
+@Serializable
+internal data class TraktEpisodeRef(
+    val ids: TraktIds? = null,
+    val season: Int? = null,
+    val number: Int? = null,
 )
 
 @Serializable

@@ -1,4 +1,4 @@
-package com.c0replayer.feature.settings.sync
+package com.c0replayer.core.data.sync
 
 import com.c0replayer.core.common.id.StableId
 import com.c0replayer.core.database.C0reDatabase

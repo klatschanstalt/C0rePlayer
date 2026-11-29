@@ -165,6 +165,8 @@ data class VodItemEntity(
     val containerExtension: String?,
     val addedAt: Long,
     val syncToken: Long,
+    @ColumnInfo(defaultValue = "NULL") val imdbId: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val tmdbId: Long? = null,
 )
 
 @Entity(
@@ -184,6 +186,8 @@ data class EpisodeEntity(
     val streamUrl: String,
     val durationSec: Long?,
     val thumbnailUrl: String?,
+    @ColumnInfo(defaultValue = "NULL") val imdbId: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val tmdbId: Long? = null,
 )
 
 @Entity(tableName = "watch_progress", indices = [Index(value = ["completed", "updatedAt"])])
