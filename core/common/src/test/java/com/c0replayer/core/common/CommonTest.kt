@@ -44,5 +44,6 @@ class CommonTest {
         assertThat(TextNormalizer.toFtsQuery("  \"; DROP OR --")).isEqualTo("drop* or*")
         assertThat(TextNormalizer.toFtsQuery("   ")).isNull()
         assertThat(TextNormalizer.fold("Café ÜBER")).isEqualTo("cafe uber")
+        assertThat(TextNormalizer.fold("Fußball")).isEqualTo("fussball")
     }
 }

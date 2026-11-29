@@ -6,9 +6,9 @@ object TextNormalizer {
     private val diacritics = "\\p{InCombiningDiacriticalMarks}+".toRegex()
     private val ftsUnsafe = "[^\\p{L}\\p{N}]+".toRegex()
 
-    /** Entfernt Akzente und vereinheitlicht Groß-/Kleinschreibung ("Café" → "cafe"). */
+    /** Entfernt Akzente und vereinheitlicht Groß-/Kleinschreibung ("Café" → "cafe", "Fußball" → "fussball"). */
     fun fold(input: String): String =
-        Normalizer.normalize(input, Normalizer.Form.NFD).replace(diacritics, "").lowercase()
+        Normalizer.normalize(input, Normalizer.Form.NFD).replace(diacritics, "").lowercase().replace("ß", "ss")
 
     /**
      * Baut aus Benutzereingaben eine sichere FTS-MATCH-Abfrage mit Präfixsuche, die sowohl
