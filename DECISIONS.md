@@ -35,3 +35,10 @@ Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenst
 - **Kontinuierliche Ecken** (`SmoothCornerShape`, kubische Béziers, erbt `CornerBasedShape`) als Standard aller M3-Shapes.
 - **Branding als Vektoren** in `:core:designsystem/res/drawable` (`c0re_logo_*`, `c0re_splash_icon`, `c0re_banner`, `ic_stat_c0re`), damit Roborazzi sie rendern kann; `:app-mobile` referenziert sie (Adaptive Icon inkl. Themed Icon, Splash über `core-splashscreen`, TV-Banner).
 - **Screenshot-Tests** mit Roborazzi 1.79.0 (Robolectric, `GraphicsMode.NATIVE`, SDK 35); Bilder entstehen nur in CI per `recordRoborazziDebug` (Artefakt „design-screenshots“), `testDebugUnitTest` rendert nur.
+
+## 2026-11-29 · FFmpeg-Audio-Decoder (Paket 7b)
+- **Kein Jellyfin-Artefakt** (`org.jellyfin.media3:media3-ffmpeg-decoder`): GPL-3.0 (würde die MIT-App unter GPL stellen) und gegen Media3 1.9 statt 1.11 gebaut.
+- **Eigener Build** über `.github/workflows/ffmpeg-extension.yml`: offizielle Media3-Erweiterung `decoder_ffmpeg` im Tag der Media3-Version, FFmpeg `release/6.0`, `configure` meldet „License: LGPL version 2.1 or later“ (Workflow bricht bei `--enable-gpl/--enable-nonfree` ab). Nur Audio-Decoder: ac3, eac3, dca (DTS), mlp, truehd, mp2, mp3, aac, vorbis, opus, flac, alac, pcm_mulaw, pcm_alaw. FFmpeg liegt statisch nur in `libffmpegJNI.so`, die die App dynamisch lädt; Bauskripte und Quellen sind öffentlich (LGPL-Pflichten erfüllt).
+- **Auslieferung:** AAR als Pre-Release `ffmpeg-media3-<version>` (nicht „latest“); CI/Release laden es und prüfen die im Repo festgeschriebene SHA-256 (`app-mobile/libs/media3-decoder-ffmpeg.sha256`). Lokale Builds ohne AAR funktionieren (dann ohne Software-Audio-Decoder).
+- **Aktivierung:** `DefaultRenderersFactory` mit `EXTENSION_RENDERER_MODE_ON` – Hardware-Decoder haben Vorrang, FFmpeg springt nur ein, wenn das Gerät ein Format nicht dekodiert.
+- **Hinweis:** Keine Zusage universeller Formatunterstützung; Patentlage einzelner Codecs ist länderabhängig. Bei Media3-Updates muss der Workflow mit der neuen Version laufen und die Prüfsumme aktualisiert werden.
