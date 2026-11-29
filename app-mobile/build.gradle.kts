@@ -38,6 +38,11 @@ android {
     }
 
     buildTypes {
+        // Eigene Paket-ID: Die Debug-Variante lässt sich parallel zur installierten Release-Version testen.
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true

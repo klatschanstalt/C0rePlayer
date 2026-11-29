@@ -31,6 +31,9 @@ import com.c0replayer.core.player.pip.PictureInPictureState
 import com.c0replayer.core.datastore.ParentalSession
 import com.c0replayer.feature.playerui.gesture.ChannelZap
 import kotlinx.coroutines.flow.combine
+import com.c0replayer.core.common.crash.CrashReportStore
+import com.c0replayer.core.common.crash.SensitiveDataRedactor
+import kotlinx.coroutines.CancellationException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.text.DateFormat
 import java.util.Date
@@ -89,6 +92,7 @@ class PlayerViewModel @Inject constructor(
     private val secureStorage: SecureStorage,
     private val openSubtitles: OpenSubtitlesClient,
     private val clock: Clock,
+    private val crashReports: CrashReportStore,
     parentalSession: ParentalSession,
     val pipState: PictureInPictureState,
 ) : ViewModel() {
@@ -155,11 +159,30 @@ class PlayerViewModel @Inject constructor(
         epgJob?.cancel()
         _screen.value = PlayerScreenState(isResolving = true)
         resolveJob = viewModelScope.launch {
-            when (val result = runCatching { resolve(args) }.getOrElse { Resolution.Failure("Wiedergabe konnte nicht vorbereitet werden") }) {
+            val result = try {
+                resolve(args)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                crashReports.record(e, fatal = false)
+                Resolution.Failure("Wiedergabe konnte nicht vorbereitet werden (${e::class.java.simpleName})")
+            }
+            when (result) {
                 is Resolution.Failure -> _screen.update { it.copy(isResolving = false, resolveError = result.message) }
                 is Resolution.Ready -> {
                     _screen.update { it.copy(isResolving = false, resolveError = null, channel = result.liveChannel) }
-                    manager.play(result.request)
+                    try {
+                        manager.play(result.request)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // Statt die App zu beenden: Fehler anzeigen und Bericht für "Kopieren" speichern.
+                        crashReports.record(e, fatal = false)
+                        _screen.update {
+                            it.copy(resolveError = "Wiedergabe konnte nicht gestartet werden (${e::class.java.simpleName}: ${SensitiveDataRedactor.redact(e.message.orEmpty()).take(120)})")
+                        }
+                        return@launch
+                    }
                     result.liveChannel?.epgChannelId?.let(::observeEpg)
                 }
             }

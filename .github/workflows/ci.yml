@@ -41,6 +41,14 @@ jobs:
       - name: Unit tests & Debug-APK
         run: ./gradlew testDebugUnitTest :app-mobile:assembleDebug --no-daemon
 
+      # Debug-APK (ohne R8, Paket-ID *.debug) zum Testen parallel zur Release-Version.
+      - name: Upload Debug-APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: C0rePlayer-debug-apk
+          path: app-mobile/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v6
