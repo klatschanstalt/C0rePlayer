@@ -46,7 +46,9 @@ class IcuRegexCompatibilityTest {
 
     /** Liefert die Muster von `Regex(<literal> + <literal>…)` und `<literal>.toRegex()`. */
     private fun extractRegexLiterals(source: String): List<String> {
-        val literal = """(?:"{3}[\s\S]*?"{3}|"(?:\\.|[^"\\])*")"""
+        // Ohne Alternation in der Schleife: java.util.regex würde sonst pro Zeichen rekursiv
+        // backtracken und bei langen Strings einen StackOverflowError werfen.
+        val literal = """(?:"{3}[\s\S]*?"{3}|"[^"\\\n]*+(?:\\.[^"\\\n]*+)*+")"""
         val ctor = Regex("""\bRegex\(\s*($literal(?:\s*\+\s*$literal)*)""")
         val ext = Regex("""($literal)\.toRegex\(""")
         val part = Regex(literal)
