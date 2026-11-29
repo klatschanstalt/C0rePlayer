@@ -5,8 +5,31 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+/**
+ * Release-Signierung ausschließlich über Umgebungsvariablen (in CI aus den Repository-Secrets befüllt).
+ * Fehlt eine davon, bleibt die Release-APK unsigniert – im Repository liegen nie Schlüssel oder Passwörter.
+ */
+val releaseSigning: Map<String, String>? = listOf(
+    "C0RE_KEYSTORE_FILE",
+    "C0RE_KEYSTORE_PASSWORD",
+    "C0RE_KEY_ALIAS",
+    "C0RE_KEY_PASSWORD",
+).associateWith { System.getenv(it).orEmpty() }
+    .takeIf { env -> env.values.all { it.isNotBlank() } && file(env.getValue("C0RE_KEYSTORE_FILE")).isFile }
+
 android {
     namespace = "com.c0replayer.mobile"
+
+    signingConfigs {
+        if (releaseSigning != null) {
+            create("release") {
+                storeFile = file(releaseSigning.getValue("C0RE_KEYSTORE_FILE"))
+                storePassword = releaseSigning.getValue("C0RE_KEYSTORE_PASSWORD")
+                keyAlias = releaseSigning.getValue("C0RE_KEY_ALIAS")
+                keyPassword = releaseSigning.getValue("C0RE_KEY_PASSWORD")
+            }
+        }
+    }
 
     defaultConfig {
         applicationId = "com.c0replayer.mobile"
@@ -16,6 +39,7 @@ android {
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

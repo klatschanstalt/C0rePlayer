@@ -31,25 +31,41 @@ jobs:
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --no-daemon
 
-      - name: Build unsigned Release APK
+      - name: Keystore bereitstellen
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: echo "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/release.jks"
+
+      # Signiert direkt über die signingConfig in app-mobile/build.gradle.kts.
+      - name: Build signed Release APK
+        env:
+          C0RE_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          C0RE_KEYSTORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          C0RE_KEY_ALIAS: ${{ secrets.ALIAS }}
+          C0RE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew :app-mobile:assembleRelease --no-daemon
 
-      - name: Sign Release APK
-        id: sign_app
-        # Auf den Commit von v1 festgenagelt, weil die Action den Signierschlüssel erhält.
-        uses: r0adkll/sign-android-release@349ebdef58775b1e0d8099458af0816dc79b6407 # v1
-        with:
-          releaseDirectory: app-mobile/build/outputs/apk/release
-          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
-          alias: ${{ secrets.ALIAS }}
-          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
-        env:
-          # Ohne Angabe sucht die Action alte Build-Tools (29.x), die auf aktuellen Runnern fehlen.
-          BUILD_TOOLS_VERSION: "35.0.0"
-
       - name: Rename signed APK
-        run: cp "${{ steps.sign_app.outputs.signedReleaseFile }}" app-mobile/build/outputs/apk/release/C0rePlayer-android.apk
+        run: cp app-mobile/build/outputs/apk/release/app-mobile-release.apk app-mobile/build/outputs/apk/release/C0rePlayer-android.apk
+
+      # Updates lassen sich nur installieren, wenn das Zertifikat dem bisherigen Release entspricht.
+      - name: Signaturzertifikat prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          digest() { "$APKSIGNER" verify --print-certs "$1" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}'; }
+          NEW_SHA=$(digest app-mobile/build/outputs/apk/release/C0rePlayer-android.apk)
+          test -n "$NEW_SHA" || { echo "::error::APK ist nicht signiert"; exit 1; }
+          echo "Neues Zertifikat (SHA-256): $NEW_SHA"
+          if gh release view --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release download --repo "$GITHUB_REPOSITORY" --pattern 'C0rePlayer-android.apk' --dir "$RUNNER_TEMP/previous"
+            PREV_SHA=$(digest "$RUNNER_TEMP/previous/C0rePlayer-android.apk")
+            echo "Letztes Release (SHA-256):   $PREV_SHA"
+            test "$NEW_SHA" = "$PREV_SHA" || { echo "::error::Signaturzertifikat weicht vom letzten Release ab"; exit 1; }
+          else
+            echo "Noch kein Release vorhanden – Vergleich übersprungen."
+          fi
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -58,3 +74,7 @@ jobs:
           name: "C0rePlayer ${{ github.ref_name }}"
           generate_release_notes: true
           files: app-mobile/build/outputs/apk/release/C0rePlayer-android.apk
+
+      - name: Keystore entfernen
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
