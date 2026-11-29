@@ -50,6 +50,7 @@ import com.c0replayer.feature.playerui.gesture.findActivity
 import com.c0replayer.feature.playerui.gesture.ChannelZap
 import com.c0replayer.feature.playerui.gesture.playerGestures
 import com.c0replayer.feature.playerui.gesture.rememberDeviceLevels
+import com.c0replayer.core.player.cast.CastError
 import java.util.Locale
 import kotlinx.coroutines.delay
 
@@ -79,6 +80,17 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
     val subtitleSearch by viewModel.subtitleSearch.collectAsStateWithLifecycle()
     val castAvailable by viewModel.castAvailable.collectAsStateWithLifecycle()
     val isCasting by viewModel.isCasting.collectAsStateWithLifecycle()
+    val castError by viewModel.castError.collectAsStateWithLifecycle()
+    val castContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(castError) {
+        val error = castError ?: return@LaunchedEffect
+        val message = when (error) {
+            CastError.UNSUPPORTED_FORMAT -> "Dieser Stream kann nicht auf das Cast-Gerät übertragen werden (Format nicht unterstützt)."
+            CastError.TRANSFER_FAILED -> "Übertragung auf das Cast-Gerät fehlgeschlagen."
+        }
+        android.widget.Toast.makeText(castContext, message, android.widget.Toast.LENGTH_LONG).show()
+        viewModel.clearCastError()
+    }
     val inPip by viewModel.pipState.inPictureInPicture.collectAsStateWithLifecycle()
 
     val levels = rememberDeviceLevels()

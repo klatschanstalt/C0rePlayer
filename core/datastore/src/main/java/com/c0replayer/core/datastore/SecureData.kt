@@ -11,7 +11,16 @@ data class SecureData(
     val credentials: Map<Long, SourceCredentials> = emptyMap(),
     val parentalPin: PinHash? = null,
     val failedPinAttempts: Int = 0,
+    /** Wanduhr-Zeitpunkt des Sperrendes - nur zur Anzeige bzw. fuer Altbestaende ohne Monotonie-Felder. */
     val pinLockedUntil: Long = 0,
+    /** Beginn der aktuellen Sperre in elapsedRealtime (monoton, nicht ueber die Uhr verstellbar). */
+    val pinLockStartElapsed: Long = 0,
+    /** Dauer der aktuellen Sperre; 0 = keine (monotone) Sperre aktiv. */
+    val pinLockDurationMs: Long = 0,
+    /** Boot-Zaehler beim Sperrbeginn; abweichender Wert = Neustart, die Sperre beginnt dann erneut. */
+    val pinLockBootCount: Int = BootClock.UNKNOWN_BOOT_COUNT,
+    /** Grob geschaetzter Boot-Zeitpunkt (Wanduhr - elapsedRealtime), Fallback ohne Boot-Zaehler. */
+    val pinLockBootWallMs: Long = 0,
     val openSubtitlesApiKey: String? = null,
     val openSubtitlesUsername: String? = null,
     val openSubtitlesPassword: String? = null,

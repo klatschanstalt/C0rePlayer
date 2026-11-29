@@ -5,6 +5,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStoreFile
+import com.c0replayer.core.datastore.AndroidBootClock
+import com.c0replayer.core.datastore.BootClock
 import com.c0replayer.core.datastore.SecureData
 import com.c0replayer.core.datastore.UserPreferences
 import com.c0replayer.core.datastore.crypto.EncryptedJsonSerializer
@@ -27,6 +29,10 @@ object DataStoreModule {
     @Provides
     @Singleton
     fun providesCipher(): ValueCipher = KeystoreValueCipher()
+
+    @Provides
+    @Singleton
+    fun providesBootClock(@ApplicationContext context: Context): BootClock = AndroidBootClock(context)
 
     @Provides
     @Singleton

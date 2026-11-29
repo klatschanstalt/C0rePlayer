@@ -13,6 +13,8 @@ import com.c0replayer.feature.livetv.reminder.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,8 +23,23 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+private const val MINUTE_MS = 60_000L
+
+/**
+ * Liefert sofort die aktuelle Zeit und danach jeweils zum Beginn jeder vollen Minute erneut.
+ * Die Zeitquelle ist injizierbar, damit der Takt mit virtueller Zeit testbar ist.
+ */
+internal fun minuteTicks(nowMs: () -> Long): Flow<Long> = flow {
+    while (true) {
+        val current = nowMs()
+        emit(current)
+        delay(MINUTE_MS - Math.floorMod(current, MINUTE_MS))
+    }
+}
 
 data class EpgRequest(val epgIds: List<String>, val startMs: Long, val endMs: Long)
 
@@ -36,7 +53,16 @@ class EpgViewModel @Inject constructor(
     private val clock: Clock,
 ) : ViewModel() {
 
-    val nowMs: Long get() = clock.nowMs()
+    /**
+     * Aktuelle Zeit fuer Jetzt-Linie und "laeuft gerade"-Hervorhebung. Tickt auf volle Minuten ausgerichtet,
+     * aber nur solange die UI sammelt (WhileSubscribed) - im Hintergrund laeuft kein Timer.
+     */
+    val now: StateFlow<Long> = minuteTicks(clock::nowMs)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), clock.nowMs())
+
+    /** Exakte Zeit fuer einmalige Entscheidungen (z. B. Klick auf eine Sendung). */
+    fun currentTimeMs(): Long = clock.nowMs()
+
     val timelineStartMs: Long = TimeFormat.floorToSlot(clock.nowMs() - DAY_MS, 30)
     val timelineEndMs: Long = timelineStartMs + 8 * DAY_MS
 

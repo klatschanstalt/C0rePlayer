@@ -15,7 +15,9 @@ import kotlin.math.min
  * - **Negativer Delay** (Ton früher): Es werden Frames verworfen → der Ton läuft dem Bild voraus.
  *
  * Der Delay kann während der Wiedergabe live geändert werden; es wird nur die Differenz zum bereits
- * angewendeten Wert eingefügt bzw. verworfen. Nach einem Seek (flush) wird der Delay neu angewendet.
+ * angewendeten Wert eingefügt bzw. verworfen. Nach einem Seek (flush) oder einem Reset des Audio-Sinks
+ * (z. B. Formatwechsel, Tonspurwechsel) wird der vom Nutzer gewählte Delay erneut angewendet – nur die
+ * internen Zähler werden zurückgesetzt, der Zielwert bleibt erhalten.
  * Gilt für PCM (16 Bit / Float); bei Passthrough (z. B. Dolby Atmos via HDMI) ist der Prozessor inaktiv.
  */
 @UnstableApi
@@ -59,7 +61,7 @@ class AudioDelayProcessor : BaseAudioProcessor() {
 
         val output = replaceOutputBuffer(silenceBytes + remaining)
         if (silenceBytes > 0) {
-            repeat(silenceBytes) { output.put(0) }
+            writeSilence(output, silenceBytes)
             appliedFrames += diff
         }
         output.put(inputBuffer)
@@ -70,13 +72,26 @@ class AudioDelayProcessor : BaseAudioProcessor() {
         appliedFrames = 0
     }
 
+    /** Der Zielwert ([delayMs]) bleibt bewusst erhalten – er gehört dem Nutzer, nicht dem Sink-Zustand. */
     override fun onReset() {
         appliedFrames = 0
-        targetDelayMs = 0
+    }
+
+    /** Schreibt [byteCount] Null-Bytes blockweise statt Byte für Byte. */
+    private fun writeSilence(output: ByteBuffer, byteCount: Int) {
+        var remaining = byteCount
+        while (remaining > 0) {
+            val chunk = min(remaining, SILENCE_BLOCK.size)
+            output.put(SILENCE_BLOCK, 0, chunk)
+            remaining -= chunk
+        }
     }
 
     companion object {
         const val MIN_DELAY_MS = -2000
         const val MAX_DELAY_MS = 2000
+
+        /** Gemeinsamer, nie beschriebener Null-Block (PCM-Stille ist bei 16 Bit und Float jeweils 0). */
+        private val SILENCE_BLOCK = ByteArray(8 * 1024)
     }
 }

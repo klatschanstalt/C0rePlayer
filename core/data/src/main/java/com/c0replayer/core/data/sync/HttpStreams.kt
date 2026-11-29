@@ -1,6 +1,7 @@
 package com.c0replayer.core.data.sync
 
 import com.c0replayer.core.common.AppError
+import com.c0replayer.core.common.crash.SensitiveDataRedactor
 import java.io.IOException
 import java.io.InputStream
 import javax.inject.Inject
@@ -29,6 +30,11 @@ class HttpStreams @Inject constructor(private val client: OkHttpClient) {
     class HttpStatusException(val code: Int) : IOException("HTTP $code")
 
     companion object {
+        /**
+         * Fehlermeldungen landen in [SyncStatus.Failed] und damit in der UI. Sie werden daher immer geschwärzt:
+         * Die festen HTTP-Texte enthalten keine Daten, alle übrigen Meldungen schwärzt [AppError.from] über
+         * [SensitiveDataRedactor].
+         */
         fun toAppError(e: Throwable): AppError = when (e) {
             is HttpStatusException -> when (e.code) {
                 401, 403 -> AppError.Unauthorized()
@@ -37,5 +43,8 @@ class HttpStreams @Inject constructor(private val client: OkHttpClient) {
             }
             else -> AppError.from(e)
         }
+
+        /** Geschwärzte, für die Anzeige geeignete Meldung zu [e]. */
+        fun describe(e: Throwable): String = SensitiveDataRedactor.redact(toAppError(e).message)
     }
 }

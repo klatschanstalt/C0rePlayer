@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.c0replayer.core.common.AppError
 import com.c0replayer.core.common.AppResult
+import com.c0replayer.core.common.crash.SensitiveDataRedactor
 import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.database.C0reDatabase
 import com.c0replayer.core.database.entity.ChannelImport
@@ -125,6 +126,8 @@ class SourceSyncRepository @Inject constructor(
         val creds = sessions.xtream(source) ?: throw SyncException("Zugangsdaten fehlen")
         xtream.authenticate(creds).orThrow()
         val warnings = mutableListOf<String>()
+        // Nur Inhaltsarten, die in diesem Lauf vollständig geladen wurden, dürfen veraltete Einträge verlieren.
+        val completed = mutableSetOf<ContentKind>()
 
         running(source, SyncPhase.CHANNELS)
         val liveCats = xtream.getLiveCategories(creds).orThrow()
@@ -132,35 +135,66 @@ class SourceSyncRepository @Inject constructor(
         upsertCategories(liveCats, token)
         val channelWriter = BatchWriter<ChannelImport>(database) { database.channelDao().upsertImports(it) }
         var order = 0
-        xtream.streamLiveStreams(creds) { dto ->
+        var liveSkipped = 0
+        val liveResult = xtream.streamLiveStreams(creds, onSkipped = { liveSkipped = it }) { dto ->
             XtreamMapper.toChannel(dto, source.id, creds, order++)?.let { channelWriter.add(it.asImport(token)) }
             if (order % 5_000 == 0) running(source, SyncPhase.CHANNELS, order)
-        }.orThrow()
+        }
+        // Ein „kein Array“ (z. B. `{}`) ist kein harter Abbruch, aber auch kein Beleg für eine leere Senderliste.
+        if (liveResult is AppResult.Error && !XtreamClient.isUnexpectedFormat(liveResult.error)) liveResult.orThrow()
         channelWriter.flush()
+        liveResult.onFailureWarn("Live-TV", warnings)
+        warnSkipped("Live-TV", liveSkipped, warnings)
+        if (liveResult.isCompleteImport(liveSkipped)) completed += ContentKind.LIVE
 
         running(source, SyncPhase.MOVIES)
-        val vodCats = xtream.getVodCategories(creds).getOrNull().orEmpty()
+        val vodCatsResult = xtream.getVodCategories(creds)
+        val vodCats = vodCatsResult.getOrNull().orEmpty()
             .mapIndexedNotNull { i, c -> XtreamMapper.toCategory(c, source.id, ContentKind.MOVIE, i) }
         upsertCategories(vodCats, token)
         val vodWriter = vodWriter()
-        xtream.streamVodStreams(creds) { dto -> XtreamMapper.toMovie(dto, source.id, creds)?.let { vodWriter.add(it.asEntity(token)) } }
-            .onFailureWarn("Filme", warnings)
+        var vodSkipped = 0
+        val vodResult = xtream.streamVodStreams(creds, onSkipped = { vodSkipped = it }) { dto ->
+            XtreamMapper.toMovie(dto, source.id, creds)?.let { vodWriter.add(it.asEntity(token)) }
+        }
+        vodResult.onFailureWarn("Filme", warnings)
         vodWriter.flush()
+        warnSkipped("Filme", vodSkipped, warnings)
+        if (vodCatsResult.isSuccess && vodResult.isCompleteImport(vodSkipped)) completed += ContentKind.MOVIE
         val movies = vodWriter.written
 
         running(source, SyncPhase.SERIES)
-        val seriesCats = xtream.getSeriesCategories(creds).getOrNull().orEmpty()
+        val seriesCatsResult = xtream.getSeriesCategories(creds)
+        val seriesCats = seriesCatsResult.getOrNull().orEmpty()
             .mapIndexedNotNull { i, c -> XtreamMapper.toCategory(c, source.id, ContentKind.SERIES, i) }
         upsertCategories(seriesCats, token)
         val seriesWriter = vodWriter()
-        xtream.streamSeries(creds) { dto -> XtreamMapper.toSeries(dto, source.id)?.let { seriesWriter.add(it.asEntity(token)) } }
-            .onFailureWarn("Serien", warnings)
+        var seriesSkipped = 0
+        val seriesResult = xtream.streamSeries(creds, onSkipped = { seriesSkipped = it }) { dto ->
+            XtreamMapper.toSeries(dto, source.id)?.let { seriesWriter.add(it.asEntity(token)) }
+        }
+        seriesResult.onFailureWarn("Serien", warnings)
         seriesWriter.flush()
+        warnSkipped("Serien", seriesSkipped, warnings)
+        if (seriesCatsResult.isSuccess && seriesResult.isCompleteImport(seriesSkipped)) completed += ContentKind.SERIES
 
-        removeStale(source.id, token, ContentKind.entries)
+        removeStale(source.id, token, completed)
         val epgUrl = source.epgUrl?.takeIf { it.isNotBlank() } ?: XtreamUrls.xmltv(creds.baseUrl, creds.username, creds.password)
         val programs = importEpg(source, epgUrl, token, warnings)
         return SyncReport(channelWriter.written, movies, seriesWriter.written, programs, liveCats.size + vodCats.size + seriesCats.size, warnings)
+    }
+
+    /**
+     * Ein Import gilt nur als vollständig, wenn der Abruf erfolgreich war und nicht ausschließlich aus defekten
+     * Elementen bestand (sonst würde ein geändertes Server-Format den gesamten Bestand löschen).
+     */
+    private fun AppResult<Int>.isCompleteImport(skipped: Int): Boolean {
+        val count = getOrNull() ?: return false
+        return !(count == 0 && skipped > 0)
+    }
+
+    private fun warnSkipped(what: String, skipped: Int, warnings: MutableList<String>) {
+        if (skipped > 0) warnings += "$what: $skipped fehlerhafte Einträge übersprungen"
     }
 
     // ---------------------------------------------------------------- Plex
@@ -236,14 +270,21 @@ class SourceSyncRepository @Inject constructor(
         val channelWriter = BatchWriter<ChannelImport>(database) { database.channelDao().upsertImports(it) }
         var start = 0
         var order = 0
+        // Live-TV ist optional (nicht jeder Server hat es). Schlägt eine Seite fehl, bleibt der Sender-Bestand
+        // unangetastet, statt als „veraltet“ gelöscht zu werden.
+        var liveComplete = true
         while (true) {
-            val page = mediaBrowser.getLiveTvChannels(session, start).getOrNull() ?: break
+            val page = mediaBrowser.getLiveTvChannels(session, start).getOrNull()
+            if (page == null) {
+                liveComplete = false
+                break
+            }
             page.items.forEach { item -> MediaBrowserMapper.toChannel(item, source.id, session, order++)?.let { channelWriter.add(it.asImport(token)) } }
             start += page.items.size
             if (!page.hasMore || page.items.isEmpty()) break
         }
         channelWriter.flush()
-        removeStale(source.id, token, ContentKind.entries)
+        removeStale(source.id, token, if (liveComplete) ContentKind.entries else listOf(ContentKind.MOVIE, ContentKind.SERIES))
 
         val warnings = mutableListOf<String>()
         val programs = source.epgUrl?.takeIf { it.isNotBlank() }?.let { importEpg(source, it, token, warnings) } ?: 0
@@ -264,13 +305,20 @@ class SourceSyncRepository @Inject constructor(
         var movies = 0
         var series = 0
         val warnings = mutableListOf<String>()
+        // Inhaltsarten, bei denen mindestens ein Katalogabruf fehlgeschlagen ist, behalten ihren Bestand.
+        val failedKinds = mutableSetOf<ContentKind>()
         for (catalog in catalogs) {
             // Pflicht-Extras (z. B. "search") lassen sich nicht ohne Eingabe abrufen.
             if (catalog.extra.any { it.isRequired == true }) continue
             running(source, SyncPhase.MOVIES, writer.written)
             var skip = 0
             for (page in 0 until MAX_STREMIO_PAGES) {
-                val metas = stremio.getCatalog(base, catalog.type!!, catalog.id!!, skip).getOrNull()
+                val result = stremio.getCatalog(base, catalog.type!!, catalog.id!!, skip)
+                if (result is AppResult.Error) {
+                    StremioMapper.kindOf(catalog.type)?.let { failedKinds += it }
+                    break
+                }
+                val metas = result.getOrNull()
                 if (metas.isNullOrEmpty()) break
                 metas.forEach { meta ->
                     StremioMapper.toVodItem(meta, source.id, base, catalog)?.let {
@@ -283,7 +331,8 @@ class SourceSyncRepository @Inject constructor(
         }
         writer.flush()
         if (movies + series == 0) warnings += "Das Addon liefert keine abrufbaren Kataloge."
-        removeStale(source.id, token, listOf(ContentKind.MOVIE, ContentKind.SERIES))
+        if (failedKinds.isNotEmpty()) warnings += "Einige Kataloge konnten nicht geladen werden."
+        removeStale(source.id, token, listOf(ContentKind.MOVIE, ContentKind.SERIES) - failedKinds)
         return SyncReport(movies = movies, series = series, categories = categories.size, warnings = warnings)
     }
 
@@ -319,7 +368,7 @@ class SourceSyncRepository @Inject constructor(
         }
     }
 
-    private suspend fun removeStale(sourceId: Long, token: Long, kinds: List<ContentKind>) {
+    private suspend fun removeStale(sourceId: Long, token: Long, kinds: Collection<ContentKind>) {
         if (ContentKind.LIVE in kinds) database.channelDao().deleteStale(sourceId, token)
         kinds.forEach { kind ->
             database.categoryDao().deleteStale(sourceId, kind, token)
@@ -337,12 +386,12 @@ class SourceSyncRepository @Inject constructor(
     }
 
     private fun AppResult<*>.onFailureWarn(what: String, warnings: MutableList<String>) {
-        if (this is AppResult.Error) warnings += "$what: ${error.message}"
+        if (this is AppResult.Error) warnings += "$what: ${SensitiveDataRedactor.redact(error.message)}"
     }
 
     private fun describe(e: Throwable): String = when (e) {
-        is SyncException -> e.message.orEmpty()
-        else -> HttpStreams.toAppError(e).message
+        is SyncException -> SensitiveDataRedactor.redact(e.message.orEmpty())
+        else -> HttpStreams.describe(e)
     }
 
     class SyncException(message: String) : Exception(message)

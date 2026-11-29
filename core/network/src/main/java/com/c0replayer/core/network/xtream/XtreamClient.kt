@@ -19,6 +19,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.DecodeSequenceMode
 import kotlinx.serialization.json.Json
@@ -83,25 +84,32 @@ class XtreamClient internal constructor(
 
     /**
      * Streamt alle Live-Sender einzeln an [onItem] (z. B. für Room-Batches à 1.000).
-     * @return Anzahl der verarbeiteten Einträge.
+     *
+     * Antwortet der Server nicht mit einem JSON-Array (z. B. `{}`, `null` oder leerer Body), liefert der Aufruf
+     * einen Fehler (siehe [isUnexpectedFormat]) – nur ein echtes leeres Array `[]` gilt als „keine Einträge“.
+     * Einzelne defekte Elemente werden übersprungen; ihre Anzahl erhält [onSkipped] (nur wenn > 0).
+     * @return Anzahl der erfolgreich verarbeiteten Einträge.
      */
     suspend fun streamLiveStreams(
         credentials: XtreamCredentials,
         categoryId: String? = null,
+        onSkipped: ((Int) -> Unit)? = null,
         onItem: suspend (XtreamLiveStream) -> Unit,
-    ): AppResult<Int> = streamAction(credentials, "get_live_streams", categoryId, XtreamLiveStream.serializer(), onItem)
+    ): AppResult<Int> = streamAction(credentials, "get_live_streams", categoryId, XtreamLiveStream.serializer(), onSkipped, onItem)
 
     suspend fun streamVodStreams(
         credentials: XtreamCredentials,
         categoryId: String? = null,
+        onSkipped: ((Int) -> Unit)? = null,
         onItem: suspend (XtreamVodStream) -> Unit,
-    ): AppResult<Int> = streamAction(credentials, "get_vod_streams", categoryId, XtreamVodStream.serializer(), onItem)
+    ): AppResult<Int> = streamAction(credentials, "get_vod_streams", categoryId, XtreamVodStream.serializer(), onSkipped, onItem)
 
     suspend fun streamSeries(
         credentials: XtreamCredentials,
         categoryId: String? = null,
+        onSkipped: ((Int) -> Unit)? = null,
         onItem: suspend (XtreamSeries) -> Unit,
-    ): AppResult<Int> = streamAction(credentials, "get_series", categoryId, XtreamSeries.serializer(), onItem)
+    ): AppResult<Int> = streamAction(credentials, "get_series", categoryId, XtreamSeries.serializer(), onSkipped, onItem)
 
     /** Staffeln und Episoden einer Serie. `episodes` darf als Objekt (Staffel → Liste) oder Array kommen. */
     suspend fun getSeriesInfo(credentials: XtreamCredentials, seriesId: Long): AppResult<XtreamSeriesInfo> =
@@ -150,7 +158,7 @@ class XtreamClient internal constructor(
         serializer: DeserializationStrategy<T>,
     ): AppResult<List<T>> {
         val items = ArrayList<T>()
-        return when (val result = streamAction(credentials, action, categoryId, serializer) { items.add(it) }) {
+        return when (val result = streamAction(credentials, action, categoryId, serializer, null) { items.add(it) }) {
             is AppResult.Success -> AppResult.Success(items)
             is AppResult.Error -> result
         }
@@ -161,27 +169,55 @@ class XtreamClient internal constructor(
         action: String,
         categoryId: String?,
         serializer: DeserializationStrategy<T>,
+        onSkipped: ((Int) -> Unit)?,
         onItem: suspend (T) -> Unit,
     ): AppResult<Int> = safeNetworkCall(ioDispatcher) {
         val params = categoryId?.let { mapOf("category_id" to it) } ?: emptyMap()
         val request = Request.Builder().url(XtreamUrls.playerApi(credentials, action, params)).get().build()
-        engine.stream(request) { input -> decodeArrayStreaming(input, serializer, onItem) }
+        engine.stream(request) { input -> decodeArrayStreaming(input, serializer, onSkipped, onItem) }
     }
 
+    /**
+     * Dekodiert ein JSON-Array elementweise: Jedes Element wird zunächst als [JsonElement] gelesen und dann
+     * einzeln gemappt. Ein defektes Element (falscher Typ, kein Objekt …) wird übersprungen, statt den ganzen
+     * Import abzubrechen. Syntaxfehler im JSON selbst brechen weiterhin ab, weil danach nichts mehr lesbar ist.
+     */
     private suspend fun <T> decodeArrayStreaming(
         raw: InputStream,
         serializer: DeserializationStrategy<T>,
+        onSkipped: ((Int) -> Unit)?,
         onItem: suspend (T) -> Unit,
     ): Int {
         val input = BufferedInputStream(raw, BUFFER_SIZE)
-        if (input.peekFirstSignificantByte() != '['.code) return 0
+        if (input.peekFirstSignificantByte() != '['.code) fail(unexpectedFormatError())
         var count = 0
-        for (item in json.decodeToSequence(input, serializer, DecodeSequenceMode.ARRAY_WRAPPED)) {
-            onItem(item)
-            if (++count % CANCELLATION_CHECK_INTERVAL == 0) currentCoroutineContext().ensureActive()
+        var skipped = 0
+        var seen = 0
+        for (element in json.decodeToSequence(input, JsonElement.serializer(), DecodeSequenceMode.ARRAY_WRAPPED)) {
+            val decoded = decodeElementOrNull(serializer, element)
+            if (decoded == null) {
+                skipped++
+            } else {
+                onItem(decoded.value)
+                count++
+            }
+            if (++seen % CANCELLATION_CHECK_INTERVAL == 0) currentCoroutineContext().ensureActive()
         }
+        if (skipped > 0) onSkipped?.invoke(skipped)
         return count
     }
+
+    /** Dekodiert ein einzelnes Listenelement; `null` bedeutet „defekt, überspringen“. */
+    private fun <T> decodeElementOrNull(serializer: DeserializationStrategy<T>, element: JsonElement): Decoded<T>? =
+        try {
+            Decoded(json.decodeFromJsonElement(serializer, element))
+        } catch (e: SerializationException) {
+            null
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+
+    private class Decoded<T>(val value: T)
 
     /** Überspringt Whitespace und UTF-8-BOM und liefert das erste relevante Byte, ohne es zu konsumieren. */
     private fun BufferedInputStream.peekFirstSignificantByte(): Int {
@@ -200,8 +236,21 @@ class XtreamClient internal constructor(
         }
     }
 
-    private companion object {
-        const val BUFFER_SIZE = 64 * 1024
-        const val CANCELLATION_CHECK_INTERVAL = 500
+    companion object {
+        private const val BUFFER_SIZE = 64 * 1024
+        private const val CANCELLATION_CHECK_INTERVAL = 500
+        private const val UNEXPECTED_FORMAT_MESSAGE = "Unerwartetes Antwortformat des Servers (keine Liste)"
+
+        private fun unexpectedFormatError(): AppError = AppError.Parse(UNEXPECTED_FORMAT_MESSAGE, XtreamUnexpectedFormatException())
+
+        /**
+         * `true`, wenn der Fehler daher rührt, dass der Server statt eines JSON-Arrays etwas anderes geliefert hat
+         * (`{}`, `null`, leerer Body). Aufrufer dürfen dann keinen vorhandenen Bestand als „veraltet“ löschen.
+         */
+        fun isUnexpectedFormat(error: AppError): Boolean =
+            error is AppError.Parse && error.cause is XtreamUnexpectedFormatException
     }
+
+    /** Markiert eine Antwort, die kein JSON-Array war. Enthält bewusst keine Antwortausschnitte. */
+    class XtreamUnexpectedFormatException : Exception("Unerwartetes Antwortformat des Servers (keine Liste)")
 }

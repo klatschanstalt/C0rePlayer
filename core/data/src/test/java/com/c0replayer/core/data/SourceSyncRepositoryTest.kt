@@ -54,6 +54,9 @@ class SourceSyncRepositoryTest {
     private var xtreamAuth = 1
     private var xtreamStatus = 200
 
+    /** Überschreibt einzelne Xtream-Aktionen (z. B. Fehler oder `{}` für `get_vod_streams`). */
+    private val xtreamOverrides = mutableMapOf<String, () -> MockResponse>()
+
     @Before
     fun setUp() {
         db = C0reDatabase.inMemory(RuntimeEnvironment.getApplication())
@@ -98,6 +101,7 @@ class SourceSyncRepositoryTest {
 
     private fun xtream(action: String?): MockResponse {
         if (xtreamStatus != 200) return MockResponse().setResponseCode(xtreamStatus)
+        action?.let { xtreamOverrides[it] }?.let { return it() }
         val body = when (action) {
             null -> """{"user_info":{"auth":$xtreamAuth,"status":"Active"},"server_info":{"url":"example.invalid"}}"""
             "get_live_categories" -> """[{"category_id":"1","category_name":"Sport"}]"""
@@ -226,5 +230,90 @@ class SourceSyncRepositoryTest {
         assertThat(repo.syncAll()).isTrue()
         assertThat(db.channelDao().countBySource(active)).isEqualTo(3)
         assertThat(db.channelDao().countBySource(disabled)).isEqualTo(0)
+    }
+
+    private suspend fun TestScope.syncedXtreamSource(): Pair<SourceSyncRepository, Long> {
+        val (repo, sources, secure) = repository()
+        val id = sources.add(SourceConfig(name = "Xtream", type = SourceType.XTREAM, url = server.url("/").toString(), username = "user"))
+        secure.setCredentials(id, SourceCredentials(password = "pass"))
+        assertThat(repo.sync(id)).isTrue()
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(2)
+        now += 60_000
+        return repo to id
+    }
+
+    private fun jsonBody(body: String) = MockResponse().setBody(body).setHeader("Content-Type", "application/json")
+
+    @Test
+    fun xtreamResync_vodFailureAndObjectInsteadOfArray_keepExistingLiveVodAndSeries() = runTest {
+        val (repo, id) = syncedXtreamSource()
+        xtreamOverrides["get_vod_streams"] = { MockResponse().setResponseCode(500) }
+        xtreamOverrides["get_series"] = { jsonBody("{}") } // kein Array = Fehler, nicht „leer“
+
+        assertThat(repo.sync(id)).isTrue()
+
+        val report = (repo.status.value as SyncStatus.Finished).report
+        assertThat(report.warnings.any { it.startsWith("Filme") }).isTrue()
+        assertThat(report.warnings.any { it.startsWith("Serien") }).isTrue()
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(2)
+        assertThat(db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first().map { it.title }).containsExactly("Matrix")
+        assertThat(db.vodDao().observeRecentlyAdded(ContentKind.SERIES).first().map { it.title }).containsExactly("Eine Serie")
+        assertThat(db.categoryDao().observeByKind(ContentKind.MOVIE).first().map { it.name }).containsExactly("Action")
+        assertThat(db.categoryDao().observeByKind(ContentKind.SERIES).first().map { it.name }).containsExactly("Drama")
+    }
+
+    @Test
+    fun xtreamResync_vodCategoryFailure_keepsExistingMovies() = runTest {
+        val (repo, id) = syncedXtreamSource()
+        xtreamOverrides["get_vod_categories"] = { MockResponse().setResponseCode(503) }
+        xtreamOverrides["get_vod_streams"] = { jsonBody("[]") }
+
+        assertThat(repo.sync(id)).isTrue()
+        assertThat(db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first()).hasSize(1)
+        assertThat(db.categoryDao().observeByKind(ContentKind.MOVIE).first()).hasSize(1)
+    }
+
+    @Test
+    fun xtreamResync_liveObjectInsteadOfArray_keepsChannelsAndSucceedsWithWarning() = runTest {
+        val (repo, id) = syncedXtreamSource()
+        xtreamOverrides["get_live_streams"] = { jsonBody("{}") }
+
+        assertThat(repo.sync(id)).isTrue()
+        val report = (repo.status.value as SyncStatus.Finished).report
+        assertThat(report.warnings.any { it.startsWith("Live-TV") }).isTrue()
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(2)
+        assertThat(db.categoryDao().observeByKind(ContentKind.LIVE).first().map { it.name }).containsExactly("Sport")
+    }
+
+    @Test
+    fun xtreamResync_realEmptyArray_removesStaleMovies() = runTest {
+        val (repo, id) = syncedXtreamSource()
+        xtreamOverrides["get_vod_streams"] = { jsonBody("[]") }
+
+        assertThat(repo.sync(id)).isTrue()
+        assertThat(db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first()).isEmpty()
+        assertThat(db.vodDao().observeRecentlyAdded(ContentKind.SERIES).first()).hasSize(1)
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(2)
+    }
+
+    @Test
+    fun xtreamSync_skipsDefectiveElementAndReportsCount() = runTest {
+        xtreamOverrides["get_vod_streams"] = {
+            jsonBody(
+                """[{"stream_id":501,"name":"Matrix","category_id":"10","container_extension":"mkv"},
+                    42, "kaputt", null,
+                    {"stream_id":502,"name":"Matrix 2","category_id":"10","container_extension":"mkv"}]""",
+            )
+        }
+        val (repo, sources, secure) = repository()
+        val id = sources.add(SourceConfig(name = "Xtream", type = SourceType.XTREAM, url = server.url("/").toString(), username = "user"))
+        secure.setCredentials(id, SourceCredentials(password = "pass"))
+
+        assertThat(repo.sync(id)).isTrue()
+
+        val report = (repo.status.value as SyncStatus.Finished).report
+        assertThat(report.movies).isEqualTo(2)
+        assertThat(report.warnings).contains("Filme: 3 fehlerhafte Einträge übersprungen")
+        assertThat(db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first().map { it.title }).containsExactly("Matrix", "Matrix 2")
     }
 }

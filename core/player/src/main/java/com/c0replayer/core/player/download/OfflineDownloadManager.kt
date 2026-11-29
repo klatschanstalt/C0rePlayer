@@ -11,10 +11,14 @@ import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.offline.DefaultDownloadIndex
+import androidx.media3.exoplayer.offline.DefaultDownloaderFactory
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
+import androidx.media3.exoplayer.offline.Downloader
+import androidx.media3.exoplayer.offline.DownloaderFactory
 import androidx.media3.exoplayer.scheduler.Requirements
 import com.c0replayer.core.common.dispatchers.ApplicationScope
 import com.c0replayer.core.common.time.Clock
@@ -25,6 +29,7 @@ import com.c0replayer.core.model.DownloadState
 import com.c0replayer.core.model.OfflineDownload
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,6 +38,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import org.json.JSONException
+import org.json.JSONObject
 
 /** Was heruntergeladen werden soll (VOD-Film, Episode oder Catch-up-Aufnahme). */
 data class DownloadTarget(
@@ -41,7 +48,62 @@ data class DownloadTarget(
     val url: String,
     val posterUrl: String? = null,
     val userAgent: String? = null,
+    val referrer: String? = null,
 )
+
+/**
+ * Inhalt von [DownloadRequest.data]: Titel plus HTTP-Header des Downloads. Media3 persistiert die
+ * Request-Daten im DownloadIndex, daher stehen User-Agent/Referrer auch nach einem App-Neustart beim
+ * Fortsetzen des Downloads zur Verfügung.
+ */
+data class DownloadRequestData(
+    val title: String,
+    val userAgent: String? = null,
+    val referrer: String? = null,
+) {
+    fun encode(): ByteArray = JSONObject()
+        .put(KEY_VERSION, 1)
+        .put(KEY_TITLE, title)
+        .apply {
+            userAgent?.let { put(KEY_USER_AGENT, it) }
+            referrer?.let { put(KEY_REFERRER, it) }
+        }
+        .toString()
+        .encodeToByteArray()
+
+    companion object {
+        private const val KEY_VERSION = "v"
+        private const val KEY_TITLE = "title"
+        private const val KEY_USER_AGENT = "userAgent"
+        private const val KEY_REFERRER = "referrer"
+
+        /** Liest neue (JSON) wie alte Requests (nur UTF-8-Titel, ohne Header) robust ein. */
+        fun decode(bytes: ByteArray): DownloadRequestData {
+            val text = bytes.decodeToString()
+            val json = parseJsonOrNull(text)?.takeIf { it.has(KEY_VERSION) }
+                ?: return DownloadRequestData(title = text)
+            return DownloadRequestData(
+                title = json.optString(KEY_TITLE, ""),
+                userAgent = json.optStringOrNull(KEY_USER_AGENT),
+                referrer = json.optStringOrNull(KEY_REFERRER),
+            )
+        }
+
+        private fun parseJsonOrNull(text: String): JSONObject? =
+            if (!text.trimStart().startsWith("{")) {
+                null
+            } else {
+                try {
+                    JSONObject(text)
+                } catch (e: JSONException) {
+                    null
+                }
+            }
+
+        private fun JSONObject.optStringOrNull(key: String): String? =
+            if (has(key) && !isNull(key)) getString(key).takeIf { it.isNotBlank() } else null
+    }
+}
 
 /**
  * Offline-Downloads über den Media3 [DownloadManager] in einen eigenen, nie automatisch geleerten Cache.
@@ -63,13 +125,15 @@ class OfflineDownloadManager @Inject constructor(
         SimpleCache(dir, NoOpCacheEvictor(), databaseProvider)
     }
 
+    /**
+     * Entspricht dem Media3-Komfortkonstruktor (gleicher DownloadIndex → bestehende Downloads bleiben
+     * erhalten), aber mit [HeaderAwareDownloaderFactory], damit jeder Download seine eigenen HTTP-Header nutzt.
+     */
     val downloadManager: DownloadManager by lazy {
         DownloadManager(
             context,
-            databaseProvider,
-            cache,
-            OkHttpDataSource.Factory(okHttpClient),
-            Executors.newFixedThreadPool(2),
+            DefaultDownloadIndex(databaseProvider),
+            HeaderAwareDownloaderFactory(Executors.newFixedThreadPool(2)),
         ).apply {
             maxParallelDownloads = 2
             requirements = Requirements(Requirements.NETWORK)
@@ -91,7 +155,7 @@ class OfflineDownloadManager @Inject constructor(
         val id = target.contentKey
         val request = DownloadRequest.Builder(id, target.url.toUri())
             .setMimeType(mimeTypeFor(target.url))
-            .setData(target.title.encodeToByteArray())
+            .setData(DownloadRequestData(target.title, target.userAgent, target.referrer).encode())
             .build()
         scope.launch {
             downloadDao.upsert(
@@ -115,6 +179,24 @@ class OfflineDownloadManager @Inject constructor(
 
     /** Liefert die URL eines fertigen Downloads; die Wiedergabe liest dann über [cacheReadingFactory] offline. */
     suspend fun completedUriFor(contentKey: String): String? = downloadDao.findByContent(contentKey)?.uri
+
+    /**
+     * Baut pro [DownloadRequest] einen Downloader, dessen HTTP-DataSource die im Request gespeicherten
+     * Header (User-Agent, Referer) verwendet – auch für HLS/DASH-Segmente mit anderen URLs.
+     */
+    private inner class HeaderAwareDownloaderFactory(private val executor: Executor) : DownloaderFactory {
+        override fun createDownloader(request: DownloadRequest): Downloader {
+            val headers = DownloadRequestData.decode(request.data)
+            val upstream = OkHttpDataSource.Factory(okHttpClient).apply {
+                headers.userAgent?.let(::setUserAgent)
+                headers.referrer?.let { setDefaultRequestProperties(mapOf("Referer" to it)) }
+            }
+            val cacheFactory = CacheDataSource.Factory()
+                .setCache(cache)
+                .setUpstreamDataSourceFactory(upstream)
+            return DefaultDownloaderFactory(cacheFactory, executor).createDownloader(request)
+        }
+    }
 
     private inner class StateMirror : DownloadManager.Listener {
         override fun onDownloadChanged(downloadManager: DownloadManager, download: Download, finalException: Exception?) {

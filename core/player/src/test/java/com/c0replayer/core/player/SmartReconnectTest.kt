@@ -47,8 +47,8 @@ class SmartReconnectTest {
         val policy = SmartReconnectLoadErrorPolicy(isLive = { true }, maxLiveRetries = 20, backoff = ReconnectBackoff())
         assertThat(policy.getRetryDelayMsFor(info(httpError(), 1))).isEqualTo(500L)
         assertThat(policy.getRetryDelayMsFor(info(httpError(), 4))).isEqualTo(4000L)
-        // Auch 404 bei Live-Segmenten ist häufig nur vorübergehend → weiter versuchen
-        assertThat(policy.getRetryDelayMsFor(info(responseCode(404), 2))).isEqualTo(1000L)
+        // 5xx ist bei Live meist vorübergehend → weiter versuchen
+        assertThat(policy.getRetryDelayMsFor(info(responseCode(503), 2))).isEqualTo(1000L)
         assertThat(policy.getMinimumLoadableRetryCount(C.DATA_TYPE_MEDIA)).isEqualTo(20)
     }
 
@@ -59,5 +59,25 @@ class SmartReconnectTest {
         assertThat(policy.getRetryDelayMsFor(info(ParserException.createForMalformedContainer("x", null), 1))).isEqualTo(C.TIME_UNSET)
         assertThat(policy.getRetryDelayMsFor(info(responseCode(503), 2))).isEqualTo(1000L)
         assertThat(policy.getRetryDelayMsFor(info(httpError(), 3))).isEqualTo(2000L)
+    }
+
+    @Test
+    fun live_doesNotRetryPermanentHttpErrors() {
+        val policy = SmartReconnectLoadErrorPolicy(isLive = { true }, maxLiveRetries = 20, backoff = ReconnectBackoff())
+        listOf(401, 403, 404, 410).forEach { code ->
+            assertThat(policy.getRetryDelayMsFor(info(responseCode(code), 1))).isEqualTo(C.TIME_UNSET)
+        }
+    }
+
+    @Test
+    fun permanentHttpResponseCode_findsCodeInCauseChain() {
+        val wrapped = androidx.media3.common.PlaybackException(
+            "source", responseCode(403), androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+        )
+        assertThat(SmartReconnectLoadErrorPolicy.permanentHttpResponseCode(wrapped)).isEqualTo(403)
+        assertThat(SmartReconnectLoadErrorPolicy.permanentHttpResponseCode(IOException("x", responseCode(410)))).isEqualTo(410)
+        assertThat(SmartReconnectLoadErrorPolicy.permanentHttpResponseCode(responseCode(503))).isNull()
+        assertThat(SmartReconnectLoadErrorPolicy.permanentHttpResponseCode(httpError())).isNull()
+        assertThat(SmartReconnectLoadErrorPolicy.permanentHttpResponseCode(null)).isNull()
     }
 }

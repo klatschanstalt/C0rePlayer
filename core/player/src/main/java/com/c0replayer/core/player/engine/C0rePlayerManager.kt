@@ -26,6 +26,7 @@ import com.c0replayer.core.model.ProgressType
 import com.c0replayer.core.model.WatchProgress
 import com.c0replayer.core.player.audio.AudioDelayProcessor
 import com.c0replayer.core.player.reconnect.ReconnectBackoff
+import com.c0replayer.core.player.reconnect.SmartReconnectLoadErrorPolicy
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -61,13 +62,20 @@ class C0rePlayerManager @Inject constructor(
     private val backoff = ReconnectBackoff(jitterFraction = 0.1)
 
     private var built: PlayerFactory.Built? = null
-    private var builtForAgent: Pair<String?, String?>? = null
     private var settings = PlayerSettings()
     private var reconnectJob: Job? = null
     private var tickerJob: Job? = null
 
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
+
+    private val _currentPlayer = MutableStateFlow<ExoPlayer?>(null)
+
+    /**
+     * Aktueller Haupt-Player als Flow. Die MediaSession beobachtet ihn, damit sie nie einen bereits
+     * freigegebenen Player hält (z. B. nach [release] und erneutem [play]).
+     */
+    val currentPlayer: StateFlow<ExoPlayer?> = _currentPlayer.asStateFlow()
 
     /** Aktiver ExoPlayer für PlayerView/MediaSession; `null`, solange nichts abgespielt wurde. */
     val player: ExoPlayer? get() = built?.player
@@ -128,14 +136,20 @@ class C0rePlayerManager @Inject constructor(
         startTicker()
     }
 
+    /**
+     * Liefert den Haupt-Player. Ein vorhandener Player wird immer weiterverwendet – geänderte HTTP-Header
+     * (User-Agent/Referrer) werden nur in seiner DataSource-Factory ausgetauscht und gelten für alle danach
+     * geöffneten Verbindungen. So behalten MediaSession, PlayerView und PiP dieselbe Player-Instanz.
+     */
     private fun ensurePlayer(userAgent: String?, referrer: String?): PlayerFactory.Built {
-        val existing = built
-        if (existing != null && builtForAgent == (userAgent to referrer)) return existing
-        existing?.let { release(it) }
+        built?.let { existing ->
+            existing.httpHeaders.update(userAgent, referrer)
+            return existing
+        }
         return factory.build(settings, isLive = { _state.value.isLive }, userAgent = userAgent, referrer = referrer).also {
             it.player.addListener(listener)
             built = it
-            builtForAgent = userAgent to referrer
+            _currentPlayer.value = it.player
         }
     }
 
@@ -174,10 +188,14 @@ class C0rePlayerManager @Inject constructor(
     private fun handleError(error: PlaybackException) {
         val current = built ?: return
         val state = _state.value
-        val recoverable = error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW ||
-            error.errorCode in PlaybackException.ERROR_CODE_IO_UNSPECIFIED..PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE ||
-            error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
-            error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED
+        // Endgültige HTTP-Fehler (401/403/404/410) werden auch bei Live nicht erneut versucht.
+        val permanentHttpFailure = SmartReconnectLoadErrorPolicy.permanentHttpResponseCode(error) != null
+        val recoverable = !permanentHttpFailure && (
+            error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW ||
+                error.errorCode in PlaybackException.ERROR_CODE_IO_UNSPECIFIED..PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE ||
+                error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
+                error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED
+            )
 
         val attempt = state.reconnectAttempt + 1
         if (!settings.smartReconnect || !recoverable || (!state.isLive && error.errorCode != PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) ||
@@ -200,7 +218,10 @@ class C0rePlayerManager @Inject constructor(
     }
 
     private fun describe(error: PlaybackException): String = when (error.errorCode) {
-        PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> "Stream nicht verfügbar (HTTP-Fehler)"
+        PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
+            SmartReconnectLoadErrorPolicy.permanentHttpResponseCode(error)
+                ?.let { "Stream nicht verfügbar (HTTP $it)" }
+                ?: "Stream nicht verfügbar (HTTP-Fehler)"
         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "Keine Verbindung zum Stream"
         PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
@@ -266,12 +287,18 @@ class C0rePlayerManager @Inject constructor(
         scope.launch { preferences.updatePlayer { it.copy(subtitlesEnabled = enabled) } }
     }
 
-    /** Fügt eine extern geladene Untertiteldatei (z. B. von OpenSubtitles) hinzu und behält die Position bei. */
-    suspend fun addExternalSubtitle(subtitle: ExternalSubtitle) {
+    /**
+     * Fügt eine extern geladene Untertiteldatei (z. B. von OpenSubtitles) zum laufenden Inhalt hinzu.
+     * Das aktuelle MediaItem wird mit ergänzter SubtitleConfiguration ersetzt, die Position bleibt erhalten
+     * (`resetPosition = false`) – kein erneutes [play], kein Trakt-STOP/START, kein Sprung zum Live-Rand.
+     */
+    fun addExternalSubtitle(subtitle: ExternalSubtitle) {
         val request = _state.value.request ?: return
-        val position = player?.currentPosition ?: 0L
-        val updated = request.copy(externalSubtitles = request.externalSubtitles + subtitle, startPositionMs = position)
-        play(updated)
+        val p = built?.player ?: return
+        if (p.mediaItemCount == 0) return
+        val updated = request.copy(externalSubtitles = request.externalSubtitles + subtitle)
+        _state.update { it.copy(request = updated) }
+        p.setMediaItem(buildMediaItem(updated), /* resetPosition = */ false)
         setSubtitlesEnabled(true)
     }
 
@@ -368,7 +395,7 @@ class C0rePlayerManager @Inject constructor(
         stop()
         built?.let { release(it) }
         built = null
-        builtForAgent = null
+        _currentPlayer.value = null
     }
 
     /** Meldet Start/Pause/Stop von Filmen und Episoden an den [PlaybackTracker] (z. B. Trakt). */

@@ -1,5 +1,6 @@
 package com.c0replayer.core.common
 
+import com.c0replayer.core.common.crash.SensitiveDataRedactor
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -18,12 +19,19 @@ sealed class AppError(open val message: String, open val cause: Throwable? = nul
     data class Unknown(override val message: String, override val cause: Throwable? = null) : AppError(message, cause)
 
     companion object {
-        fun from(t: Throwable): AppError = when (t) {
-            is SocketTimeoutException -> Timeout(t.message ?: "Zeitüberschreitung", t)
-            is UnknownHostException -> Network(t.message ?: "Host nicht erreichbar", t)
-            is IOException -> Network(t.message ?: "Netzwerkfehler", t)
-            is IllegalArgumentException -> Validation(t.message ?: "Ungültige Eingabe")
-            else -> Unknown(t.message ?: t::class.java.simpleName, t)
+        /**
+         * Übersetzt eine Exception in einen [AppError]. Meldungen werden über [SensitiveDataRedactor] geschwärzt,
+         * weil Exceptions von OkHttp/ExoPlayer häufig vollständige URLs mit Zugangsdaten enthalten.
+         */
+        fun from(t: Throwable): AppError {
+            val message = t.message?.let(SensitiveDataRedactor::redact)
+            return when (t) {
+                is SocketTimeoutException -> Timeout(message ?: "Zeitüberschreitung", t)
+                is UnknownHostException -> Network(message ?: "Host nicht erreichbar", t)
+                is IOException -> Network(message ?: "Netzwerkfehler", t)
+                is IllegalArgumentException -> Validation(message ?: "Ungültige Eingabe")
+                else -> Unknown(message ?: t::class.java.simpleName, t)
+            }
         }
     }
 }
