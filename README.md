@@ -39,7 +39,7 @@ Die fertige Android-App (`.apk`) steht kostenlos und ohne Registrierung unter **
 
 | Schritt | Aktion |
 | :---: | :--- |
-| **1** | Öffne die **[Releases-Seite](https://github.com)** auf deinem Android-Smartphone oder Tablet und lade die aktuelle `.apk` herunter. |
+| **1** | Öffne die **[Releases-Seite](https://github.com)** auf deinem Android-Smartphone oder Tablet und lade **`C0rePlayer-android.apk`** herunter. |
 | **2** | Tippe auf die heruntergeladene Datei (erlaube bei Bedarf einmalig *„Installation unbekannter Apps“* für deinen Browser). |
 | **3** | Öffne **C0rePlayer → Einstellungen → Quellen** und füge deine Playlist oder deinen Medienserver hinzu. |
 
