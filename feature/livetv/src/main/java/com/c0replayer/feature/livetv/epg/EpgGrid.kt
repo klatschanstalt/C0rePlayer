@@ -66,7 +66,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isSp
 import coil3.compose.AsyncImage
 import com.c0replayer.core.common.time.LocalizedTimeFormat
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
