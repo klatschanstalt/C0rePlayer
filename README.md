@@ -4,10 +4,10 @@
   <p><strong>Moderner, 100 % kostenloser & werbefreier IPTV- und Medienserver-Client für Android Smartphones & Tablets</strong></p>
 
   <p>
-    <a href="https://github.com">
+    <a href="https://github.com/klatschanstalt/C0rePlayer/releases/latest">
       <img src="https://shields.io" alt="Download APK" />
     </a>
-    <a href="https://github.com">
+    <a href="https://github.com/klatschanstalt/C0rePlayer/blob/main/LICENSE">
       <img src="https://shields.io" alt="MIT License" />
     </a>
     <img src="https://shields.io" alt="Android 10+" />
@@ -20,7 +20,7 @@
     <a href="#-funktionsumfang">Features</a> •
     <a href="#-architektur">Architektur</a> •
     <a href="#-selbst-kompilieren">Build</a> •
-    <a href="https://github.com">Feedback & Issues</a>
+    <a href="https://github.com/klatschanstalt/C0rePlayer/issues">Feedback & Issues</a>
   </p>
 
 </div>
@@ -35,11 +35,11 @@
 
 ## 📥 Download & Installation
 
-Die fertige Android-App (`.apk`) steht kostenlos und ohne Registrierung unter **[GitHub Releases](https://github.com)** bereit:
+Die fertige Android-App (`.apk`) steht kostenlos und ohne Registrierung unter **[GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases)** bereit:
 
 | Schritt | Aktion |
 | :---: | :--- |
-| **1** | Öffne die **[Releases-Seite](https://github.com)** auf deinem Android-Smartphone oder Tablet und lade **`C0rePlayer-android.apk`** herunter. |
+| **1** | Öffne die **[Releases-Seite](https://github.com/klatschanstalt/C0rePlayer/releases)** auf deinem Android-Smartphone oder Tablet und lade **`C0rePlayer-android.apk`** herunter. |
 | **2** | Tippe auf die heruntergeladene Datei (erlaube bei Bedarf einmalig *„Installation unbekannter Apps“* für deinen Browser). |
 | **3** | Öffne **C0rePlayer → Einstellungen → Quellen** und füge deine Playlist oder deinen Medienserver hinzu. |
 
@@ -115,7 +115,7 @@ C0rePlayer/
 
 1. **Repository klonen:**
    ```bash
-   git clone https://github.com
+   git clone https://github.com/klatschanstalt/C0rePlayer.git
    cd C0rePlayer
    ```
 2. **Optional eigene API-Keys hinterlegen:**

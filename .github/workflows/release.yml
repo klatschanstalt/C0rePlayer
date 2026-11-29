@@ -36,7 +36,8 @@ jobs:
 
       - name: Sign Release APK
         id: sign_app
-        uses: r0adkll/sign-android-release@v1
+        # Auf den Commit von v1 festgenagelt, weil die Action den Signierschlüssel erhält.
+        uses: r0adkll/sign-android-release@349ebdef58775b1e0d8099458af0816dc79b6407 # v1
         with:
           releaseDirectory: app-mobile/build/outputs/apk/release
           signingKeyBase64: ${{ secrets.SIGNING_KEY }}
