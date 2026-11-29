@@ -67,6 +67,14 @@ jobs:
             echo "Noch kein Release vorhanden – Vergleich übersprungen."
           fi
 
+      # Auch bei Probeläufen ohne Tag installierbar (gleiches Zertifikat → Update über das letzte Release).
+      - name: Upload signierte Release-APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: C0rePlayer-release-apk
+          path: app-mobile/build/outputs/apk/release/C0rePlayer-android.apk
+          retention-days: 14
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')

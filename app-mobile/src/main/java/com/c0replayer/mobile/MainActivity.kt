@@ -22,12 +22,14 @@ import com.c0replayer.core.player.engine.C0rePlayerManager
 import com.c0replayer.core.player.pip.PictureInPictureState
 import kotlinx.coroutines.flow.first
 import androidx.navigation.compose.rememberNavController
+import com.c0replayer.core.common.crash.CrashReportStore
 import com.c0replayer.core.datastore.UserPreferences
 import com.c0replayer.core.datastore.UserPreferencesRepository
 import com.c0replayer.feature.livetv.reminder.ReminderWorker
 import com.c0replayer.mobile.navigation.C0reApp
 import com.c0replayer.mobile.navigation.PlayerRoute
 import com.c0replayer.mobile.ui.C0reTheme
+import com.c0replayer.mobile.ui.CrashReportDialog
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -38,6 +40,10 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var pipState: PictureInPictureState
     @Inject lateinit var playerManager: C0rePlayerManager
     @Inject lateinit var castManager: CastManager
+    @Inject lateinit var crashReports: CrashReportStore
+
+    /** Bericht vom letzten Lauf (Absturz oder abgefangener Wiedergabefehler), einmalig beim Start gelesen. */
+    private var pendingCrashReport by mutableStateOf<String?>(null)
 
     private lateinit var pipController: PipController
 
@@ -48,6 +54,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleIntent(intent)
+        if (savedInstanceState == null) pendingCrashReport = crashReports.read()
         pipController = PipController(this, pipState, playerManager) { preferences.playerSettings.first().autoEnterPip }
         pipController.start(lifecycleScope)
         setContent {
@@ -67,6 +74,12 @@ class MainActivity : ComponentActivity() {
             }
             C0reTheme(prefs.themeMode, prefs.dynamicColor) {
                 C0reApp(navController)
+                pendingCrashReport?.let { report ->
+                    CrashReportDialog(report) {
+                        crashReports.clear()
+                        pendingCrashReport = null
+                    }
+                }
             }
         }
     }
