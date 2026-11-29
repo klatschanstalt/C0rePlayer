@@ -23,6 +23,8 @@ castFramework = "22.0.0"
 junit = "4.13.2"
 robolectric = "4.14.1"
 truth = "1.4.4"
+sqliteJdbc = "3.47.1.0"
+androidxTestCore = "1.6.1"
 
 [libraries]
 # AndroidX Core & Lifecycle
@@ -88,6 +90,8 @@ coil-svg = { group = "io.coil-kt.coil3", name = "coil-svg", version.ref = "coil"
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 truth = { group = "com.google.truth", name = "truth", version.ref = "truth" }
+sqlite-jdbc = { group = "org.xerial", name = "sqlite-jdbc", version.ref = "sqliteJdbc" }
+androidx-test-core = { group = "androidx.test", name = "core", version.ref = "androidxTestCore" }
 
 # Build Logic Plugins
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }

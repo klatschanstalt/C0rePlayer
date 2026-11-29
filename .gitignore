@@ -26,9 +26,12 @@ google-services.json
 *.m3u8
 *.xml
 *.xml.gz
-!**/res/xml/*.xml
+!**/res/**/*.xml
 !**/AndroidManifest.xml
 
 # Claude Code lokale Runtime- & Session-Artefakte
 .claude/settings.local.json
 .claude/*.log
+
+# Kotlin Compiler-Daemon-Artefakte
+.kotlin/

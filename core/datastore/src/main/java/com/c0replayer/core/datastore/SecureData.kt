@@ -1,0 +1,44 @@
+package com.c0replayer.core.datastore
+
+import com.c0replayer.core.datastore.crypto.PinHash
+import com.c0replayer.core.model.PlayerSettings
+import com.c0replayer.core.model.SourceCredentials
+import kotlinx.serialization.Serializable
+
+/** Geheime Daten. Werden vollständig AES-GCM-verschlüsselt persistiert. */
+@Serializable
+data class SecureData(
+    val credentials: Map<Long, SourceCredentials> = emptyMap(),
+    val parentalPin: PinHash? = null,
+    val failedPinAttempts: Int = 0,
+    val pinLockedUntil: Long = 0,
+    val openSubtitlesApiKey: String? = null,
+    val openSubtitlesUsername: String? = null,
+    val openSubtitlesPassword: String? = null,
+    val traktClientId: String? = null,
+    val traktClientSecret: String? = null,
+    val traktTokens: TraktTokens? = null,
+) {
+    override fun toString(): String = "SecureData(***)"
+}
+
+@Serializable
+data class TraktTokens(val accessToken: String, val refreshToken: String, val expiresAtMs: Long) {
+    override fun toString(): String = "TraktTokens(***)"
+}
+
+@Serializable
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/** Nicht geheime, aber ebenfalls verschlüsselt gespeicherte Benutzer-Präferenzen. */
+@Serializable
+data class UserPreferences(
+    val player: PlayerSettings = PlayerSettings(),
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val dynamicColor: Boolean = true,
+    val remindersEnabled: Boolean = true,
+    val reminderLeadMinutes: Int = 5,
+    val hideLockedCategories: Boolean = false,
+    val epgDaysToKeep: Int = 7,
+    val lastSearchQueries: List<String> = emptyList(),
+)

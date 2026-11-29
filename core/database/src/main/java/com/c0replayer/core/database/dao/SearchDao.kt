@@ -1,0 +1,67 @@
+package com.c0replayer.core.database.dao
+
+import androidx.room.Dao
+import androidx.room.RawQuery
+import androidx.sqlite.db.SimpleSQLiteQuery
+import androidx.sqlite.db.SupportSQLiteQuery
+import com.c0replayer.core.database.entity.ChannelEntity
+import com.c0replayer.core.database.entity.EpgProgramEntity
+import com.c0replayer.core.database.entity.VodItemEntity
+import com.c0replayer.core.database.fts.FtsSchema
+import com.c0replayer.core.model.ContentKind
+
+/**
+ * FTS-Abfragen. Die virtuellen Tabellen sind Room unbekannt (siehe [FtsSchema]) und werden daher
+ * über [RawQuery] abgefragt. Der MATCH-Ausdruck wird immer als gebundener Parameter übergeben.
+ */
+@Dao
+abstract class SearchDao {
+    @RawQuery(observedEntities = [ChannelEntity::class])
+    protected abstract suspend fun rawChannels(query: SupportSQLiteQuery): List<ChannelEntity>
+
+    @RawQuery(observedEntities = [EpgProgramEntity::class])
+    protected abstract suspend fun rawPrograms(query: SupportSQLiteQuery): List<EpgProgramEntity>
+
+    @RawQuery(observedEntities = [VodItemEntity::class])
+    protected abstract suspend fun rawVod(query: SupportSQLiteQuery): List<VodItemEntity>
+
+    suspend fun searchChannels(match: String, limit: Int = 50): List<ChannelEntity> = rawChannels(
+        SimpleSQLiteQuery(
+            """
+            SELECT c.* FROM channels c
+            JOIN ${FtsSchema.CHANNELS.name} f ON f.rowid = c.id
+            WHERE ${FtsSchema.CHANNELS.name} MATCH ? AND c.isHidden = 0
+            ORDER BY c.isFavorite DESC, length(c.name), c.name
+            LIMIT ?
+            """.trimIndent(),
+            arrayOf<Any>(match, limit),
+        ),
+    )
+
+    /** Sucht Sendungen, die noch laufen oder in der Zukunft liegen (bzw. ab [fromMs]). */
+    suspend fun searchPrograms(match: String, fromMs: Long, limit: Int = 50): List<EpgProgramEntity> = rawPrograms(
+        SimpleSQLiteQuery(
+            """
+            SELECT p.* FROM epg_programs p
+            JOIN ${FtsSchema.PROGRAMS.name} f ON f.rowid = p.id
+            WHERE ${FtsSchema.PROGRAMS.name} MATCH ? AND p.endMs > ?
+            ORDER BY p.startMs
+            LIMIT ?
+            """.trimIndent(),
+            arrayOf<Any>(match, fromMs, limit),
+        ),
+    )
+
+    suspend fun searchVod(match: String, kind: ContentKind, limit: Int = 50): List<VodItemEntity> = rawVod(
+        SimpleSQLiteQuery(
+            """
+            SELECT v.* FROM vod_items v
+            JOIN ${FtsSchema.VOD.name} f ON f.rowid = v.id
+            WHERE ${FtsSchema.VOD.name} MATCH ? AND v.kind = ?
+            ORDER BY length(v.title), v.title
+            LIMIT ?
+            """.trimIndent(),
+            arrayOf<Any>(match, kind.name, limit),
+        ),
+    )
+}
