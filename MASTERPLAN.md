@@ -39,19 +39,19 @@ CLAUDE.md (TV erlaubt, CI-only, PR-Workflow), AGENTS.md, ARCHITECTURE.md, DECISI
 Gradle 9.x, AGP 9.x (eingebautes Kotlin), Kotlin 2.4.x, KSP2, Compose BOM aktuell, Media3 1.11.x, Room 2.7+, Hilt aktuell, OkHttp 5, Coil 3.x, Navigation aktuell; compileSdk 37.2 / targetSdk 36; Configuration Cache; Lint (Baseline) in CI. OSV-Scan verschoben nach Paket 12 (benötigt Gradle-Lockfiles). Exakte Versionen aus Maven-Metadaten, Begründung in DECISIONS.md.
 **Abnahme:** CI grün, R8-Release baut + Zertifikatsprüfung ok, Migrationstests grün, keine neuen Lint-Fehler.
 
-### ☐ 3 – Designsystem „C0re Glass“ + Branding
+### ☑ 3 – Designsystem „C0re Glass“ + Branding (PR #7, CI grün, Screenshots geprüft)
 Neues Modul `:core:designsystem`: Tokens (Farbe, Typo, Spacing, Radien, Motion), Liquid-Glass-Komponenten mit Fallback (RenderEffect-Blur ab API 31; Scrim/Verlauf auf API 29–30, Low-RAM und „Animationen reduzieren“), eigenständige Light/Dark-Paletten (WCAG AA), OLED-Schwarz, Dynamic Color optional, Skeletons, Empty/Error-States, Haptik, gemeinsame Poster/Karten (Duplikate entfernen). Branding: adaptives + monochromes Vektor-Icon, Splash (`core-splashscreen`), TV-Banner, Notification-Icon, README-/Release-Assets.
 **Abnahme:** Roborazzi-Screenshot-Tests aller Komponenten in Light/Dark; Kontrastprüfung dokumentiert.
 
-### ☐ 4 – String-Ressourcen & Mehrsprachigkeit
+### ☑ 4 – String-Ressourcen & Mehrsprachigkeit (PR #7, CI grün)
 Alle UI-Texte nach `strings.xml` (DE + EN), Locale-abhängige Formatierung, Plurals.
 **Abnahme:** Lint `HardcodedText`/`SetTextI18n` ohne Funde; Screenshot-Test EN.
 
-### ☐ 5 – Frontend-Überarbeitung
+### ☑ 5 – Frontend-Überarbeitung (PR #8, CI grün, 106 Screenshots Phone/Tablet/TV geprüft)
 Onboarding, adaptive Layouts (WindowSizeClass, List-Detail für VOD/Settings), Paging3 für große Bibliotheken, Lade-/Fehlerzustände (Home, Live-TV), EPG-Tageswahl, Kategorien Drag & Drop, Einstellungen nach Bereichen + Expertenmodus, Predictive Back, Cutouts/Insets.
 **Abnahme:** Screenshot-Matrix Phone/Foldable/Tablet × Light/Dark; Compose-UI-Tests der Kernflows.
 
-### ☐ 6 – Android TV & D-Pad
+### ◐ 6 – Android TV & D-Pad (PR #8: Launcher, Fokus, Tasten umgesetzt; Gerätetest auf echter TV-Hardware ausstehend)
 `LEANBACK_LAUNCHER` + Banner, `touchscreen required=false`, sichtbarer Fokus, Startfokus, D-Pad/Medientasten im Player, 10-Fuß-Layout.
 **Abnahme:** UI-Tests mit Key-Events; TV-Screenshot-Tests; Manifest-Prüfung.
 

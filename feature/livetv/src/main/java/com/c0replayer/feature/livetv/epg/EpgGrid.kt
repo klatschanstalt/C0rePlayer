@@ -63,6 +63,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -357,7 +358,8 @@ private fun ProgramRow(
             val airing = program.isAiringAt(nowMs)
             val past = program.endMs <= nowMs
             val container = when {
-                airing -> colors.primaryContainer
+                // Gedämpft statt voller Containerfarbe: bei vielen gleichzeitig laufenden Sendungen bleibt das Raster ruhig.
+                airing -> colors.primaryContainer.copy(alpha = 0.55f).compositeOver(colors.surfaceContainerHigh)
                 past -> colors.surfaceContainerHighest.copy(alpha = 0.5f)
                 else -> colors.surfaceContainerHigh
             }

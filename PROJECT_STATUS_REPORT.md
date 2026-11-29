@@ -20,12 +20,16 @@ Gradle 9.9.3 · AGP 9.5.3 · Kotlin 2.4.21 · KSP 2.3.14 · Compose BOM 2026.11.
 Auf `main` (v1.0.1): AGP 8.7.3 · Kotlin 2.1.0 · Media3 1.5.1 · compileSdk/targetSdk 35.
 
 ## Offene PRs (Merge durch Nutzer)
-#4 Doku-Basis → #5 kritische Fixes (v1.0.2) → #6 Toolchain – gestapelt, jeweils CI grün.
+#4 Doku-Basis → #5 kritische Fixes (v1.0.2) → #6 Toolchain → #7 Designsystem + Strings → #8 Frontend + TV – gestapelt, jeweils CI grün.
+
+## Design-Verifikation (Roborazzi in CI, visuell geprüft)
+106 Screenshots: Designsystem-Galerie (Light/Dark/OLED), Home, Live-TV (Liste, EPG, Editor), VOD (Browser, Detail, Downloads), Suche, Einstellungen, Onboarding, App-Shell, Player-Overlay – jeweils Phone (411 dp), Tablet (1280 dp), TV (960 dp) × Hell/Dunkel. Kontrast der Paletten per WCAG-Test abgesichert.
+Nicht verifiziert: echte Geräte (Foldables, TV-Hardware, D-Pad-Bedienung), echte Glas-Unschärfe (Screenshots nutzen den Fallback).
 
 ## Bekannte Mängel (Bestandsaufnahme, Details in MASTERPLAN.md)
 - Datenverlust-Risiko bei teilweise fehlgeschlagenem Sync; ungeschwärzte Sync-Fehlermeldungen (behoben in PR #5, noch nicht auf main).
 - Cast ohne MIME-Typ; MediaSession veraltet nach Player-Neubau (behoben in PR #5, noch nicht auf main).
 - Kein FFmpeg-Decoder (AC3/EAC3/DTS nur per Hardware); keine Qualitätsauswahl, Geschwindigkeit, Sleep-Timer, Statistiken.
-- Kein App-Icon, kein Splash, kein Designsystem-Modul; UI-Texte hart codiert (nur Deutsch).
-- Nicht TV-/D-Pad-tauglich; keine adaptiven List-Detail-Layouts; kein Paging.
+- Kein App-Icon, kein Splash, kein Designsystem-Modul; UI-Texte hart codiert (behoben in PR #7, noch nicht auf main).
+- Nicht TV-/D-Pad-tauglich; keine adaptiven Layouts; kein Paging (behoben in PR #8, noch nicht auf main).
 - Keine Baseline Profiles.
