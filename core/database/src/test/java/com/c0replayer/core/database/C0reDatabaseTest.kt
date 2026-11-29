@@ -181,3 +181,28 @@ class C0reDatabaseTest {
         assertThat(dao.observeLockedIds().first()).containsExactly(catId)
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+class SearchRepositoryTest {
+    @Test
+    fun searchesAllIndexesAtOnce() = runTest {
+        val db = C0reDatabase.inMemory(RuntimeEnvironment.getApplication())
+        try {
+            val sourceId = db.sourceDao().insert(
+                SourceEntity(name = "S", type = SourceType.M3U, url = "https://example.invalid", username = null, epgUrl = null,
+                    userAgent = null, epgOffsetMinutes = 0, enabled = true, sortOrder = 0, lastSyncedAt = null, createdAt = 0),
+            )
+            db.channelDao().upsertImports(listOf(ChannelImport(1, sourceId, null, "1", "Champions TV", null, null, "u", "c1", "Sport", CatchupType.NONE, 0, null, 0, 1)))
+            db.epgDao().upsertAll(listOf(EpgProgramEntity(2, sourceId, "c1", 1000, 5000, "Champions League Live", null, null, null, null, null, true, true, 1)))
+            db.vodDao().upsertAll(listOf(VodItemEntity(3, sourceId, null, "3", ContentKind.MOVIE, "Champions", null, null, null, 2018, null, "Drama", null, "u", "mp4", 0, 1)))
+            val results = com.c0replayer.core.database.repository.SearchRepository(db.searchDao()).search("champ", nowMs = 2000)
+            assertThat(results.channels).hasSize(1)
+            assertThat(results.programs).hasSize(1)
+            assertThat(results.movies.single().subtitle).isEqualTo("2018 · Drama")
+            assertThat(results.series).isEmpty()
+            assertThat(com.c0replayer.core.database.repository.SearchRepository(db.searchDao()).search("  ", 0).isEmpty).isTrue()
+        } finally {
+            db.close()
+        }
+    }
+}

@@ -1,0 +1,96 @@
+package com.c0replayer.feature.livetv
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.c0replayer.core.model.Channel
+import com.c0replayer.core.model.EpgProgram
+import java.text.DateFormat
+import java.util.Date
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProgramDetailSheet(
+    channel: Channel,
+    program: EpgProgram,
+    nowMs: Long,
+    hasReminder: Boolean,
+    onWatch: () -> Unit,
+    onCatchup: () -> Unit,
+    onToggleReminder: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val airing = program.isAiringAt(nowMs)
+    val past = program.endMs <= nowMs
+    val future = program.startMs > nowMs
+    val catchupAvailable = past && channel.hasCatchup && nowMs - program.startMs <= channel.catchupDays * 86_400_000L
+    val format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+    val timeFormat = DateFormat.getTimeInstance(DateFormat.SHORT)
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
+            Text(channel.name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(program.title, style = MaterialTheme.typography.headlineSmall)
+            program.subtitle?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "${format.format(Date(program.startMs))} – ${timeFormat.format(Date(program.endMs))}" +
+                    listOfNotNull(program.episodeNum, program.category).joinToString(prefix = "  ·  ", separator = "  ·  ").takeIf {
+                        program.episodeNum != null || program.category != null
+                    }.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            program.description?.let {
+                Spacer(Modifier.height(12.dp))
+                Text(it, style = MaterialTheme.typography.bodyMedium)
+            }
+            Spacer(Modifier.height(20.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (airing) {
+                    Button(onClick = onWatch) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Live ansehen")
+                    }
+                }
+                if (catchupAvailable) {
+                    Button(onClick = onCatchup) {
+                        Icon(Icons.Filled.History, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Catch-up ansehen")
+                    }
+                }
+                if (future) {
+                    OutlinedButton(onClick = onToggleReminder) {
+                        Icon(if (hasReminder) Icons.Filled.NotificationsOff else Icons.Filled.Notifications, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (hasReminder) "Erinnerung entfernen" else "Erinnern")
+                    }
+                }
+                if (past && !catchupAvailable) {
+                    Text("Keine Catch-up-Aufnahme verfügbar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}

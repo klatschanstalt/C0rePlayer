@@ -1,0 +1,80 @@
+package com.c0replayer.feature.livetv.reminder
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import java.text.DateFormat
+import java.util.Date
+
+/** Zeigt die Erinnerung als Benachrichtigung; Tippen startet direkt den Sender. */
+class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result {
+        val programId = inputData.getLong(KEY_PROGRAM_ID, 0)
+        val channelId = inputData.getLong(KEY_CHANNEL_ID, 0)
+        val title = inputData.getString(KEY_TITLE) ?: return Result.failure()
+        val channelName = inputData.getString(KEY_CHANNEL_NAME).orEmpty()
+        val start = inputData.getLong(KEY_START, 0)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return Result.success()
+        }
+        ensureChannel(applicationContext)
+
+        val launch = applicationContext.packageManager.getLaunchIntentForPackage(applicationContext.packageName)?.apply {
+            action = ACTION_PLAY_CHANNEL
+            putExtra(EXTRA_CHANNEL_ID, channelId)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pending = launch?.let {
+            PendingIntent.getActivity(applicationContext, programId.toInt(), it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        }
+        val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(start))
+        val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setContentTitle(title)
+            .setContentText("$time · $channelName")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .build()
+        @Suppress("MissingPermission")
+        NotificationManagerCompat.from(applicationContext).notify(programId.toInt(), notification)
+        return Result.success()
+    }
+
+    companion object {
+        const val KEY_PROGRAM_ID = "programId"
+        const val KEY_CHANNEL_ID = "channelId"
+        const val KEY_TITLE = "title"
+        const val KEY_CHANNEL_NAME = "channelName"
+        const val KEY_START = "start"
+        const val CHANNEL_ID = "c0re_reminders"
+        const val ACTION_PLAY_CHANNEL = "com.c0replayer.action.PLAY_CHANNEL"
+        const val EXTRA_CHANNEL_ID = "com.c0replayer.extra.CHANNEL_ID"
+
+        fun ensureChannel(context: Context) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+                manager.createNotificationChannel(
+                    NotificationChannel(CHANNEL_ID, "Sendungs-Erinnerungen", NotificationManager.IMPORTANCE_HIGH).apply {
+                        description = "Benachrichtigt vor dem Start vorgemerkter Sendungen"
+                    },
+                )
+            }
+        }
+    }
+}
