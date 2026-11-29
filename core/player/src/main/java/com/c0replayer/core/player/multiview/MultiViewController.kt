@@ -46,7 +46,7 @@ class MultiViewController @Inject constructor(
     val state: StateFlow<MultiViewState> = _state.asStateFlow()
 
     /** @return `true`, wenn der Slot geöffnet werden konnte. */
-    suspend fun open(slot: Int, title: String, url: String, userAgent: String? = null): Boolean {
+    suspend fun open(slot: Int, title: String, url: String, userAgent: String? = null, referrer: String? = null): Boolean {
         close(slot)
         val current = _state.value
         val hardwareInUse = current.slots.count { it != null && it.index != 0 && it.plan.decoder == DecoderPreference.HARDWARE }
@@ -56,7 +56,7 @@ class MultiViewController @Inject constructor(
             return false
         }
         val settings = preferences.playerSettings.first()
-        val built = factory.build(settings, isLive = { true }, slotPlan = plan, userAgent = userAgent)
+        val built = factory.build(settings, isLive = { true }, slotPlan = plan, userAgent = userAgent, referrer = referrer)
         built.player.apply {
             setMediaItem(MediaItem.fromUri(url))
             volume = if (slot == current.audioFocusSlot) 1f else 0f

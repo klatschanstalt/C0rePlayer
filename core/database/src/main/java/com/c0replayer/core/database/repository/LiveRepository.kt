@@ -36,6 +36,10 @@ class LiveRepository @Inject constructor(
 
     suspend fun getChannel(id: Long): Channel? = channelDao.getById(id)?.asModel()
 
+    /** Sender zu einer EPG-Kanal-ID (z. B. für Suchtreffer in EPG-Sendungen). */
+    suspend fun channelForEpgId(epgChannelId: String): Channel? =
+        channelDao.getByEpgIds(listOf(epgChannelId)).minByOrNull { it.sortOrder }?.asModel()
+
     suspend fun toggleFavorite(channelId: Long): Boolean = channelDao.toggleFavorite(channelId)
 
     suspend fun setChannelHidden(channelId: Long, hidden: Boolean) = channelDao.setHidden(channelId, hidden)

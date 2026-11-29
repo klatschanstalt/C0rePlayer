@@ -1,17 +1,11 @@
 package com.c0replayer.mobile.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.remember
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -20,7 +14,17 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import androidx.compose.ui.platform.LocalContext
 import com.c0replayer.feature.home.HomeRoute as HomeScreenRoute
+import com.c0replayer.feature.playerui.multiview.MultiViewRoute as MultiViewScreen
+import com.c0replayer.feature.playerui.PlayerArgs
+import com.c0replayer.feature.playerui.PlayerScreenRoute
+import com.c0replayer.feature.search.SearchRoute as SearchScreen
+import com.c0replayer.feature.settings.SettingsRoute as SettingsScreen
+import com.c0replayer.feature.vod.DownloadsRoute as DownloadsScreen
+import com.c0replayer.feature.vod.VodBrowserRoute
+import com.c0replayer.feature.vod.VodDetailRoute as VodDetailScreen
 import com.c0replayer.feature.livetv.LiveTvRoute as LiveTvScreenRoute
 import com.c0replayer.feature.livetv.editor.CategoryEditorRoute as CategoryEditorScreen
 
@@ -82,17 +86,51 @@ private fun AppNavHost(navController: NavHostController) {
             )
         }
         composable<CategoryEditorRoute> { CategoryEditorScreen(onBack = navController::popBackStack) }
-        composable<VodRoute> { Placeholder("Filme & Serien") }
-        composable<VodDetailRoute> { Placeholder("Details") }
-        composable<SearchRoute> { Placeholder("Suche") }
-        composable<SettingsRoute> { Placeholder("Einstellungen") }
-        composable<PlayerRoute> { Placeholder("Player") }
-    }
-}
-
-@Composable
-private fun Placeholder(title: String) {
-    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
+        composable<VodRoute> {
+            VodBrowserRoute(
+                onOpenDetail = { navController.navigate(VodDetailRoute(it)) },
+                onOpenDownloads = { navController.navigate(DownloadsRoute) },
+            )
+        }
+        composable<VodDetailRoute> { entry ->
+            val route = entry.toRoute<VodDetailRoute>()
+            VodDetailScreen(
+                vodId = route.vodId,
+                onBack = navController::popBackStack,
+                onPlayMovie = { navController.navigate(PlayerRoute(vodId = it)) },
+                onPlayEpisode = { navController.navigate(PlayerRoute(episodeId = it)) },
+            )
+        }
+        composable<DownloadsRoute> {
+            DownloadsScreen(
+                onBack = navController::popBackStack,
+                onPlay = { navController.navigate(PlayerRoute(progressKey = it)) },
+            )
+        }
+        composable<SearchRoute> {
+            SearchScreen(
+                onPlayChannel = { navController.navigate(PlayerRoute(channelId = it)) },
+                onPlayCatchup = { channelId, programId -> navController.navigate(PlayerRoute(channelId = channelId, programId = programId)) },
+                onOpenVod = { navController.navigate(VodDetailRoute(it)) },
+            )
+        }
+        composable<SettingsRoute> {
+            val context = LocalContext.current
+            val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
+            SettingsScreen(
+                onOpenCategoryEditor = { navController.navigate(CategoryEditorRoute) },
+                onOpenDownloads = { navController.navigate(DownloadsRoute) },
+                appVersion = version,
+            )
+        }
+        composable<PlayerRoute> { entry ->
+            val route = entry.toRoute<PlayerRoute>()
+            PlayerScreenRoute(
+                args = PlayerArgs(route.channelId, route.vodId, route.episodeId, route.programId, route.progressKey),
+                onBack = navController::popBackStack,
+                onOpenMultiView = { navController.navigate(MultiViewRoute) },
+            )
+        }
+        composable<MultiViewRoute> { MultiViewScreen(onBack = navController::popBackStack) }
     }
 }

@@ -28,6 +28,7 @@ data class PlayerRoute(
 )
 
 @Serializable data object MultiViewRoute
+@Serializable data object DownloadsRoute
 
 enum class TopLevelDestination(val label: String, val icon: ImageVector, val route: Any) {
     HOME("Start", Icons.Filled.Home, HomeRoute),

@@ -2,6 +2,7 @@ package com.c0replayer.mobile
 
 import android.Manifest
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,6 +15,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.util.UnstableApi
+import com.c0replayer.core.player.cast.CastManager
+import com.c0replayer.core.player.engine.C0rePlayerManager
+import com.c0replayer.core.player.pip.PictureInPictureState
+import kotlinx.coroutines.flow.first
 import androidx.navigation.compose.rememberNavController
 import com.c0replayer.core.datastore.UserPreferences
 import com.c0replayer.core.datastore.UserPreferencesRepository
@@ -24,9 +31,15 @@ import com.c0replayer.mobile.ui.C0reTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
+@UnstableApi
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var preferences: UserPreferencesRepository
+    @Inject lateinit var pipState: PictureInPictureState
+    @Inject lateinit var playerManager: C0rePlayerManager
+    @Inject lateinit var castManager: CastManager
+
+    private lateinit var pipController: PipController
 
     /** Sender-ID aus einer Erinnerungs-Benachrichtigung, die beim nächsten Frame geöffnet wird. */
     private var pendingChannelId by mutableStateOf<Long?>(null)
@@ -35,6 +48,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleIntent(intent)
+        pipController = PipController(this, pipState, playerManager) { preferences.playerSettings.first().autoEnterPip }
+        pipController.start(lifecycleScope)
         setContent {
             val prefs by preferences.preferences.collectAsStateWithLifecycle(initialValue = UserPreferences())
             val navController = rememberNavController()
@@ -54,6 +69,29 @@ class MainActivity : ComponentActivity() {
                 C0reApp(navController)
             }
         }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        pipController.onUserLeaveHint()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        pipState.setInPictureInPicture(isInPictureInPictureMode)
+        // PiP-Fenster wurde geschlossen (nicht zurück in die App) → Wiedergabe beenden.
+        if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+            playerManager.pause()
+        }
+    }
+
+    override fun onDestroy() {
+        pipController.release()
+        if (isFinishing && !isChangingConfigurations) {
+            castManager.release()
+            playerManager.release()
+        }
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {

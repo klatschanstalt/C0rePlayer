@@ -39,6 +39,9 @@ interface ChannelDao {
     @Query("SELECT * FROM channels WHERE epgChannelId IN (:epgIds)")
     suspend fun getByEpgIds(epgIds: List<String>): List<ChannelEntity>
 
+    @Query("SELECT DISTINCT epgChannelId FROM channels WHERE sourceId = :sourceId AND epgChannelId IS NOT NULL")
+    suspend fun epgIdsForSource(sourceId: Long): List<String>
+
     @Query("SELECT COUNT(*) FROM channels WHERE sourceId = :sourceId")
     suspend fun countBySource(sourceId: Long): Int
 

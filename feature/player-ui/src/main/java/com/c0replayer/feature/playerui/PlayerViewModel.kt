@@ -1,0 +1,391 @@
+package com.c0replayer.feature.playerui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import com.c0replayer.core.common.AppResult
+import com.c0replayer.core.common.time.Clock
+import com.c0replayer.core.database.dao.WatchProgressDao
+import com.c0replayer.core.database.repository.LiveRepository
+import com.c0replayer.core.database.repository.VodRepository
+import com.c0replayer.core.datastore.SecureStorage
+import com.c0replayer.core.datastore.UserPreferencesRepository
+import com.c0replayer.core.model.Channel
+import com.c0replayer.core.model.ContentResolver
+import com.c0replayer.core.model.EpgProgram
+import com.c0replayer.core.model.PlayerSettings
+import com.c0replayer.core.model.ProgressType
+import com.c0replayer.core.model.SubtitleStyle
+import com.c0replayer.core.model.WatchProgress
+import com.c0replayer.core.network.opensubtitles.OpenSubtitlesClient
+import com.c0replayer.core.network.opensubtitles.SubtitleResult
+import com.c0replayer.core.parsers.catchup.CatchupUrlBuilder
+import com.c0replayer.core.player.cast.CastManager
+import com.c0replayer.core.player.engine.C0rePlayerManager
+import com.c0replayer.core.player.engine.ExternalSubtitle
+import com.c0replayer.core.player.engine.PlaybackRequest
+import com.c0replayer.core.player.engine.PlayerUiState
+import com.c0replayer.core.player.engine.TrackOption
+import com.c0replayer.core.player.pip.PictureInPictureState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
+import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/** Navigationsargumente des Players; genau eine Quelle (Sender, Film, Episode oder Fortschritts-Schlüssel) ist gesetzt. */
+data class PlayerArgs(
+    val channelId: Long = 0,
+    val vodId: Long = 0,
+    val episodeId: Long = 0,
+    val programId: Long = 0,
+    val progressKey: String? = null,
+)
+
+/** Zustand außerhalb der Engine: Auflösung der Argumente und EPG-Infos für Live-Sender. */
+data class PlayerScreenState(
+    val isResolving: Boolean = false,
+    val resolveError: String? = null,
+    val channel: Channel? = null,
+    val nowProgram: EpgProgram? = null,
+    val nextProgram: EpgProgram? = null,
+)
+
+/** Zustand der OpenSubtitles-Suche im Tonspur-/Untertitel-Menü. */
+data class SubtitleSearchState(
+    val isSearching: Boolean = false,
+    val results: List<SubtitleResult> = emptyList(),
+    val downloadingFileId: Long? = null,
+    val message: String? = null,
+    val hasSearched: Boolean = false,
+)
+
+@androidx.annotation.OptIn(UnstableApi::class)
+@HiltViewModel
+class PlayerViewModel @Inject constructor(
+    private val manager: C0rePlayerManager,
+    private val castManager: CastManager,
+    private val liveRepository: LiveRepository,
+    private val vodRepository: VodRepository,
+    private val progressDao: WatchProgressDao,
+    private val contentResolver: ContentResolver,
+    private val catchupUrlBuilder: CatchupUrlBuilder,
+    private val preferences: UserPreferencesRepository,
+    private val secureStorage: SecureStorage,
+    private val openSubtitles: OpenSubtitlesClient,
+    private val clock: Clock,
+    val pipState: PictureInPictureState,
+) : ViewModel() {
+
+    val playback: StateFlow<PlayerUiState> = manager.state
+
+    val settings: StateFlow<PlayerSettings> =
+        preferences.playerSettings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayerSettings())
+
+    val openSubtitlesKey: StateFlow<String?> =
+        secureStorage.openSubtitlesApiKey.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val castAvailable: StateFlow<Boolean> = castManager.isAvailable
+    val isCasting: StateFlow<Boolean> = castManager.isCasting
+
+    private val _screen = MutableStateFlow(PlayerScreenState())
+    val screen: StateFlow<PlayerScreenState> = _screen.asStateFlow()
+
+    private val _subtitleSearch = MutableStateFlow(SubtitleSearchState())
+    val subtitleSearch: StateFlow<SubtitleSearchState> = _subtitleSearch.asStateFlow()
+
+    private var startedArgs: PlayerArgs? = null
+    private var resolveJob: Job? = null
+    private var epgJob: Job? = null
+
+    /** Aktueller ExoPlayer der Engine (wechselt, wenn sich User-Agent/Referrer ändern). */
+    val player: Player? get() = manager.player
+
+    /** Startet die Wiedergabe für [args]; mehrfacher Aufruf mit denselben Argumenten ist wirkungslos. */
+    fun start(args: PlayerArgs) {
+        if (startedArgs == args) return
+        startedArgs = args
+        resolveAndPlay(args)
+    }
+
+    fun initializeCast() = castManager.initialize()
+
+    private fun resolveAndPlay(args: PlayerArgs) {
+        resolveJob?.cancel()
+        epgJob?.cancel()
+        _screen.value = PlayerScreenState(isResolving = true)
+        resolveJob = viewModelScope.launch {
+            when (val result = runCatching { resolve(args) }.getOrElse { Resolution.Failure("Wiedergabe konnte nicht vorbereitet werden") }) {
+                is Resolution.Failure -> _screen.update { it.copy(isResolving = false, resolveError = result.message) }
+                is Resolution.Ready -> {
+                    _screen.update { it.copy(isResolving = false, resolveError = null, channel = result.liveChannel) }
+                    manager.play(result.request)
+                    result.liveChannel?.epgChannelId?.let(::observeEpg)
+                }
+            }
+        }
+    }
+
+    private sealed interface Resolution {
+        data class Ready(val request: PlaybackRequest, val liveChannel: Channel? = null) : Resolution
+        data class Failure(val message: String) : Resolution
+    }
+
+    private suspend fun resolve(args: PlayerArgs): Resolution = when {
+        args.channelId != 0L && args.programId == 0L -> resolveLive(args.channelId)
+        args.channelId != 0L -> resolveCatchup(args.channelId, args.programId)
+        args.vodId != 0L -> resolveMovie(args.vodId)
+        args.episodeId != 0L -> resolveEpisode(args.episodeId)
+        !args.progressKey.isNullOrBlank() -> resolveProgress(args.progressKey)
+        else -> Resolution.Failure("Kein Inhalt ausgewählt")
+    }
+
+    private suspend fun resolveLive(channelId: Long): Resolution {
+        val channel = liveRepository.getChannel(channelId) ?: return Resolution.Failure("Sender nicht gefunden")
+        val stream = contentResolver.resolvePlayback(channel.sourceId, channel.streamUrl) ?: return unresolvable()
+        val request = PlaybackRequest(
+            url = stream.url,
+            title = channel.name,
+            subtitle = channel.number?.let { "Kanal $it" },
+            artworkUrl = channel.logoUrl,
+            isLive = true,
+            contentKey = WatchProgress.keyFor(ProgressType.LIVE, channel.id),
+            progressType = ProgressType.LIVE,
+            itemId = channel.id,
+            userAgent = stream.userAgent,
+            referrer = stream.referrer,
+        )
+        return Resolution.Ready(request, liveChannel = channel)
+    }
+
+    private suspend fun resolveCatchup(channelId: Long, programId: Long): Resolution {
+        val channel = liveRepository.getChannel(channelId) ?: return Resolution.Failure("Sender nicht gefunden")
+        val program = liveRepository.program(programId) ?: return Resolution.Failure("Sendung nicht gefunden")
+        val url = catchupUrlBuilder.build(channel, program.startMs, program.endMs, clock.nowMs())
+            ?: return Resolution.Failure("Für diese Sendung ist kein Catch-up verfügbar")
+        val stream = contentResolver.resolvePlayback(channel.sourceId, url) ?: return unresolvable()
+        val request = PlaybackRequest(
+            url = stream.url,
+            title = program.title,
+            subtitle = "${channel.name} · ${formatAiring(program.startMs)}",
+            artworkUrl = program.iconUrl ?: channel.logoUrl,
+            isLive = false,
+            contentKey = WatchProgress.keyFor(ProgressType.CATCHUP, program.id),
+            progressType = ProgressType.CATCHUP,
+            itemId = program.id,
+            userAgent = stream.userAgent,
+            referrer = stream.referrer,
+        )
+        return Resolution.Ready(request)
+    }
+
+    private suspend fun resolveMovie(vodId: Long): Resolution {
+        val item = vodRepository.getItem(vodId) ?: return Resolution.Failure("Film nicht gefunden")
+        val url = item.streamUrl?.takeIf { it.isNotBlank() } ?: return Resolution.Failure("Für diesen Titel ist kein Stream hinterlegt")
+        val stream = contentResolver.resolvePlayback(item.sourceId, url) ?: return unresolvable()
+        val request = PlaybackRequest(
+            url = stream.url,
+            title = item.title,
+            subtitle = listOfNotNull(item.year?.toString(), item.genre).joinToString(" · ").ifEmpty { null },
+            artworkUrl = item.backdropUrl ?: item.posterUrl,
+            isLive = false,
+            contentKey = WatchProgress.keyFor(ProgressType.MOVIE, item.id),
+            progressType = ProgressType.MOVIE,
+            itemId = item.id,
+            userAgent = stream.userAgent,
+            referrer = stream.referrer,
+        )
+        return Resolution.Ready(request)
+    }
+
+    private suspend fun resolveEpisode(episodeId: Long): Resolution {
+        val episode = vodRepository.getEpisode(episodeId) ?: return Resolution.Failure("Episode nicht gefunden")
+        val series = vodRepository.getItem(episode.seriesId)
+        val stream = contentResolver.resolvePlayback(episode.sourceId, episode.streamUrl) ?: return unresolvable()
+        val request = PlaybackRequest(
+            url = stream.url,
+            title = PlayerText.episodeTitle(series?.title, episode.season, episode.episode, episode.title),
+            subtitle = series?.year?.toString(),
+            artworkUrl = episode.thumbnailUrl ?: series?.backdropUrl ?: series?.posterUrl,
+            isLive = false,
+            contentKey = WatchProgress.keyFor(ProgressType.EPISODE, episode.id),
+            progressType = ProgressType.EPISODE,
+            itemId = episode.id,
+            userAgent = stream.userAgent,
+            referrer = stream.referrer,
+        )
+        return Resolution.Ready(request)
+    }
+
+    private suspend fun resolveProgress(key: String): Resolution {
+        val progress = progressDao.get(key) ?: return resolveFromKey(key)
+        return when (progress.type) {
+            ProgressType.MOVIE -> resolveMovie(progress.itemId)
+            ProgressType.EPISODE -> resolveEpisode(progress.itemId)
+            ProgressType.LIVE -> resolveLive(progress.itemId)
+            ProgressType.CATCHUP -> {
+                // Catch-up-URLs sind zeitgebunden gespeichert; Quelle über Sendung → Sender ermitteln.
+                val sourceId = liveRepository.program(progress.itemId)
+                    ?.let { liveRepository.channelForEpgId(it.epgChannelId) }?.sourceId ?: 0L
+                val stream = contentResolver.resolvePlayback(sourceId, progress.streamUrl) ?: return unresolvable()
+                val request = PlaybackRequest(
+                    url = stream.url,
+                    title = progress.title,
+                    artworkUrl = progress.posterUrl,
+                    isLive = false,
+                    contentKey = progress.contentKey,
+                    progressType = progress.type,
+                    itemId = progress.itemId,
+                    userAgent = stream.userAgent,
+                    referrer = stream.referrer,
+                )
+                Resolution.Ready(request)
+            }
+        }
+    }
+
+    /** Ohne gespeicherten Fortschritt (z. B. aus der Download-Liste): Schlüssel `"{type}:{id}"` selbst auswerten. */
+    private suspend fun resolveFromKey(key: String): Resolution {
+        val (type, id) = PlayerText.parseProgressKey(key) ?: return Resolution.Failure("Eintrag nicht mehr vorhanden")
+        return when (type) {
+            ProgressType.MOVIE -> resolveMovie(id)
+            ProgressType.EPISODE -> resolveEpisode(id)
+            ProgressType.LIVE -> resolveLive(id)
+            ProgressType.CATCHUP -> {
+                val program = liveRepository.program(id) ?: return Resolution.Failure("Sendung nicht gefunden")
+                val channel = liveRepository.channelForEpgId(program.epgChannelId)
+                    ?: return Resolution.Failure("Sender nicht gefunden")
+                resolveCatchup(channel.id, program.id)
+            }
+        }
+    }
+
+    private fun unresolvable() = Resolution.Failure("Stream konnte nicht aufgelöst werden")
+
+    private fun formatAiring(startMs: Long): String =
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault()).format(Date(startMs))
+
+    /** Aktualisiert „Jetzt läuft“/„Danach“ für den Live-Sender, sobald eine Sendung endet (spätestens jede Minute). */
+    private fun observeEpg(epgChannelId: String) {
+        epgJob?.cancel()
+        epgJob = viewModelScope.launch {
+            while (isActive) {
+                val now = clock.nowMs()
+                val current = liveRepository.nowPlaying(listOf(epgChannelId), now)[epgChannelId]
+                val upcoming = liveRepository.upcoming(epgChannelId, now, limit = 3).first()
+                val nowProgram = current ?: upcoming.firstOrNull { it.isAiringAt(now) }
+                val next = upcoming.firstOrNull { it.startMs >= (nowProgram?.endMs ?: now) && it.id != nowProgram?.id }
+                _screen.update { it.copy(nowProgram = nowProgram, nextProgram = next) }
+                val untilChange = (nowProgram?.endMs ?: (now + EPG_REFRESH_MS)) - now
+                delay(untilChange.coerceIn(1_000L, EPG_REFRESH_MS))
+            }
+        }
+    }
+
+    // --- Steuerung ---
+    fun togglePlayPause() = manager.togglePlayPause()
+    fun seekBy(deltaMs: Long) = manager.seekBy(deltaMs)
+    fun seekTo(positionMs: Long) {
+        manager.seekTo(positionMs)
+    }
+
+    fun retry() {
+        val args = startedArgs
+        if (_screen.value.resolveError != null && args != null) resolveAndPlay(args) else manager.retry()
+    }
+
+    fun selectTrack(option: TrackOption) = manager.selectTrack(option)
+    fun disableSubtitles() = manager.setSubtitlesEnabled(false)
+    fun setAudioDelay(delayMs: Int) = manager.setAudioDelay(delayMs)
+
+    fun cycleAspectMode() {
+        viewModelScope.launch { preferences.updatePlayer { it.copy(aspectMode = PlayerText.nextAspect(it.aspectMode)) } }
+    }
+
+    fun saveSubtitleStyle(style: SubtitleStyle) {
+        viewModelScope.launch { preferences.updatePlayer { it.copy(subtitleStyle = style) } }
+    }
+
+    fun stopPlayback() {
+        resolveJob?.cancel()
+        epgJob?.cancel()
+        manager.stop()
+        startedArgs = null
+    }
+
+    // --- OpenSubtitles ---
+    fun searchSubtitles(query: String, language: String) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            _subtitleSearch.update { it.copy(message = "Bitte einen Suchbegriff eingeben") }
+            return
+        }
+        viewModelScope.launch {
+            _subtitleSearch.update { it.copy(isSearching = true, message = null) }
+            val key = openSubtitlesKey.value ?: secureStorage.openSubtitlesApiKey.first()
+            val languages = language.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            when (val result = openSubtitles.search(apiKey = key, query = trimmed, languages = languages)) {
+                is AppResult.Success -> _subtitleSearch.update {
+                    it.copy(
+                        isSearching = false,
+                        hasSearched = true,
+                        results = result.data.sortedByDescending { r -> r.downloadCount },
+                        message = if (result.data.isEmpty()) "Keine Untertitel gefunden" else null,
+                    )
+                }
+                is AppResult.Error -> _subtitleSearch.update {
+                    it.copy(isSearching = false, hasSearched = true, results = emptyList(), message = result.message)
+                }
+            }
+        }
+    }
+
+    fun downloadSubtitle(result: SubtitleResult) {
+        if (_subtitleSearch.value.downloadingFileId != null) return
+        viewModelScope.launch {
+            _subtitleSearch.update { it.copy(downloadingFileId = result.fileId, message = null) }
+            val key = openSubtitlesKey.value ?: secureStorage.openSubtitlesApiKey.first()
+            val token = secureStorage.openSubtitlesLogin()?.let { (user, password) ->
+                openSubtitles.login(key, user, password).getOrNull()
+            }
+            when (val download = openSubtitles.download(key, result.fileId, token)) {
+                is AppResult.Success -> {
+                    val file = download.data
+                    val name = file.fileName ?: result.fileName ?: result.release
+                    manager.addExternalSubtitle(
+                        ExternalSubtitle(
+                            uri = file.link,
+                            mimeType = PlayerText.subtitleMimeType(file.fileName ?: result.fileName ?: file.link),
+                            language = result.language.ifBlank { null },
+                            label = "OpenSubtitles · ${name.ifBlank { result.language }}",
+                        ),
+                    )
+                    val remaining = file.remaining?.let { " (noch $it Downloads heute)" }.orEmpty()
+                    _subtitleSearch.update { it.copy(downloadingFileId = null, message = "Untertitel geladen$remaining") }
+                }
+                is AppResult.Error -> _subtitleSearch.update { it.copy(downloadingFileId = null, message = download.message) }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        epgJob?.cancel()
+        super.onCleared()
+    }
+
+    private companion object {
+        const val EPG_REFRESH_MS = 60_000L
+    }
+}

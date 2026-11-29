@@ -1,0 +1,176 @@
+package com.c0replayer.feature.vod
+
+import androidx.annotation.OptIn as AndroidXOptIn
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.media3.common.util.UnstableApi
+import com.c0replayer.core.database.repository.VodRepository
+import com.c0replayer.core.model.ContentKind
+import com.c0replayer.core.model.ContentResolver
+import com.c0replayer.core.model.Episode
+import com.c0replayer.core.model.OfflineDownload
+import com.c0replayer.core.model.ProgressType
+import com.c0replayer.core.model.VodItem
+import com.c0replayer.core.model.WatchProgress
+import com.c0replayer.core.player.download.DownloadTarget
+import com.c0replayer.core.player.download.OfflineDownloadManager
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** Zustand des bedarfsweisen Nachladens von Staffeln/Episoden über die Quelle. */
+enum class EpisodeLoadState { IDLE, LOADING, FAILED }
+
+data class VodDetailUiState(
+    val isLoading: Boolean = true,
+    val item: VodItem? = null,
+    val seasons: List<SeasonGroup> = emptyList(),
+    val selectedSeason: Int? = null,
+    val nextUp: Episode? = null,
+    val progress: Map<String, WatchProgress> = emptyMap(),
+    val downloads: Map<String, OfflineDownload> = emptyMap(),
+    val episodeLoadState: EpisodeLoadState = EpisodeLoadState.IDLE,
+) {
+    val isSeries: Boolean get() = item?.kind == ContentKind.SERIES
+
+    val movieKey: String? get() = item?.let { WatchProgress.keyFor(ProgressType.MOVIE, it.id) }
+
+    val movieProgress: WatchProgress? get() = movieKey?.let(progress::get)?.takeIf { it.positionMs > 0 && !it.isCompleted }
+
+    val movieDownload: OfflineDownload? get() = movieKey?.let(downloads::get)
+
+    val episodesOfSelectedSeason: List<Episode>
+        get() = seasons.firstOrNull { it.season == selectedSeason }?.episodes ?: seasons.firstOrNull()?.episodes.orEmpty()
+}
+
+private data class DetailContent(val item: VodItem?, val episodes: List<Episode>)
+
+@AndroidXOptIn(UnstableApi::class)
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class VodDetailViewModel @Inject constructor(
+    private val vodRepository: VodRepository,
+    private val contentResolver: ContentResolver,
+    private val downloadManager: OfflineDownloadManager,
+) : ViewModel() {
+
+    private val vodId = MutableStateFlow<Long?>(null)
+    private val selectedSeason = MutableStateFlow<Int?>(null)
+    private val episodeLoadState = MutableStateFlow(EpisodeLoadState.IDLE)
+    private var episodeJob: Job? = null
+
+    private val content: Flow<DetailContent> = vodId.filterNotNull().flatMapLatest { id ->
+        combine(vodRepository.item(id), vodRepository.episodes(id)) { item, episodes -> DetailContent(item, episodes) }
+    }
+
+    private val progress: Flow<Map<String, WatchProgress>> = content
+        .map { c ->
+            when {
+                c.item == null -> emptyList()
+                c.item.kind == ContentKind.SERIES -> c.episodes.map(EpisodeMatrix::progressKey)
+                else -> listOf(WatchProgress.keyFor(ProgressType.MOVIE, c.item.id))
+            }
+        }
+        .distinctUntilChanged()
+        .flatMapLatest { keys -> if (keys.isEmpty()) flowOf(emptyMap()) else vodRepository.progressFor(keys) }
+
+    private val downloads: Flow<Map<String, OfflineDownload>> =
+        downloadManager.downloads.map { list -> list.associateBy { it.contentKey } }
+
+    val uiState: StateFlow<VodDetailUiState> = combine(
+        content,
+        progress,
+        downloads,
+        selectedSeason,
+        episodeLoadState,
+    ) { c, prog, dl, season, loadState ->
+        val groups = EpisodeMatrix.group(c.episodes)
+        val next = EpisodeMatrix.nextUp(c.episodes, prog)
+        VodDetailUiState(
+            isLoading = false,
+            item = c.item,
+            seasons = groups,
+            selectedSeason = season?.takeIf { s -> groups.any { it.season == s } } ?: EpisodeMatrix.defaultSeason(groups, next),
+            nextUp = next,
+            progress = prog,
+            downloads = dl,
+            episodeLoadState = loadState,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VodDetailUiState())
+
+    /** Idempotent: wiederholte Aufrufe mit derselben ID (z. B. nach Rekomposition) lösen nichts erneut aus. */
+    fun load(id: Long) {
+        if (vodId.value == id) return
+        vodId.value = id
+        selectedSeason.value = null
+        episodeLoadState.value = EpisodeLoadState.IDLE
+        episodeJob?.cancel()
+        episodeJob = viewModelScope.launch {
+            val item = vodRepository.getItem(id) ?: return@launch
+            if (item.kind == ContentKind.SERIES) refreshEpisodes(id)
+        }
+    }
+
+    fun retryEpisodes() {
+        val id = vodId.value ?: return
+        episodeJob?.cancel()
+        episodeJob = viewModelScope.launch { refreshEpisodes(id) }
+    }
+
+    private suspend fun refreshEpisodes(seriesId: Long) {
+        episodeLoadState.value = EpisodeLoadState.LOADING
+        val success = try {
+            contentResolver.loadEpisodes(seriesId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+        episodeLoadState.value = if (success) EpisodeLoadState.IDLE else EpisodeLoadState.FAILED
+    }
+
+    fun selectSeason(season: Int) {
+        selectedSeason.value = season
+    }
+
+    fun downloadMovie() {
+        val item = uiState.value.item ?: return
+        val url = item.streamUrl ?: return
+        downloadManager.enqueue(
+            DownloadTarget(
+                contentKey = WatchProgress.keyFor(ProgressType.MOVIE, item.id),
+                title = item.title,
+                url = url,
+                posterUrl = item.posterUrl,
+            ),
+        )
+    }
+
+    fun downloadEpisode(episode: Episode) {
+        val series = uiState.value.item
+        val title = listOfNotNull(series?.title, EpisodeMatrix.code(episode), episode.title.takeIf { it.isNotBlank() })
+            .joinToString(" · ")
+        downloadManager.enqueue(
+            DownloadTarget(
+                contentKey = EpisodeMatrix.progressKey(episode),
+                title = title,
+                url = episode.streamUrl,
+                posterUrl = episode.thumbnailUrl ?: series?.posterUrl,
+            ),
+        )
+    }
+}
