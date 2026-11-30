@@ -28,7 +28,8 @@ Nicht verifiziert (Gerätetest ausstehend): Multicast im echten Netz, HDR/DV-Dis
 
 ## Paket 9 – Quellen & Datenpflege (Branch `feat/data-sources`, CI-Läufe 46351733395 und 46353015382 grün)
 M3U-Encoding-Erkennung (BOM UTF-8/16, Fallback Windows-1252), XMLTV `encoding=` + `.xz`, Importbericht (übersprungen/Duplikate), Duplikaterkennung pro Import, Profile inkl. Kinderprofil (DB v3, Migrationstest v2→v3; Filter in Live-TV, VOD, Home, Suche), verschlüsseltes Backup (PBKDF2 210k + AES-256-GCM) mit Export/Import über SAF.
-Offen: Wiedergabefortschritt noch nicht pro Profil; Kinderprofil-Filter fehlt in Kategorie-Editor, VOD-Detail, Downloads; `failed`-Zähler noch ungenutzt; Backup enthält keine PIN/OpenSubtitles/Trakt-Zugänge/Fortschritt (Jellyfin/Emby melden sich neu an); Duplikat-Set hält URLs im RAM. Gerätetest ausstehend.
+Nachgezogen (#13, CI 46356064061): Fortschritt pro Profil (DB v4, Migrationstest v3→v4), Kinderprofil in Kategorie-Editor, VOD-Detail, Downloads; Profil löschen entfernt dessen Fortschritt.
+Offen: `failed`-Zähler noch ungenutzt; Backup enthält keine PIN/OpenSubtitles/Trakt-Zugänge/Fortschritt (Jellyfin/Emby melden sich neu an); Duplikat-Set hält URLs im RAM. Gerätetest ausstehend.
 
 ## Paket 8 – Premium-Player (Branch `feat/premium-player`, CI-Lauf 46347274873 grün)
 Videoqualitätsauswahl (Auto/manuell), Wiedergabegeschwindigkeit, Sleep-Timer (Minuten / Ende des Titels), Pinch-Zoom, Smart-Zapping (letzter Kanal, Zap-Vorschau), PiP-RemoteActions, Einstellung für Hintergrundwiedergabe.
