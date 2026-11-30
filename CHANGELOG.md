@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.1 – 2026-11-30
+### Verbessert
+- Favoriten pro Profil (DB v5, Migration v4→v5; Backups enthalten Favoriten je Profil, ältere Backups werden dem Standardprofil zugeordnet).
+- Compose-UI-Tests der Kernflows (19 Tests: Home, Live-TV, VOD, Suche, Quellen-Editor, Player).
+- `perf.yml` kann ein Baseline-Profil auf dem CI-Emulator generieren (`generate_profile`, Artefakt `baseline-prof`); erste Generierung erfolgreich (9 361 Regeln), Übernahme ins Repo steht noch aus.
+### Bekannte Grenzen
+- Favoriten aus neuen Backups sind für App-Versionen < 2.0.1 nicht sichtbar.
+
 ## 2.0.0 (versionCode 3)
 
 Update über v1.0.x ohne Neuinstallation (gleiche Paket-ID und Signatur; Room-Migrationen bis v4).

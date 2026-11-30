@@ -48,6 +48,9 @@ Nicht verifiziert (Gerätetest ausstehend): Zoom auf SurfaceView, Sleep-Timer-Re
 106 Screenshots: Designsystem-Galerie (Light/Dark/OLED), Home, Live-TV (Liste, EPG, Editor), VOD (Browser, Detail, Downloads), Suche, Einstellungen, Onboarding, App-Shell, Player-Overlay – jeweils Phone (411 dp), Tablet (1280 dp), TV (960 dp) × Hell/Dunkel. Kontrast der Paletten per WCAG-Test abgesichert.
 Nicht verifiziert: echte Geräte (Foldables, TV-Hardware, D-Pad-Bedienung), echte Glas-Unschärfe (Screenshots nutzen den Fallback).
 
+## Wartung v2.0.1 (CI 46473486537 grün; Profil-Generierung 46473107182 grün)
+Favoriten pro Profil (DB v5), 19 Compose-UI-Tests (Paket-5-Abnahme nun erfüllt), Baseline-Profil-Generierung auf CI. Offen: generiertes Profil (9 361 Regeln) noch nicht eingecheckt; Gerätetests.
+
 ## Abschlussprüfung v2.0.0
 | Paket | Ergebnis | Begründung |
 |---|---|---|
