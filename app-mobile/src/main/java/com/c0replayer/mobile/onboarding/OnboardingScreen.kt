@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -147,6 +148,7 @@ fun OnboardingScreen(
                             }
                         },
                         label = "onboardingPage",
+                        modifier = Modifier.heightIn(min = 300.dp),
                     ) { current ->
                         when (current) {
                             0 -> WelcomePage()
@@ -198,6 +200,7 @@ private fun WelcomePage() {
 @Composable
 private fun FeaturesPage() {
     PageColumn {
+        PageIcon(C0reIcons.Category)
         PageTitle(stringResource(R.string.onboarding_features_title))
         Column(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m), modifier = Modifier.fillMaxWidth()) {
             FeatureRow(C0reIcons.LiveTv, stringResource(R.string.onboarding_feature_live))
@@ -211,8 +214,22 @@ private fun FeaturesPage() {
 @Composable
 private fun StartPage() {
     PageColumn {
+        PageIcon(C0reIcons.Add)
         PageTitle(stringResource(R.string.onboarding_start_title))
         PageBody(stringResource(R.string.onboarding_start_body))
+    }
+}
+
+@Composable
+private fun PageIcon(icon: ImageVector) {
+    Box(
+        Modifier
+            .size(96.dp)
+            .clip(SmoothCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(48.dp))
     }
 }
 

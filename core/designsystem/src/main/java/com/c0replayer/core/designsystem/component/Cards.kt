@@ -264,3 +264,25 @@ internal fun initialsOf(name: String): String {
         .joinToString("")
         .ifEmpty { "?" }
 }
+
+/** Gemeinsamer Glas-Container (Tönung/Rand wie GlassCard) für Listenzeilen; Trenner via [GlassListDivider]. */
+@Composable
+fun GlassListGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    com.c0replayer.core.designsystem.glass.GlassCard(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+        content = content,
+    )
+}
+
+/** Dezenter Trenner zwischen Zeilen einer [GlassListGroup]. */
+@Composable
+fun GlassListDivider(modifier: Modifier = Modifier) {
+    androidx.compose.material3.HorizontalDivider(
+        modifier = modifier.padding(horizontal = C0reTheme.spacing.l),
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
+}

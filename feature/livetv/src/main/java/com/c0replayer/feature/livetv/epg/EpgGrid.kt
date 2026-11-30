@@ -238,6 +238,8 @@ fun EpgGrid(
                     .then(if (glassState != null) Modifier.glassSource(glassState) else Modifier)
                     .scrollable(scrollableState, Orientation.Horizontal),
             ) {
+                // Jetzt-Linie unter den (teiltransparenten) Zellen und unterhalb der Kopfzeile: Titel bleiben lesbar.
+                NowLine(viewport, nowMs, scrollProvider = { state.scrollX }, startPadding = CHANNEL_COLUMN, topPadding = headerHeight)
                 LazyColumn(
                     state = listState,
                     contentPadding = PaddingValues(top = headerHeight, bottom = C0reTheme.spacing.l),
@@ -262,8 +264,17 @@ fun EpgGrid(
                         }
                     }
                 }
-                NowLine(viewport, nowMs, scrollProvider = { state.scrollX }, startPadding = CHANNEL_COLUMN)
             }
+            // Header-Rand: weicher Verlauf statt harter Kante.
+            val fadeColor = MaterialTheme.colorScheme.background
+            val fade = remember(fadeColor) { Brush.verticalGradient(listOf(fadeColor.copy(alpha = 0.55f), Color.Transparent)) }
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(14.dp)
+                    .offset { IntOffset(0, headerHeightPx) }
+                    .background(fade),
+            )
             GlassSurface(
                 state = glassState,
                 shape = RectangleShape,
@@ -286,6 +297,8 @@ fun EpgGrid(
         }
     }
 }
+
+private val MIN_TITLE_WIDTH = 48.dp
 
 @Composable
 private fun TimeHeader(viewport: EpgViewport, window: LongRange, scrollProvider: () -> Float, modifier: Modifier) {
@@ -375,9 +388,9 @@ private fun ProgramRow(
             val past = program.endMs <= nowMs
             val container = when {
                 // Gedämpft statt voller Containerfarbe: bei vielen gleichzeitig laufenden Sendungen bleibt das Raster ruhig.
-                airing -> colors.primaryContainer
+                airing -> colors.primaryContainer.copy(alpha = 0.82f)
                 past -> colors.surfaceContainerHighest.copy(alpha = 0.5f)
-                else -> colors.surfaceContainerHigh
+                else -> colors.surfaceContainerHigh.copy(alpha = 0.82f)
             }
             val content = if (airing) colors.onPrimaryContainer else colors.onSurface
             Box(
@@ -394,7 +407,15 @@ private fun ProgramRow(
                     .combinedClickable(onClick = { onClick(channel, program) }, onLongClick = { onLongClick(channel, program) })
                     .padding(horizontal = C0reTheme.spacing.s, vertical = C0reTheme.spacing.xs + C0reTheme.spacing.xxs),
             ) {
-                Column {
+                Column(
+                    Modifier.layout { measurable, constraints ->
+                        // Text ab dem sichtbaren linken Rand der Zelle beginnen lassen (links von der Kanalspalte beschnitten).
+                        val hidden = (scrollProvider() - viewport.xFor(program.startMs)).roundToInt().coerceAtLeast(0)
+                        val shift = hidden.coerceAtMost((constraints.maxWidth - MIN_TITLE_WIDTH.roundToPx()).coerceAtLeast(0))
+                        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = (constraints.maxWidth - shift).coerceAtLeast(0)))
+                        layout(constraints.maxWidth, placeable.height) { placeable.place(shift, 0) }
+                    },
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (program.id in reminders) {
                             Icon(Icons.Filled.NotificationsActive, contentDescription = stringResource(R.string.livetv_epg_reminder), modifier = Modifier.size(12.dp), tint = content)
@@ -419,11 +440,11 @@ private fun ProgramRow(
 }
 
 @Composable
-private fun NowLine(viewport: EpgViewport, nowMs: Long, scrollProvider: () -> Float, startPadding: Dp) {
+private fun NowLine(viewport: EpgViewport, nowMs: Long, scrollProvider: () -> Float, startPadding: Dp, topPadding: Dp) {
     val color = C0reTheme.extendedColors.liveIndicator
     // Leuchtende Azure-Linie: schmaler Kern plus breiter, transparenter Glow-Streifen (statisch, kein Blur).
     val glow = remember(color) { Brush.horizontalGradient(listOf(Color.Transparent, color.copy(alpha = 0.2f), Color.Transparent)) }
-    Box(Modifier.fillMaxSize().padding(start = startPadding).clipToBounds()) {
+    Box(Modifier.fillMaxSize().padding(start = startPadding, top = topPadding).clipToBounds()) {
         Box(
             Modifier
                 .offset { IntOffset((viewport.xFor(nowMs) - scrollProvider()).roundToInt() - NOW_GLOW_WIDTH.roundToPx() / 2, 0) }

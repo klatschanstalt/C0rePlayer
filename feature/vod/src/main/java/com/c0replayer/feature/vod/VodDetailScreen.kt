@@ -58,6 +58,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0replayer.core.common.time.TimeFormat
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import com.c0replayer.core.designsystem.component.EmptyState
 import com.c0replayer.core.designsystem.component.GlassButton
 import com.c0replayer.core.designsystem.component.GlassButtonStyle
@@ -235,13 +236,14 @@ private fun Hero(item: VodItem) {
     val spacing = C0reTheme.spacing
     val background = MaterialTheme.colorScheme.background
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val heroHeight = min(maxWidth * HERO_ASPECT, HeroMaxHeight)
+        val heroHeight = min(min(maxWidth * HERO_ASPECT, HeroMaxHeight), LocalConfiguration.current.screenHeightDp.dp * HERO_MAX_SCREEN_FRACTION)
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box {
             ArtworkImage(
                 url = item.backdropUrl ?: item.posterUrl,
                 contentDescription = null,
                 placeholderIcon = null,
+                bluePlaceholder = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(heroHeight),
@@ -291,6 +293,7 @@ private fun Hero(item: VodItem) {
 }
 
 private const val HERO_ASPECT = 9f / 16f
+private const val HERO_MAX_SCREEN_FRACTION = 0.35f
 private const val HERO_FADE_START = 0.55f
 private val PosterWidth = 104.dp
 
@@ -510,7 +513,7 @@ private fun EpisodeRow(
         modifier = Modifier
             .widthIn(max = ContentMaxWidth)
             .fillMaxWidth()
-            .padding(horizontal = spacing.s, vertical = spacing.xxs),
+            .padding(horizontal = spacing.l, vertical = spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(

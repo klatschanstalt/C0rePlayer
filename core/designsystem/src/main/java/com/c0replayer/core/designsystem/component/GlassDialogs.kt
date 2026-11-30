@@ -117,8 +117,44 @@ fun GlassDialog(
     }
 }
 
+private val SheetShape: Shape = SmoothCornerShape(
+    topStart = 28.dp,
+    topEnd = 28.dp,
+    bottomEnd = 0.dp,
+    bottomStart = 0.dp,
+)
+
+/** Sichtbarer Rahmen eines Glas-Bottom-Sheets (Rundung, Glas, Drag-Handle, Titel); ohne Fenster nutzbar. */
+@Composable
+fun GlassSheetFrame(
+    modifier: Modifier = Modifier,
+    title: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    GlassSurface(state = null, shape = SheetShape, thickness = GlassThickness.Thick, modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.navigationBarsPadding().padding(bottom = C0reTheme.spacing.l),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                Modifier
+                    .padding(vertical = C0reTheme.spacing.m)
+                    .size(width = 40.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.outline),
+            )
+            if (title != null) {
+                Box(
+                    Modifier.fillMaxWidth().padding(horizontal = C0reTheme.spacing.xl, vertical = C0reTheme.spacing.s),
+                ) { title() }
+            }
+            content()
+        }
+    }
+}
+
 /**
- * Bottom-Sheet auf Basis von [ModalBottomSheet]: transparenter Container, Glas-Panel mit Lichtkante als Inhalt.
+ * Bottom-Sheet auf Basis von [ModalBottomSheet]: transparenter Container, [GlassSheetFrame] als Inhalt.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,12 +165,6 @@ fun GlassBottomSheet(
     title: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape: Shape = SmoothCornerShape(
-        topStart = 28.dp,
-        topEnd = 28.dp,
-        bottomEnd = 0.dp,
-        bottomStart = 0.dp,
-    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
@@ -143,28 +173,9 @@ fun GlassBottomSheet(
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp,
         dragHandle = null,
-        shape = shape,
+        shape = SheetShape,
     ) {
-        GlassSurface(state = null, shape = shape, thickness = GlassThickness.Thick, modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.navigationBarsPadding().padding(bottom = C0reTheme.spacing.l),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    Modifier
-                        .padding(vertical = C0reTheme.spacing.m)
-                        .size(width = 40.dp, height = 4.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.outline),
-                )
-                if (title != null) {
-                    Box(
-                        Modifier.fillMaxWidth().padding(horizontal = C0reTheme.spacing.xl, vertical = C0reTheme.spacing.s),
-                    ) { title() }
-                }
-                content()
-            }
-        }
+        GlassSheetFrame(title = title, content = content)
     }
 }
 

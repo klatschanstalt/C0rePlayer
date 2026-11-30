@@ -41,6 +41,7 @@ import com.c0replayer.core.designsystem.component.GlassNavBar
 import com.c0replayer.core.designsystem.component.GlassNavItem
 import com.c0replayer.core.designsystem.component.GlassNavRail
 import com.c0replayer.core.designsystem.component.GlassSegmentedTabs
+import com.c0replayer.core.designsystem.component.GlassSheetFrame
 import com.c0replayer.core.designsystem.component.GlassSlider
 import com.c0replayer.core.designsystem.component.GlassSwitch
 import com.c0replayer.core.designsystem.component.GlassTextField
@@ -110,6 +111,12 @@ class DesignGalleryScreenshotTest {
     @Test fun glass_dark() = capture("glass", Variant.DARK) { GlassControlsPage() }
 
     @Test fun glass_oled() = capture("glass", Variant.OLED) { GlassControlsPage() }
+
+    @Test fun sheet_light() = capture("sheet", Variant.LIGHT) { SheetPage() }
+
+    @Test fun sheet_dark() = capture("sheet", Variant.DARK) { SheetPage() }
+
+    @Test fun sheet_oled() = capture("sheet", Variant.OLED) { SheetPage() }
 
     @Test fun navigation_light() = capture("navigation", Variant.LIGHT) { NavigationPage() }
 
@@ -332,5 +339,21 @@ private fun NavigationPage() {
             }
             GlassNavBar(items = items, selected = 0, onSelect = {})
         }
+    }
+}
+
+@Composable
+private fun SheetPage() {
+    GlassSheetFrame(title = { Text("Sheet title", style = MaterialTheme.typography.titleLarge) }) {
+        Text(
+            "Example content",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(C0reTheme.spacing.l),
+        )
+        Text(
+            "Second row",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(C0reTheme.spacing.l),
+        )
     }
 }

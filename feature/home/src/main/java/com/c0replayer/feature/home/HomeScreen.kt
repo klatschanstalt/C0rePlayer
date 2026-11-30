@@ -57,6 +57,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -343,8 +347,8 @@ private fun HeroBanner(progress: WatchProgress, onClick: () -> Unit, modifier: M
             Icon(
                 Icons.Filled.PlayArrow,
                 contentDescription = null,
-                tint = C0reBrand.Sky.copy(alpha = 0.55f),
-                modifier = Modifier.align(Alignment.Center).size(72.dp),
+                tint = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = spacing.l + spacing.xs).size(56.dp),
             )
         } else {
             AsyncImage(
@@ -357,7 +361,7 @@ private fun HeroBanner(progress: WatchProgress, onClick: () -> Unit, modifier: M
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, C0reBrand.Abyss.copy(alpha = 0.88f)))),
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, C0reBrand.Abyss.copy(alpha = 0.88f)))),
         )
         Column(
             Modifier
@@ -366,13 +370,8 @@ private fun HeroBanner(progress: WatchProgress, onClick: () -> Unit, modifier: M
             verticalArrangement = Arrangement.spacedBy(spacing.s),
         ) {
             Text(
-                stringResource(R.string.home_section_continue_watching),
-                style = MaterialTheme.typography.labelLarge,
-                color = OnVideoColors.ContentSecondary,
-            )
-            Text(
                 progress.title,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.headlineSmall,
                 color = OnVideoColors.Content,
@@ -383,14 +382,12 @@ private fun HeroBanner(progress: WatchProgress, onClick: () -> Unit, modifier: M
                 }
                 Text(timeLeft, style = MaterialTheme.typography.bodyMedium, color = OnVideoColors.ContentSecondary)
             }
+            ProgressStrip(
+                progress = progress.fraction,
+                trackColor = OnVideoColors.ProgressTrack,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)),
+            )
         }
-        ProgressStrip(
-            progress = progress.fraction,
-            trackColor = OnVideoColors.ProgressTrack,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth(),
-        )
     }
 }
 
@@ -403,13 +400,17 @@ private fun heroHeight(): Dp {
     val width = minOf(cfg.screenWidthDp.toFloat() - 32f, HeroMaxWidth.value)
     val byWidth = (width * 9f / 16f).dp
     val cap = if (cfg.screenWidthDp >= WIDE_DP) HeroWideMaxHeight else (cfg.screenHeightDp * 0.45f).dp
-    return minOf(byWidth, cap).coerceAtLeast(160.dp)
+    return minOf(byWidth, cap).coerceAtLeast(190.dp)
 }
 
 /** Blau/Schwarz-Platzhalter, unabhaengig von Hell/Dunkel. */
 @Composable
 private fun heroBrush(): Brush =
-    Brush.linearGradient(listOf(C0reBrand.Abyss, C0reBrand.Midnight, C0reBrand.DeepBlue))
+    if (MaterialTheme.colorScheme.background.luminance() > 0.5f) {
+        Brush.linearGradient(listOf(C0reBrand.Sky, C0reBrand.Ice))
+    } else {
+        Brush.linearGradient(listOf(C0reBrand.Royal, C0reBrand.DeepBlue, C0reBrand.Abyss))
+    }
 
 /**
  * Weiterschauen-Karte (16:9) mit Fortschritt. „Entfernen“ ist per langem Drücken, per Menü-Taste
@@ -514,6 +515,16 @@ private fun EventTile(
 ) {
     val program = event.program
     val range = LocalizedTimeFormat.format(timeFormat, program.startMs) + " – " + LocalizedTimeFormat.format(timeFormat, program.endMs)
+    val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val cardShape = MaterialTheme.shapes.large
+    val surfaceMod = if (light) {
+        Modifier
+            .clip(cardShape)
+            .background(lerp(MaterialTheme.colorScheme.surfaceContainer, C0reBrand.Ice, 0.5f))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, cardShape)
+    } else {
+        Modifier
+    }
     ChannelTile(
         name = event.channel.name,
         logoModel = event.channel.logoUrl,
@@ -522,7 +533,7 @@ private fun EventTile(
         progress = if (live) TimeFormat.progress(program.startMs, program.endMs, nowMs) else null,
         isLive = live,
         liveLabel = stringResource(R.string.home_live_badge),
-        modifier = modifier.width(EventWidth),
+        modifier = modifier.width(EventWidth).then(surfaceMod),
     )
 }
 

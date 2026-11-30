@@ -41,10 +41,16 @@ internal fun ArtworkImage(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     placeholderIcon: ImageVector? = Icons.Filled.Movie,
+    bluePlaceholder: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val placeholder = if (bluePlaceholder) {
+        Brush.verticalGradient(listOf(colors.primary.copy(alpha = 0.55f), colors.primary.copy(alpha = 0.18f)))
+    } else {
+        Brush.linearGradient(listOf(colors.surfaceContainerHigh, colors.surfaceContainerHighest))
+    }
     Box(
-        modifier = modifier.background(Brush.linearGradient(listOf(colors.surfaceContainerHigh, colors.surfaceContainerHighest))),
+        modifier = modifier.background(placeholder),
         contentAlignment = Alignment.Center,
     ) {
         if (placeholderIcon != null) Icon(

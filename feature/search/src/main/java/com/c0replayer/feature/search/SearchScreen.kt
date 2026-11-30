@@ -2,6 +2,9 @@ package com.c0replayer.feature.search
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -86,6 +89,7 @@ import com.c0replayer.core.common.time.LocalizedTimeFormat
 import com.c0replayer.core.designsystem.component.EmptyState
 import com.c0replayer.core.designsystem.component.AmbientBackground
 import com.c0replayer.core.designsystem.component.ErrorState
+import com.c0replayer.core.designsystem.theme.C0reBrand
 import com.c0replayer.core.designsystem.component.GlassButton
 import com.c0replayer.core.designsystem.component.GlassButtonStyle
 import com.c0replayer.core.designsystem.component.GlassChip
@@ -284,7 +288,7 @@ private fun HistoryList(history: List<String>, onEntry: (String) -> Unit, onClea
         modifier = Modifier
             .widthIn(max = ContentMaxWidth)
             .fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = spacing.s, vertical = spacing.s),
+        contentPadding = PaddingValues(horizontal = spacing.l, vertical = spacing.s),
     ) {
         item(key = "header") {
             Row(
@@ -336,7 +340,7 @@ private fun ResultList(sections: List<SearchSection>, onOpen: (SearchResult) -> 
         modifier = Modifier
             .widthIn(max = ContentMaxWidth)
             .fillMaxSize(),
-        contentPadding = PaddingValues(start = spacing.s, end = spacing.s, bottom = spacing.xl),
+        contentPadding = PaddingValues(start = spacing.l, end = spacing.l, bottom = spacing.xl),
     ) {
         sections.forEach { section ->
             item(key = "section-${section.type}", contentType = "header") {
@@ -361,13 +365,20 @@ private fun ResultList(sections: List<SearchSection>, onOpen: (SearchResult) -> 
                     bottomStart = if (last) base.bottomStart else zero,
                     bottomEnd = if (last) base.bottomEnd else zero,
                 )
+                val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+                val cardColor = if (light) {
+                    lerp(MaterialTheme.colorScheme.surfaceContainer, C0reBrand.Ice, 0.5f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f)
+                }
                 Column(
                     Modifier
                         .animateItem()
                         .fillMaxWidth()
                         .padding(bottom = if (last) spacing.s else 0.dp)
                         .clip(shape)
-                        .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f))
+                        .background(cardColor)
+                        .then(if (light) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
                         .glassHighlight(shape, edgeAlpha = 0.25f),
                 ) {
                     ResultRow(result, startFormat, shape = shape, onClick = { onOpen(result) })

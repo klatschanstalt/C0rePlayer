@@ -321,7 +321,6 @@ private fun ThemeTileItem(label: String, preview: ThemePreview, selected: Boolea
     val scale by animateFloatAsState(if (selected) 1.04f else 1f, motion.spatial(), label = "themeTileScale")
     Column(
         modifier
-            .scale(scale)
             .c0reFocusIndication(shape = shape, focusedScale = 1f)
             .clip(shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
@@ -333,6 +332,7 @@ private fun ThemeTileItem(label: String, preview: ThemePreview, selected: Boolea
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(0.8f)
+                .scale(scale)
                 .clip(shape)
                 .border(if (selected) 3.dp else 1.dp, border, shape),
         ) {
