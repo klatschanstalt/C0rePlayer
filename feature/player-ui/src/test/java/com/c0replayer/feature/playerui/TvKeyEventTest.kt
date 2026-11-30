@@ -78,13 +78,16 @@ class TvKeyEventTest {
         LaunchedEffect(Unit) { focus.requestFocus() }
     }
 
-    private fun press(context: PlayerKeyContext, key: Key): List<PlayerKeyAction> {
+    /** Drueckt die Tasten nacheinander in EINER Komposition (setContent darf pro Test nur einmal laufen). */
+    private fun press(context: PlayerKeyContext, vararg keys: Key): List<PlayerKeyAction> {
         val calls = Calls()
         composeRule.setContent { KeyHarness(context, calls) }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("player").assertIsFocused()
-        composeRule.onRoot().performKeyInput { pressKey(key) }
-        composeRule.waitForIdle()
+        keys.forEach { key ->
+            composeRule.onRoot().performKeyInput { pressKey(key) }
+            composeRule.waitForIdle()
+        }
         return calls.actions
     }
 
@@ -100,14 +103,14 @@ class TvKeyEventTest {
 
     @Test
     fun live_channelUpDown_zap() {
-        assertThat(press(live, Key.ChannelUp)).containsExactly(PlayerKeyAction.Zap(1))
-        assertThat(press(live, Key.ChannelDown)).containsExactly(PlayerKeyAction.Zap(-1))
+        assertThat(press(live, Key.ChannelUp, Key.ChannelDown))
+            .containsExactly(PlayerKeyAction.Zap(1), PlayerKeyAction.Zap(-1)).inOrder()
     }
 
     @Test
     fun live_dpadUpDown_zapInQuickMode() {
-        assertThat(press(live, Key.DirectionUp)).containsExactly(PlayerKeyAction.Zap(1))
-        assertThat(press(live, Key.DirectionDown)).containsExactly(PlayerKeyAction.Zap(-1))
+        assertThat(press(live, Key.DirectionUp, Key.DirectionDown))
+            .containsExactly(PlayerKeyAction.Zap(1), PlayerKeyAction.Zap(-1)).inOrder()
     }
 
     @Test
@@ -160,7 +163,7 @@ class TvKeyEventTest {
         var clicks = 0
         composeRule.setContent {
             val fr = remember { FocusRequester() }
-            Box(Modifier.size(80.dp).testTag("item").focusRequester(fr).clickable { clicks++ })
+            Box(Modifier.size(80.dp).testTag("item").focusRequester(fr).clickable { clicks++ }.focusable())
             LaunchedEffect(Unit) { fr.requestFocus() }
         }
         composeRule.waitForIdle()
