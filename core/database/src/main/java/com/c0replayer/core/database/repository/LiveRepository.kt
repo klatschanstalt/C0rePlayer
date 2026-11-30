@@ -40,6 +40,19 @@ class LiveRepository @Inject constructor(
     suspend fun channelForEpgId(epgChannelId: String): Channel? =
         channelDao.getByEpgIds(listOf(epgChannelId)).minByOrNull { it.sortOrder }?.asModel()
 
+    /**
+     * Ausweich-Sender für den Stream-Failover: gleiche (nicht leere) EPG-ID, anderer Eintrag, andere URL.
+     * Sender anderer Quellen kommen zuerst – fällt ein Anbieter aus, hilft meist nur ein anderer.
+     */
+    suspend fun alternativesFor(channel: Channel, limit: Int = MAX_ALTERNATIVES): List<Channel> {
+        val epgId = channel.epgChannelId?.trim()?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        return channelDao.alternativesFor(epgId, channel.id, channel.sourceId, limit * 2)
+            .map { it.asModel() }
+            .filter { it.streamUrl.isNotBlank() && it.streamUrl != channel.streamUrl }
+            .distinctBy { it.streamUrl }
+            .take(limit)
+    }
+
     suspend fun toggleFavorite(channelId: Long): Boolean = channelDao.toggleFavorite(channelId)
 
     suspend fun setChannelHidden(channelId: Long, hidden: Boolean) = channelDao.setHidden(channelId, hidden)
@@ -80,7 +93,10 @@ class LiveRepository @Inject constructor(
             rows.map { ChannelProgram(it.channel.asModel(), it.program.asModel()) }
         }
 
-    private companion object {
-        const val MAX_SQL_ARGS = 900
+    companion object {
+        private const val MAX_SQL_ARGS = 900
+
+        /** Höchstzahl an Ausweich-Streams je Sender. */
+        const val MAX_ALTERNATIVES = 5
     }
 }

@@ -438,7 +438,7 @@ fun HudPill(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ReconnectBanner(attempt: Int, modifier: Modifier = Modifier) {
+fun ReconnectBanner(text: String, modifier: Modifier = Modifier) {
     Row(
         modifier
             .background(Color.Black.copy(alpha = 0.75f), CircleShape)
@@ -448,7 +448,7 @@ fun ReconnectBanner(attempt: Int, modifier: Modifier = Modifier) {
     ) {
         CircularProgressIndicator(color = OnVideo, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
         Text(
-            stringResource(R.string.playerui_reconnecting, attempt),
+            text,
             color = OnVideo,
             style = MaterialTheme.typography.bodyMedium,
         )

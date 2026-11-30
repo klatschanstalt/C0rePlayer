@@ -17,7 +17,15 @@ data class PlaybackRequest(
     val referrer: String? = null,
     val mimeType: String? = null,
     val externalSubtitles: List<ExternalSubtitle> = emptyList(),
+    /** Ausweich-Streams desselben Live-Senders (gleiche `tvg-id`), in Reihenfolge; werden erst bei Bedarf aufgelöst. */
+    val alternatives: List<StreamAlternative> = emptyList(),
 )
+
+/** Noch nicht aufgelöster Ausweich-Stream; Auflösung über `ContentResolver.resolvePlayback(sourceId, url)`. */
+data class StreamAlternative(val sourceId: Long, val url: String, val label: String? = null)
+
+/** Stand des Stream-Failovers: [index] von [total] Alternativen ist aktiv; [inProgress] bis der Stream läuft. */
+data class FailoverStatus(val index: Int, val total: Int, val inProgress: Boolean)
 
 data class ExternalSubtitle(val uri: String, val mimeType: String, val language: String?, val label: String?)
 
@@ -49,6 +57,7 @@ data class PlayerUiState(
     val subtitlesEnabled: Boolean = false,
     val audioDelayMs: Int = 0,
     val isCasting: Boolean = false,
+    val failover: FailoverStatus? = null,
 ) {
     val isLive: Boolean get() = request?.isLive == true
     val isReconnecting: Boolean get() = reconnectAttempt > 0

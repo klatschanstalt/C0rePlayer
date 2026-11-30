@@ -358,9 +358,14 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                 CircularProgressIndicator(color = Color.White, modifier = Modifier.align(Alignment.Center).size(56.dp))
             }
 
-            if (playback.isReconnecting) {
+            val failover = playback.failover?.takeIf { it.inProgress }
+            if (playback.isReconnecting || failover != null) {
                 ReconnectBanner(
-                    attempt = playback.reconnectAttempt,
+                    text = if (failover != null) {
+                        stringResource(R.string.playerui_failover, failover.index, failover.total)
+                    } else {
+                        stringResource(R.string.playerui_reconnecting, playback.reconnectAttempt)
+                    },
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .windowInsetsPadding(WindowInsets.safeDrawing)

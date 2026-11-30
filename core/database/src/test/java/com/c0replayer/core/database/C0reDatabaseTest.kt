@@ -101,6 +101,33 @@ class C0reDatabaseTest {
     }
 
     @Test
+    fun alternativesFor_returnsSameEpgIdPreferringOtherSources() = runTest {
+        val otherSource = db.sourceDao().insert(
+            SourceEntity(
+                name = "Backup", type = SourceType.M3U, url = "https://backup.example.invalid/list", username = null,
+                epgUrl = null, userAgent = null, epgOffsetMinutes = 0, enabled = true, sortOrder = 1,
+                lastSyncedAt = null, createdAt = 0,
+            ),
+        )
+        val dao = db.channelDao()
+        dao.upsertImports(
+            listOf(
+                channel(1).copy(epgChannelId = "das.erste"),
+                channel(2).copy(epgChannelId = "das.erste", sortOrder = 0),
+                channel(3).copy(epgChannelId = "zdf"),
+                channel(4).copy(
+                    id = StableId.of(otherSource, "live", 4), sourceId = otherSource, epgChannelId = "das.erste", sortOrder = 9,
+                ),
+            ),
+        )
+        val alternatives = dao.alternativesFor(
+            epgId = "das.erste", excludeId = StableId.of(sourceId, "live", 1), preferOtherThanSourceId = sourceId, limit = 10,
+        )
+        // Andere Quelle zuerst (trotz höherem sortOrder), Ausgangssender und fremde EPG-IDs nie.
+        assertThat(alternatives.map { it.remoteId }).containsExactly("4", "2").inOrder()
+    }
+
+    @Test
     fun batchWriter_insertsLargeStreamsInChunks() = runTest {
         val chunks = mutableListOf<Int>()
         val written = db.writeInBatches((1..5_500).asSequence().map { channel(it) }) { batch ->

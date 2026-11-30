@@ -29,6 +29,7 @@
     <string name="playerui_multiview">Multi-View</string>
     <string name="playerui_percent">%1$d%%</string>
     <string name="playerui_reconnecting">Reconnecting … attempt %1$d</string>
+    <string name="playerui_failover">Switching to backup stream %1$d of %2$d …</string>
     <string name="playerui_playback_impossible">Playback not possible</string>
     <string name="playerui_casting">Playing on Cast device</string>
 

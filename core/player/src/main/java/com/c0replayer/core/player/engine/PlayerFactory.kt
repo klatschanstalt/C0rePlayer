@@ -21,6 +21,7 @@ import com.c0replayer.core.player.audio.AudioDelayProcessor
 import com.c0replayer.core.player.download.OfflineDownloadManager
 import com.c0replayer.core.player.multiview.DecoderPreference
 import com.c0replayer.core.player.multiview.SlotPlan
+import com.c0replayer.core.player.network.SchemeRoutingDataSourceFactory
 import com.c0replayer.core.player.reconnect.SmartReconnectLoadErrorPolicy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -47,8 +48,9 @@ class PlayerFactory @Inject constructor(
         cachingDataSourceFactory(SwitchableHttpDataSourceFactory(okHttpClient, userAgent, referrer))
 
     private fun cachingDataSourceFactory(http: DataSource.Factory): DataSource.Factory =
-        // Offline-Downloads werden bevorzugt aus dem Cache gelesen, sonst über das Netz.
-        downloads.cacheReadingFactory(DefaultDataSource.Factory(context, http))
+        // UDP/RTP direkt (eigene DataSource mit RTP-Entpackung); alles andere bevorzugt aus dem
+        // Offline-Cache, sonst über das Netz.
+        SchemeRoutingDataSourceFactory(downloads.cacheReadingFactory(DefaultDataSource.Factory(context, http)))
 
     fun build(
         settings: PlayerSettings,

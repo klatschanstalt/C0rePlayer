@@ -27,6 +27,7 @@ import com.c0replayer.core.player.engine.C0rePlayerManager
 import com.c0replayer.core.player.engine.ExternalSubtitle
 import com.c0replayer.core.player.engine.PlaybackRequest
 import com.c0replayer.core.player.engine.PlayerUiState
+import com.c0replayer.core.player.engine.StreamAlternative
 import com.c0replayer.core.player.engine.TrackOption
 import com.c0replayer.core.player.pip.PictureInPictureState
 import com.c0replayer.core.datastore.ParentalSession
@@ -230,6 +231,7 @@ class PlayerViewModel @Inject constructor(
             itemId = channel.id,
             userAgent = stream.userAgent,
             referrer = stream.referrer,
+            alternatives = liveRepository.alternativesFor(channel).map { StreamAlternative(it.sourceId, it.streamUrl, it.name) },
         )
         return Resolution.Ready(request, liveChannel = channel)
     }
