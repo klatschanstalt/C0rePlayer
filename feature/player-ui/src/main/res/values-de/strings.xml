@@ -114,4 +114,17 @@
     <string name="playerui_multiview_no_channels">Keine Sender vorhanden. Füge in den Einstellungen eine Quelle hinzu.</string>
     <string name="playerui_multiview_no_results">Keine Treffer</string>
     <string name="playerui_multiview_unresolvable">Stream für „%1$s“ konnte nicht aufgelöst werden</string>
+    <string name="playerui_stats_title">Statistik</string>
+    <string name="playerui_stats_video">Video</string>
+    <string name="playerui_stats_video_bitrate">Video-Bitrate</string>
+    <string name="playerui_stats_hdr">Dynamikumfang</string>
+    <string name="playerui_stats_video_decoder">Video-Decoder</string>
+    <string name="playerui_stats_audio">Audio</string>
+    <string name="playerui_stats_audio_decoder">Audio-Decoder</string>
+    <string name="playerui_stats_buffer">Puffer</string>
+    <string name="playerui_stats_bandwidth">Bandbreite</string>
+    <string name="playerui_stats_dropped">Verworfene Frames</string>
+    <string name="playerui_stats_display">Display-HDR</string>
+    <string name="playerui_night_mode">Nachtmodus</string>
+    <string name="playerui_night_mode_summary">Leise Dialoge lauter, laute Szenen leiser</string>
 </resources>

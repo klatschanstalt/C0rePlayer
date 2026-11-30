@@ -19,6 +19,7 @@ import com.c0replayer.core.database.dao.WatchProgressDao
 import com.c0replayer.core.database.entity.asEntity
 import com.c0replayer.core.datastore.UserPreferencesRepository
 import com.c0replayer.core.model.ContentResolver
+import com.c0replayer.core.model.FrameRateMode
 import com.c0replayer.core.model.PlaybackAction
 import com.c0replayer.core.model.PlaybackEvent
 import com.c0replayer.core.model.PlaybackTracker
@@ -32,6 +33,10 @@ import com.c0replayer.core.player.reconnect.ReconnectBackoff
 import com.c0replayer.core.player.reconnect.RecoveryAction
 import com.c0replayer.core.player.reconnect.RecoveryPolicy
 import com.c0replayer.core.player.reconnect.SmartReconnectLoadErrorPolicy
+import com.c0replayer.core.player.stats.DeviceCapabilities
+import com.c0replayer.core.player.stats.DeviceCapabilitiesProvider
+import com.c0replayer.core.player.stats.PlaybackStats
+import com.c0replayer.core.player.stats.StatsCollector
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -66,6 +71,7 @@ class C0rePlayerManager @Inject constructor(
     private val typeProbe: StreamTypeProbe,
     private val multicastLock: MulticastLockHolder,
     private val downloads: OfflineDownloadManager,
+    private val capabilitiesProvider: DeviceCapabilitiesProvider,
     @Dispatcher(C0reDispatchers.Main) mainDispatcher: CoroutineDispatcher,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + mainDispatcher)
@@ -78,6 +84,16 @@ class C0rePlayerManager @Inject constructor(
 
     /** Index der nächsten noch nicht versuchten Alternative in [PlaybackRequest.alternatives]. */
     private var nextAlternative = 0
+
+    private val statsCollector = StatsCollector { format ->
+        _state.update { it.copy(videoFrameRate = format.frameRate.coerceAtLeast(0f)) }
+    }
+    private var statsEnabled = false
+    private var capabilities: DeviceCapabilities? = null
+    private val _stats = MutableStateFlow<PlaybackStats?>(null)
+
+    /** Statistik-Overlay; nur befüllt, solange [setStatsEnabled] aktiv ist (sonst `null`). */
+    val stats: StateFlow<PlaybackStats?> = _stats.asStateFlow()
 
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
@@ -145,11 +161,21 @@ class C0rePlayerManager @Inject constructor(
         }
 
         nextAlternative = 0
+        statsCollector.reset()
+        current.compressor.enabled = settings.nightMode
+        current.player.setVideoChangeFrameRateStrategy(
+            if (settings.frameRateMode == FrameRateMode.OFF) {
+                C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
+            } else {
+                C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
+            },
+        )
         _state.value = PlayerUiState(
             request = request,
             isBuffering = true, // Spinner auch während der Typ-Erkennung
             audioDelayMs = settings.audioDelayMs,
             subtitlesEnabled = settings.subtitlesEnabled,
+            nightMode = settings.nightMode,
         )
         val effective = request.copy(mimeType = resolveMimeType(request))
         _state.update { it.copy(request = effective) }
@@ -184,6 +210,7 @@ class C0rePlayerManager @Inject constructor(
         }
         return factory.build(settings, isLive = { _state.value.isLive }, userAgent = userAgent, referrer = referrer).also {
             it.player.addListener(listener)
+            it.player.addAnalyticsListener(statsCollector)
             built = it
             _currentPlayer.value = it.player
         }
@@ -288,6 +315,7 @@ class C0rePlayerManager @Inject constructor(
             _state.update { it.copy(request = effective) }
             current.httpHeaders.update(effective.userAgent, effective.referrer)
             multicastLock.update(effective.url)
+            statsCollector.reset()
             current.player.setMediaItem(buildMediaItem(effective), C.TIME_UNSET)
             current.player.prepare()
             current.player.playWhenReady = true
@@ -353,6 +381,13 @@ class C0rePlayerManager @Inject constructor(
         built?.audioDelay?.delayMs = clamped
         _state.update { it.copy(audioDelayMs = clamped) }
         scope.launch { preferences.setAudioDelay(clamped) }
+    }
+
+    /** Nachtmodus (Dynamikkompression) live umschalten und als Präferenz speichern. */
+    fun setNightMode(enabled: Boolean) {
+        built?.compressor?.enabled = enabled
+        _state.update { it.copy(nightMode = enabled) }
+        scope.launch { preferences.updatePlayer { it.copy(nightMode = enabled) } }
     }
 
     fun selectTrack(option: TrackOption) {
@@ -443,10 +478,32 @@ class C0rePlayerManager @Inject constructor(
                         )
                     }
                 }
+                if (statsEnabled) publishStats()
                 if (++ticks % 20 == 0) saveProgress() // alle ~10 s
                 delay(500)
             }
         }
+    }
+
+    /** Schaltet die Erfassung für das Statistik-Overlay ein/aus (Aktualisierung im 500-ms-Takt des Tickers). */
+    fun setStatsEnabled(enabled: Boolean) {
+        statsEnabled = enabled
+        if (!enabled) {
+            _stats.value = null
+            return
+        }
+        publishStats()
+        if (capabilities == null) {
+            scope.launch {
+                capabilities = capabilitiesProvider.get()
+                if (statsEnabled) publishStats()
+            }
+        }
+    }
+
+    private fun publishStats() {
+        val p = built?.player ?: return
+        _stats.value = statsCollector.snapshot(bufferedMs = p.totalBufferedDuration, capabilities = capabilities)
     }
 
     private fun saveProgress(completed: Boolean = false) {
@@ -478,6 +535,7 @@ class C0rePlayerManager @Inject constructor(
 
     private fun release(target: PlayerFactory.Built) {
         target.player.removeListener(listener)
+        target.player.removeAnalyticsListener(statsCollector)
         target.player.release()
     }
 

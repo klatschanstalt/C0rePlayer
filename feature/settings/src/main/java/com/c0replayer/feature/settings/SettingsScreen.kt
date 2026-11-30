@@ -107,6 +107,7 @@ import com.c0replayer.core.datastore.UserPreferences
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
 import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.model.DecoderMode
+import com.c0replayer.core.model.FrameRateMode
 import com.c0replayer.core.model.PlayerSettings
 import com.c0replayer.core.model.SourceConfig
 import java.time.format.FormatStyle
@@ -517,6 +518,9 @@ private fun LazyListScope.settingItem(
             SettingKey.SMART_RECONNECT -> Toggle(stringResource(R.string.settings_smart_reconnect), stringResource(R.string.settings_smart_reconnect_summary), player.smartReconnect) { v ->
                 actions.updatePlayer { it.copy(smartReconnect = v) }
             }
+            SettingKey.NIGHT_MODE -> Toggle(stringResource(R.string.settings_night_mode), stringResource(R.string.settings_night_mode_summary), player.nightMode) { v ->
+                actions.updatePlayer { it.copy(nightMode = v) }
+            }
             SettingKey.SUBTITLES_ENABLED -> Toggle(stringResource(R.string.settings_subtitles_enabled), stringResource(R.string.settings_subtitles_enabled_summary), player.subtitlesEnabled) { v ->
                 actions.updatePlayer { it.copy(subtitlesEnabled = v) }
             }
@@ -618,6 +622,16 @@ private fun LazyListScope.settingItem(
             SettingKey.TUNNELING -> Toggle(stringResource(R.string.settings_tunneling), stringResource(R.string.settings_tunneling_summary), player.tunneling) { v ->
                 actions.updatePlayer { it.copy(tunneling = v) }
             }
+            SettingKey.FRAME_RATE -> Choice(
+                title = stringResource(R.string.settings_frame_rate),
+                options = listOf(
+                    FrameRateMode.OFF to stringResource(R.string.settings_frame_rate_off),
+                    FrameRateMode.SEAMLESS to stringResource(R.string.settings_frame_rate_seamless),
+                    FrameRateMode.ALWAYS to stringResource(R.string.settings_frame_rate_always),
+                ),
+                selected = player.frameRateMode,
+                onSelect = { mode -> actions.updatePlayer { it.copy(frameRateMode = mode) } },
+            )
             SettingKey.MAX_RECONNECTS -> SliderSetting(
                 stringResource(R.string.settings_max_reconnects), player.maxReconnectAttempts.toFloat(), 1f..20f,
                 "${player.maxReconnectAttempts}", steps = 18,

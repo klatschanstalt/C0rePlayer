@@ -32,6 +32,7 @@ enum class SettingKey {
     SEEK_STEP,
     PREFERRED_AUDIO,
     SMART_RECONNECT,
+    NIGHT_MODE,
 
     // Untertitel – PlayerFactory (Sprache, an/aus) und VideoSurface (Stil)
     SUBTITLES_ENABLED,
@@ -71,6 +72,7 @@ enum class SettingKey {
     DECODER,
     BUFFER,
     TUNNELING,
+    FRAME_RATE,
     MAX_RECONNECTS,
 
     // Diagnose / Über
@@ -106,6 +108,7 @@ fun visibleSettings(
             add(SettingKey.SEEK_STEP)
             add(SettingKey.PREFERRED_AUDIO)
             add(SettingKey.SMART_RECONNECT)
+            add(SettingKey.NIGHT_MODE)
         }
         SettingsSection.SUBTITLES -> {
             add(SettingKey.SUBTITLES_ENABLED)
@@ -146,6 +149,7 @@ fun visibleSettings(
                 add(SettingKey.DECODER)
                 add(SettingKey.BUFFER)
                 add(SettingKey.TUNNELING)
+                add(SettingKey.FRAME_RATE)
                 if (player.smartReconnect) add(SettingKey.MAX_RECONNECTS)
             }
         }

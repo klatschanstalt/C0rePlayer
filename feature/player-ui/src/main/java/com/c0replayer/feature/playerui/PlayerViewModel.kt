@@ -33,6 +33,9 @@ import com.c0replayer.core.player.pip.PictureInPictureState
 import com.c0replayer.core.datastore.ParentalSession
 import com.c0replayer.feature.playerui.gesture.ChannelZap
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import com.c0replayer.core.player.stats.PlaybackStats
 import com.c0replayer.core.common.crash.CrashReportStore
 import android.content.Context
 import com.c0replayer.core.common.crash.SensitiveDataRedactor
@@ -115,6 +118,15 @@ class PlayerViewModel @Inject constructor(
 
     val settings: StateFlow<PlayerSettings> =
         preferences.playerSettings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayerSettings())
+
+    /** Expertenmodus: blendet u. a. den Statistik-Schalter im Player ein. */
+    val expertMode: StateFlow<Boolean> = preferences.preferences.map { it.expertMode }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Statistik-Overlay-Daten; `null`, solange das Overlay aus ist. */
+    val stats: StateFlow<PlaybackStats?> = manager.stats
+
+    fun setStatsEnabled(enabled: Boolean) = manager.setStatsEnabled(enabled)
 
     val openSubtitlesKey: StateFlow<String?> =
         secureStorage.openSubtitlesApiKey.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -377,6 +389,8 @@ class PlayerViewModel @Inject constructor(
     fun selectTrack(option: TrackOption) = manager.selectTrack(option)
     fun disableSubtitles() = manager.setSubtitlesEnabled(false)
     fun setAudioDelay(delayMs: Int) = manager.setAudioDelay(delayMs)
+
+    fun setNightMode(enabled: Boolean) = manager.setNightMode(enabled)
 
     fun cycleAspectMode() {
         viewModelScope.launch { preferences.updatePlayer { it.copy(aspectMode = PlayerText.nextAspect(it.aspectMode)) } }

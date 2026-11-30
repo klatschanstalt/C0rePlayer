@@ -50,12 +50,15 @@ data class PlayerUiState(
     val bufferedPositionMs: Long = 0,
     val videoWidth: Int = 0,
     val videoHeight: Int = 0,
+    /** Bildrate des aktuellen Videos (0 = unbekannt), Grundlage der Bildwiederholraten-Anpassung. */
+    val videoFrameRate: Float = 0f,
     val reconnectAttempt: Int = 0,
     val errorMessage: String? = null,
     val audioTracks: List<TrackOption> = emptyList(),
     val textTracks: List<TrackOption> = emptyList(),
     val subtitlesEnabled: Boolean = false,
     val audioDelayMs: Int = 0,
+    val nightMode: Boolean = false,
     val isCasting: Boolean = false,
     val failover: FailoverStatus? = null,
 ) {

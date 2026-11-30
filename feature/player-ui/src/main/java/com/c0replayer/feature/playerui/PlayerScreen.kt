@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,9 @@ import com.c0replayer.feature.playerui.components.HudPill
 import com.c0replayer.feature.playerui.components.OverlayActions
 import com.c0replayer.feature.playerui.components.PlayerOverlay
 import com.c0replayer.feature.playerui.components.ReconnectBanner
+import com.c0replayer.feature.playerui.components.DisplayModeMatcher
+import com.c0replayer.feature.playerui.components.StatsPanel
+import com.c0replayer.core.model.FrameRateMode
 import com.c0replayer.feature.playerui.components.TrackSheet
 import com.c0replayer.feature.playerui.components.VideoSurface
 import com.c0replayer.feature.playerui.gesture.GestureHud
@@ -107,6 +111,15 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
         viewModel.clearCastError()
     }
     val inPip by viewModel.pipState.inPictureInPicture.collectAsStateWithLifecycle()
+    val expertMode by viewModel.expertMode.collectAsStateWithLifecycle()
+    val stats by viewModel.stats.collectAsStateWithLifecycle()
+    var statsVisible by rememberSaveable { mutableStateOf(false) }
+    // Erfassung nur, solange das Overlay sichtbar ist; beim Verlassen des Players wieder aus.
+    DisposableEffect(statsVisible, expertMode) {
+        viewModel.setStatsEnabled(statsVisible && expertMode)
+        onDispose { viewModel.setStatsEnabled(false) }
+    }
+    DisplayModeMatcher(frameRate = playback.videoFrameRate, enabled = settings.frameRateMode == FrameRateMode.ALWAYS && !inPip)
 
     val levels = rememberDeviceLevels()
     var overlayVisible by remember { mutableStateOf(true) }
@@ -222,6 +235,14 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
         onEnterPip = { viewModel.pipState.requestEnter() },
         onOpenMultiView = onOpenMultiView,
         onInteraction = { interactions++ },
+        onToggleStats = if (expertMode) {
+            {
+                interactions++
+                statsVisible = !statsVisible
+            }
+        } else {
+            null
+        },
     )
 
     val errorShown = !inPip && (screen.resolveError != null || playback.errorMessage != null)
@@ -358,6 +379,17 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                 CircularProgressIndicator(color = Color.White, modifier = Modifier.align(Alignment.Center).size(56.dp))
             }
 
+            val currentStats = stats
+            if (statsVisible && expertMode && currentStats != null) {
+                StatsPanel(
+                    stats = currentStats,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(start = 16.dp, top = 72.dp),
+                )
+            }
+
             val failover = playback.failover?.takeIf { it.inProgress }
             if (playback.isReconnecting || failover != null) {
                 ReconnectBanner(
@@ -421,6 +453,8 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
             PlayerSheet.AUDIO_DELAY -> AudioDelaySheet(
                 delayMs = playback.audioDelayMs,
                 onDelayChange = viewModel::setAudioDelay,
+                nightMode = playback.nightMode,
+                onNightModeChange = viewModel::setNightMode,
                 onDismiss = { sheet = null },
             )
             null -> Unit

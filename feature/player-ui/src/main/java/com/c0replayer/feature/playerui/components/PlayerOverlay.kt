@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
@@ -98,6 +99,8 @@ data class OverlayActions(
     val onInteraction: () -> Unit,
     /** Senderwechsel (±1) bei Live-Streams; `null`, wenn nicht verfügbar. */
     val onZap: ((Int) -> Unit)? = null,
+    /** Statistik-Overlay ein/aus; `null` blendet den Button aus (nur im Expertenmodus vorhanden). */
+    val onToggleStats: (() -> Unit)? = null,
 )
 
 /** Inhaltsfarben des Overlays: liegt immer auf Video bzw. Schwarz, daher themenunabhängig hell. */
@@ -392,6 +395,7 @@ private fun ActionRow(aspectLabel: String, castAvailable: Boolean, isCasting: Bo
         ActionIcon(Icons.Filled.AspectRatio, stringResource(R.string.playerui_aspect_ratio, aspectLabel), actions.onCycleAspect)
         ActionIcon(Icons.Filled.PictureInPictureAlt, stringResource(R.string.playerui_pip), actions.onEnterPip)
         ActionIcon(Icons.Filled.GridView, stringResource(R.string.playerui_multiview), actions.onOpenMultiView)
+        actions.onToggleStats?.let { ActionIcon(Icons.Filled.Info, stringResource(R.string.playerui_stats_title), it) }
         if (castAvailable) {
             CastButton(
                 isCasting = isCasting,
