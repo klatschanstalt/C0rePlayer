@@ -27,8 +27,8 @@ object ZoomMath {
         val maxY = maxOffset(scale, height)
         return ZoomState(
             scale = scale,
-            offsetX = (state.offsetX + panX).coerceIn(-maxX, maxX),
-            offsetY = (state.offsetY + panY).coerceIn(-maxY, maxY),
+            offsetX = (state.offsetX + panX).coerceIn(-maxX, maxX) + 0f, // + 0f normalisiert -0f
+            offsetY = (state.offsetY + panY).coerceIn(-maxY, maxY) + 0f,
         )
     }
 }
