@@ -71,7 +71,7 @@ M3U-Encoding-Erkennung (BOM/Latin-1), XMLTV `encoding=` + `.xz`, Importbericht (
 ### ☑ 10 – Zusatzfunktionen (PR #14, CI grün) (je mit Nutzen/Aufwand/Datenschutz-Bewertung in DECISIONS.md)
 App-Shortcuts, Glance-Widget „Favoriten“, Deep Links, lokale Empfehlungen, QR-Übertragung (ZXing, ohne Google-Dienste) – nur bei nachweisbarem Mehrwert.
 
-### ☐ 11 – Performance
+### ☑ 11 – Performance (PR #15, #16; Messwerte im Statusbericht)
 Vorher/Nachher: APK-Größe, Methodenanzahl, Kaltstart (Macrobenchmark auf CI-Emulator, falls stabil). Baseline-/Startup-Profile, Compose-Stability-Konfiguration, Main-Thread-Entlastung (MediaCodecList, SimpleCache), Coil-Konfiguration mit gemeinsamem OkHttp.
 **Abnahme:** Messwerte in PROJECT_STATUS_REPORT.md.
 

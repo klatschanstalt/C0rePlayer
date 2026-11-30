@@ -100,3 +100,9 @@ Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenst
 - Datenschutz: Ohne Zugangsdaten werden Benutzername und URL-Query/Userinfo entfernt. Mit Zugangsdaten nur nach ausdrücklichem Schalter, verschlüsselt mit 12-stelligem Einmal-Code (Crockford-Base32, 60 Bit) + PBKDF2 210k; Code wird getrennt vom QR angezeigt.
 - Restrisiken: Secrets im URL-Pfad (z. B. /user/pass/) werden im Klartext-Modus nicht erkannt; Dialog mit FLAG_SECURE gegen Screenshots geschützt.
 - Kinderprofil: Player verweigert gesperrte Sender auch beim Zappen/Deep Link.
+
+## 2026-11-30 · Performance (Paket 11)
+- Macrobenchmark-Modul `:baselineprofile` wird nur mit `-Pc0re.perf=true` eingebunden, damit die normale CI kein Gerät braucht; Messung über `perf.yml` (workflow_dispatch, Emulator mit `continue-on-error`).
+- `benchmark`-BuildType = `initWith(release)`, debug-signiert – misst R8-Build ohne Release-Secrets.
+- Baseline-Profil vorerst handgeschrieben; Messung zeigt keinen signifikanten Gewinn → generiertes Profil als Folgeaufgabe.
+- Compose-Stabilität: `core.model.*` als stabil deklariert (reine, unveränderliche Datenklassen).

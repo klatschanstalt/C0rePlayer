@@ -20,11 +20,16 @@ Gradle 9.9.3 · AGP 9.5.3 · Kotlin 2.4.21 · KSP 2.3.14 · Compose BOM 2026.11.
 Auf `main` (v1.0.1): AGP 8.7.3 · Kotlin 2.1.0 · Media3 1.5.1 · compileSdk/targetSdk 35.
 
 ## PRs
-#4–#11 (Pakete 0–8) am 2026-11-30 nach `main` gemergt (CI auf main grün). Paket 9: #12, #13. Paket 10: #14.
+#4–#11 (Pakete 0–8) am 2026-11-30 nach `main` gemergt (CI auf main grün). Paket 9: #12, #13. Paket 10: #14. Paket 11: #15, #16.
 
 ## Paket 7 – Multimedia-Engine (Branch `feat/player-engine`, CI-Lauf 46343446670 grün: Unit-Tests, Debug-APK, Screenshots, Lint)
 FFmpeg-Audio (LGPL, eigener Build), MIME-Erkennung, Reconnect VOD, Stream-Failover (gleiche `tvg-id`), UDP/RTP + MulticastLock, Statistik-Overlay (Experte), HDR/DV-Erkennung, Bildwiederholraten-Anpassung, Nachtmodus (DRC), Aufnahme ungeschützter TS/HLS-Streams.
 Nicht verifiziert (Gerätetest ausstehend): Multicast im echten Netz, HDR/DV-Displays, Display-Moduswechsel auf TV, Aufnahme bei Anbietern mit Verbindungslimit, FFmpeg-Decoder auf Geräten ohne Hardware-AC-3/DTS.
+
+## Paket 11 – Performance (CI 46361291694 grün; Perf-Workflow-Lauf 46364060158, Emulator API 34 x86_64)
+Benchmark-APK (R8, debug-signiert): 17,8 MB (Download 8,4 MB), 41 524 definierte / 47 041 referenzierte Dex-Methoden.
+Kaltstart (timeToInitialDisplay, Median): ohne Kompilierung 1174 ms, mit Baseline-Profil 1167 ms (−0,6 %, im Rauschen). Das handgeschriebene Wildcard-Profil bringt auf dem Emulator keinen messbaren Gewinn; nächster Schritt: Profil per `BaselineProfileGenerator` erzeugen und einchecken.
+Maßnahmen: profileinstaller, Compose-Stabilitätskonfiguration (`core.model`), Codec-Inventar einmalig im Hintergrund, globaler Coil-Loader mit gemeinsamem OkHttp (20 % Memory, 128 MB Disk), StrictMode im Debug. Vorher-Werte vor Paket 11 nicht messbar (benchmark-BuildType existierte nicht); Messung künftig per `perf.yml` (workflow_dispatch) wiederholbar.
 
 ## Paket 10 – Zusatzfunktionen (Branch `feat/extras`, CI-Lauf 46359114234 grün)
 Deep Links (`c0replayer://channel|vod|search|livetv`), App-Shortcuts (statisch + zuletzt gesehene Kanäle), Glance-Widget „Favoriten“, lokales Carousel „Für dich“, QR-Übertragung von Quellen (ZXing, optional verschlüsselte Zugangsdaten, FLAG_SECURE), Kinderprofil-Sperre im Player.
