@@ -2,7 +2,7 @@
 agp = "9.5.3"
 kotlin = "2.4.21"
 # Nur für das Kompilieren von build-logic (kompatibel mit Gradles eingebettetem Kotlin); zur Laufzeit gilt "kotlin".
-kotlinBuildLogic = "2.2.10"
+kotlinBuildLogic = "2.4.21"
 ksp = "2.3.14"
 composeBom = "2026.11.01"
 hilt = "2.60.1"
