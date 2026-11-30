@@ -26,6 +26,10 @@ Auf `main` (v1.0.1): AGP 8.7.3 · Kotlin 2.1.0 · Media3 1.5.1 · compileSdk/tar
 FFmpeg-Audio (LGPL, eigener Build), MIME-Erkennung, Reconnect VOD, Stream-Failover (gleiche `tvg-id`), UDP/RTP + MulticastLock, Statistik-Overlay (Experte), HDR/DV-Erkennung, Bildwiederholraten-Anpassung, Nachtmodus (DRC), Aufnahme ungeschützter TS/HLS-Streams.
 Nicht verifiziert (Gerätetest ausstehend): Multicast im echten Netz, HDR/DV-Displays, Display-Moduswechsel auf TV, Aufnahme bei Anbietern mit Verbindungslimit, FFmpeg-Decoder auf Geräten ohne Hardware-AC-3/DTS.
 
+## Paket 8 – Premium-Player (Branch `feat/premium-player`, CI-Lauf 46347274873 grün)
+Videoqualitätsauswahl (Auto/manuell), Wiedergabegeschwindigkeit, Sleep-Timer (Minuten / Ende des Titels), Pinch-Zoom, Smart-Zapping (letzter Kanal, Zap-Vorschau), PiP-RemoteActions, Einstellung für Hintergrundwiedergabe.
+Nicht verifiziert (Gerätetest ausstehend): Zoom auf SurfaceView, Sleep-Timer-Restzeit via Wanduhr, Zap-Vorschau erst nach Caching verfügbar.
+
 ## Design-Verifikation (Roborazzi in CI, visuell geprüft)
 106 Screenshots: Designsystem-Galerie (Light/Dark/OLED), Home, Live-TV (Liste, EPG, Editor), VOD (Browser, Detail, Downloads), Suche, Einstellungen, Onboarding, App-Shell, Player-Overlay – jeweils Phone (411 dp), Tablet (1280 dp), TV (960 dp) × Hell/Dunkel. Kontrast der Paletten per WCAG-Test abgesichert.
 Nicht verifiziert: echte Geräte (Foldables, TV-Hardware, D-Pad-Bedienung), echte Glas-Unschärfe (Screenshots nutzen den Fallback).
@@ -33,7 +37,7 @@ Nicht verifiziert: echte Geräte (Foldables, TV-Hardware, D-Pad-Bedienung), echt
 ## Bekannte Mängel (Bestandsaufnahme, Details in MASTERPLAN.md)
 - Datenverlust-Risiko bei teilweise fehlgeschlagenem Sync; ungeschwärzte Sync-Fehlermeldungen (behoben in PR #5, noch nicht auf main).
 - Cast ohne MIME-Typ; MediaSession veraltet nach Player-Neubau (behoben in PR #5, noch nicht auf main).
-- Kein FFmpeg-Decoder (AC3/EAC3/DTS nur per Hardware); keine Qualitätsauswahl, Geschwindigkeit, Sleep-Timer, Statistiken.
+- Kein FFmpeg-Decoder (AC3/EAC3/DTS nur per Hardware); keine Wiedergabe-Statistiken.
 - Kein App-Icon, kein Splash, kein Designsystem-Modul; UI-Texte hart codiert (behoben in PR #7, noch nicht auf main).
 - Nicht TV-/D-Pad-tauglich; keine adaptiven Layouts; kein Paging (behoben in PR #8, noch nicht auf main).
 - Keine Baseline Profiles.
