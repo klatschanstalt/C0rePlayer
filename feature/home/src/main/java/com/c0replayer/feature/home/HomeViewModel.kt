@@ -3,12 +3,15 @@ package com.c0replayer.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0replayer.core.common.time.Clock
+import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.SourceRepository
 import com.c0replayer.core.database.repository.VodRepository
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.ChannelProgram
 import com.c0replayer.core.model.ContentKind
+import com.c0replayer.core.model.ProfileFilter
+import com.c0replayer.core.model.ProgressType
 import com.c0replayer.core.model.VodItem
 import com.c0replayer.core.model.WatchProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,6 +26,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -61,10 +65,11 @@ enum class HomeStatus { LOADING, ERROR, NO_SOURCES, EMPTY, CONTENT }
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    liveRepository: LiveRepository,
+    private val liveRepository: LiveRepository,
     private val vodRepository: VodRepository,
     sourceRepository: SourceRepository,
     private val clock: Clock,
+    profileRepository: ProfileRepository,
 ) : ViewModel() {
 
     /** Minütlicher Takt, damit "Jetzt live" und Fortschrittsbalken aktuell bleiben. */
@@ -75,16 +80,35 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private val events = minuteTicker.flatMapLatest { now ->
-        liveRepository.sportEvents(now, horizonMs = EVENT_HORIZON_MS, limit = 40)
+    /** Kinderprofil: Kategorien-IDs gesperrter Kategorien, deren Inhalte nirgends erscheinen dürfen. */
+    private val hidden = combine(liveRepository.lockedCategoryIds(), profileRepository.activeProfile) { ids, profile ->
+        ProfileFilter.hiddenCategoryIds(ids, profile)
     }
 
+    private val events = combine(
+        minuteTicker.flatMapLatest { now ->
+            liveRepository.sportEvents(now, horizonMs = EVENT_HORIZON_MS, limit = 40)
+        },
+        hidden,
+    ) { list, hiddenIds -> HomeProfileFilter.events(list, hiddenIds) }
+
     private val media = combine(
-        vodRepository.continueWatching(),
-        liveRepository.favorites(),
-        vodRepository.recentlyAdded(ContentKind.MOVIE),
-        vodRepository.recentlyAdded(ContentKind.SERIES),
-    ) { progress, favorites, movies, series -> Media(progress, favorites, movies, series) }
+        combine(
+            vodRepository.continueWatching(),
+            liveRepository.favorites(),
+            vodRepository.recentlyAdded(ContentKind.MOVIE),
+            vodRepository.recentlyAdded(ContentKind.SERIES),
+        ) { progress, favorites, movies, series -> Media(progress, favorites, movies, series) },
+        hidden,
+    ) { m, hiddenIds -> m to hiddenIds }
+        .mapLatest { (m, hiddenIds) ->
+            Media(
+                progress = HomeProfileFilter.progress(m.progress, hiddenIds, ::categoryOf),
+                favorites = HomeProfileFilter.channels(m.favorites, hiddenIds),
+                movies = HomeProfileFilter.vod(m.movies, hiddenIds),
+                series = HomeProfileFilter.vod(m.series, hiddenIds),
+            )
+        }
 
     private val retryTrigger = MutableStateFlow(0)
 
@@ -109,6 +133,14 @@ class HomeViewModel @Inject constructor(
     /** Entfernt einen Eintrag aus „Weiterschauen“ (Kontextmenü / langes Drücken). */
     fun removeFromContinueWatching(progress: WatchProgress) {
         viewModelScope.launch { vodRepository.removeProgress(progress.contentKey) }
+    }
+
+    private suspend fun categoryOf(progress: WatchProgress): Long? = when (progress.type) {
+        ProgressType.LIVE -> liveRepository.getChannel(progress.itemId)?.categoryId
+        ProgressType.MOVIE -> vodRepository.getItem(progress.itemId)?.categoryId
+        ProgressType.EPISODE -> vodRepository.getEpisode(progress.itemId)?.let { vodRepository.getItem(it.seriesId)?.categoryId }
+        ProgressType.CATCHUP -> liveRepository.program(progress.itemId)
+            ?.let { liveRepository.channelForEpgId(it.epgChannelId)?.categoryId }
     }
 
     private fun buildState(hasSources: Boolean, eventList: List<ChannelProgram>, m: Media): HomeUiState {
