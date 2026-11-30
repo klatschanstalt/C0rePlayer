@@ -4,9 +4,12 @@ import com.c0replayer.core.common.text.UiText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0replayer.core.common.time.Clock
+import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.SearchRepository
+import com.c0replayer.core.database.repository.VodRepository
 import com.c0replayer.core.datastore.UserPreferencesRepository
+import com.c0replayer.core.model.ProfileFilter
 import com.c0replayer.core.model.SearchResult
 import com.c0replayer.core.model.SearchResultType
 import com.c0replayer.core.model.SearchResults
@@ -68,6 +71,8 @@ class SearchViewModel @Inject constructor(
     private val liveRepository: LiveRepository,
     private val preferences: UserPreferencesRepository,
     private val clock: Clock,
+    private val vodRepository: VodRepository,
+    profileRepository: ProfileRepository,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -80,14 +85,27 @@ class SearchViewModel @Inject constructor(
     /** Zählt „Erneut versuchen“; jede Erhöhung startet die aktuelle Suche neu. */
     private val retryTrigger = MutableStateFlow(0)
 
+    /** Kinderprofil: Kategorien gesperrter Inhalte, deren Treffer nicht erscheinen dürfen. */
+    private val hidden: Flow<Set<Long>> = combine(liveRepository.lockedCategoryIds(), profileRepository.activeProfile) { ids, profile ->
+        ProfileFilter.hiddenCategoryIds(ids, profile)
+    }.distinctUntilChanged()
+
+    private suspend fun categoryOf(result: SearchResult): Long? = when (result.type) {
+        SearchResultType.CHANNEL -> liveRepository.getChannel(result.id)?.categoryId
+        SearchResultType.PROGRAM -> liveRepository.program(result.id)
+            ?.let { liveRepository.channelForEpgId(it.epgChannelId)?.categoryId }
+        SearchResultType.MOVIE, SearchResultType.SERIES -> vodRepository.getItem(result.id)?.categoryId
+    }
+
     private val status: Flow<SearchStatus> = combine(
         query
             .map(SearchQuery::normalize)
             .debounce { normalized -> if (normalized == null) 0L else SearchQuery.DEBOUNCE_MS }
             .distinctUntilChanged(),
         retryTrigger,
-    ) { normalized, _ -> normalized }
-        .flatMapLatest { normalized ->
+        hidden,
+    ) { normalized, _, hiddenIds -> normalized to hiddenIds }
+        .flatMapLatest { (normalized, hiddenIds) ->
             if (normalized == null) {
                 lastResults.value = null
                 flowOf<SearchStatus>(SearchStatus.Idle)
@@ -95,7 +113,7 @@ class SearchViewModel @Inject constructor(
                 flow<SearchStatus> {
                     emit(SearchStatus.Loading)
                     val result = try {
-                        val results = searchRepository.search(normalized, clock.nowMs())
+                        val results = SearchProfileFilter.apply(searchRepository.search(normalized, clock.nowMs()), hiddenIds, ::categoryOf)
                         lastResults.value = results
                         SearchStatus.Success(results)
                     } catch (e: CancellationException) {

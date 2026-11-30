@@ -247,4 +247,54 @@
     <string name="settings_frame_rate_always">Always (switch display mode, e.g. TV)</string>
     <string name="settings_night_mode">Night mode</string>
     <string name="settings_night_mode_summary">Evens out loudness: quiet dialogue louder, loud scenes softer (not with audio passthrough)</string>
+    <!-- Profile -->
+    <string name="settings_section_profiles">Profiles</string>
+    <string name="settings_section_profiles_summary">Profiles and kids profile</string>
+    <string name="settings_profile_default_name">Default</string>
+    <string name="settings_profile_active">Active profile</string>
+    <string name="settings_profile_kids_label">Kids profile – hides locked categories</string>
+    <string name="settings_profile_select">Switch to this profile</string>
+    <string name="settings_profile_add">Add profile</string>
+    <string name="settings_profile_add_summary">For example for children or guests</string>
+    <string name="settings_profile_edit">Edit profile</string>
+    <string name="settings_profile_name">Name</string>
+    <string name="settings_profile_kids_switch">Kids profile</string>
+    <string name="settings_profile_kids_hint">Locked categories are hidden completely. Leaving this profile requires the parental PIN (set one under Parental controls).</string>
+    <string name="settings_profile_delete_title">Delete profile?</string>
+    <string name="settings_profile_delete_message">Profile \"%1$s\" will be deleted. Its watch progress moves to the default profile.</string>
+    <string name="settings_profile_pin_title">Enter parental PIN</string>
+    <string name="settings_profile_pin_message">A PIN is required to leave the kids profile.</string>
+    <string name="settings_profile_edit_action">Edit</string>
+    <string name="settings_msg_profile_name_invalid">Please enter a name</string>
+    <string name="settings_msg_profile_name_duplicate">A profile with this name already exists</string>
+    <string name="settings_msg_profile_not_found">Profile not found</string>
+    <string name="settings_msg_profile_default_protected">The default profile cannot be deleted</string>
+    <string name="settings_msg_profile_switched">Profile switched</string>
+
+    <!-- Backup -->
+    <string name="settings_backup_export">Export backup</string>
+    <string name="settings_backup_export_summary">Encrypted file with sources, credentials, favorites, categories, profiles and settings</string>
+    <string name="settings_backup_import">Import backup</string>
+    <string name="settings_backup_import_summary">Replaces sources, profiles and settings with the backup</string>
+    <string name="settings_backup_password">Password</string>
+    <string name="settings_backup_password_repeat">Repeat password</string>
+    <string name="settings_backup_password_hint">The backup contains credentials and is encrypted with this password. It cannot be recovered if you forget it (at least 8 characters).</string>
+    <string name="settings_backup_export_title">Encrypt backup</string>
+    <string name="settings_backup_import_title">Open backup</string>
+    <string name="settings_backup_import_hint">Enter the password that was used when the backup was created.</string>
+    <string name="settings_backup_restore_title">Replace existing data?</string>
+    <string name="settings_backup_restore_message">The backup contains %1$d sources, %2$d profiles, %3$d category customizations and %4$d favorites. Existing sources, profiles and settings will be replaced and the sources reloaded.</string>
+    <string name="settings_backup_restore_confirm">Replace</string>
+    <string name="settings_backup_busy">Working…</string>
+    <string name="settings_msg_backup_exported">Backup saved</string>
+    <string name="settings_msg_backup_export_failed">Backup could not be saved</string>
+    <string name="settings_msg_backup_wrong_password">Wrong password or the file is damaged</string>
+    <string name="settings_msg_backup_invalid">This is not a valid C0rePlayer backup</string>
+    <string name="settings_msg_backup_unsupported">This backup was created by a newer app version</string>
+    <string name="settings_msg_backup_read_failed">The file could not be read</string>
+    <string name="settings_msg_backup_restored">Backup restored (%1$d sources)</string>
+    <string name="settings_msg_backup_restored_partial">Backup restored. %1$d sources could not be reloaded; their category and favorite customizations were not applied. Sync them again later.</string>
+
+    <!-- Importbericht -->
+    <string name="settings_import_report">Imported %1$d · skipped %2$d · failed %3$d · duplicates %4$d</string>
 </resources>

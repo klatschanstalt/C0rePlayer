@@ -3,6 +3,7 @@ package com.c0replayer.core.database.entity
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.EpgProgram
+import com.c0replayer.core.model.Profile
 import com.c0replayer.core.model.Episode
 import com.c0replayer.core.model.OfflineDownload
 import com.c0replayer.core.model.Reminder
@@ -40,6 +41,9 @@ fun EpisodeEntity.asModel() = Episode(id, seriesId, sourceId, remoteId, season, 
 fun Episode.asEntity() = EpisodeEntity(id, seriesId, sourceId, remoteId, season, episode, title, plot, streamUrl, durationSec, thumbnailUrl, imdbId, tmdbId)
 
 fun WatchProgressEntity.asModel() = WatchProgress(contentKey, type, itemId, title, posterUrl, streamUrl, positionMs, durationMs, updatedAt)
+fun ProfileEntity.asModel() = Profile(id, name, isKids)
+fun Profile.asEntity() = ProfileEntity(id, name, isKids)
+
 fun WatchProgress.asEntity() = WatchProgressEntity(contentKey, type, itemId, title, posterUrl, streamUrl, positionMs, durationMs, updatedAt, isCompleted)
 
 fun ReminderEntity.asModel() = Reminder(id, programId, channelId, title, channelName, startMs)

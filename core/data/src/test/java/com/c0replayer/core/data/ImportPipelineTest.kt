@@ -102,4 +102,15 @@ class ImportPipelineTest {
         assertThat(SourceContentResolver.isStremioStreamEndpoint("https://cdn.example.invalid/video.mp4")).isFalse()
         assertThat(SourceContentResolver.parseStremioStreamUrl("https://x.example.invalid/nothing")).isNull()
     }
+
+    @Test
+    fun playlistImport_countsDuplicatesAndSkipped() = runTest {
+        val importer = PlaylistImporter(db, M3uParser())
+        val text = playlist(3, "#EXTINF:-1,Doppelt\nhttps://stream.example.invalid/live/1.ts\nmuell\n")
+        val result = importer.import(sourceId, text.byteInputStream(), syncToken = 1, nowMs = 1_000)
+        assertThat(result.channels).isEqualTo(3)
+        assertThat(result.duplicates).isEqualTo(1)
+        assertThat(result.skipped).isEqualTo(1)
+        assertThat(db.channelDao().countBySource(sourceId)).isEqualTo(3)
+    }
 }

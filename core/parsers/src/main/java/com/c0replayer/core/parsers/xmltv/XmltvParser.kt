@@ -3,7 +3,6 @@ package com.c0replayer.core.parsers.xmltv
 import android.util.Xml
 import com.c0replayer.core.parsers.io.StreamSupport
 import java.io.InputStream
-import java.io.InputStreamReader
 import javax.inject.Inject
 import org.xmlpull.v1.XmlPullParser
 
@@ -35,7 +34,7 @@ class XmltvParser(
     fun items(input: InputStream, offsetMinutes: Int = 0, maxDescriptionLength: Int = 2_000): Sequence<XmltvItem> = sequence {
         val parser = parserFactory()
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
-        parser.setInput(InputStreamReader(input, Charsets.UTF_8))
+        parser.setInput(input, null) // Encoding aus BOM/XML-Deklaration
         val offsetMs = offsetMinutes * 60_000L
 
         var event = parser.eventType

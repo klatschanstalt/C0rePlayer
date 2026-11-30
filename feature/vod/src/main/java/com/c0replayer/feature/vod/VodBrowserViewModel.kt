@@ -7,6 +7,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
+import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.database.entity.asModel
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.VodRepository
@@ -14,6 +15,7 @@ import com.c0replayer.core.datastore.ParentalSession
 import com.c0replayer.core.datastore.PinCheck
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.ContentKind
+import com.c0replayer.core.model.ProfileFilter
 import com.c0replayer.core.model.VodItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -63,6 +65,7 @@ class VodBrowserViewModel @Inject constructor(
     private val vodRepository: VodRepository,
     private val liveRepository: LiveRepository,
     private val parentalSession: ParentalSession,
+    private val profileRepository: ProfileRepository,
 ) : ViewModel() {
 
     private val _pinRequest = MutableStateFlow<VodPinRequest?>(null)
@@ -77,9 +80,11 @@ class VodBrowserViewModel @Inject constructor(
             liveRepository.categories(k, includeHidden = true),
             liveRepository.lockedCategoryIds(),
             parentalSession.unlocked,
-        ) { visible, all, locked, unlocked ->
+            profileRepository.activeProfile,
+        ) { visible, all, locked, unlocked, profile ->
             val effective = VodBrowserFilter.effectiveLocked(locked, unlocked)
-            BrowserContent(visible, VodBrowserFilter.restrictedCategoryIds(all, effective), effective, locked, unlocked)
+            val restricted = VodBrowserFilter.restrictedForProfile(VodBrowserFilter.restrictedCategoryIds(all, effective), locked, profile)
+            BrowserContent(ProfileFilter.visibleCategories(visible, profile), restricted, effective, locked, unlocked)
         }
     }
 

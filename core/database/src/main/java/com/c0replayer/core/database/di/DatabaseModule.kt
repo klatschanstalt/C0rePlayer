@@ -25,4 +25,6 @@ object DatabaseModule {
     @Provides fun reminderDao(db: C0reDatabase) = db.reminderDao()
     @Provides fun downloadDao(db: C0reDatabase) = db.downloadDao()
     @Provides fun searchDao(db: C0reDatabase) = db.searchDao()
+    @Provides fun profileDao(db: C0reDatabase) = db.profileDao()
+    @Provides fun backupDao(db: C0reDatabase) = db.backupDao()
 }

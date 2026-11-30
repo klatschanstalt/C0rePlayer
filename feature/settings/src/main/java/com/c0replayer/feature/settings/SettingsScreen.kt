@@ -4,8 +4,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -38,6 +41,7 @@ import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Shield
@@ -109,11 +113,12 @@ import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.model.DecoderMode
 import com.c0replayer.core.model.FrameRateMode
 import com.c0replayer.core.model.PlayerSettings
+import com.c0replayer.core.model.Profile
 import com.c0replayer.core.model.SourceConfig
 import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 
-private enum class DialogKind { PIN, OPEN_SUBTITLES, TRAKT }
+private enum class DialogKind { PIN, OPEN_SUBTITLES, TRAKT, BACKUP_EXPORT_PASSWORD, BACKUP_IMPORT_PASSWORD }
 
 /** App-/Geräteangaben für den Diagnose-Bereich (in der Route ermittelt, im Test fest vorgegeben). */
 data class DiagnosticsInfo(
@@ -143,6 +148,12 @@ interface SettingsActions {
     fun shareCrashReport(report: String) {}
     fun copyCrashReport(report: String) {}
     fun clearCrashReport() {}
+    fun addProfile() {}
+    fun editProfile(profile: Profile) {}
+    fun deleteProfile(profile: Profile) {}
+    fun selectProfile(profile: Profile) {}
+    fun exportBackup() {}
+    fun importBackup() {}
 }
 
 @Composable
@@ -157,6 +168,9 @@ fun SettingsRoute(
     val testing by viewModel.testing.collectAsStateWithLifecycle()
     val traktLogin by viewModel.traktLogin.collectAsStateWithLifecycle()
     val crashReport by viewModel.crashReport.collectAsStateWithLifecycle()
+    val profilePin by viewModel.profilePinRequest.collectAsStateWithLifecycle()
+    val restorePreview by viewModel.restorePreview.collectAsStateWithLifecycle()
+    val backupBusy by viewModel.backupBusy.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val context = LocalContext.current
@@ -164,6 +178,24 @@ fun SettingsRoute(
     var editing by remember { mutableStateOf<SourceDraft?>(null) }
     var deleting by remember { mutableStateOf<SourceConfig?>(null) }
     var dialog by remember { mutableStateOf<DialogKind?>(null) }
+    // Profil-Dialoge: `null` = geschlossen; `editingProfile` mit `creatingProfile` = Anlegen.
+    var profileEditor by remember { mutableStateOf<Profile?>(null) }
+    var creatingProfile by remember { mutableStateOf(false) }
+    var deletingProfile by remember { mutableStateOf<Profile?>(null) }
+    // Backup: Passwort bleibt nur bis zum Ergebnis des Datei-Dialogs im Speicher.
+    var exportPassword by remember { mutableStateOf("") }
+    var importUri by remember { mutableStateOf<Uri?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_MIME_TYPE)) { uri ->
+        val password = exportPassword
+        exportPassword = ""
+        if (uri != null && password.isNotEmpty()) viewModel.exportBackup(uri, password.toCharArray())
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            importUri = uri
+            dialog = DialogKind.BACKUP_IMPORT_PASSWORD
+        }
+    }
     val diagnostics = remember(appVersion) {
         DiagnosticsInfo(
             appVersion = appVersion,
@@ -200,11 +232,17 @@ fun SettingsRoute(
             override fun shareCrashReport(report: String) = shareText(context, report)
             override fun copyCrashReport(report: String) = copyText(context, report)
             override fun clearCrashReport() = viewModel.clearCrashReport()
+            override fun addProfile() { creatingProfile = true; profileEditor = null }
+            override fun editProfile(profile: Profile) { creatingProfile = false; profileEditor = profile }
+            override fun deleteProfile(profile: Profile) { deletingProfile = profile }
+            override fun selectProfile(profile: Profile) = viewModel.runProfileAction(ProfileAction.Select(profile.id))
+            override fun exportBackup() { dialog = DialogKind.BACKUP_EXPORT_PASSWORD }
+            override fun importBackup() { importLauncher.launch(arrayOf("*/*")) }
         }
     }
 
     SettingsContent(
-        state = state,
+        state = state.copy(backupBusy = backupBusy),
         diagnostics = diagnostics,
         crashReport = crashReport,
         selected = selected,
@@ -225,6 +263,35 @@ fun SettingsRoute(
             onDismiss = { editing = null },
             expertMode = state.preferences.expertMode,
         )
+    }
+
+    if (creatingProfile || profileEditor != null) {
+        val editing = profileEditor
+        ProfileEditorDialog(
+            initial = editing,
+            onSave = { name, kids ->
+                viewModel.runProfileAction(ProfileAction.Save(editing?.id, name, kids))
+                creatingProfile = false
+                profileEditor = null
+            },
+            onDismiss = { creatingProfile = false; profileEditor = null },
+        )
+    }
+    deletingProfile?.let { profile ->
+        ProfileDeleteDialog(
+            profile = profile,
+            onConfirm = { viewModel.runProfileAction(ProfileAction.Delete(profile.id)); deletingProfile = null },
+            onDismiss = { deletingProfile = null },
+        )
+    }
+    profilePin?.let { action ->
+        ProfilePinDialog(
+            onConfirm = { pin -> viewModel.runProfileAction(action, pin) },
+            onDismiss = viewModel::cancelProfilePin,
+        )
+    }
+    restorePreview?.let { summary ->
+        BackupRestoreDialog(summary, onConfirm = viewModel::confirmRestore, onDismiss = viewModel::cancelRestore)
     }
 
     deleting?.let { source ->
@@ -264,9 +331,34 @@ fun SettingsRoute(
             onDisconnect = viewModel::disconnectTrakt,
             onDismiss = { viewModel.cancelTraktLogin(); dialog = null },
         )
+        DialogKind.BACKUP_EXPORT_PASSWORD -> BackupPasswordDialog(
+            title = stringResource(R.string.settings_backup_export_title),
+            hint = stringResource(R.string.settings_backup_password_hint),
+            confirmRepeat = true,
+            onConfirm = { password ->
+                exportPassword = password
+                dialog = null
+                exportLauncher.launch(BACKUP_FILE_NAME)
+            },
+            onDismiss = { dialog = null },
+        )
+        DialogKind.BACKUP_IMPORT_PASSWORD -> BackupPasswordDialog(
+            title = stringResource(R.string.settings_backup_import_title),
+            hint = stringResource(R.string.settings_backup_import_hint),
+            confirmRepeat = false,
+            onConfirm = { password ->
+                importUri?.let { viewModel.prepareRestore(it, password.toCharArray()) }
+                importUri = null
+                dialog = null
+            },
+            onDismiss = { importUri = null; dialog = null },
+        )
         null -> Unit
     }
 }
+
+private const val BACKUP_MIME_TYPE = "application/octet-stream"
+private const val BACKUP_FILE_NAME = "c0replayer-backup.c0rb"
 
 private fun shareText(context: Context, text: String) {
     val send = Intent(Intent.ACTION_SEND).apply {
@@ -364,6 +456,7 @@ internal fun SettingsSection.titleRes(): Int = when (this) {
     SettingsSection.SOURCES -> R.string.settings_header_sources
     SettingsSection.EPG_SYNC -> R.string.settings_section_epg_sync
     SettingsSection.PARENTAL -> R.string.settings_header_parental
+    SettingsSection.PROFILES -> R.string.settings_section_profiles
     SettingsSection.SERVICES -> R.string.settings_header_services
     SettingsSection.STORAGE -> R.string.settings_section_storage
     SettingsSection.ADVANCED -> R.string.settings_section_advanced
@@ -378,6 +471,7 @@ private fun SettingsSection.summaryRes(): Int = when (this) {
     SettingsSection.SOURCES -> R.string.settings_section_sources_summary
     SettingsSection.EPG_SYNC -> R.string.settings_section_epg_sync_summary
     SettingsSection.PARENTAL -> R.string.settings_section_parental_summary
+    SettingsSection.PROFILES -> R.string.settings_section_profiles_summary
     SettingsSection.SERVICES -> R.string.settings_section_services_summary
     SettingsSection.STORAGE -> R.string.settings_section_storage_summary
     SettingsSection.ADVANCED -> R.string.settings_section_advanced_summary
@@ -391,6 +485,7 @@ private fun SettingsSection.icon(): ImageVector = when (this) {
     SettingsSection.SOURCES -> Icons.Outlined.Dns
     SettingsSection.EPG_SYNC -> Icons.Outlined.Update
     SettingsSection.PARENTAL -> Icons.Outlined.Shield
+    SettingsSection.PROFILES -> Icons.Outlined.Person
     SettingsSection.SERVICES -> Icons.Outlined.Extension
     SettingsSection.STORAGE -> Icons.Outlined.Storage
     SettingsSection.ADVANCED -> Icons.Outlined.Tune
@@ -480,6 +575,18 @@ private fun LazyListScope.settingItem(
                 onEdit = { actions.editSource(source) },
                 onSync = { actions.syncSource(source) },
                 onDelete = { actions.deleteSource(source) },
+            )
+        }
+        return
+    }
+    if (key == SettingKey.PROFILE_LIST) {
+        items(state.profiles, key = { "profile-${it.id}" }) { profile ->
+            ProfileRow(
+                profile = profile,
+                active = profile.id == state.activeProfileId,
+                onSelect = { actions.selectProfile(profile) },
+                onEdit = { actions.editProfile(profile) },
+                onDelete = { actions.deleteProfile(profile) },
             )
         }
         return
@@ -646,7 +753,10 @@ private fun LazyListScope.settingItem(
             }
             SettingKey.CRASH_REPORT -> CrashReportItem(crashReport, actions)
             SettingKey.ABOUT_TEXT -> InfoRow(stringResource(R.string.settings_about_version, diagnostics.appVersion), stringResource(R.string.settings_about_text))
-            SettingKey.SOURCE_LIST -> Unit
+            SettingKey.SOURCE_LIST, SettingKey.PROFILE_LIST -> Unit
+            SettingKey.ADD_PROFILE -> Clickable(stringResource(R.string.settings_profile_add), stringResource(R.string.settings_profile_add_summary), Icons.Filled.Add, actions::addProfile)
+            SettingKey.BACKUP_EXPORT -> Clickable(stringResource(R.string.settings_backup_export), stringResource(if (state.backupBusy) R.string.settings_backup_busy else R.string.settings_backup_export_summary), null, actions::exportBackup)
+            SettingKey.BACKUP_IMPORT -> Clickable(stringResource(R.string.settings_backup_import), stringResource(if (state.backupBusy) R.string.settings_backup_busy else R.string.settings_backup_import_summary), null, actions::importBackup)
         }
     }
 }
@@ -729,6 +839,7 @@ private fun SourceRow(source: SourceConfig, status: SyncStatus, onEdit: () -> Un
                 series.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_series, it, it) },
                 programs.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_programs, it, it) },
             ).joinToString(" · ").ifEmpty { stringResource(R.string.settings_sync_nothing_found) } +
+                (if (skipped + failed + duplicates > 0) "\n" + stringResource(R.string.settings_import_report, channels + movies + series, skipped, failed, duplicates) else "") +
                 warnings.firstOrNull()?.let { "\n$it" }.orEmpty()
         }
         lastSyncedAt != null -> stringResource(R.string.settings_last_synced, LocalizedTimeFormat.format(syncedFormat, lastSyncedAt))
@@ -770,7 +881,7 @@ private fun phaseLabel(phase: SyncPhase): Int = when (phase) {
 }
 
 /** Gemeinsame Zeilen-Optik: Innenabstand, sichtbarer D-Pad-Fokus (ohne Skalierung in Listen), Clip für Ripple. */
-private fun Modifier.settingRow(shape: Shape): Modifier = this
+internal fun Modifier.settingRow(shape: Shape): Modifier = this
     .padding(horizontal = 8.dp, vertical = 2.dp)
     .c0reFocusIndication(shape = shape, focusedScale = 1f)
     .clip(shape)

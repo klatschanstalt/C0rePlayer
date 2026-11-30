@@ -64,6 +64,14 @@ class SettingsVisibilityTest {
     }
 
     @Test
+    fun profilesAndBackup_areAvailable() {
+        assertThat(visibleSettings(SettingsSection.PROFILES, UserPreferences(), 0, 35))
+            .containsExactly(SettingKey.PROFILE_LIST, SettingKey.ADD_PROFILE).inOrder()
+        assertThat(visibleSettings(SettingsSection.STORAGE, UserPreferences(), 0, 35))
+            .containsAtLeast(SettingKey.BACKUP_EXPORT, SettingKey.BACKUP_IMPORT)
+    }
+
+    @Test
     fun everyKeyIsReachable() {
         // Mit allen Voraussetzungen aktiv taucht jede Option in genau einem Bereich auf.
         val prefs = UserPreferences(expertMode = true, player = PlayerSettings(subtitlesEnabled = true))

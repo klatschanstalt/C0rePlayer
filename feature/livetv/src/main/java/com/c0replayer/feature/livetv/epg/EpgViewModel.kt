@@ -5,10 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.common.time.TimeFormat
+import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.ReminderRepository
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.EpgProgram
+import com.c0replayer.core.model.ProfileFilter
+import com.c0replayer.feature.livetv.LiveTvProfileFilter
 import com.c0replayer.feature.livetv.reminder.ReminderScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -51,6 +54,7 @@ class EpgViewModel @Inject constructor(
     private val reminderScheduler: ReminderScheduler,
     parentalSession: ParentalSession,
     private val clock: Clock,
+    profileRepository: ProfileRepository,
 ) : ViewModel() {
 
     /**
@@ -71,8 +75,10 @@ class EpgViewModel @Inject constructor(
         liveRepository.visibleChannels(),
         liveRepository.lockedCategoryIds(),
         parentalSession.unlocked,
-    ) { channels, locked, unlocked ->
-        if (unlocked || locked.isEmpty()) channels else channels.filter { it.categoryId !in locked }
+        profileRepository.activeProfile,
+    ) { channels, locked, unlocked, profile ->
+        val base = if (unlocked || locked.isEmpty()) channels else channels.filter { it.categoryId !in locked }
+        LiveTvProfileFilter.channels(base, ProfileFilter.hiddenCategoryIds(locked, profile))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val reminders: StateFlow<Set<Long>> = reminderRepository.programIdsWithReminder()

@@ -9,6 +9,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:data"))
     implementation(project(":core:database"))
     implementation(project(":core:datastore"))
     testImplementation(libs.junit)

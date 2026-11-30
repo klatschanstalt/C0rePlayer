@@ -3,12 +3,14 @@ package com.c0replayer.feature.livetv
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0replayer.core.common.time.Clock
+import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.datastore.ParentalSession
 import com.c0replayer.core.datastore.PinCheck
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.EpgProgram
+import com.c0replayer.core.model.ProfileFilter
 import com.c0replayer.feature.livetv.epg.minuteTicks
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -52,6 +54,7 @@ class LiveTvViewModel @Inject constructor(
     private val repository: LiveRepository,
     private val parentalSession: ParentalSession,
     private val clock: Clock,
+    profileRepository: ProfileRepository,
 ) : ViewModel() {
 
     private val selected = MutableStateFlow<Long?>(null)
@@ -60,20 +63,26 @@ class LiveTvViewModel @Inject constructor(
     private val _pinRequest = MutableStateFlow<PinRequest?>(null)
     val pinRequest: StateFlow<PinRequest?> = _pinRequest.asStateFlow()
 
-    private val categories = repository.categories()
+    private val profile = profileRepository.activeProfile
+    private val categories = combine(repository.categories(), profile) { cats, p -> ProfileFilter.visibleCategories(cats, p) }
     private val locked = repository.lockedCategoryIds()
+
+    /** Kinderprofil: gesperrte Kategorien sind unsichtbar (auch bei entsperrtem PIN-Tresor). */
+    private val hidden = combine(locked, profile) { ids, p -> ProfileFilter.hiddenCategoryIds(ids, p) }
 
     /** Ohne Auswahl: Favoriten, falls vorhanden – sonst die erste nicht gesperrte Kategorie. */
     private val selection = combine(selected, categories, repository.favorites(), locked) { sel, cats, favorites, lockedIds ->
         sel ?: if (favorites.isNotEmpty()) FAVORITES_CATEGORY_ID else cats.firstOrNull { it.id !in lockedIds }?.id ?: FAVORITES_CATEGORY_ID
     }
 
-    private val channels = combine(selection, locked, parentalSession.unlocked) { sel, lockedIds, unlocked ->
-        Triple(sel, lockedIds, unlocked)
-    }.flatMapLatest { (sel, lockedIds, unlocked) ->
+    private val channels = combine(selection, locked, parentalSession.unlocked, hidden) { sel, lockedIds, unlocked, hiddenIds ->
+        ChannelQuery(sel, lockedIds, unlocked, hiddenIds)
+    }.flatMapLatest { (sel, lockedIds, unlocked, hiddenIds) ->
         if (sel == FAVORITES_CATEGORY_ID) {
-            repository.favorites().map { list -> if (unlocked) list else list.filter { it.categoryId !in lockedIds } }
-        } else if (sel in lockedIds && !unlocked) {
+            repository.favorites().map { list ->
+                LiveTvProfileFilter.channels(if (unlocked) list else list.filter { it.categoryId !in lockedIds }, hiddenIds)
+            }
+        } else if ((sel in lockedIds && !unlocked) || sel in hiddenIds) {
             flowOf(emptyList())
         } else {
             repository.channels(sel)
@@ -149,6 +158,8 @@ class LiveTvViewModel @Inject constructor(
     }
 
     data class PinRequest(val targetCategoryId: Long, val lastResult: PinCheck? = null)
+
+    private data class ChannelQuery(val selection: Long, val locked: Set<Long>, val unlocked: Boolean, val hidden: Set<Long>)
 
     private data class NowPlaying(val programs: Map<String, EpgProgram>, val nowMs: Long)
 

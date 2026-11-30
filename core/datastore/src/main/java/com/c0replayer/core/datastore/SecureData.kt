@@ -63,4 +63,6 @@ data class UserPreferences(
     val lastSearchQueries: List<String> = emptyList(),
     /** Blendet fortgeschrittene Einstellungen (Puffer, Decoder, Tunneling, User-Agent …) ein. Neu, daher mit Default. */
     val expertMode: Boolean = false,
+    /** Aktives Profil (v3, Standardprofil = 1). Neu, daher mit Default. */
+    val activeProfileId: Long = 1L,
 )

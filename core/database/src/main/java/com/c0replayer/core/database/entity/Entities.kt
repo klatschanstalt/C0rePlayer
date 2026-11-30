@@ -202,6 +202,15 @@ data class WatchProgressEntity(
     val durationMs: Long,
     val updatedAt: Long,
     val completed: Boolean,
+    /** Profil, dem der Fortschritt zugeordnet ist (v3; Standardprofil = 1). */
+    @ColumnInfo(defaultValue = "1") val profileId: Long = 1,
+)
+
+@Entity(tableName = "profiles")
+data class ProfileEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    @ColumnInfo(defaultValue = "0") val isKids: Boolean = false,
 )
 
 @Entity(tableName = "reminders", indices = [Index(value = ["programId"], unique = true), Index(value = ["startMs"])])
