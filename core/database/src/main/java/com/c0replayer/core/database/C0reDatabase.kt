@@ -42,7 +42,7 @@ import com.c0replayer.core.database.fts.FtsSchema
         DownloadEntity::class,
         ProfileEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class C0reDatabase : RoomDatabase() {
@@ -94,7 +94,32 @@ abstract class C0reDatabase : RoomDatabase() {
             }
         }
 
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        /** v4: Wiedergabefortschritt pro Profil, Primaerschluessel (profileId, contentKey). */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `watch_progress_new` (`contentKey` TEXT NOT NULL, `type` TEXT NOT NULL, " +
+                        "`itemId` INTEGER NOT NULL, `title` TEXT NOT NULL, `posterUrl` TEXT, `streamUrl` TEXT NOT NULL, " +
+                        "`positionMs` INTEGER NOT NULL, `durationMs` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                        "`completed` INTEGER NOT NULL, `profileId` INTEGER NOT NULL DEFAULT 1, " +
+                        "PRIMARY KEY(`profileId`, `contentKey`))",
+                )
+                db.execSQL(
+                    "INSERT OR REPLACE INTO watch_progress_new (contentKey, type, itemId, title, posterUrl, streamUrl, " +
+                        "positionMs, durationMs, updatedAt, completed, profileId) " +
+                        "SELECT contentKey, type, itemId, title, posterUrl, streamUrl, positionMs, durationMs, updatedAt, " +
+                        "completed, profileId FROM watch_progress",
+                )
+                db.execSQL("DROP TABLE watch_progress")
+                db.execSQL("ALTER TABLE watch_progress_new RENAME TO watch_progress")
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_watch_progress_profileId_completed_updatedAt` " +
+                        "ON `watch_progress` (`profileId`, `completed`, `updatedAt`)",
+                )
+            }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
         /** Stellt das Standardprofil sicher (Neuinstallation legt Tabellen ohne Migration an). Idempotent. */
         val PROFILE_CALLBACK = object : Callback() {

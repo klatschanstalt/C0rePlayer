@@ -33,6 +33,10 @@ object ProfileFilter {
     fun hiddenCategoryIds(lockedIds: Set<Long>, profile: Profile?): Set<Long> =
         if (profile?.isKids == true) lockedIds else emptySet()
 
+    /** Kinderprofil: Inhalt einer gesperrten Kategorie ist nicht abspielbar (null = unbekannt, nicht blockiert). */
+    fun isBlocked(categoryId: Long?, lockedIds: Set<Long>, profile: Profile?): Boolean =
+        categoryId != null && categoryId in hiddenCategoryIds(lockedIds, profile)
+
     /** Wechsel weg vom Kinderprofil (zu einem anderen Profil) erfordert die PIN. */
     fun switchRequiresPin(current: Profile?, target: Profile): Boolean =
         current?.isKids == true && current.id != target.id && !target.isKids

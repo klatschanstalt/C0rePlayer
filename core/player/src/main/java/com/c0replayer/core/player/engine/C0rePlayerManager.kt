@@ -168,7 +168,7 @@ class C0rePlayerManager @Inject constructor(
 
         var startPosition = request.startPositionMs
         if (!request.isLive && startPosition == 0L && request.contentKey != null) {
-            progressDao.get(request.contentKey)?.takeIf { !it.completed }?.let { startPosition = it.positionMs }
+            progressDao.get(preferences.activeProfileId.first(), request.contentKey)?.takeIf { !it.completed }?.let { startPosition = it.positionMs }
         }
 
         nextAlternative = 0
@@ -627,7 +627,7 @@ class C0rePlayerManager @Inject constructor(
             posterUrl = request.artworkUrl, streamUrl = request.url, positionMs = position,
             durationMs = duration, updatedAt = clock.nowMs(),
         )
-        scope.launch { progressDao.upsert(progress.asEntity()) }
+        scope.launch { progressDao.upsert(progress.asEntity(preferences.activeProfileId.first())) }
     }
 
     fun stop() {

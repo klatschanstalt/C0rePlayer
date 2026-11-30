@@ -43,8 +43,8 @@ interface BackupDao {
     @Insert
     suspend fun insertSource(source: SourceEntity): Long
 
-    @Query("UPDATE watch_progress SET profileId = 1 WHERE profileId NOT IN (SELECT id FROM profiles)")
-    suspend fun reassignOrphanProgress()
+    @Query("DELETE FROM watch_progress WHERE profileId NOT IN (SELECT id FROM profiles)")
+    suspend fun deleteOrphanProgress()
 
     /**
      * Ersetzt Quellen (samt Inhalten per Kaskade) und Profile atomar. Liefert die neuen Quell-IDs in
@@ -56,7 +56,7 @@ interface BackupDao {
         deleteAllEpg()
         deleteAllProfiles()
         insertProfiles(profiles)
-        reassignOrphanProgress()
+        deleteOrphanProgress()
         return sources.map { insertSource(it.copy(id = 0)) }
     }
 

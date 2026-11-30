@@ -4,11 +4,14 @@ import androidx.annotation.OptIn as AndroidXOptIn
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.util.UnstableApi
+import com.c0replayer.core.data.profile.ProfileRepository
+import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.VodRepository
 import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.ContentResolver
 import com.c0replayer.core.model.Episode
 import com.c0replayer.core.model.OfflineDownload
+import com.c0replayer.core.model.ProfileFilter
 import com.c0replayer.core.model.ProgressType
 import com.c0replayer.core.model.ResolvedStream
 import com.c0replayer.core.model.VodItem
@@ -45,6 +48,8 @@ data class VodDetailUiState(
     val progress: Map<String, WatchProgress> = emptyMap(),
     val downloads: Map<String, OfflineDownload> = emptyMap(),
     val episodeLoadState: EpisodeLoadState = EpisodeLoadState.IDLE,
+    /** Kinderprofil: Inhalt liegt in einer gesperrten Kategorie und ist nicht abspielbar. */
+    val isBlocked: Boolean = false,
 ) {
     val isSeries: Boolean get() = item?.kind == ContentKind.SERIES
 
@@ -67,6 +72,8 @@ class VodDetailViewModel @Inject constructor(
     private val vodRepository: VodRepository,
     private val contentResolver: ContentResolver,
     private val downloadManager: OfflineDownloadManager,
+    private val liveRepository: LiveRepository,
+    private val profileRepository: ProfileRepository,
 ) : ViewModel() {
 
     private val vodId = MutableStateFlow<Long?>(null)
@@ -87,7 +94,16 @@ class VodDetailViewModel @Inject constructor(
             }
         }
         .distinctUntilChanged()
-        .flatMapLatest { keys -> if (keys.isEmpty()) flowOf(emptyMap()) else vodRepository.progressFor(keys) }
+        .combine(profileRepository.activeProfile) { keys, profile -> keys to profile.id }
+        .flatMapLatest { (keys, profileId) ->
+            if (keys.isEmpty()) flowOf(emptyMap()) else vodRepository.progressFor(profileId, keys)
+        }
+
+    private val blocked: Flow<Boolean> = combine(
+        content,
+        liveRepository.lockedCategoryIds(),
+        profileRepository.activeProfile,
+    ) { c, locked, profile -> ProfileFilter.isBlocked(c.item?.categoryId, locked, profile) }
 
     private val downloads: Flow<Map<String, OfflineDownload>> =
         downloadManager.downloads.map { list -> list.associateBy { it.contentKey } }
@@ -98,7 +114,16 @@ class VodDetailViewModel @Inject constructor(
         downloads,
         selectedSeason,
         episodeLoadState,
-    ) { c, prog, dl, season, loadState ->
+        blocked,
+    ) { values ->
+        val c = values[0] as DetailContent
+        @Suppress("UNCHECKED_CAST")
+        val prog = values[1] as Map<String, WatchProgress>
+        @Suppress("UNCHECKED_CAST")
+        val dl = values[2] as Map<String, OfflineDownload>
+        val season = values[3] as Int?
+        val loadState = values[4] as EpisodeLoadState
+        val isBlocked = values[5] as Boolean
         val groups = EpisodeMatrix.group(c.episodes)
         val next = EpisodeMatrix.nextUp(c.episodes, prog)
         VodDetailUiState(
@@ -110,6 +135,7 @@ class VodDetailViewModel @Inject constructor(
             progress = prog,
             downloads = dl,
             episodeLoadState = loadState,
+            isBlocked = isBlocked,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VodDetailUiState())
 
@@ -149,6 +175,7 @@ class VodDetailViewModel @Inject constructor(
     }
 
     fun downloadMovie() {
+        if (uiState.value.isBlocked) return
         val item = uiState.value.item ?: return
         val url = item.streamUrl ?: return
         enqueueResolved(item.sourceId, url) { resolved ->
@@ -164,6 +191,7 @@ class VodDetailViewModel @Inject constructor(
     }
 
     fun downloadEpisode(episode: Episode) {
+        if (uiState.value.isBlocked) return
         val series = uiState.value.item
         val title = listOfNotNull(series?.title, EpisodeMatrix.code(episode), episode.title.takeIf { it.isNotBlank() })
             .joinToString(" · ")

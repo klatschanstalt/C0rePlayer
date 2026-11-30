@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapLatest
@@ -69,7 +70,7 @@ class HomeViewModel @Inject constructor(
     private val vodRepository: VodRepository,
     sourceRepository: SourceRepository,
     private val clock: Clock,
-    profileRepository: ProfileRepository,
+    private val profileRepository: ProfileRepository,
 ) : ViewModel() {
 
     /** Minütlicher Takt, damit "Jetzt live" und Fortschrittsbalken aktuell bleiben. */
@@ -94,7 +95,7 @@ class HomeViewModel @Inject constructor(
 
     private val media = combine(
         combine(
-            vodRepository.continueWatching(),
+            profileRepository.activeProfile.flatMapLatest { vodRepository.continueWatching(it.id) },
             liveRepository.favorites(),
             vodRepository.recentlyAdded(ContentKind.MOVIE),
             vodRepository.recentlyAdded(ContentKind.SERIES),
@@ -132,7 +133,9 @@ class HomeViewModel @Inject constructor(
 
     /** Entfernt einen Eintrag aus „Weiterschauen“ (Kontextmenü / langes Drücken). */
     fun removeFromContinueWatching(progress: WatchProgress) {
-        viewModelScope.launch { vodRepository.removeProgress(progress.contentKey) }
+        viewModelScope.launch {
+            vodRepository.removeProgress(profileRepository.activeProfile.first().id, progress.contentKey)
+        }
     }
 
     private suspend fun categoryOf(progress: WatchProgress): Long? = when (progress.type) {

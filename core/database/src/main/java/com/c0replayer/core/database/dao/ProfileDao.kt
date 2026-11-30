@@ -27,7 +27,7 @@ interface ProfileDao {
     @Query("DELETE FROM profiles WHERE id = :id AND id != 1")
     suspend fun delete(id: Long): Int
 
-    /** Fortschritt eines gelöschten Profils fällt an das Standardprofil zurück. */
-    @Query("UPDATE watch_progress SET profileId = 1 WHERE profileId = :id")
-    suspend fun reassignProgressToDefault(id: Long)
+    /** Wiedergabefortschritt eines Profils (beim Löschen des Profils). */
+    @Query("DELETE FROM watch_progress WHERE profileId = :id")
+    suspend fun deleteProgress(id: Long)
 }

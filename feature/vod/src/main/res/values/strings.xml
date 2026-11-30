@@ -26,6 +26,7 @@
     <string name="vod_detail_not_found_title">Title not found</string>
     <string name="vod_detail_not_found_message">This content is no longer available. The source may have been updated or removed.</string>
     <string name="vod_detail_rating">Rating</string>
+    <string name="vod_detail_blocked_kids">This content is locked and not available in the kids profile.</string>
     <string name="vod_detail_play">Play</string>
     <string name="vod_detail_resume">Resume (%1$s)</string>
     <string name="vod_detail_play_episode">Play %1$s</string>

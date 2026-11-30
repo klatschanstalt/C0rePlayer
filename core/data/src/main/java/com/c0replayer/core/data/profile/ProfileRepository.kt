@@ -80,7 +80,7 @@ class ProfileRepository @Inject constructor(
         val target = dao.getById(id)?.asModel() ?: return ProfileResult.NotFound
         val wasActive = isActive(id)
         if (wasActive && target.isKids) leaveKidsCheck(pin)?.let { return it }
-        dao.reassignProgressToDefault(id)
+        dao.deleteProgress(id)
         dao.delete(id)
         if (wasActive) preferences.setActiveProfile(Profile.DEFAULT_ID)
         return ProfileResult.Done
