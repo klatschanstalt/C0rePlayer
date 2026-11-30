@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.0 – 2026-12-01 · „C0re Liquid Glass“
+### Neu
+- Vollständiges UI-Redesign im Liquid-Glass-Stil: ausschließlich Blau, Schwarz, Weiß und Grautöne (kein Lila/Gelb/Grün/Rot – auch Live, Aufnahme und Fehler sind blau bzw. neutral mit Icon+Text).
+- Designsystem v2: neue Palette (Light: Weiß/Eisblau, Dark: Schwarz/Dunkelblau, OLED), Typografie-Skala mit tabellarischen Ziffern, Motion-Tokens, einheitliche Rounded-Icons, Glas-Komponenten (schwebende Navigation, TopBar, Buttons, Chips, Segment-Tabs, Switch, Slider, Textfeld, Dialog, Bottom-Sheet, Snackbar), animierter Hintergrund, Shimmer-Skeletons, Lichtkanten.
+- Alle Screens überarbeitet: Shell mit schwebender Glas-Navigation (Phone) bzw. Glas-Rail (Tablet/TV), Onboarding, Startseite mit Hero, Suche, Live-TV und EPG, Filme & Serien, Player-Overlay und -Menüs, Einstellungen im gruppierten Glasstil, alle Dialoge.
+- Animierte Seitenübergänge, flüssiger Light/Dark-Wechsel, Mikrointeraktionen mit Haptik; reduzierte Animationen und Geräte ohne Blur erhalten ressourcenschonende Fallbacks.
+- 90/120 Hz: höchste Bildrate außerhalb der Wiedergabe (nicht im Energiesparmodus).
+### Sicherheit
+- Dialoge mit Zugangsdaten/Codes setzen FLAG_SECURE über `GlassDialog(secure = true)`.
+### Bekannte Grenzen
+- Über dem Video bewusst kein Echtzeit-Blur (Performance); Glas dort als Scrim + Lichtkante.
+- Kleine Textreste am linken Rand sehr schmaler EPG-Zellen; Inhalte scrollen nicht hinter die schwebende Leiste.
+- Dialoge/Bottom-Sheets sind nur über die Rahmen-Komponente screenshot-getestet; Gerätetests ausstehend.
+
 ## 2.0.3 – 2026-11-30
 ### Verbessert
 - Importbericht zählt unverwertbare Einträge als „fehlerhaft“ (M3U: ungültige URL oder lokales Schema wie file:// – wird aus Sicherheitsgründen nicht mehr importiert; XMLTV: unlesbare Startzeit; Xtream: fehlerhafte Elemente), getrennt von „übersprungen“.
