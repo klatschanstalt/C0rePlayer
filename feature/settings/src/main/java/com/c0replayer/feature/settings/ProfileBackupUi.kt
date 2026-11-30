@@ -119,6 +119,7 @@ internal fun ProfileDeleteDialog(profile: Profile, onConfirm: () -> Unit, onDism
 internal fun ProfilePinDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var pin by remember { mutableStateOf("") }
     GlassDialog(
+        secure = true,
         onDismiss = onDismiss,
         title = stringResource(R.string.settings_profile_pin_title),
         text = stringResource(R.string.settings_profile_pin_message),
@@ -145,6 +146,7 @@ internal fun BackupPasswordDialog(
     var repeat by remember { mutableStateOf("") }
     val valid = if (confirmRepeat) password.length >= BACKUP_PASSWORD_MIN_LENGTH && password == repeat else password.isNotEmpty()
     GlassDialog(
+        secure = true,
         onDismiss = onDismiss,
         title = title,
         text = hint,

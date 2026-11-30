@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import com.c0replayer.core.designsystem.glass.GlassSurface
 import com.c0replayer.core.designsystem.glass.GlassThickness
 import com.c0replayer.core.designsystem.theme.C0reTheme
@@ -66,13 +67,20 @@ fun GlassDialog(
     text: String? = null,
     dismiss: (@Composable () -> Unit)? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
+    secure: Boolean = false,
 ) {
     val motion = C0reTheme.motion
     var shown by remember { mutableStateOf(motion.reducedMotion) }
     LaunchedEffect(Unit) { shown = true }
     val progress by animateFloatAsState(if (shown) 1f else 0f, motion.spatial(), label = "c0reDialogProgress")
     val shape: Shape = SmoothCornerShape(C0reTheme.radii.l + C0reTheme.spacing.xs)
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit,
+        ),
+    ) {
         GlassSurface(
             state = null,
             shape = shape,
@@ -118,11 +126,12 @@ fun GlassBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    title: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape: Shape = SmoothCornerShape(
-        topStart = C0reTheme.radii.xl,
-        topEnd = C0reTheme.radii.xl,
+        topStart = 28.dp,
+        topEnd = 28.dp,
         bottomEnd = 0.dp,
         bottomStart = 0.dp,
     )
@@ -148,6 +157,11 @@ fun GlassBottomSheet(
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.outline),
                 )
+                if (title != null) {
+                    Box(
+                        Modifier.fillMaxWidth().padding(horizontal = C0reTheme.spacing.xl, vertical = C0reTheme.spacing.s),
+                    ) { title() }
+                }
                 content()
             }
         }

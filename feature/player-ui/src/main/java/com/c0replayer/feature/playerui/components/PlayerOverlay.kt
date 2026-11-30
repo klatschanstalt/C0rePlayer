@@ -148,7 +148,7 @@ private val BarShape: Shape = androidx.compose.foundation.shape.RoundedCornerSha
 
 /** Halbtransparente Leiste mit Lichtkante: Glas über Video ohne Blur (SurfaceView ist nicht blurbar). */
 private fun Modifier.videoGlassBar(shape: Shape = BarShape): Modifier =
-    this.clip(shape).background(OnVideoColors.Scrim, shape).glassHighlight(shape = shape)
+    this.clip(shape).background(OnVideoColors.ScrimLight, shape).background(OnVideoColors.Control, shape).glassHighlight(shape = shape)
 
 /**
  * Zustandsloses Player-Overlay. Bewusst ohne Blur: Haze kann den Inhalt einer SurfaceView (Video) nicht unscharf
@@ -183,6 +183,21 @@ fun PlayerOverlay(
     val slidePx = with(androidx.compose.ui.platform.LocalDensity.current) { 28.dp.toPx() }
 
     Box(modifier = modifier.fillMaxSize()) {
+        // Scrim-Verläufe: Leisten bleiben auch auf schwarzem oder hellem Video sichtbar.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(150.dp)
+                .align(Alignment.TopCenter)
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(OnVideoColors.TopGradient)),
+        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(230.dp)
+                .align(Alignment.BottomCenter)
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(OnVideoColors.BottomGradient)),
+        )
         Box(
             Modifier
                 .fillMaxWidth()
@@ -238,6 +253,7 @@ fun PlayerOverlay(
             } else {
                 SeekBar(playback, seekIncrementMs, actions)
             }
+            Spacer(Modifier.height(C0reTheme.spacing.xs))
             ActionRow(actions, isRecording, animated)
         }
     }
@@ -267,29 +283,32 @@ private fun TopBar(
             icon = C0reIcons.Back,
             description = stringResource(R.string.playerui_back),
             onClick = actions.onBack,
-            size = 48.dp,
-            iconSize = 24.dp,
+            size = 40.dp,
+            iconSize = 22.dp,
         )
         if (channelLogo != null) Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { channelLogo() }
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
-                if (isLive) LiveBadge(text = stringResource(R.string.playerui_live_badge), pulsing = animated)
-                Text(
-                    title,
-                    color = OnVideo,
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    subtitle,
-                    color = OnVideoMuted,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Text(
+                title,
+                color = OnVideo,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank() || isLive) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
+                    if (isLive) LiveBadge(text = stringResource(R.string.playerui_live_badge), pulsing = animated)
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            subtitle,
+                            color = OnVideoMuted,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
+                }
             }
         }
         Row(
@@ -303,16 +322,16 @@ private fun TopBar(
                     tint = OnVideo,
                     modifier = Modifier
                         .c0reFocusIndication(shape = CircleShape)
-                        .size(48.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(OnVideoColors.Control, CircleShape)
                         .glassHighlight(shape = CircleShape),
                 )
             }
-            ActionIcon(C0reIcons.Pip, stringResource(R.string.playerui_pip), actions.onEnterPip)
-            ActionIcon(C0reIcons.Subtitles, stringResource(R.string.playerui_tracks), actions.onOpenTracks)
-            actions.onOpenPlaybackMenu?.let { ActionIcon(Icons.Filled.Tune, stringResource(R.string.playerui_playback_menu), it) }
-            actions.onToggleStats?.let { ActionIcon(C0reIcons.Info, stringResource(R.string.playerui_stats_title), it) }
+            ActionIcon(C0reIcons.Pip, stringResource(R.string.playerui_pip), actions.onEnterPip, compact = true)
+            ActionIcon(C0reIcons.Subtitles, stringResource(R.string.playerui_tracks), actions.onOpenTracks, compact = true)
+            actions.onOpenPlaybackMenu?.let { ActionIcon(Icons.Filled.Tune, stringResource(R.string.playerui_playback_menu), it, compact = true) }
+            actions.onToggleStats?.let { ActionIcon(C0reIcons.Info, stringResource(R.string.playerui_stats_title), it, compact = true) }
         }
     }
 }
@@ -431,6 +450,7 @@ private fun SeekBar(playback: PlayerUiState, seekIncrementMs: Long, actions: Ove
     val timeStyle = MaterialTheme.typography.labelLarge.tabularNumbers()
     Column {
         GlassSlider(
+            onVideo = true,
             value = if (duration > 0) position.coerceIn(0, duration).toFloat() else 0f,
             onValueChange = {
                 dragPosition = it
@@ -545,8 +565,14 @@ private fun ActionRow(actions: OverlayActions, isRecording: Boolean, animated: B
 }
 
 @Composable
-private fun ActionIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
-    OverlayIconButton(icon = icon, description = description, onClick = onClick, size = 48.dp, iconSize = 24.dp)
+private fun ActionIcon(icon: ImageVector, description: String, onClick: () -> Unit, compact: Boolean = false) {
+    OverlayIconButton(
+        icon = icon,
+        description = description,
+        onClick = onClick,
+        size = if (compact) 40.dp else 48.dp,
+        iconSize = if (compact) 22.dp else 24.dp,
+    )
 }
 
 /** Zentrale Anzeige während einer Geste (Helligkeit, Lautstärke, Spulziel) oder eines kurzen Hinweises. */

@@ -113,21 +113,24 @@ fun OnboardingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState())
                 .padding(C0reTheme.spacing.l),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
         ) {
+            // Karte im oberen Drittel, Aktionen unten (Safe-Area ueber windowInsetsPadding).
+            Spacer(Modifier.weight(0.35f))
             GlassSurface(
                 state = glass,
                 thickness = GlassThickness.Thick,
                 shape = MaterialTheme.shapes.extraLarge,
                 modifier = Modifier
                     .widthIn(max = 560.dp)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .weight(1f, fill = false),
             ) {
                 Column(
-                    modifier = Modifier.padding(C0reTheme.spacing.xl),
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(C0reTheme.spacing.xl),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.l),
                 ) {
@@ -152,23 +155,24 @@ fun OnboardingScreen(
                         }
                     }
                     PageIndicator(page = page, count = ONBOARDING_PAGE_COUNT)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        GlassButton(onClick = onSkip, style = GlassButtonStyle.Ghost) {
-                            Text(stringResource(R.string.onboarding_later))
-                        }
-                        Spacer(Modifier.weight(1f))
-                        val last = page >= ONBOARDING_PAGE_COUNT - 1
-                        GlassButton(
-                            onClick = if (last) onAddSource else onNext,
-                            modifier = Modifier.focusRequester(primaryFocus),
-                        ) {
-                            Text(stringResource(if (last) R.string.onboarding_add_source else R.string.onboarding_next))
-                        }
-                    }
+                }
+            }
+            Spacer(Modifier.weight(0.65f))
+            Row(
+                modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GlassButton(onClick = onSkip, style = GlassButtonStyle.Ghost) {
+                    Text(stringResource(R.string.onboarding_later))
+                }
+                Spacer(Modifier.weight(1f))
+                val last = page >= ONBOARDING_PAGE_COUNT - 1
+                GlassButton(
+                    onClick = if (last) onAddSource else onNext,
+                    modifier = Modifier.focusRequester(primaryFocus),
+                ) {
+                    Text(stringResource(if (last) R.string.onboarding_add_source else R.string.onboarding_next))
                 }
             }
         }

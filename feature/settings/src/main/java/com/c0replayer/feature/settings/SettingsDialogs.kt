@@ -1,6 +1,5 @@
 package com.c0replayer.feature.settings
 
-import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,18 +8,15 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.window.DialogWindowProvider
 import com.c0replayer.core.data.trakt.TraktLoginState
 import com.c0replayer.core.designsystem.component.GlassButton
 import com.c0replayer.core.designsystem.component.GlassButtonStyle
@@ -39,17 +35,6 @@ internal fun DialogConfirmButton(text: String, onClick: () -> Unit, enabled: Boo
 @Composable
 internal fun DialogDismissButton(text: String = stringResource(R.string.settings_cancel), onClick: () -> Unit) {
     GlassButton(onClick = onClick, style = GlassButtonStyle.Ghost) { Text(text) }
-}
-
-/** Setzt FLAG_SECURE auf das umgebende Dialog-Fenster (kein Screenshot/keine Aufnahme); wirkungslos ausserhalb eines Dialogs. */
-@Composable
-internal fun SecureDialogWindow() {
-    val view = LocalView.current
-    DisposableEffect(view) {
-        val provider = (view as? DialogWindowProvider) ?: (view.parent as? DialogWindowProvider)
-        provider?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { }
-    }
 }
 
 @Composable
@@ -103,6 +88,7 @@ internal fun PinSettingsDialog(isPinSet: Boolean, onSave: (String, String?) -> U
 internal fun CredentialsDialog(title: String, hint: String, fields: List<Pair<String, Boolean>>, onSave: (List<String>) -> Unit, onDismiss: () -> Unit) {
     val values = remember { mutableStateOf(List(fields.size) { "" }) }
     GlassDialog(
+        secure = true,
         onDismiss = onDismiss,
         title = title,
         text = hint,
@@ -140,6 +126,7 @@ internal fun TraktDialog(
     var clientId by remember { mutableStateOf("") }
     var clientSecret by remember { mutableStateOf("") }
     GlassDialog(
+        secure = true,
         onDismiss = onDismiss,
         title = stringResource(R.string.settings_trakt),
         confirm = {

@@ -3,11 +3,11 @@ package com.c0replayer.mobile.navigation
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.c0replayer.core.designsystem.icons.C0reIcons
+import com.c0replayer.mobile.R as AppR
 import com.c0replayer.feature.home.R as HomeR
 import com.c0replayer.feature.livetv.R as LiveTvR
 import com.c0replayer.feature.search.R as SearchR
 import com.c0replayer.feature.settings.R as SettingsR
-import com.c0replayer.feature.vod.R as VodR
 import kotlinx.serialization.Serializable
 
 @Serializable data object HomeRoute
@@ -36,7 +36,7 @@ data class PlayerRoute(
 enum class TopLevelDestination(@StringRes val labelRes: Int, val icon: ImageVector, val route: Any) {
     HOME(HomeR.string.home_nav_label, C0reIcons.Home, HomeRoute),
     LIVE(LiveTvR.string.livetv_nav_label, C0reIcons.LiveTv, LiveTvRoute),
-    VOD(VodR.string.vod_nav_label, C0reIcons.Movie, VodRoute),
+    VOD(AppR.string.nav_movies_short, C0reIcons.Movie, VodRoute),
     SEARCH(SearchR.string.search_nav_label, C0reIcons.Search, SearchRoute()),
     SETTINGS(SettingsR.string.settings_nav_label, C0reIcons.Settings, SettingsRoute),
 }

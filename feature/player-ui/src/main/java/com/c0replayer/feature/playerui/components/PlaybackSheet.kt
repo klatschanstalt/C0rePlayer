@@ -80,7 +80,11 @@ fun PlaybackSheet(
             delay(1_000)
         }
     }
-    GlassBottomSheet(onDismiss = onDismiss, sheetState = sheetState) {
+    GlassBottomSheet(
+        onDismiss = onDismiss,
+        sheetState = sheetState,
+        title = { Text(stringResource(R.string.playerui_playback_menu)) },
+    ) {
         PlaybackSheetContent(
             playback = playback,
             zoomed = zoomed,
@@ -109,11 +113,9 @@ fun PlaybackSheetContent(
             .fillMaxWidth()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.playerui_playback_menu), style = MaterialTheme.typography.titleMedium)
-
         if (playback.videoQualities.size >= 2) {
             SectionTitle(stringResource(R.string.playerui_quality))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

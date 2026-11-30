@@ -124,7 +124,7 @@ fun GlassSwitch(
                 .size(width = 52.dp, height = 32.dp)
                 .clip(shape)
                 .background(trackColor)
-                .border(1.dp, colors.outlineVariant, shape)
+                .border(2.dp, if (checked) colors.outlineVariant else colors.outline, shape)
                 .glassHighlight(shape = shape),
         ) {
             Box(
@@ -162,6 +162,7 @@ fun GlassSlider(
     steps: Int = 0,
     enabled: Boolean = true,
     onValueChangeFinished: (() -> Unit)? = null,
+    onVideo: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val motion = C0reTheme.motion
@@ -193,8 +194,8 @@ fun GlassSlider(
         return r.start + f * (r.endInclusive - r.start)
     }
 
-    val activeColor = colors.primary
-    val inactiveColor = colors.outlineVariant
+    val activeColor = if (onVideo) C0reBrand.Azure else colors.primary
+    val inactiveColor = if (onVideo) Color.White.copy(alpha = 0.24f) else colors.outlineVariant
     val thumbFill = Color.White
     val glowColor = C0reBrand.Azure
 
@@ -284,7 +285,7 @@ fun GlassSlider(
                     drawCircle(glowColor, radius = glowRadius, center = Offset(thumbX, centerY), alpha = glow * GLOW_ALPHA)
                 }
                 drawCircle(thumbFill, radius = thumbRadius, center = Offset(thumbX, centerY))
-                drawCircle(activeColor, radius = thumbRadius - ringWidth / 2f, center = Offset(thumbX, centerY), style = Stroke(ringWidth))
+                if (!onVideo) drawCircle(activeColor, radius = thumbRadius - ringWidth / 2f, center = Offset(thumbX, centerY), style = Stroke(ringWidth))
             },
     )
 }

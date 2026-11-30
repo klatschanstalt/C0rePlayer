@@ -54,7 +54,7 @@ fun AmbientBackground(
     Box(
         modifier = modifier.drawWithCache {
             val radius = min(size.width, size.height).coerceAtLeast(1f) * 0.85f
-            val a = if (dark) 0.30f else 0.34f
+            val a = if (dark) 0.30f else 0.44f
             val first = Brush.radialGradient(
                 listOf((if (dark) C0reBrand.Royal else C0reBrand.Sky).copy(alpha = a), C0reBrand.Royal.copy(alpha = 0f)),
                 center = Offset.Zero,

@@ -30,6 +30,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
@@ -45,6 +47,7 @@ class GlassNavItem(
     val label: String,
     val icon: ImageVector,
     val selectedIcon: ImageVector = icon,
+    val contentDescription: String? = null,
 )
 
 private val NavBarItemHeight = 56.dp
@@ -137,6 +140,8 @@ private fun NavItemContent(
 ) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
+    @Suppress("UNUSED_VARIABLE") val unusedShape = shape
+    val itemShape: Shape = SmoothCornerShape(C0reTheme.radii.l)
     val tint by animateColorAsState(
         if (selected) colors.primary else colors.onSurfaceVariant,
         C0reTheme.motion.effects(),
@@ -145,8 +150,9 @@ private fun NavItemContent(
     Column(
         modifier = modifier
             .pressScale(interaction)
-            .c0reFocusIndication(shape = shape, borderWidth = 2.dp)
-            .clip(shape)
+            .c0reFocusIndication(shape = itemShape, borderWidth = 2.dp)
+            .clip(itemShape)
+            .semantics { item.contentDescription?.let { contentDescription = it } }
             .selectable(
                 selected = selected,
                 interactionSource = interaction,
@@ -168,8 +174,9 @@ private fun NavItemContent(
             style = MaterialTheme.typography.labelSmall,
             color = tint,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = C0reTheme.spacing.xxs),
+            modifier = Modifier.padding(top = C0reTheme.spacing.xxs, start = C0reTheme.spacing.xs, end = C0reTheme.spacing.xs),
         )
     }
 }

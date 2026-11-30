@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.FiberNew
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Movie
@@ -300,7 +299,7 @@ private fun CategoryChips(
                 selected = selection == VodSelection.New,
                 onClick = { onSelect(VodSelection.New) },
                 label = stringResource(R.string.vod_filter_new),
-                leadingIcon = Icons.Filled.FiberNew,
+                leadingIcon = null,
             )
         }
         items(categories, key = { it.id }) { category ->
@@ -315,7 +314,7 @@ private fun CategoryChips(
 }
 
 /** Mindestbreite einer Rasterzelle; die Spaltenzahl passt sich der Breite an (Phone 2–3, Tablet/TV 5+). */
-private val PosterMinWidth = 128.dp
+private val PosterMinWidth = 110.dp
 
 @Composable
 private fun PosterGrid(pagingItems: LazyPagingItems<VodItem>, onOpenItem: (Long) -> Unit, onRetry: () -> Unit) {

@@ -236,14 +236,12 @@ private fun Hero(item: VodItem) {
     val background = MaterialTheme.colorScheme.background
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val heroHeight = min(maxWidth * HERO_ASPECT, HeroMaxHeight)
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = heroHeight),
-        ) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box {
             ArtworkImage(
                 url = item.backdropUrl ?: item.posterUrl,
                 contentDescription = null,
+                placeholderIcon = null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(heroHeight),
@@ -260,10 +258,11 @@ private fun Hero(item: VodItem) {
                         ),
                     ),
             )
+            }
             Row(
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
                     .widthIn(max = ContentMaxWidth)
+                    .fillMaxWidth()
                     .padding(horizontal = spacing.l, vertical = spacing.m),
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(spacing.l),
@@ -321,8 +320,8 @@ private fun MetaRow(item: VodItem) {
         item.genre?.takeIf { it.isNotBlank() }?.let { genre ->
             InfoBadge(
                 text = genre,
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
             )
         }
     }

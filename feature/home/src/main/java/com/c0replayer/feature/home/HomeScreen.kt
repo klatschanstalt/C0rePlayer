@@ -88,6 +88,7 @@ import com.c0replayer.core.designsystem.component.GlassTopBar
 import com.c0replayer.core.designsystem.component.pressScale
 import com.c0replayer.core.designsystem.glass.glassHighlight
 import com.c0replayer.core.designsystem.haptics.rememberC0reHaptics
+import com.c0replayer.core.designsystem.theme.C0reBrand
 import com.c0replayer.core.designsystem.theme.OnVideoColors
 import com.c0replayer.core.designsystem.component.POSTER_ASPECT_RATIO
 import com.c0replayer.core.designsystem.component.PosterCard
@@ -330,15 +331,22 @@ private fun HeroBanner(progress: WatchProgress, onClick: () -> Unit, modifier: M
         modifier
             .widthIn(max = HeroMaxWidth)
             .fillMaxWidth()
-            .aspectRatio(HERO_ASPECT)
+            .height(heroHeight())
             .pressScale(interaction, haptics = haptics)
             .c0reFocusIndication(shape = shape)
             .clip(shape)
-            .background(placeholderBrush())
+            .background(heroBrush())
             .glassHighlight(shape)
             .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick),
     ) {
-        if (progress.posterUrl != null) {
+        if (progress.posterUrl == null) {
+            Icon(
+                Icons.Filled.PlayArrow,
+                contentDescription = null,
+                tint = C0reBrand.Sky.copy(alpha = 0.55f),
+                modifier = Modifier.align(Alignment.Center).size(72.dp),
+            )
+        } else {
             AsyncImage(
                 model = progress.posterUrl,
                 contentDescription = null,
@@ -349,7 +357,7 @@ private fun HeroBanner(progress: WatchProgress, onClick: () -> Unit, modifier: M
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(OnVideoColors.BottomGradient)),
+                .background(Brush.verticalGradient(listOf(Color.Transparent, C0reBrand.Abyss.copy(alpha = 0.88f)))),
         )
         Column(
             Modifier
@@ -386,7 +394,22 @@ private fun HeroBanner(progress: WatchProgress, onClick: () -> Unit, modifier: M
     }
 }
 
-private const val HERO_ASPECT = 2.2f
+private val HeroWideMaxHeight = 360.dp
+
+/** Hero-Hoehe: Phone 16:9 der Breite (max. 45 % der Hoehe), Tablet/TV max. 360 dp. */
+@Composable
+private fun heroHeight(): Dp {
+    val cfg = LocalConfiguration.current
+    val width = minOf(cfg.screenWidthDp.toFloat() - 32f, HeroMaxWidth.value)
+    val byWidth = (width * 9f / 16f).dp
+    val cap = if (cfg.screenWidthDp >= WIDE_DP) HeroWideMaxHeight else (cfg.screenHeightDp * 0.45f).dp
+    return minOf(byWidth, cap).coerceAtLeast(160.dp)
+}
+
+/** Blau/Schwarz-Platzhalter, unabhaengig von Hell/Dunkel. */
+@Composable
+private fun heroBrush(): Brush =
+    Brush.linearGradient(listOf(C0reBrand.Abyss, C0reBrand.Midnight, C0reBrand.DeepBlue))
 
 /**
  * Weiterschauen-Karte (16:9) mit Fortschritt. „Entfernen“ ist per langem Drücken, per Menü-Taste
@@ -540,7 +563,7 @@ private fun HomeSkeleton() {
                 .padding(horizontal = spacing.l)
                 .widthIn(max = HeroMaxWidth)
                 .fillMaxWidth()
-                .aspectRatio(HERO_ASPECT),
+                .height(heroHeight()),
             shape = MaterialTheme.shapes.extraLarge,
         )
         SkeletonRow(cardWidth = ContinueWidth, cardAspect = 16f / 9f)

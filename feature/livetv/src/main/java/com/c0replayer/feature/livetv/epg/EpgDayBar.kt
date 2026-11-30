@@ -38,7 +38,7 @@ fun EpgDayBar(
     days: List<EpgDay>,
     selectedIndex: Int,
     onSelectDay: (EpgDay) -> Unit,
-    onNow: () -> Unit,
+    onNow: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -50,13 +50,13 @@ fun EpgDayBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(end = C0reTheme.spacing.m),
+            .padding(end = C0reTheme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LazyRow(
             state = rowState,
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = C0reTheme.spacing.m, vertical = C0reTheme.spacing.xs),
+            contentPadding = PaddingValues(start = C0reTheme.spacing.m, end = C0reTheme.spacing.m, vertical = C0reTheme.spacing.xs),
             horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
         ) {
             itemsIndexed(days, key = { _, day -> day.startMs }) { index, day ->
@@ -74,7 +74,7 @@ fun EpgDayBar(
                 )
             }
         }
-        GlassButton(
+        if (onNow != null) GlassButton(
             onClick = onNow,
             style = GlassButtonStyle.Secondary,
             leadingIcon = Icons.Filled.AccessTime,

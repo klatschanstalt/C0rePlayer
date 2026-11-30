@@ -54,10 +54,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import com.c0replayer.core.designsystem.glass.glassHighlight
 import com.c0replayer.core.designsystem.theme.tabularNumbers
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -301,7 +302,15 @@ private fun TimeHeader(viewport: EpgViewport, window: LongRange, scrollProvider:
                 text = LocalizedTimeFormat.format(format, time),
                 style = tickStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.offset { IntOffset((viewport.xFor(time) - scrollProvider()).roundToInt() + 6, 0) },
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+                    val x = (viewport.xFor(time) - scrollProvider()).roundToInt() + 6
+                    // Nur vollstaendig sichtbare Zeitlabels zeichnen (kein Abschneiden am Rand).
+                    val fits = x >= 0 && x + placeable.width <= constraints.maxWidth
+                    layout(placeable.width, placeable.height) { if (fits) placeable.place(x, 0) }
+                },
             )
             tick += tickMs
         }
@@ -366,7 +375,7 @@ private fun ProgramRow(
             val past = program.endMs <= nowMs
             val container = when {
                 // Gedämpft statt voller Containerfarbe: bei vielen gleichzeitig laufenden Sendungen bleibt das Raster ruhig.
-                airing -> colors.primaryContainer.copy(alpha = 0.55f).compositeOver(colors.surfaceContainerHigh)
+                airing -> colors.primaryContainer
                 past -> colors.surfaceContainerHighest.copy(alpha = 0.5f)
                 else -> colors.surfaceContainerHigh
             }
@@ -381,7 +390,7 @@ private fun ProgramRow(
                     .onFocusChanged { if (it.isFocused) onFocused(program) }
                     .c0reFocusIndication(shape = shape, focusedScale = 1f)
                     .background(container, shape)
-                    .then(if (airing) Modifier.glassHighlight(shape) else Modifier.border(0.5.dp, colors.outlineVariant, shape))
+                    .then(if (airing) Modifier.border(2.dp, colors.primary, shape) else Modifier.border(0.5.dp, colors.outlineVariant, shape))
                     .combinedClickable(onClick = { onClick(channel, program) }, onLongClick = { onLongClick(channel, program) })
                     .padding(horizontal = C0reTheme.spacing.s, vertical = C0reTheme.spacing.xs + C0reTheme.spacing.xxs),
             ) {
@@ -413,7 +422,7 @@ private fun ProgramRow(
 private fun NowLine(viewport: EpgViewport, nowMs: Long, scrollProvider: () -> Float, startPadding: Dp) {
     val color = C0reTheme.extendedColors.liveIndicator
     // Leuchtende Azure-Linie: schmaler Kern plus breiter, transparenter Glow-Streifen (statisch, kein Blur).
-    val glow = remember(color) { Brush.horizontalGradient(listOf(Color.Transparent, color.copy(alpha = 0.35f), Color.Transparent)) }
+    val glow = remember(color) { Brush.horizontalGradient(listOf(Color.Transparent, color.copy(alpha = 0.2f), Color.Transparent)) }
     Box(Modifier.fillMaxSize().padding(start = startPadding).clipToBounds()) {
         Box(
             Modifier
@@ -425,9 +434,9 @@ private fun NowLine(viewport: EpgViewport, nowMs: Long, scrollProvider: () -> Fl
         Box(
             Modifier
                 .offset { IntOffset((viewport.xFor(nowMs) - scrollProvider()).roundToInt() - 1.dp.roundToPx(), 0) }
-                .width(2.dp)
+                .width(1.5.dp)
                 .fillMaxHeight()
-                .background(color),
+                .background(color.copy(alpha = 0.85f)),
         )
     }
 }

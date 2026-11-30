@@ -3,6 +3,11 @@ package com.c0replayer.feature.livetv.editor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.border
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -312,11 +317,13 @@ private fun CategoryRow(
     val iconShape = MaterialTheme.shapes.extraLarge
     val moveUpLabel = stringResource(R.string.livetv_editor_move_up)
     val moveDownLabel = stringResource(R.string.livetv_editor_move_down)
+    val compact = LocalConfiguration.current.screenWidthDp < 600
     val container = if (dragging) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
     Row(
         modifier = modifier
             .fillMaxWidth()
             .background(container, shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .semantics {
                 customActions = buildList {
                     if (canMoveUp) add(CustomAccessibilityAction(moveUpLabel) { onMove(-1); true })
@@ -350,26 +357,53 @@ private fun CategoryRow(
                 )
             }
         }
-        IconButton(onClick = { onMove(-1) }, enabled = canMoveUp, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
-            Icon(Icons.Filled.ArrowUpward, contentDescription = moveUpLabel)
-        }
-        IconButton(onClick = { onMove(1) }, enabled = canMoveDown, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
-            Icon(Icons.Filled.ArrowDownward, contentDescription = moveDownLabel)
-        }
-        IconButton(onClick = onRename, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
-            Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.livetv_editor_rename))
-        }
-        IconButton(onClick = onToggleHidden, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
-            Icon(
-                if (category.isHidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                contentDescription = stringResource(if (category.isHidden) R.string.livetv_editor_show else R.string.livetv_editor_hide),
-            )
-        }
-        IconButton(onClick = onToggleLocked, enabled = isPinSet, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
-            Icon(
-                if (category.isLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
-                contentDescription = stringResource(if (category.isLocked) R.string.livetv_editor_unlock else R.string.livetv_editor_lock),
-            )
+        if (compact) {
+            Box {
+                var menuOpen by remember { mutableStateOf(false) }
+                IconButton(onClick = { menuOpen = true }, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.livetv_editor_more))
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.livetv_editor_rename)) },
+                        leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                        onClick = { menuOpen = false; onRename() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(if (category.isHidden) R.string.livetv_editor_show else R.string.livetv_editor_hide)) },
+                        leadingIcon = { Icon(if (category.isHidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, contentDescription = null) },
+                        onClick = { menuOpen = false; onToggleHidden() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(if (category.isLocked) R.string.livetv_editor_unlock else R.string.livetv_editor_lock)) },
+                        leadingIcon = { Icon(if (category.isLocked) Icons.Filled.Lock else Icons.Filled.LockOpen, contentDescription = null) },
+                        enabled = isPinSet,
+                        onClick = { menuOpen = false; onToggleLocked() },
+                    )
+                }
+            }
+        } else {
+            IconButton(onClick = { onMove(-1) }, enabled = canMoveUp, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
+                Icon(Icons.Filled.ArrowUpward, contentDescription = moveUpLabel)
+            }
+            IconButton(onClick = { onMove(1) }, enabled = canMoveDown, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
+                Icon(Icons.Filled.ArrowDownward, contentDescription = moveDownLabel)
+            }
+            IconButton(onClick = onRename, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
+                Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.livetv_editor_rename))
+            }
+            IconButton(onClick = onToggleHidden, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
+                Icon(
+                    if (category.isHidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                    contentDescription = stringResource(if (category.isHidden) R.string.livetv_editor_show else R.string.livetv_editor_hide),
+                )
+            }
+            IconButton(onClick = onToggleLocked, enabled = isPinSet, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
+                Icon(
+                    if (category.isLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                    contentDescription = stringResource(if (category.isLocked) R.string.livetv_editor_unlock else R.string.livetv_editor_lock),
+                )
+            }
         }
     }
 }

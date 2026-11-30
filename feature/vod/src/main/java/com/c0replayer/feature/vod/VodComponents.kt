@@ -40,14 +40,14 @@ internal fun ArtworkImage(
     url: String?,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    placeholderIcon: ImageVector = Icons.Filled.Movie,
+    placeholderIcon: ImageVector? = Icons.Filled.Movie,
 ) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier.background(Brush.linearGradient(listOf(colors.surfaceContainerHigh, colors.surfaceContainerHighest))),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
+        if (placeholderIcon != null) Icon(
             imageVector = placeholderIcon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),

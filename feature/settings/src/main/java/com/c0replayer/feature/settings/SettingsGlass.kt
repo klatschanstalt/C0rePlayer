@@ -120,7 +120,7 @@ internal fun RowLayout(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = C0reTheme.spacing.m, vertical = C0reTheme.spacing.m),
+        modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = C0reTheme.spacing.m, vertical = C0reTheme.spacing.s),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m),
     ) {
@@ -334,7 +334,7 @@ private fun ThemeTileItem(label: String, preview: ThemePreview, selected: Boolea
                 .fillMaxWidth()
                 .aspectRatio(0.8f)
                 .clip(shape)
-                .border(if (selected) 2.dp else 1.dp, border, shape),
+                .border(if (selected) 3.dp else 1.dp, border, shape),
         ) {
             when (preview) {
                 ThemePreview.SYSTEM -> Row(Modifier.fillMaxSize()) {
@@ -359,10 +359,10 @@ private fun ThemeTileItem(label: String, preview: ThemePreview, selected: Boolea
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(C0reTheme.spacing.xs)
-                        .size(18.dp)
+                        .size(28.dp)
                         .clip(CircleShape)
                         .background(colors.primary)
-                        .padding(2.dp),
+                        .padding(5.dp),
                 )
             }
         }

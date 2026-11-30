@@ -101,12 +101,11 @@ internal fun SourceQrShareDialog(
     } else {
         val bitmap = remember(current.payload) { qrBitmap(current.payload) }
         GlassDialog(
+            secure = true,
             onDismiss = onDismiss,
             title = stringResource(R.string.settings_qr_share_title, source.name),
             confirm = { DialogConfirmButton(stringResource(R.string.settings_qr_done), onDismiss) },
         ) {
-            // FLAG_SECURE auf dem Dialog-Fenster: QR-Code/Einmal-Code erscheinen nicht in Screenshots/Aufnahmen.
-            SecureDialogWindow()
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s), modifier = Modifier.fillMaxWidth()) {
                 if (bitmap != null) {
                     // Weisser Hintergrund bleibt: funktional (Scanbarkeit).
@@ -134,6 +133,7 @@ internal fun SourceQrShareDialog(
 internal fun SourceQrCodeDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var code by remember { mutableStateOf("") }
     GlassDialog(
+        secure = true,
         onDismiss = onDismiss,
         title = stringResource(R.string.settings_qr_code_dialog_title),
         text = stringResource(R.string.settings_qr_code_dialog_message),

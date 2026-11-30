@@ -34,6 +34,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -55,6 +61,19 @@ enum class GlassButtonStyle { Primary, Secondary, Ghost }
 
 private const val DISABLED_ALPHA = 0.38f
 
+/** Ghost-Rand vollstaendig innerhalb der Bounds (Inset um halbe Strichbreite). */
+private fun DrawScope.drawGhostBorder(color: Color) {
+    val stroke = 1.5.dp.toPx()
+    val half = stroke / 2f
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(half, half),
+        size = Size((size.width - stroke).coerceAtLeast(0f), (size.height - stroke).coerceAtLeast(0f)),
+        cornerRadius = CornerRadius((size.height - stroke) / 2f),
+        style = Stroke(stroke),
+    )
+}
+
 /** Pillen-Button mit Lichtkante, federndem Eindrücken, Blau-Glow beim Drücken und D-Pad-Fokus. */
 @Composable
 fun GlassButton(
@@ -75,6 +94,7 @@ fun GlassButton(
         GlassButtonStyle.Secondary -> colors.onSurface
         GlassButtonStyle.Ghost -> colors.primary
     }
+    val primaryColor = colors.primary.copy(alpha = 0.6f)
     val glassStyle = GlassDefaults.style(GlassThickness.Thin)
     val fill = when (style) {
         GlassButtonStyle.Primary -> Modifier.clip(shape).background(colors.primary)
@@ -88,6 +108,7 @@ fun GlassButton(
             .pressScale(interaction)
             .c0reFocusIndication(shape = shape, borderWidth = 2.dp)
             .then(fill)
+            .then(if (style == GlassButtonStyle.Ghost) Modifier.drawBehind { drawGhostBorder(primaryColor) } else Modifier)
             .glassHighlight(shape = shape, glowAlpha = { glow })
             .clickable(
                 interactionSource = interaction,
@@ -156,7 +177,7 @@ fun GlassIconButton(
     tint: Color = Color.Unspecified,
 ) {
     GlassIconButton(onClick = onClick, modifier = modifier, enabled = enabled, contentDescription = contentDescription) {
-        Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+        Icon(imageVector = icon, contentDescription = null, tint = tint.takeIf { it != Color.Unspecified } ?: LocalContentColor.current, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -201,10 +222,12 @@ fun GlassChip(
         horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.xs + C0reTheme.spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (leadingIcon != null) {
-            Icon(imageVector = leadingIcon, contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp))
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            if (leadingIcon != null) {
+                Icon(imageVector = leadingIcon, contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp))
+            }
+            Text(text = label, style = MaterialTheme.typography.labelLarge, color = contentColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(text = label, style = MaterialTheme.typography.labelLarge, color = contentColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

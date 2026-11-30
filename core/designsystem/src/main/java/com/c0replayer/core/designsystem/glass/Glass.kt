@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
@@ -49,6 +50,8 @@ class GlassStyle internal constructor(
     internal val blurSpec: BlurSpec,
 )
 
+private const val LIGHT_BLUE_MIX = 0.10f
+
 object GlassDefaults {
     @Composable
     fun style(thickness: GlassThickness = GlassThickness.Regular): GlassStyle {
@@ -64,18 +67,31 @@ object GlassDefaults {
         val container = if (glass.isDark) colors.surfaceContainer else colors.surfaceContainerLowest
         val outlineVariant = colors.outlineVariant
         return remember(glass, level, dark, surface, container, outlineVariant) {
-            val tint = (if (dark) C0reBrand.Ice else Color.White).copy(alpha = if (dark) level.darkTintAlpha else level.lightTintAlpha)
-            val fallback = container.copy(alpha = glass.fallbackAlpha)
+            val tint = if (dark) {
+                C0reBrand.Ice.copy(alpha = level.darkTintAlpha)
+            } else {
+                lerp(Color.White, C0reBrand.Azure, LIGHT_BLUE_MIX).copy(alpha = level.lightTintAlpha)
+            }
+            val fallback = (if (dark) container else lerp(container, C0reBrand.Azure, LIGHT_BLUE_MIX)).copy(alpha = glass.fallbackAlpha)
             // Lichtkante: oben heller, unten zurückhaltend (Light: unten leicht abgesetzt, damit die Fläche Kontur behält).
             val hairline = if (dark) {
                 Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f)))
             } else {
                 Brush.verticalGradient(listOf(outlineVariant.copy(alpha = 0.45f), outlineVariant))
             }
-            val highlight = Brush.verticalGradient(
-                0f to Color.White.copy(alpha = if (dark) 0.07f else 0.28f),
-                0.5f to Color.Transparent,
-            )
+            val highlight = if (dark) {
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = 0.07f),
+                    0.5f to Color.Transparent,
+                )
+            } else {
+                // Light: Innen-Highlight oben, weiche blaue Tiefe nach unten.
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = 0.55f),
+                    0.35f to Color.Transparent,
+                    1f to C0reBrand.Azure.copy(alpha = 0.10f),
+                )
+            }
             GlassStyle(
                 blurEnabled = glass.blurEnabled,
                 blurRadius = level.blurRadius,

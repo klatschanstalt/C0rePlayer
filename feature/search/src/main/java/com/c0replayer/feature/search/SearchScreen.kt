@@ -24,6 +24,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -248,6 +254,7 @@ private val ContentMaxWidth = 840.dp
 
 /** Mindesthöhe einer Listenzeile (Touch-Ziel ≥ 48 dp, wächst mit der Schriftgröße). */
 private val RowMinHeight = 56.dp
+private val ResultTile = 56.dp
 
 @Composable
 private fun FilterRow(state: SearchUiState, onSelectFilter: (SearchFilter) -> Unit) {
@@ -343,15 +350,41 @@ private fun ResultList(sections: List<SearchSection>, onOpen: (SearchResult) -> 
                         .semantics { heading() },
                 )
             }
-            items(section.results, key = { "${it.type}-${it.id}" }, contentType = { "result" }) { result ->
-                ResultRow(result, startFormat, onClick = { onOpen(result) }, modifier = Modifier.animateItem())
+            itemsIndexed(section.results, key = { _, it -> "${it.type}-${it.id}" }, contentType = { _, _ -> "result" }) { index, result ->
+                val first = index == 0
+                val last = index == section.results.lastIndex
+                val base = MaterialTheme.shapes.large
+                val zero = CornerSize(0.dp)
+                val shape = base.copy(
+                    topStart = if (first) base.topStart else zero,
+                    topEnd = if (first) base.topEnd else zero,
+                    bottomStart = if (last) base.bottomStart else zero,
+                    bottomEnd = if (last) base.bottomEnd else zero,
+                )
+                Column(
+                    Modifier
+                        .animateItem()
+                        .fillMaxWidth()
+                        .padding(bottom = if (last) spacing.s else 0.dp)
+                        .clip(shape)
+                        .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f))
+                        .glassHighlight(shape, edgeAlpha = 0.25f),
+                ) {
+                    ResultRow(result, startFormat, shape = shape, onClick = { onOpen(result) })
+                    if (!last) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = ResultTile + spacing.s + spacing.l + spacing.s),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ResultRow(result: SearchResult, startFormat: DateTimeFormatter, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ResultRow(result: SearchResult, startFormat: DateTimeFormatter, shape: Shape, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val supporting = when (result.type) {
         SearchResultType.PROGRAM -> listOfNotNull(
             result.startMs?.let { LocalizedTimeFormat.format(startFormat, it) },
@@ -359,7 +392,7 @@ private fun ResultRow(result: SearchResult, startFormat: DateTimeFormatter, onCl
         )
         else -> listOfNotNull(result.subtitle?.takeIf { it.isNotBlank() })
     }.joinToString(" · ")
-    ClickableRow(onClick = onClick, modifier = modifier) {
+    ClickableRow(onClick = onClick, shape = shape, modifier = modifier) {
         ResultImage(result)
         Column(Modifier.weight(1f)) {
             Text(
@@ -378,6 +411,12 @@ private fun ResultRow(result: SearchResult, startFormat: DateTimeFormatter, onCl
                 )
             }
         }
+        Icon(
+            imageVector = if (result.type == SearchResultType.CHANNEL || result.type == SearchResultType.MOVIE) Icons.Filled.PlayArrow else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 
@@ -388,10 +427,10 @@ private fun ResultRow(result: SearchResult, startFormat: DateTimeFormatter, onCl
 @Composable
 private fun ClickableRow(
     onClick: () -> Unit,
+    shape: Shape,
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val shape = MaterialTheme.shapes.medium
     val spacing = C0reTheme.spacing
     val interaction = remember { MutableInteractionSource() }
     Row(
@@ -401,7 +440,6 @@ private fun ClickableRow(
             .pressScale(interaction)
             .c0reFocusIndication(shape = shape, focusedScale = 1f)
             .clip(shape)
-            .glassHighlight(shape, edgeAlpha = 0.25f)
             .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = spacing.s, vertical = spacing.s),
@@ -415,7 +453,7 @@ private fun ClickableRow(
 private fun ResultImage(result: SearchResult) {
     val isPoster = result.type == SearchResultType.MOVIE || result.type == SearchResultType.SERIES
     val modifier = Modifier
-        .size(width = if (isPoster) 40.dp else 56.dp, height = if (isPoster) 60.dp else 40.dp)
+        .size(ResultTile)
         .clip(MaterialTheme.shapes.small)
         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -452,7 +490,7 @@ private fun ResultSkeleton() {
         SkeletonBox(Modifier.width(120.dp).height(16.dp))
         repeat(SKELETON_ROWS) {
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.l), verticalAlignment = Alignment.CenterVertically) {
-                SkeletonBox(Modifier.size(width = 56.dp, height = 40.dp))
+                SkeletonBox(Modifier.size(ResultTile))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.s)) {
                     SkeletonBox(Modifier.fillMaxWidth(0.7f).height(16.dp))
                     SkeletonBox(Modifier.fillMaxWidth(0.4f).height(12.dp))
