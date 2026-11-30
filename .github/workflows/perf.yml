@@ -8,6 +8,10 @@ on:
         description: 'Macrobenchmark auf Emulator ausführen'
         type: boolean
         default: false
+      generate_profile:
+        description: 'Baseline-Profil auf Emulator generieren (Artefakt baseline-prof)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -61,7 +65,7 @@ jobs:
           cp "$APK" perf-results/
 
       - name: KVM aktivieren
-        if: ${{ inputs.macrobenchmark }}
+        if: ${{ inputs.macrobenchmark || inputs.generate_profile }}
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
@@ -77,6 +81,31 @@ jobs:
           target: google_apis
           disable-animations: true
           script: ./gradlew :baselineprofile:connectedBenchmarkAndroidTest -Pc0re.perf=true -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR,LOW-BATTERY,DEBUGGABLE --no-daemon
+
+      - name: Baseline-Profil generieren (Emulator API 34)
+        if: ${{ inputs.generate_profile }}
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: ./gradlew :baselineprofile:connectedBenchmarkAndroidTest -Pc0re.perf=true -Pandroid.testInstrumentationRunnerArguments.class=com.c0replayer.baselineprofile.BaselineProfileGenerator -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR,LOW-BATTERY,DEBUGGABLE --no-daemon
+
+      - name: Baseline-Profil einsammeln
+        if: ${{ always() && inputs.generate_profile }}
+        run: |
+          mkdir -p baseline-prof
+          find baselineprofile/build/outputs -name '*baseline-prof.txt' -exec cp {} baseline-prof/ \; || true
+          echo "- Baseline-Profil: $(ls baseline-prof | wc -l) Datei(en)" | tee -a perf-results/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v6
+        if: ${{ always() && inputs.generate_profile }}
+        with:
+          name: baseline-prof
+          path: baseline-prof/
+          retention-days: 14
+          if-no-files-found: warn
 
       - name: Macrobenchmark-Ergebnisse einsammeln
         if: ${{ always() && inputs.macrobenchmark }}
