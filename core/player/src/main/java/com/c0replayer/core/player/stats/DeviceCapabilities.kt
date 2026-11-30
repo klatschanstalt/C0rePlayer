@@ -57,7 +57,7 @@ class DeviceCapabilitiesProvider @Inject constructor(
 
     companion object {
         /** Wandelt `Display.HdrCapabilities.HDR_TYPE_*` in [HdrFormat] um; unbekannte Typen werden ignoriert. */
-        fun hdrFormatsFor(types: IntArray): Set<HdrFormat> = types.mapNotNull { type ->
+        fun hdrFormatsFor(types: IntArray): Set<HdrFormat> = types.asList().mapNotNull { type ->
             when (type) {
                 Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION -> HdrFormat.DOLBY_VISION
                 Display.HdrCapabilities.HDR_TYPE_HDR10 -> HdrFormat.HDR10
