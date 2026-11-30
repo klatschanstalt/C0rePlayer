@@ -23,6 +23,12 @@ class UserPreferencesRepository @Inject constructor(
         store.updateData { it.copy(player = transform(it.player)) }
     }
 
+    val activeProfileId: Flow<Long> = store.data.map { it.activeProfileId }.distinctUntilChanged()
+
+    suspend fun setActiveProfile(id: Long) {
+        store.updateData { it.copy(activeProfileId = id) }
+    }
+
     suspend fun setAudioDelay(delayMs: Int) = updatePlayer { it.withAudioDelay(delayMs) }
 
     suspend fun addSearchQuery(query: String) {

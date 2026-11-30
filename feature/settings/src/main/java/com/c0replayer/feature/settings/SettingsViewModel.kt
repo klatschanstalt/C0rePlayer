@@ -20,6 +20,14 @@ import com.c0replayer.core.model.PlayerSettings
 import com.c0replayer.core.model.SourceConfig
 import com.c0replayer.core.model.SourceCredentials
 import com.c0replayer.core.model.SourceType
+import android.net.Uri
+import com.c0replayer.core.data.backup.BackupException
+import com.c0replayer.core.data.backup.BackupManager
+import com.c0replayer.core.data.backup.BackupPayload
+import com.c0replayer.core.data.backup.BackupSummary
+import com.c0replayer.core.data.profile.ProfileRepository
+import com.c0replayer.core.data.profile.ProfileResult
+import com.c0replayer.core.model.Profile
 import com.c0replayer.core.data.sync.SourceConnectionTester
 import com.c0replayer.core.data.sync.SourceSessions
 import com.c0replayer.core.data.sync.SyncScheduler
@@ -67,7 +75,24 @@ data class SettingsUiState(
     val openSubtitlesConfigured: Boolean = false,
     val traktConfigured: Boolean = false,
     val traktConnected: Boolean = false,
+    val profiles: List<Profile> = emptyList(),
+    val activeProfileId: Long = Profile.DEFAULT_ID,
+    val backupBusy: Boolean = false,
 )
+
+private data class BaseState(
+    val sources: List<SourceConfig>,
+    val status: SyncStatus,
+    val preferences: UserPreferences,
+    val profiles: List<Profile>,
+)
+
+/** Profil-Aktionen, die beim Verlassen eines Kinderprofils die PIN brauchen können. */
+sealed interface ProfileAction {
+    data class Select(val id: Long) : ProfileAction
+    data class Delete(val id: Long) : ProfileAction
+    data class Save(val id: Long?, val name: String, val isKids: Boolean) : ProfileAction
+}
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -83,6 +108,8 @@ class SettingsViewModel @Inject constructor(
     private val syncScheduler: SyncScheduler,
     private val clock: Clock,
     private val crashReports: CrashReportStore,
+    private val profileRepository: ProfileRepository,
+    private val backupManager: BackupManager,
 ) : ViewModel() {
 
     /** Letzter lokal gespeicherter Absturz-/Fehlerbericht (nur Anzeige/Teilen, kein Upload). */
@@ -102,13 +129,18 @@ class SettingsViewModel @Inject constructor(
     }
 
     val uiState: StateFlow<SettingsUiState> = combine(
-        combine(sources.sources(), syncRepository.status, preferencesRepository.preferences) { s, st, p -> Triple(s, st, p) },
+        combine(sources.sources(), syncRepository.status, preferencesRepository.preferences, profileRepository.profiles) { s, st, p, pr ->
+            BaseState(s, st, p, pr)
+        },
         parentalControl.isPinSet,
         secureStorage.openSubtitlesApiKey,
         traktRepository.configured,
         traktRepository.connected,
-    ) { (s, st, p), pin, osKey, traktCfg, traktConn ->
-        SettingsUiState(s, st, p, pin, !osKey.isNullOrBlank(), traktCfg, traktConn)
+    ) { base, pin, osKey, traktCfg, traktConn ->
+        SettingsUiState(
+            base.sources, base.status, base.preferences, pin, !osKey.isNullOrBlank(), traktCfg, traktConn,
+            base.profiles, base.preferences.activeProfileId,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     /** Einmalige Snackbar-Meldung als sprachneutraler [UiText] (Auflösung erst in der UI). */
@@ -245,6 +277,143 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    // ------------------------------------------------------------ Profile
+
+    private val _profilePin = MutableStateFlow<ProfileAction?>(null)
+
+    /** Gesetzt, solange eine Profil-Aktion auf die Eltern-PIN wartet. */
+    val profilePinRequest: StateFlow<ProfileAction?> = _profilePin.asStateFlow()
+
+    fun cancelProfilePin() {
+        _profilePin.value = null
+    }
+
+    fun runProfileAction(action: ProfileAction, pin: String? = null) {
+        viewModelScope.launch {
+            val result = when (action) {
+                is ProfileAction.Select -> profileRepository.switchTo(action.id, pin)
+                is ProfileAction.Delete -> profileRepository.delete(action.id, pin)
+                is ProfileAction.Save ->
+                    if (action.id == null) profileRepository.create(action.name, action.isKids)
+                    else profileRepository.update(action.id, action.name, action.isKids, pin)
+            }
+            when (result) {
+                ProfileResult.Done -> {
+                    _profilePin.value = null
+                    if (action is ProfileAction.Select) _message.value = UiText.of(R.string.settings_msg_profile_switched)
+                }
+                ProfileResult.PinRequired -> _profilePin.value = action
+                is ProfileResult.WrongPin -> {
+                    _profilePin.value = action
+                    _message.value = UiText.Plural(R.plurals.settings_msg_pin_current_wrong, result.remainingAttempts)
+                }
+                is ProfileResult.LockedOut -> {
+                    _profilePin.value = null
+                    _message.value = UiText.of(R.string.settings_msg_pin_locked_out)
+                }
+                ProfileResult.InvalidName -> _message.value = UiText.of(R.string.settings_msg_profile_name_invalid)
+                ProfileResult.DuplicateName -> _message.value = UiText.of(R.string.settings_msg_profile_name_duplicate)
+                ProfileResult.NotFound -> {
+                    _profilePin.value = null
+                    _message.value = UiText.of(R.string.settings_msg_profile_not_found)
+                }
+                ProfileResult.CannotDeleteDefault -> _message.value = UiText.of(R.string.settings_msg_profile_default_protected)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ Backup
+
+    private val _backupBusy = MutableStateFlow(false)
+    val backupBusy: StateFlow<Boolean> = _backupBusy.asStateFlow()
+
+    private var pendingRestore: BackupPayload? = null
+    private val _restorePreview = MutableStateFlow<BackupSummary?>(null)
+
+    /** Inhalt eines erfolgreich entschlüsselten Backups; wartet auf die Bestätigung zum Ersetzen. */
+    val restorePreview: StateFlow<BackupSummary?> = _restorePreview.asStateFlow()
+
+    fun exportBackup(target: Uri, password: CharArray) {
+        viewModelScope.launch {
+            _backupBusy.value = true
+            val ok = runCatching {
+                val bytes = backupManager.export(password)
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(target, "wt")?.use { it.write(bytes) } ?: error("no stream")
+                }
+            }.isSuccess
+            password.fill('\u0000')
+            _message.value = UiText.of(if (ok) R.string.settings_msg_backup_exported else R.string.settings_msg_backup_export_failed)
+            _backupBusy.value = false
+        }
+    }
+
+    /** Liest und entschlüsselt die Datei (ändert nichts) und zeigt danach die Bestätigung. */
+    fun prepareRestore(source: Uri, password: CharArray) {
+        viewModelScope.launch {
+            _backupBusy.value = true
+            try {
+                val bytes = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(source)?.use { readLimited(it, MAX_BACKUP_BYTES) }
+                }
+                if (bytes == null) {
+                    _message.value = UiText.of(R.string.settings_msg_backup_read_failed)
+                } else {
+                    val payload = backupManager.decode(bytes, password)
+                    pendingRestore = payload
+                    _restorePreview.value = backupManager.summarize(payload)
+                }
+            } catch (e: BackupException) {
+                _message.value = UiText.of(
+                    when (e) {
+                        is BackupException.WrongPasswordOrCorrupt -> R.string.settings_msg_backup_wrong_password
+                        is BackupException.UnsupportedVersion -> R.string.settings_msg_backup_unsupported
+                        is BackupException.InvalidFormat -> R.string.settings_msg_backup_invalid
+                    },
+                )
+            } catch (e: java.io.IOException) {
+                _message.value = UiText.of(R.string.settings_msg_backup_read_failed)
+            } catch (e: SecurityException) {
+                _message.value = UiText.of(R.string.settings_msg_backup_read_failed)
+            } finally {
+                password.fill('\u0000')
+                _backupBusy.value = false
+            }
+        }
+    }
+
+    fun cancelRestore() {
+        pendingRestore = null
+        _restorePreview.value = null
+    }
+
+    fun confirmRestore() {
+        val payload = pendingRestore ?: return
+        cancelRestore()
+        viewModelScope.launch {
+            _backupBusy.value = true
+            val summary = runCatching { backupManager.restore(payload) }.getOrNull()
+            _message.value = when {
+                summary == null -> UiText.of(R.string.settings_msg_backup_read_failed)
+                summary.failedSyncs > 0 -> UiText.of(R.string.settings_msg_backup_restored_partial, summary.failedSyncs)
+                else -> UiText.of(R.string.settings_msg_backup_restored, summary.sources)
+            }
+            _backupBusy.value = false
+        }
+    }
+
+    private fun readLimited(input: java.io.InputStream, max: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) break
+            if (out.size() + n > max) throw java.io.IOException("backup too large")
+            out.write(buffer, 0, n)
+        }
+        return out.toByteArray()
+    }
+
     // ------------------------------------------------------------ Dienste
 
     fun saveOpenSubtitles(apiKey: String, username: String, password: String) {
@@ -303,3 +472,5 @@ class SettingsViewModel @Inject constructor(
         }
     }
 }
+
+private const val MAX_BACKUP_BYTES = 32 * 1024 * 1024

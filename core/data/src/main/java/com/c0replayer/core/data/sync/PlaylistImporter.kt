@@ -8,6 +8,7 @@ import com.c0replayer.core.database.entity.asImport
 import com.c0replayer.core.database.util.BatchWriter
 import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.parsers.m3u.M3uMapper
+import com.c0replayer.core.parsers.m3u.M3uParseStats
 import com.c0replayer.core.parsers.m3u.M3uParser
 import java.io.InputStream
 import javax.inject.Inject
@@ -18,6 +19,8 @@ data class PlaylistImportResult(
     val series: Int,
     val categories: Int,
     val epgUrls: List<String>,
+    val skipped: Int = 0,
+    val duplicates: Int = 0,
 )
 
 /** M3U-Import: Streaming-Parser → Batches à 1.000 → Room. Kategorien werden aus `group-title` abgeleitet. */
@@ -38,8 +41,17 @@ class PlaylistImporter @Inject constructor(
         var movies = 0
         var series = 0
 
-        val epgUrls = parser.parse(input) { header, entries ->
+        val stats = M3uParseStats()
+        val seen = HashSet<String>()
+        var duplicates = 0
+
+        val epgUrls = parser.parse(input, stats) { header, entries ->
             for (entry in entries) {
+                // Gleiche StableId (Typ + URL) innerhalb eines Imports: zaehlen, nur einmal einfuegen
+                if (!seen.add(entry.kind.name + '\u0000' + M3uMapper.remoteKey(entry))) {
+                    duplicates++
+                    continue
+                }
                 groups.getOrPut(entry.kind) { LinkedHashMap() }.putIfAbsent(entry.groupTitle, groups[entry.kind]!!.size)
                 when (entry.kind) {
                     ContentKind.LIVE -> channelWriter.add(M3uMapper.toChannel(sourceId, entry, liveOrder++).asImport(syncToken))
@@ -65,6 +77,6 @@ class PlaylistImporter @Inject constructor(
         }
         categoryImports.chunked(BatchWriter.DEFAULT_BATCH_SIZE).forEach { categoryDao.upsertImports(it) }
 
-        return PlaylistImportResult(liveOrder, movies, series, categoryImports.size, epgUrls)
+        return PlaylistImportResult(liveOrder, movies, series, categoryImports.size, epgUrls, stats.skipped, duplicates)
     }
 }

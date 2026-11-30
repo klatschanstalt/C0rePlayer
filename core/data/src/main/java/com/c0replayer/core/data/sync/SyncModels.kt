@@ -17,4 +17,7 @@ data class SyncReport(
     val programs: Int = 0,
     val categories: Int = 0,
     val warnings: List<String> = emptyList(),
+    val skipped: Int = 0,
+    val failed: Int = 0,
+    val duplicates: Int = 0,
 )

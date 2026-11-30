@@ -116,7 +116,7 @@ class SourceSyncRepository @Inject constructor(
         val epgUrl = source.epgUrl?.takeIf { it.isNotBlank() } ?: result.epgUrls.firstOrNull()
         val warnings = mutableListOf<String>()
         val programs = epgUrl?.let { importEpg(source, it, token, warnings) } ?: 0
-        return SyncReport(result.channels, result.movies, result.series, programs, result.categories, warnings)
+        return SyncReport(result.channels, result.movies, result.series, programs, result.categories, warnings, skipped = result.skipped, duplicates = result.duplicates)
     }
 
     // ---------------------------------------------------------------- Xtream
@@ -181,7 +181,7 @@ class SourceSyncRepository @Inject constructor(
         removeStale(source.id, token, completed)
         val epgUrl = source.epgUrl?.takeIf { it.isNotBlank() } ?: XtreamUrls.xmltv(creds.baseUrl, creds.username, creds.password)
         val programs = importEpg(source, epgUrl, token, warnings)
-        return SyncReport(channelWriter.written, movies, seriesWriter.written, programs, liveCats.size + vodCats.size + seriesCats.size, warnings)
+        return SyncReport(channelWriter.written, movies, seriesWriter.written, programs, liveCats.size + vodCats.size + seriesCats.size, warnings, skipped = liveSkipped + vodSkipped + seriesSkipped)
     }
 
     /**

@@ -13,6 +13,7 @@ enum class SettingsSection {
     SOURCES,
     EPG_SYNC,
     PARENTAL,
+    PROFILES,
     SERVICES,
     STORAGE,
     ADVANCED,
@@ -59,6 +60,10 @@ enum class SettingKey {
     // Kindersicherung
     PARENTAL_PIN,
 
+    // Profile – ProfileRepository (aktives Profil in UserPreferences.activeProfileId)
+    PROFILE_LIST,
+    ADD_PROFILE,
+
     // Dienste
     OPENSUBTITLES,
     TRAKT,
@@ -67,6 +72,8 @@ enum class SettingKey {
     DOWNLOADS,
     CLEAR_IMAGE_CACHE,
     CLEAR_EPG,
+    BACKUP_EXPORT,
+    BACKUP_IMPORT,
 
     // Erweitert / Experte – nur mit Expertenmodus (außer dem Schalter selbst)
     EXPERT_MODE,
@@ -136,6 +143,10 @@ fun visibleSettings(
             if (prefs.remindersEnabled) add(SettingKey.REMINDER_LEAD)
         }
         SettingsSection.PARENTAL -> add(SettingKey.PARENTAL_PIN)
+        SettingsSection.PROFILES -> {
+            add(SettingKey.PROFILE_LIST)
+            add(SettingKey.ADD_PROFILE)
+        }
         SettingsSection.SERVICES -> {
             add(SettingKey.OPENSUBTITLES)
             add(SettingKey.TRAKT)
@@ -144,6 +155,8 @@ fun visibleSettings(
             add(SettingKey.DOWNLOADS)
             add(SettingKey.CLEAR_IMAGE_CACHE)
             add(SettingKey.CLEAR_EPG)
+            add(SettingKey.BACKUP_EXPORT)
+            add(SettingKey.BACKUP_IMPORT)
         }
         SettingsSection.ADVANCED -> {
             add(SettingKey.EXPERT_MODE)

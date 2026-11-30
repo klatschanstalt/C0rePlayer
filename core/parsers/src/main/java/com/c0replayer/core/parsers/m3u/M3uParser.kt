@@ -2,9 +2,9 @@ package com.c0replayer.core.parsers.m3u
 
 import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.parsers.io.StreamSupport
+import com.c0replayer.core.parsers.io.CharsetDetector
 import java.io.BufferedReader
 import java.io.InputStream
-import java.io.InputStreamReader
 import javax.inject.Inject
 
 /**
@@ -20,12 +20,12 @@ class M3uParser @Inject constructor() {
      * @param block erhält den Playlist-Header und die lazy Sequenz aller Einträge. Inline, damit im Block
      * suspendierende Datenbank-Schreibvorgänge möglich sind.
      */
-    inline fun <R> parse(input: InputStream, block: (M3uHeader, Sequence<M3uEntry>) -> R): R {
-        val reader = BufferedReader(InputStreamReader(StreamSupport.maybeGunzip(input), Charsets.UTF_8), 64 * 1024)
-        return reader.useLines { lines -> parseLines(lines, block) }
+    inline fun <R> parse(input: InputStream, stats: M3uParseStats? = null, block: (M3uHeader, Sequence<M3uEntry>) -> R): R {
+        val reader = CharsetDetector.openReader(StreamSupport.maybeGunzip(input))
+        return reader.useLines { lines -> parseLines(lines, stats, block) }
     }
 
-    inline fun <R> parseLines(lines: Sequence<String>, block: (M3uHeader, Sequence<M3uEntry>) -> R): R {
+    inline fun <R> parseLines(lines: Sequence<String>, stats: M3uParseStats? = null, block: (M3uHeader, Sequence<M3uEntry>) -> R): R {
         val iterator = lines.iterator()
         var header = M3uHeader()
         var firstLine: String? = null
@@ -39,16 +39,19 @@ class M3uParser @Inject constructor() {
             firstLine?.let { yield(it) }
             while (iterator.hasNext()) yield(iterator.next())
         }
-        return block(header, entries(remaining, header))
+        return block(header, entries(remaining, header, stats))
     }
 
-    fun entries(lines: Sequence<String>, header: M3uHeader): Sequence<M3uEntry> = sequence {
+    fun entries(lines: Sequence<String>, header: M3uHeader, stats: M3uParseStats? = null): Sequence<M3uEntry> = sequence {
         var pending: PendingEntry? = null
         for (raw in lines) {
             val line = raw.trim()
             if (line.isEmpty()) continue
             when {
-                line.startsWith("#EXTINF", ignoreCase = true) -> pending = parseExtInf(line)
+                line.startsWith("#EXTINF", ignoreCase = true) -> {
+                    if (pending != null) stats?.skipped++ // EXTINF ohne URL
+                    pending = parseExtInf(line)
+                }
                 line.startsWith("#EXTGRP:", ignoreCase = true) -> pending?.let {
                     if (it.group == null) it.group = line.substringAfter(':').trim().ifEmpty { null }
                 }
@@ -62,6 +65,8 @@ class M3uParser @Inject constructor() {
                         yield(entry.toEntry(line, header))
                     } else if (looksLikeUrl(line)) {
                         yield(PendingEntry(title = line.substringAfterLast('/')).toEntry(line, header))
+                    } else {
+                        stats?.skipped++ // weder Metadaten noch URL
                     }
                 }
             }

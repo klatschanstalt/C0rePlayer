@@ -227,4 +227,54 @@
     <string name="settings_frame_rate_always">Immer (Display-Modus wechseln, z. B. TV)</string>
     <string name="settings_night_mode">Nachtmodus</string>
     <string name="settings_night_mode_summary">Gleicht die Lautstärke an: leise Dialoge lauter, laute Szenen leiser (nicht bei Audio-Passthrough)</string>
+    <!-- Profile -->
+    <string name="settings_section_profiles">Profile</string>
+    <string name="settings_section_profiles_summary">Profile und Kinderprofil</string>
+    <string name="settings_profile_default_name">Standard</string>
+    <string name="settings_profile_active">Aktives Profil</string>
+    <string name="settings_profile_kids_label">Kinderprofil – blendet gesperrte Kategorien aus</string>
+    <string name="settings_profile_select">Zu diesem Profil wechseln</string>
+    <string name="settings_profile_add">Profil hinzufügen</string>
+    <string name="settings_profile_add_summary">Zum Beispiel für Kinder oder Gäste</string>
+    <string name="settings_profile_edit">Profil bearbeiten</string>
+    <string name="settings_profile_name">Name</string>
+    <string name="settings_profile_kids_switch">Kinderprofil</string>
+    <string name="settings_profile_kids_hint">Gesperrte Kategorien werden komplett ausgeblendet. Zum Verlassen dieses Profils ist die Eltern-PIN nötig (unter Kindersicherung festlegen).</string>
+    <string name="settings_profile_delete_title">Profil löschen?</string>
+    <string name="settings_profile_delete_message">Das Profil \"%1$s\" wird gelöscht. Sein Wiedergabefortschritt geht an das Standardprofil.</string>
+    <string name="settings_profile_pin_title">Eltern-PIN eingeben</string>
+    <string name="settings_profile_pin_message">Zum Verlassen des Kinderprofils ist die PIN nötig.</string>
+    <string name="settings_profile_edit_action">Bearbeiten</string>
+    <string name="settings_msg_profile_name_invalid">Bitte einen Namen eingeben</string>
+    <string name="settings_msg_profile_name_duplicate">Ein Profil mit diesem Namen gibt es bereits</string>
+    <string name="settings_msg_profile_not_found">Profil nicht gefunden</string>
+    <string name="settings_msg_profile_default_protected">Das Standardprofil kann nicht gelöscht werden</string>
+    <string name="settings_msg_profile_switched">Profil gewechselt</string>
+
+    <!-- Backup -->
+    <string name="settings_backup_export">Backup exportieren</string>
+    <string name="settings_backup_export_summary">Verschlüsselte Datei mit Quellen, Zugangsdaten, Favoriten, Kategorien, Profilen und Einstellungen</string>
+    <string name="settings_backup_import">Backup importieren</string>
+    <string name="settings_backup_import_summary">Ersetzt Quellen, Profile und Einstellungen durch das Backup</string>
+    <string name="settings_backup_password">Passwort</string>
+    <string name="settings_backup_password_repeat">Passwort wiederholen</string>
+    <string name="settings_backup_password_hint">Das Backup enthält Zugangsdaten und wird mit diesem Passwort verschlüsselt. Bei Verlust ist es nicht wiederherstellbar (mindestens 8 Zeichen).</string>
+    <string name="settings_backup_export_title">Backup verschlüsseln</string>
+    <string name="settings_backup_import_title">Backup öffnen</string>
+    <string name="settings_backup_import_hint">Gib das Passwort ein, das beim Erstellen des Backups verwendet wurde.</string>
+    <string name="settings_backup_restore_title">Vorhandene Daten ersetzen?</string>
+    <string name="settings_backup_restore_message">Das Backup enthält %1$d Quellen, %2$d Profile, %3$d Kategorie-Anpassungen und %4$d Favoriten. Vorhandene Quellen, Profile und Einstellungen werden ersetzt und die Quellen neu geladen.</string>
+    <string name="settings_backup_restore_confirm">Ersetzen</string>
+    <string name="settings_backup_busy">Bitte warten…</string>
+    <string name="settings_msg_backup_exported">Backup gespeichert</string>
+    <string name="settings_msg_backup_export_failed">Backup konnte nicht gespeichert werden</string>
+    <string name="settings_msg_backup_wrong_password">Falsches Passwort oder die Datei ist beschädigt</string>
+    <string name="settings_msg_backup_invalid">Das ist kein gültiges C0rePlayer-Backup</string>
+    <string name="settings_msg_backup_unsupported">Dieses Backup stammt von einer neueren App-Version</string>
+    <string name="settings_msg_backup_read_failed">Die Datei konnte nicht gelesen werden</string>
+    <string name="settings_msg_backup_restored">Backup wiederhergestellt (%1$d Quellen)</string>
+    <string name="settings_msg_backup_restored_partial">Backup wiederhergestellt. %1$d Quellen konnten nicht neu geladen werden; ihre Kategorie- und Favoriten-Anpassungen wurden nicht angewendet. Bitte später erneut synchronisieren.</string>
+
+    <!-- Importbericht -->
+    <string name="settings_import_report">Importiert %1$d · übersprungen %2$d · fehlerhaft %3$d · Duplikate %4$d</string>
 </resources>
