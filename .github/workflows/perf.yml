@@ -132,7 +132,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
+      pull-requests: write # nur wirksam, wenn Actions PRs anlegen dürfen
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v5
@@ -157,5 +157,6 @@ jobs:
           git push origin "$branch"
           gh pr create --base "${{ github.ref_name }}" --head "$branch" \
             --title "perf: generiertes Baseline-Profil" \
-            --body "Automatisch auf dem CI-Emulator erzeugt (Perf-Lauf ${{ github.run_id }}). Enthält ausschließlich ART-Profilregeln."
+            --body "Automatisch auf dem CI-Emulator erzeugt (Perf-Lauf ${{ github.run_id }}). Enthält ausschließlich ART-Profilregeln." \
+            || echo "PR-Erstellung durch Actions nicht erlaubt – Branch $branch wurde gepusht." >> "$GITHUB_STEP_SUMMARY"
 
