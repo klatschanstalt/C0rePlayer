@@ -31,7 +31,14 @@ import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.designsystem.theme.C0reThemeMode
 import com.c0replayer.feature.livetv.reminder.ReminderWorker
 import com.c0replayer.mobile.navigation.C0reApp
+import com.c0replayer.mobile.link.DeepLink
+import com.c0replayer.mobile.link.DeepLinkGate
+import com.c0replayer.mobile.link.DeepLinks
+import com.c0replayer.mobile.link.LauncherIntegration
 import com.c0replayer.mobile.navigation.PlayerRoute
+import com.c0replayer.mobile.navigation.TopLevelDestination
+import com.c0replayer.mobile.navigation.VodDetailRoute
+import com.c0replayer.mobile.navigation.navigateTopLevel
 import com.c0replayer.mobile.ui.CrashReportDialog
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -44,6 +51,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var playerManager: C0rePlayerManager
     @Inject lateinit var castManager: CastManager
     @Inject lateinit var crashReports: CrashReportStore
+    @Inject lateinit var deepLinkGate: DeepLinkGate
+    @Inject lateinit var launcherIntegration: LauncherIntegration
 
     /** Bericht vom letzten Lauf (Absturz oder abgefangener Wiedergabefehler), einmalig beim Start gelesen. */
     private var pendingCrashReport by mutableStateOf<String?>(null)
@@ -53,12 +62,18 @@ class MainActivity : ComponentActivity() {
     /** Sender-ID aus einer Erinnerungs-Benachrichtigung, die beim nächsten Frame geöffnet wird. */
     private var pendingChannelId by mutableStateOf<Long?>(null)
 
+    /** Geparster Deep Link (`c0replayer://…`), der nach der Zugriffsprüfung geöffnet wird. */
+    private var pendingDeepLink by mutableStateOf<DeepLink?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Vor super.onCreate: wechselt von Theme.C0re.Starting auf das App-Theme (Splash auch auf API 29/30).
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleIntent(intent)
+        // Nur beim echten Start; nach Prozess-/Konfigurationswiederherstellung nicht erneut navigieren.
+        if (savedInstanceState == null) handleDeepLink(intent)
+        launcherIntegration.start(lifecycleScope)
         if (savedInstanceState == null) pendingCrashReport = crashReports.read()
         pipController = PipController(this, pipState, playerManager) { preferences.playerSettings.first().autoEnterPip }
         pipController.start(lifecycleScope)
@@ -75,6 +90,17 @@ class MainActivity : ComponentActivity() {
                 pendingChannelId?.let {
                     navController.navigate(PlayerRoute(channelId = it))
                     pendingChannelId = null
+                }
+            }
+            LaunchedEffect(pendingDeepLink) {
+                val link = pendingDeepLink ?: return@LaunchedEffect
+                pendingDeepLink = null
+                when (val target = deepLinkGate.resolve(link)) {
+                    is DeepLink.Channel -> navController.navigate(PlayerRoute(channelId = target.id))
+                    is DeepLink.Vod -> navController.navigate(VodDetailRoute(target.id))
+                    is DeepLink.Search -> navController.navigateTopLevel(TopLevelDestination.SEARCH)
+                    DeepLink.LiveTv -> navController.navigateTopLevel(TopLevelDestination.LIVE)
+                    null -> Unit
                 }
             }
             C0reTheme(
@@ -120,6 +146,13 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
+        handleDeepLink(intent)
+    }
+
+    /** Unbekannte oder ungültige Links werden still ignoriert. */
+    private fun handleDeepLink(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        DeepLinks.parse(intent.dataString)?.let { pendingDeepLink = it }
     }
 
     private fun handleIntent(intent: Intent?) {

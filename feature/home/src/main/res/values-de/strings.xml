@@ -2,6 +2,7 @@
     <string name="home_nav_label">Start</string>
     <string name="home_empty">Noch keine Inhalte. Sobald deine Quellen synchronisiert sind, erscheinen hier Live-Events, Favoriten und neue Filme.</string>
     <string name="home_section_continue_watching">Weiterschauen</string>
+    <string name="home_section_for_you">Für dich</string>
     <string name="home_section_live_now">Jetzt live</string>
     <string name="home_section_upcoming">Demnächst</string>
     <string name="home_section_favorites">Favoriten</string>

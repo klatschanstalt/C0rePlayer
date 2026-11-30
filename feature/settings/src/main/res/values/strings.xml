@@ -297,4 +297,26 @@
 
     <!-- Importbericht -->
     <string name="settings_import_report">Imported %1$d · skipped %2$d · failed %3$d · duplicates %4$d</string>
+    <string name="settings_qr_scan">Add via QR</string>
+    <string name="settings_qr_scan_summary">Scan a source shared from another device</string>
+    <string name="settings_qr_share">Share via QR</string>
+    <string name="settings_qr_share_title">Share “%1$s” via QR</string>
+    <string name="settings_qr_share_intro">The QR code is created on this device only and never uploaded. Scan it with C0rePlayer on the other device.</string>
+    <string name="settings_qr_include_credentials">Include credentials</string>
+    <string name="settings_qr_no_credentials_hint">Without credentials the username, password and URL parameters are left out; you enter them on the other device.</string>
+    <string name="settings_qr_credentials_warning">Username, password and the full URL are included, encrypted with a one-time code. Share the code only with the person who scans it.</string>
+    <string name="settings_qr_create">Create QR code</string>
+    <string name="settings_qr_done">Done</string>
+    <string name="settings_qr_image_description">QR code of the source</string>
+    <string name="settings_qr_code_label">One-time code</string>
+    <string name="settings_qr_code_hint">Enter this code on the other device after scanning.</string>
+    <string name="settings_qr_code_dialog_title">Enter one-time code</string>
+    <string name="settings_qr_code_dialog_message">This QR code contains credentials. Enter the one-time code shown on the sharing device.</string>
+    <string name="settings_qr_import">Add source</string>
+    <string name="settings_qr_invalid">This QR code is not a C0rePlayer source.</string>
+    <string name="settings_qr_wrong_code">Wrong code or damaged QR code.</string>
+    <string name="settings_qr_error">The QR code could not be created.</string>
+    <string name="settings_qr_imported">“%1$s” was added</string>
+    <string name="settings_qr_camera_denied">Camera permission is required to scan a QR code.</string>
+    <string name="settings_qr_no_camera">This device has no camera.</string>
 </resources>

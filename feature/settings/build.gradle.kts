@@ -13,6 +13,8 @@ dependencies {
     implementation(project(":core:database"))
     implementation(project(":core:datastore"))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.zxing.core)
+    implementation(libs.zxing.android.embedded)
     testImplementation(libs.junit)
     testImplementation(libs.truth)
     testImplementation(platform(libs.androidx.compose.bom))

@@ -20,4 +20,13 @@
     <string name="pip_action_pause">Pause</string>
     <string name="pip_action_rewind">Back 10 seconds</string>
     <string name="pip_action_forward">Forward 10 seconds</string>
+    <!-- Shortcuts und Widget -->
+    <string name="shortcut_livetv_short">Live TV</string>
+    <string name="shortcut_livetv_long">Open Live TV</string>
+    <string name="shortcut_search_short">Search</string>
+    <string name="shortcut_search_long">Search channels, movies and series</string>
+    <string name="widget_title">Favorite channels</string>
+    <string name="widget_description">Quick start for your favorite channels</string>
+    <string name="widget_empty">No favorites yet. Mark channels as favorites in Live TV.</string>
+    <string name="widget_preview_item">Favorite channel</string>
 </resources>

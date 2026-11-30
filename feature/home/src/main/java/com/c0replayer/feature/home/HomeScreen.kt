@@ -168,6 +168,7 @@ private fun HomeSections(
     val firstFocus = remember { FocusRequester() }
     val firstSection = listOf(
         state.continueWatching,
+        state.recommendations,
         state.liveEvents,
         state.upcomingEvents,
         state.favorites,
@@ -185,13 +186,16 @@ private fun HomeSections(
         section(R.string.home_section_continue_watching, state.continueWatching, requesterFor(0), key = { it.contentKey }) { item, mod ->
             ContinueCard(item, onClick = { onResume(item) }, onRemove = { onRemoveProgress(item) }, modifier = mod)
         }
-        section(R.string.home_section_live_now, state.liveEvents, requesterFor(1), key = { "live-${it.program.id}" }) { event, mod ->
+        section(R.string.home_section_for_you, state.recommendations, requesterFor(1), key = { "rec-${it.id}" }) { item, mod ->
+            PosterCard(title = item.title, imageModel = item.posterUrl, onClick = { onOpenVod(item.id) }, subtitle = item.year?.toString(), modifier = mod)
+        }
+        section(R.string.home_section_live_now, state.liveEvents, requesterFor(2), key = { "live-${it.program.id}" }) { event, mod ->
             EventTile(event, state.nowMs, live = true, timeFormat = timeFormat, onClick = { onPlayChannel(event.channel.id) }, modifier = mod)
         }
-        section(R.string.home_section_upcoming, state.upcomingEvents, requesterFor(2), key = { "up-${it.program.id}" }) { event, mod ->
+        section(R.string.home_section_upcoming, state.upcomingEvents, requesterFor(3), key = { "up-${it.program.id}" }) { event, mod ->
             EventTile(event, state.nowMs, live = false, timeFormat = timeFormat, onClick = { onPlayChannel(event.channel.id) }, modifier = mod)
         }
-        section(R.string.home_section_favorites, state.favorites, requesterFor(3), key = { it.id }) { channel, mod ->
+        section(R.string.home_section_favorites, state.favorites, requesterFor(4), key = { it.id }) { channel, mod ->
             ChannelTile(
                 name = channel.name,
                 logoModel = channel.logoUrl,
@@ -199,10 +203,10 @@ private fun HomeSections(
                 modifier = mod.width(FavoriteWidth),
             )
         }
-        section(R.string.home_section_new_movies, state.newMovies, requesterFor(4), key = { it.id }) { item, mod ->
+        section(R.string.home_section_new_movies, state.newMovies, requesterFor(5), key = { it.id }) { item, mod ->
             PosterCard(title = item.title, imageModel = item.posterUrl, onClick = { onOpenVod(item.id) }, subtitle = item.year?.toString(), modifier = mod)
         }
-        section(R.string.home_section_new_series, state.newSeries, requesterFor(5), key = { it.id }) { item, mod ->
+        section(R.string.home_section_new_series, state.newSeries, requesterFor(6), key = { it.id }) { item, mod ->
             PosterCard(title = item.title, imageModel = item.posterUrl, onClick = { onOpenVod(item.id) }, subtitle = item.year?.toString(), modifier = mod)
         }
     }

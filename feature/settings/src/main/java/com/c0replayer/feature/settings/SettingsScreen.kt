@@ -8,6 +8,16 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import kotlinx.coroutines.launch
+import com.journeyapps.barcodescanner.ScanOptions
+import com.journeyapps.barcodescanner.ScanContract
+import com.c0replayer.core.data.transfer.SourceTransfer
+import androidx.core.content.ContextCompat
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.QrCode2
+import android.content.pm.PackageManager
+import android.Manifest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -154,6 +164,8 @@ interface SettingsActions {
     fun selectProfile(profile: Profile) {}
     fun exportBackup() {}
     fun importBackup() {}
+    fun shareSourceQr(source: SourceConfig) {}
+    fun scanSourceQr() {}
 }
 
 @Composable
@@ -195,6 +207,32 @@ fun SettingsRoute(
             importUri = uri
             dialog = DialogKind.BACKUP_IMPORT_PASSWORD
         }
+    }
+    // QR-Übertragung: Quelle zum Teilen bzw. gescannter (verschlüsselter) Text, der noch einen Code braucht.
+    var qrSharing by remember { mutableStateOf<SourceConfig?>(null) }
+    var qrPendingText by remember { mutableStateOf<String?>(null) }
+    val qrScope = rememberCoroutineScope()
+    val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val text = result.contents
+        if (text != null) {
+            when (viewModel.qrKind(text)) {
+                SourceTransfer.Kind.INVALID -> viewModel.reportQrMessage(R.string.settings_qr_invalid)
+                SourceTransfer.Kind.PLAIN -> qrScope.launch { viewModel.importQr(text, null) }
+                SourceTransfer.Kind.ENCRYPTED -> qrPendingText = text
+            }
+        }
+    }
+    val launchScan = {
+        scanLauncher.launch(
+            ScanOptions()
+                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                .setBeepEnabled(false)
+                .setOrientationLocked(false)
+                .setPrompt(""),
+        )
+    }
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) launchScan() else viewModel.reportQrMessage(R.string.settings_qr_camera_denied)
     }
     val diagnostics = remember(appVersion) {
         DiagnosticsInfo(
@@ -238,6 +276,15 @@ fun SettingsRoute(
             override fun selectProfile(profile: Profile) = viewModel.runProfileAction(ProfileAction.Select(profile.id))
             override fun exportBackup() { dialog = DialogKind.BACKUP_EXPORT_PASSWORD }
             override fun importBackup() { importLauncher.launch(arrayOf("*/*")) }
+            override fun shareSourceQr(source: SourceConfig) { qrSharing = source }
+            override fun scanSourceQr() {
+                when {
+                    !context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) ->
+                        viewModel.reportQrMessage(R.string.settings_qr_no_camera)
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED -> launchScan()
+                    else -> cameraPermission.launch(Manifest.permission.CAMERA)
+                }
+            }
         }
     }
 
@@ -292,6 +339,26 @@ fun SettingsRoute(
     }
     restorePreview?.let { summary ->
         BackupRestoreDialog(summary, onConfirm = viewModel::confirmRestore, onDismiss = viewModel::cancelRestore)
+    }
+
+    qrSharing?.let { source ->
+        SourceQrShareDialog(
+            source = source,
+            onCreate = { include -> viewModel.createQrShare(source, include) },
+            onDismiss = { qrSharing = null },
+        )
+    }
+    qrPendingText?.let { text ->
+        SourceQrCodeDialog(
+            onConfirm = { code ->
+                qrScope.launch {
+                    val result = viewModel.importQr(text, code)
+                    // Bei falschem Code bleibt der Dialog offen, damit der Code korrigiert werden kann.
+                    if (result != SourceTransfer.DecodeResult.WrongCode) qrPendingText = null
+                }
+            },
+            onDismiss = { qrPendingText = null },
+        )
     }
 
     deleting?.let { source ->
@@ -568,12 +635,16 @@ private fun LazyListScope.settingItem(
         if (state.sources.isEmpty()) {
             item(key = key.name) { InfoRow(stringResource(R.string.settings_no_sources), stringResource(R.string.settings_no_sources_summary)) }
         }
+        item(key = "source-qr-scan") {
+            Clickable(stringResource(R.string.settings_qr_scan), stringResource(R.string.settings_qr_scan_summary), Icons.Filled.QrCodeScanner, actions::scanSourceQr)
+        }
         items(state.sources, key = { "source-${it.id}" }) { source ->
             SourceRow(
                 source = source,
                 status = state.syncStatus,
                 onEdit = { actions.editSource(source) },
                 onSync = { actions.syncSource(source) },
+                onShare = { actions.shareSourceQr(source) },
                 onDelete = { actions.deleteSource(source) },
             )
         }
@@ -821,7 +892,7 @@ private fun CrashReportItem(report: String?, actions: SettingsActions) {
 private const val CRASH_PREVIEW_LINES = 6
 
 @Composable
-private fun SourceRow(source: SourceConfig, status: SyncStatus, onEdit: () -> Unit, onSync: () -> Unit, onDelete: () -> Unit) {
+private fun SourceRow(source: SourceConfig, status: SyncStatus, onEdit: () -> Unit, onSync: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
     val running = status as? SyncStatus.Running
     val isRunning = running?.sourceId == source.id
     val locale = LocalConfiguration.current.locales[0]
@@ -856,6 +927,9 @@ private fun SourceRow(source: SourceConfig, status: SyncStatus, onEdit: () -> Un
                 Row {
                     IconButton(onClick = onSync, enabled = !isRunning, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
                         Icon(Icons.Filled.Sync, contentDescription = stringResource(R.string.settings_sync))
+                    }
+                    IconButton(onClick = onShare, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
+                        Icon(Icons.Filled.QrCode2, contentDescription = stringResource(R.string.settings_qr_share))
                     }
                     IconButton(onClick = onDelete, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
                         Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.settings_remove))
