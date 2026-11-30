@@ -31,7 +31,7 @@ import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.EpgProgram
 import com.c0replayer.core.common.time.LocalizedTimeFormat
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun ProgramDetailSheet(
     channel: Channel,

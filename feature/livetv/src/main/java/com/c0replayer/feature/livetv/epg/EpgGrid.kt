@@ -290,7 +290,7 @@ fun EpgGrid(
 private fun TimeHeader(viewport: EpgViewport, window: LongRange, scrollProvider: () -> Float, modifier: Modifier) {
     val locale = LocalConfiguration.current.locales[0]
     val format = remember(locale) { LocalizedTimeFormat.time(locale) }
-    val tickStyle = remember(MaterialTheme.typography) { MaterialTheme.typography.labelSmall.tabularNumbers() }
+    val tickStyle = MaterialTheme.typography.labelSmall.let { base -> remember(base) { base.tabularNumbers() } }
     val tickMs = 30 * 60_000L
     val firstTick = window.first - Math.floorMod(window.first, tickMs)
     Box(modifier.clipToBounds(), contentAlignment = Alignment.CenterStart) {
@@ -350,7 +350,7 @@ private fun ProgramRow(
     val timeFormat = remember(locale) { LocalizedTimeFormat.time(locale) }
     val shape = MaterialTheme.shapes.small
     val colors = MaterialTheme.colorScheme
-    val timeStyle = remember(MaterialTheme.typography) { MaterialTheme.typography.labelSmall.tabularNumbers() }
+    val timeStyle = MaterialTheme.typography.labelSmall.let { base -> remember(base) { base.tabularNumbers() } }
     Box(modifier.clipToBounds()) {
         if (visible.isEmpty()) {
             Text(
