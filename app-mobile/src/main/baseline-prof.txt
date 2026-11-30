@@ -1,0 +1,18 @@
+# Handgeschriebenes Start-Profil (HSPL = hot, startup, post-startup). Ersetzbar durch generiertes Profil
+# (:baselineprofile BaselineProfileGenerator, -Pc0re.perf=true). Platzhalter ** greifen auf ganze Pakete.
+HSPLcom/c0replayer/mobile/C0rePlayerApp;->**(**)**
+HSPLcom/c0replayer/mobile/MainActivity;->**(**)**
+HSPLcom/c0replayer/mobile/navigation/**;->**(**)**
+HSPLcom/c0replayer/feature/home/**;->**(**)**
+HSPLcom/c0replayer/feature/livetv/**;->**(**)**
+HSPLcom/c0replayer/feature/playerui/**;->**(**)**
+HSPLcom/c0replayer/core/designsystem/**;->**(**)**
+HSPLcom/c0replayer/core/model/**;->**(**)**
+Lcom/c0replayer/mobile/C0rePlayerApp;
+Lcom/c0replayer/mobile/MainActivity;
+Lcom/c0replayer/mobile/navigation/**;
+Lcom/c0replayer/feature/home/**;
+Lcom/c0replayer/feature/livetv/**;
+Lcom/c0replayer/feature/playerui/**;
+Lcom/c0replayer/core/designsystem/**;
+Lcom/c0replayer/core/model/**;

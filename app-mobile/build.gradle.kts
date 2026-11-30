@@ -68,6 +68,13 @@ android {
                 "proguard-rules.pro"
             )
         }
+        // Release-ähnlich (R8 an, nicht debuggable), debug-signiert: Messungen in perf.yml und :baselineprofile.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            proguardFiles("benchmark-rules.pro")
+        }
     }
 }
 
@@ -90,6 +97,8 @@ dependencies {
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
+    // Installiert das Baseline-Profil (src/main/baseline-prof.txt) beim ersten Start.
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)
