@@ -29,8 +29,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.C0rePlayer"
         android:enableOnBackInvokedCallback="true"
-        tools:targetApi="tiramisu"
-        android:usesCleartextTraffic="true">
+        android:networkSecurityConfig="@xml/network_security_config"
+        tools:targetApi="tiramisu">
 
         <activity
             android:name=".MainActivity"

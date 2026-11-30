@@ -121,6 +121,13 @@ fun SourceEditorDialog(
                         }
                     }
                 }
+                if (CleartextWarning.isCleartext(draft.url)) {
+                    Text(
+                        stringResource(R.string.settings_source_cleartext_warning),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 if (draft.requiresUsername) {
                     OutlinedTextField(draft.username, { draft = draft.copy(username = it) }, label = { Text(stringResource(R.string.settings_source_username)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 }

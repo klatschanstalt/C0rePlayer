@@ -28,9 +28,13 @@ import okhttp3.Response
  * JSON wird direkt aus dem Body-Stream dekodiert, ohne Zwischen-String.
  */
 internal class HttpEngine(
-    private val client: OkHttpClient,
+    client: OkHttpClient,
     val json: Json,
 ) {
+    /** API-Client mit callTimeout und Downgrade-Schutz; der Basis-Client bleibt für Streams unverändert. */
+    private val client: OkHttpClient = ApiHttpClient.derive(client)
+
+
     suspend fun <T> getJson(
         url: HttpUrl,
         deserializer: DeserializationStrategy<T>,

@@ -38,7 +38,7 @@ class OpenSubtitlesClient(
     private val api: OpenSubtitlesApi = Retrofit.Builder()
         .baseUrl(if (baseUrl.endsWith('/')) baseUrl else "$baseUrl/")
         .client(
-            okHttpClient.newBuilder()
+            com.c0replayer.core.network.http.ApiHttpClient.derive(okHttpClient).newBuilder()
                 .addInterceptor { chain ->
                     val request = chain.request()
                     val builder = request.newBuilder()

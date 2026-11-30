@@ -4,6 +4,8 @@ name: Build FFmpeg-Audio-Erweiterung
 # - androidx/media im Tag der verwendeten Media3-Version
 # - FFmpeg (LGPL, ohne --enable-gpl/--enable-nonfree) nur mit Audio-Decodern
 # Ergebnis: AAR als Asset des Pre-Releases "ffmpeg-media3-<version>" (nicht "latest").
+# Integrität: Die SHA256-Prüfsumme des AARs ist in ci.yml festgeschrieben (Download wird dort verifiziert);
+# ein Rebuild/Pinning der Quellen hier ersetzt diese Prüfung nicht.
 # Die App bindet das AAR nur ein, wenn es in app-mobile/libs liegt (CI lädt es mit Prüfsummen-Pin).
 
 on:
@@ -19,10 +21,12 @@ on:
         default: '1.11.1'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
+    permissions:
+      contents: write # Release-Upload
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
