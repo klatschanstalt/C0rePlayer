@@ -68,7 +68,7 @@ Qualitätsauswahl (Auto/manuell), Geschwindigkeit, Sleep-Timer, Zoom/Crop, Hinte
 M3U-Encoding-Erkennung (BOM/Latin-1), XMLTV `encoding=` + `.xz`, Importbericht (importiert/übersprungen/fehlerhaft), Duplikaterkennung, verschlüsseltes Backup/Export/Import (Nutzerpasswort), Profile inkl. Kinderprofil (DB v3 + Migrationstest).
 **Abnahme:** Importtests mit defekten/großen/Latin-1-Dateien; Backup-Roundtrip; Migrationstest v2→v3.
 
-### ☐ 10 – Zusatzfunktionen (je mit Nutzen/Aufwand/Datenschutz-Bewertung in DECISIONS.md)
+### ☑ 10 – Zusatzfunktionen (PR #14, CI grün) (je mit Nutzen/Aufwand/Datenschutz-Bewertung in DECISIONS.md)
 App-Shortcuts, Glance-Widget „Favoriten“, Deep Links, lokale Empfehlungen, QR-Übertragung (ZXing, ohne Google-Dienste) – nur bei nachweisbarem Mehrwert.
 
 ### ☐ 11 – Performance

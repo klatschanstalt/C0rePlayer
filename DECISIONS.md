@@ -74,3 +74,29 @@ Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenst
 - `.xz` über `org.tukaani:xz` (Erkennung per Magic-Bytes wie gzip).
 - Backup: eigenes Format (Magic `C0RB`, Version, Iterationen, Salt, IV; Header als AAD), PBKDF2-HmacSHA256 210 000 Iterationen, AES-256-GCM. PIN-Hash und Dienst-Zugänge bewusst nicht im Backup; Sender/Kategorien werden nach Import per Neu-Sync erzeugt.
 - Profile: Standardprofil id=1 per Migration; Kinderprofil blendet PIN-gesperrte Kategorien unabhängig vom Tresor-Status aus, Verlassen nur mit PIN.
+
+## 2026-11-30 · Zusatzfunktionen (Paket 10)
+**Deep Links (`c0replayer://channel/{id}`, `vod/{id}`, `search?q=`, `livetv`)**
+- Nutzen: hoch (Automatisierung, Shortcuts/Widget, Erinnerungen, Android-TV-Launcher). Aufwand: gering (reiner Parser `DeepLinks`, `DeepLinkGate`).
+- Datenschutz/Sicherheit: Der Intent-Filter ist von außen erreichbar, daher gilt: nur numerische IDs > 0, Längenlimit, unbekannte Links werden still ignoriert. Sender-Links laufen durch `DeepLinkPolicy` (Kinderprofil blockiert gesperrte Kategorien, PIN-Kategorien bleiben bis zur Entsperrung zu). VOD-Detail prüft die Sperre selbst. Es gibt keine Aktionen mit Seiteneffekt (kein Löschen/Ändern).
+
+**App-Shortcuts (statisch: Live-TV, Suche; dynamisch: zuletzt gesehene Kanäle, max. 3)**
+- Nutzen: mittel (Schnellzugriff per Langdruck/Pinning). Aufwand: gering (`shortcuts.xml`, `LauncherIntegration`, `ShortcutPlanner`).
+- Datenschutz: Daten bleiben lokal; Launcher-Apps können Shortcut-Labels (Sendernamen) lesen. Daher keine Sender gesperrter Kategorien, nichts für Kinderprofil-Sperren, keine Logos/URLs im Shortcut. Dynamische Shortcuts sind profilabhängig (zuletzt gesehen des aktiven Profils).
+
+**Favoriten-Widget (Glance, bis zu 6 Favoriten, Tippen = Deep Link)**
+- Nutzen: mittel (Ein-Tipp-Start vom Homescreen). Aufwand: mittel (Glance-Abhängigkeit, Receiver, Hilt-EntryPoint). Aktualisierung nur bei geöffneter App (kein periodischer Update-Job, `updatePeriodMillis=0`).
+- Datenschutz: Das Widget ist auf dem Sperrbildschirm/Homescreen sichtbar und zeigt Sendernamen. Es blendet Kinderprofil-gesperrte, PIN-gesperrte und ausgeblendete Sender aus. Favoriten sind in der DB global (nicht pro Profil); die Profilwirkung beschränkt sich auf Kindersicherung. Keine Netzwerkzugriffe, keine Logos (BYOC, kein Nachladen).
+
+### Lokale Empfehlungen („Für dich“)
+- Nutzen: mittel. Zeigt ungesehene Titel passend zu Genres/Kategorien des aktiven Profils; hilft bei großen BYOC-Katalogen.
+- Aufwand: gering. Reine Funktion `Recommender` (core:data), Kandidaten aus `recentlyAdded` plus Top-3-Kategorien, Carousel erst ab 3 Treffern.
+- Datenschutz: unkritisch. Alles on-device, keine Netzwerkaufrufe, kein Profiling außerhalb des Geräts. Kinderprofil: gesperrte Kategorien werden ausgefiltert.
+- Grenzen: Qualität hängt von Genre-Metadaten der Quelle ab (M3U oft ohne Genre, dann nur Kategorie-Gewichtung). Basis ist "Weiterschauen" (max. 20, fertig gesehene fehlen).
+
+### QR-Übertragung einer Quelle
+- Nutzen: hoch auf TV/Tablet (kein Tippen langer URLs), ohne Google-Dienste (ZXing).
+- Aufwand: mittel. Payload-Format + Krypto (BackupCrypto: PBKDF2 210k + AES-GCM), Dialoge, Scanner mit Kamera-Permission.
+- Datenschutz: Ohne Zugangsdaten werden Benutzername und URL-Query/Userinfo entfernt. Mit Zugangsdaten nur nach ausdrücklichem Schalter, verschlüsselt mit 12-stelligem Einmal-Code (Crockford-Base32, 60 Bit) + PBKDF2 210k; Code wird getrennt vom QR angezeigt.
+- Restrisiken: Secrets im URL-Pfad (z. B. /user/pass/) werden im Klartext-Modus nicht erkannt; Dialog mit FLAG_SECURE gegen Screenshots geschützt.
+- Kinderprofil: Player verweigert gesperrte Sender auch beim Zappen/Deep Link.
