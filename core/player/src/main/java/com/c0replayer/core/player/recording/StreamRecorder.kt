@@ -180,18 +180,25 @@ class StreamRecorder @Inject constructor(
         }
     }
 
+    /**
+     * Lädt ein Segment vollständig in den Speicher und schreibt es erst dann – so hinterlässt ein
+     * Wiederholversuch keine halben Segmente in der Datei. HLS-Segmente sind wenige MB groß.
+     */
     private fun download(url: String, request: RecordingRequest, output: OutputStream): Long {
-        var attempt = 0
-        while (true) {
+        var lastError: IOException? = null
+        repeat(SEGMENT_RETRIES + 1) {
             try {
-                okHttpClient.newCall(httpRequest(url, request)).execute().use { response ->
+                val bytes = okHttpClient.newCall(httpRequest(url, request)).execute().use { response ->
                     if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-                    return response.body.byteStream().copyTo(output, BUFFER_SIZE)
+                    response.body.bytes()
                 }
+                output.write(bytes)
+                return bytes.size.toLong()
             } catch (e: IOException) {
-                if (++attempt > SEGMENT_RETRIES) throw e
+                lastError = e
             }
         }
+        throw lastError ?: IOException("Segment nicht ladbar")
     }
 
     private fun httpRequest(url: String, request: RecordingRequest): Request = Request.Builder().url(url)
