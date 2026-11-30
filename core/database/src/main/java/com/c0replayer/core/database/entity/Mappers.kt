@@ -44,7 +44,8 @@ fun WatchProgressEntity.asModel() = WatchProgress(contentKey, type, itemId, titl
 fun ProfileEntity.asModel() = Profile(id, name, isKids)
 fun Profile.asEntity() = ProfileEntity(id, name, isKids)
 
-fun WatchProgress.asEntity() = WatchProgressEntity(contentKey, type, itemId, title, posterUrl, streamUrl, positionMs, durationMs, updatedAt, isCompleted)
+fun WatchProgress.asEntity(profileId: Long = 1) =
+    WatchProgressEntity(contentKey, type, itemId, title, posterUrl, streamUrl, positionMs, durationMs, updatedAt, isCompleted, profileId)
 
 fun ReminderEntity.asModel() = Reminder(id, programId, channelId, title, channelName, startMs)
 fun Reminder.asEntity() = ReminderEntity(id, programId, channelId, title, channelName, startMs)

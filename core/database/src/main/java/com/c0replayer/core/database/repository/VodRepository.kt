@@ -55,11 +55,11 @@ class VodRepository @Inject constructor(
 
     suspend fun getEpisode(id: Long): Episode? = vodDao.getEpisode(id)?.asModel()
 
-    fun continueWatching(limit: Int = 20): Flow<List<WatchProgress>> =
-        progressDao.observeContinueWatching(limit).map { list -> list.map { it.asModel() } }
+    fun continueWatching(profileId: Long, limit: Int = 20): Flow<List<WatchProgress>> =
+        progressDao.observeContinueWatching(profileId, limit).map { list -> list.map { it.asModel() } }
 
-    fun progressFor(keys: List<String>): Flow<Map<String, WatchProgress>> =
-        progressDao.observeByKeys(keys).map { list -> list.associate { it.contentKey to it.asModel() } }
+    fun progressFor(profileId: Long, keys: List<String>): Flow<Map<String, WatchProgress>> =
+        progressDao.observeByKeys(profileId, keys).map { list -> list.associate { it.contentKey to it.asModel() } }
 
-    suspend fun removeProgress(key: String) = progressDao.delete(key)
+    suspend fun removeProgress(profileId: Long, key: String) = progressDao.delete(profileId, key)
 }

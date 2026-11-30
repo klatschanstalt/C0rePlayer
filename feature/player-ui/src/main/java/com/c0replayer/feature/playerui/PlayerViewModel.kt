@@ -368,7 +368,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     private suspend fun resolveProgress(key: String): Resolution {
-        val progress = progressDao.get(key) ?: return resolveFromKey(key)
+        val progress = progressDao.get(preferences.activeProfileId.first(), key) ?: return resolveFromKey(key)
         return when (progress.type) {
             ProgressType.MOVIE -> resolveMovie(progress.itemId)
             ProgressType.EPISODE -> resolveEpisode(progress.itemId)

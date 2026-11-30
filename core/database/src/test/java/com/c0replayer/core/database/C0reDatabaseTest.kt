@@ -189,7 +189,22 @@ class C0reDatabaseTest {
         val dao = db.watchProgressDao()
         dao.upsert(WatchProgressEntity("movie:1", ProgressType.MOVIE, 1, "A", null, "u", 1_000, 10_000, 2, false))
         dao.upsert(WatchProgressEntity("movie:2", ProgressType.MOVIE, 2, "B", null, "u", 9_900, 10_000, 3, true))
-        assertThat(dao.observeContinueWatching().first().map { it.contentKey }).containsExactly("movie:1")
+        assertThat(dao.observeContinueWatching(1L).first().map { it.contentKey }).containsExactly("movie:1")
+    }
+
+    @Test
+    fun progress_isSeparatedPerProfile() = runTest {
+        val dao = db.watchProgressDao()
+        dao.upsert(WatchProgressEntity("movie:1", ProgressType.MOVIE, 1, "A", null, "u", 1_000, 10_000, 2, false, profileId = 1))
+        dao.upsert(WatchProgressEntity("movie:1", ProgressType.MOVIE, 1, "A", null, "u", 7_000, 10_000, 3, false, profileId = 2))
+        assertThat(dao.get(1L, "movie:1")?.positionMs).isEqualTo(1_000L)
+        assertThat(dao.get(2L, "movie:1")?.positionMs).isEqualTo(7_000L)
+        assertThat(dao.observeByKeys(2L, listOf("movie:1")).first()).hasSize(1)
+        dao.delete(2L, "movie:1")
+        assertThat(dao.get(2L, "movie:1")).isNull()
+        assertThat(dao.get(1L, "movie:1")).isNotNull()
+        dao.deleteForProfile(1L)
+        assertThat(dao.observeContinueWatching(1L).first()).isEmpty()
     }
 
     @Test

@@ -190,9 +190,13 @@ data class EpisodeEntity(
     @ColumnInfo(defaultValue = "NULL") val tmdbId: Long? = null,
 )
 
-@Entity(tableName = "watch_progress", indices = [Index(value = ["completed", "updatedAt"])])
+@Entity(
+    tableName = "watch_progress",
+    primaryKeys = ["profileId", "contentKey"],
+    indices = [Index(value = ["profileId", "completed", "updatedAt"])],
+)
 data class WatchProgressEntity(
-    @PrimaryKey val contentKey: String,
+    val contentKey: String,
     val type: ProgressType,
     val itemId: Long,
     val title: String,

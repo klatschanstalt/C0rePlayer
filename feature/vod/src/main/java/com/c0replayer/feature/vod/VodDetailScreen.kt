@@ -203,7 +203,13 @@ private fun DetailBody(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.m)) {
                     MetaRow(item)
-                    if (state.isSeries) {
+                    if (state.isBlocked) {
+                        Text(
+                            text = stringResource(R.string.vod_detail_blocked_kids),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    } else if (state.isSeries) {
                         SeriesActions(state, onPlayEpisode, primaryAction)
                     } else {
                         MovieActions(state, item, onPlayMovie, onDownloadMovie, primaryAction)
@@ -218,7 +224,7 @@ private fun DetailBody(
                 }
             }
         }
-        if (state.isSeries) {
+        if (state.isSeries && !state.isBlocked) {
             seriesSection(state, onPlayEpisode, onDownloadEpisode, onSelectSeason, onRetryEpisodes)
         }
     }

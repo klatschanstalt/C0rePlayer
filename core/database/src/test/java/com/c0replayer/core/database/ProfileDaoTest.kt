@@ -44,13 +44,17 @@ class ProfileDaoTest {
     }
 
     @Test
-    fun deletingProfile_movesProgressToDefault() = runTest {
+    fun deletingProfile_deletesOnlyItsProgress() = runTest {
         val id = dao.insert(ProfileEntity(name = "Gast"))
         db.watchProgressDao().upsert(
             WatchProgressEntity("movie:1", ProgressType.MOVIE, 1, "A", null, "u", 1_000, 10_000, 2, false, profileId = id),
         )
-        dao.reassignProgressToDefault(id)
+        db.watchProgressDao().upsert(
+            WatchProgressEntity("movie:1", ProgressType.MOVIE, 1, "A", null, "u", 500, 10_000, 3, false, profileId = 1),
+        )
+        dao.deleteProgress(id)
         dao.delete(id)
-        assertThat(db.watchProgressDao().get("movie:1")?.profileId).isEqualTo(1L)
+        assertThat(db.watchProgressDao().get(id, "movie:1")).isNull()
+        assertThat(db.watchProgressDao().get(1L, "movie:1")?.positionMs).isEqualTo(500L)
     }
 }

@@ -24,6 +24,7 @@
     <string name="vod_detail_not_found_title">Titel nicht gefunden</string>
     <string name="vod_detail_not_found_message">Dieser Inhalt ist nicht mehr verfügbar. Möglicherweise wurde die Quelle aktualisiert oder entfernt.</string>
     <string name="vod_detail_rating">Bewertung</string>
+    <string name="vod_detail_blocked_kids">Dieser Inhalt ist gesperrt und im Kinderprofil nicht verfügbar.</string>
     <string name="vod_detail_play">Abspielen</string>
     <string name="vod_detail_resume">Fortsetzen (%1$s)</string>
     <string name="vod_detail_play_episode">Abspielen %1$s</string>

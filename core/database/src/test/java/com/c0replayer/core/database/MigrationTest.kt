@@ -8,7 +8,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Prüft die Migrationen v1 → v2 (externe IMDb-/TMDb-IDs) und v2 → v3 (Profile) gegen die exportierten Room-Schemata. */
+/** Prüft die Migrationen v1 → v2 (externe IMDb-/TMDb-IDs) v2 → v3 (Profile) und v3 → v4 (Fortschritt pro Profil) gegen die exportierten Room-Schemata. */
 @RunWith(RobolectricTestRunner::class)
 class MigrationTest {
     @get:Rule
@@ -64,9 +64,38 @@ class MigrationTest {
     }
 
     @Test
-    fun migrateAll_from1To3() {
+    fun migrate3To4_keepsProgressAndAllowsSameKeyPerProfile() {
+        helper.createDatabase(DB, 3).use { db ->
+            db.execSQL("INSERT INTO profiles (id, name, isKids) VALUES (2, 'Kid', 1)")
+            db.execSQL(
+                "INSERT INTO watch_progress (contentKey, type, itemId, title, streamUrl, positionMs, durationMs, updatedAt, completed, profileId) " +
+                    "VALUES ('MOVIE:1', 'MOVIE', 1, 'Film', 'https://example.invalid/a', 5000, 10000, 42, 0, 2)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(DB, 4, true, C0reDatabase.MIGRATION_3_4).use { db ->
+            db.query("SELECT title, positionMs, profileId FROM watch_progress WHERE contentKey = 'MOVIE:1'").use { c ->
+                assertThat(c.count).isEqualTo(1)
+                c.moveToFirst()
+                assertThat(c.getString(0)).isEqualTo("Film")
+                assertThat(c.getLong(1)).isEqualTo(5000L)
+                assertThat(c.getLong(2)).isEqualTo(2L)
+            }
+            db.execSQL(
+                "INSERT INTO watch_progress (contentKey, type, itemId, title, streamUrl, positionMs, durationMs, updatedAt, completed, profileId) " +
+                    "VALUES ('MOVIE:1', 'MOVIE', 1, 'Film', 'https://example.invalid/a', 100, 10000, 43, 0, 1)",
+            )
+            db.query("SELECT COUNT(*) FROM watch_progress").use { c ->
+                c.moveToFirst()
+                assertThat(c.getInt(0)).isEqualTo(2)
+            }
+        }
+    }
+
+    @Test
+    fun migrateAll_from1To4() {
         helper.createDatabase(DB, 1).close()
-        helper.runMigrationsAndValidate(DB, 3, true, *C0reDatabase.ALL_MIGRATIONS).close()
+        helper.runMigrationsAndValidate(DB, 4, true, *C0reDatabase.ALL_MIGRATIONS).close()
     }
 
     private companion object {

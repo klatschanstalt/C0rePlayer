@@ -7,6 +7,8 @@ import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.datastore.PinCheck
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.ContentKind
+import com.c0replayer.core.model.ProfileFilter
+import com.c0replayer.core.data.profile.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +32,7 @@ data class CategoryEditorState(
 class CategoryEditorViewModel @Inject constructor(
     private val repository: LiveRepository,
     private val parentalSession: ParentalSession,
+    profileRepository: ProfileRepository,
 ) : ViewModel() {
 
     private val kind = MutableStateFlow(ContentKind.LIVE)
@@ -39,7 +42,11 @@ class CategoryEditorViewModel @Inject constructor(
         repositoryCategories(),
         parentalSession.unlocked,
         parentalSession.isPinSet,
-    ) { k, cats, unlocked, pinSet -> CategoryEditorState(k, cats.filter { it.kind == k }, unlocked, pinSet) }
+        profileRepository.activeProfile,
+    ) { k, cats, unlocked, pinSet, profile ->
+        // Kinderprofil: gesperrte Kategorien nicht anzeigen (und damit nicht bearbeitbar).
+        CategoryEditorState(k, ProfileFilter.visibleCategories(cats.filter { it.kind == k }, profile), unlocked, pinSet)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoryEditorState())
 
     private fun repositoryCategories() = combine(

@@ -16,17 +16,23 @@ interface WatchProgressDao {
     @Upsert
     suspend fun upsert(progress: WatchProgressEntity)
 
-    @Query("SELECT * FROM watch_progress WHERE completed = 0 AND positionMs > 0 ORDER BY updatedAt DESC LIMIT :limit")
-    fun observeContinueWatching(limit: Int = 20): Flow<List<WatchProgressEntity>>
+    @Query(
+        "SELECT * FROM watch_progress WHERE profileId = :profileId AND completed = 0 AND positionMs > 0 " +
+            "ORDER BY updatedAt DESC LIMIT :limit",
+    )
+    fun observeContinueWatching(profileId: Long, limit: Int = 20): Flow<List<WatchProgressEntity>>
 
-    @Query("SELECT * FROM watch_progress WHERE contentKey = :key")
-    suspend fun get(key: String): WatchProgressEntity?
+    @Query("SELECT * FROM watch_progress WHERE profileId = :profileId AND contentKey = :key")
+    suspend fun get(profileId: Long, key: String): WatchProgressEntity?
 
-    @Query("SELECT * FROM watch_progress WHERE contentKey IN (:keys)")
-    fun observeByKeys(keys: List<String>): Flow<List<WatchProgressEntity>>
+    @Query("SELECT * FROM watch_progress WHERE profileId = :profileId AND contentKey IN (:keys)")
+    fun observeByKeys(profileId: Long, keys: List<String>): Flow<List<WatchProgressEntity>>
 
-    @Query("DELETE FROM watch_progress WHERE contentKey = :key")
-    suspend fun delete(key: String)
+    @Query("DELETE FROM watch_progress WHERE profileId = :profileId AND contentKey = :key")
+    suspend fun delete(profileId: Long, key: String)
+
+    @Query("DELETE FROM watch_progress WHERE profileId = :profileId")
+    suspend fun deleteForProfile(profileId: Long)
 }
 
 @Dao
