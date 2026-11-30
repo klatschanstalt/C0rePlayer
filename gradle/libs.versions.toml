@@ -39,7 +39,7 @@ paging = "3.5.3"
 # Paket 11: Performance
 profileinstaller = "1.4.1"
 benchmarkMacro = "1.4.1"
-uiautomator = "2.3.0"
+uiautomator = "2.4.1"
 testExtJunit = "1.3.0"
 
 [libraries]
