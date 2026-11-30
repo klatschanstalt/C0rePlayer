@@ -30,7 +30,7 @@ val LocalC0reGlass = staticCompositionLocalOf { C0reGlass(blurEnabled = false, i
 val LocalC0reExtendedColors = staticCompositionLocalOf { LightExtendedColors }
 
 /**
- * Wurzel-Theme „C0re Glass“.
+ * Wurzel-Theme „C0re Liquid Glass“ (Farbschema wechselt animiert).
  *
  * @param dynamicColor Material You (API 31+); Markenfarben werden dann durch Systemfarben ersetzt.
  * @param oledBlack im Dark Mode reines Schwarz für Hintergrund/Surface (auch mit Dynamic Color).
@@ -67,6 +67,8 @@ fun C0reTheme(
     }
     val motion = remember(capability.reducedMotion) { C0reMotion(reducedMotion = capability.reducedMotion) }
 
+    val animatedScheme = animateC0reColorScheme(colorScheme, motion.fade(THEME_FADE_MS))
+
     CompositionLocalProvider(
         LocalC0reSpacing provides C0reSpacing(),
         LocalC0reRadii provides C0reRadii.Default,
@@ -76,13 +78,16 @@ fun C0reTheme(
         LocalC0reExtendedColors provides if (isDark) DarkExtendedColors else LightExtendedColors,
     ) {
         MaterialTheme(
-            colorScheme = colorScheme,
+            colorScheme = animatedScheme,
             typography = C0reTypography,
             shapes = C0reShapes,
             content = content,
         )
     }
 }
+
+/** Dauer des animierten Light/Dark-Wechsels. */
+private const val THEME_FADE_MS = 350
 
 /** Zugriff auf alle Tokens: `C0reTheme.spacing.l`, `C0reTheme.radii.m`, `C0reTheme.motion.standard()` … */
 object C0reTheme {

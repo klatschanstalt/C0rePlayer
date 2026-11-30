@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
+import com.c0replayer.core.designsystem.theme.C0reBrand
 import com.c0replayer.core.designsystem.theme.C0reTheme
 
 /** Stärke einer Glasfläche. */
@@ -63,7 +64,7 @@ object GlassDefaults {
         val container = if (glass.isDark) colors.surfaceContainer else colors.surfaceContainerLowest
         val outlineVariant = colors.outlineVariant
         return remember(glass, level, dark, surface, container, outlineVariant) {
-            val tint = Color.White.copy(alpha = if (dark) level.darkTintAlpha else level.lightTintAlpha)
+            val tint = (if (dark) C0reBrand.Ice else Color.White).copy(alpha = if (dark) level.darkTintAlpha else level.lightTintAlpha)
             val fallback = container.copy(alpha = glass.fallbackAlpha)
             // Lichtkante: oben heller, unten zurückhaltend (Light: unten leicht abgesetzt, damit die Fläche Kontur behält).
             val hairline = if (dark) {
