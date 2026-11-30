@@ -12,6 +12,10 @@ on:
         description: 'Baseline-Profil auf Emulator generieren (Artefakt baseline-prof)'
         type: boolean
         default: false
+      open_profile_pr:
+        description: 'Generiertes Profil als PR nach app-mobile/src/main/baseline-prof.txt vorschlagen'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -121,3 +125,37 @@ jobs:
           path: perf-results/
           retention-days: 14
           if-no-files-found: warn
+
+  profile-pr:
+    needs: perf
+    if: ${{ inputs.generate_profile && inputs.open_profile_pr }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v5
+        with:
+          name: baseline-prof
+          path: ${{ runner.temp }}/baseline-prof
+      - name: Profil prüfen und als PR vorschlagen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          src=$(find "$RUNNER_TEMP/baseline-prof" -name '*baseline-prof.txt' | head -1)
+          test -n "$src" || { echo "Kein Profil gefunden"; exit 1; }
+          # Nur ART-Profilregeln zulassen (Flags + Klassen-/Methodensignatur)
+          if grep -vqE '^[HSP]*L[^ ]+;(->[^ ]+)?$' "$src"; then echo "Unerwartete Zeilen im Profil"; exit 1; fi
+          cp "$src" app-mobile/src/main/baseline-prof.txt
+          git diff --quiet && { echo "Keine Änderung"; exit 0; }
+          branch="perf/baseline-profile-${{ github.run_id }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -am "perf: generiertes Baseline-Profil (Lauf ${{ github.run_id }})"
+          git push origin "$branch"
+          gh pr create --base "${{ github.ref_name }}" --head "$branch" \
+            --title "perf: generiertes Baseline-Profil" \
+            --body "Automatisch auf dem CI-Emulator erzeugt (Perf-Lauf ${{ github.run_id }}). Enthält ausschließlich ART-Profilregeln."
+
