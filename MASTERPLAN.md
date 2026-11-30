@@ -1,0 +1,81 @@
+# MASTERPLAN – C0rePlayer Next Generation
+
+Ausgangsstand: **v1.0.1** (2026-11-29). Ziel: moderne Premium-IPTV-App für Smartphones, Tablets, Foldables und Android TV in **einer** APK – updatefähig (Paket-ID, Signatur, Nutzerdaten bleiben erhalten), 100 % kostenlos, BYOC, ohne Tracking.
+
+**Arbeitsweise:** ein Branch + PR pro Paket, Verifikation ausschließlich über CI, Merge/Tag durch den Nutzer. Status-Legende: ☐ offen · ◐ in Arbeit · ☑ erledigt (CI-verifiziert) · ⊘ blockiert/verschoben (mit Begründung).
+
+## Reihenfolge
+
+```
+0 → 1 (v1.0.2) → 2 → 3 → 4 → 5 ∥ 6 → 7 ∥ 8 (v1.5.0) → 9 → 10 → 11 → 12 (v2.0.0)
+```
+
+## Arbeitspakete
+
+### ☑ 0 – Doku-Basis
+CLAUDE.md (TV erlaubt, CI-only, PR-Workflow), AGENTS.md, ARCHITECTURE.md, DECISIONS.md, SECURITY.md, PROJECT_STATUS_REPORT.md.
+**Abnahme:** Dokumente vorhanden, widerspruchsfrei zu CLAUDE.md.
+
+### ☐ 1 – Kritische Fixes → v1.0.2
+| Bereich | Fix | Fundstelle |
+|---|---|---|
+| Sync | `removeStale` nur für erfolgreich geladene Inhaltsarten (Xtream VOD/Serien, Jellyfin-Live, Stremio) – kein Datenverlust bei Teilausfall/`{}`-Antwort | `core/data/.../SourceSyncRepository.kt` |
+| Sync | Defektes einzelnes JSON-Element überspringen statt Gesamtabbruch | `core/network/.../XtreamClient.kt` |
+| Sync | Lange Importe als Foreground-Worker (`setForeground`, `dataSync`) | `SourceSyncWorker.kt` |
+| Datenschutz | `AppError.from` / `HttpStreams.toAppError` schwärzen; `UrlRedactor` erkennt Kurzform `host/user/pass/123.ts` | `core/common/AppError.kt`, `UrlRedactor.kt` |
+| Player | Cast: MIME-Typ setzen, nicht castbare Formate (TS) abfangen | `core/player/.../CastManager.kt` |
+| Player | MediaSession nach Player-Neubau neu binden | `C0rePlaybackService.kt`, `C0rePlayerManager.kt` |
+| Player | Audio-Delay übersteht Sink-Reset; Stille blockweise schreiben | `AudioDelayProcessor.kt` |
+| Player | Downloads mit Quellen-User-Agent | `OfflineDownloadManager.kt` |
+| Player | Externe Untertitel ohne Re-Prepare/Trakt-STOP | `C0rePlayerManager.kt` |
+| Player | Kein Retry bei 401/403/404 | `SmartReconnectLoadErrorPolicy.kt` |
+| Sicherheit | Session-Controller nur eigene App + System (Media-Controller, SystemUI) | `C0rePlaybackService.kt` |
+| Sicherheit | `dataExtractionRules`/Backup-Regeln: verschlüsselte DataStores ausschließen | Manifest, `res/xml` |
+| Sicherheit | PIN-Sperre unabhängig von Wanduhr (elapsedRealtime + Boot-Erkennung) | `ParentalControl.kt` |
+| UI | EPG-Jetzt-Linie tickt (minütlicher Takt) | `EpgViewModel.kt` |
+**Abnahme:** Regressionstest je Bug, CI grün, Release-APK installierbar über v1.0.1.
+
+### ☐ 2 – Toolchain-Modernisierung
+Gradle 9.x, AGP 9.x (eingebautes Kotlin), Kotlin 2.4.x, KSP2, Compose BOM aktuell, Media3 1.11.x, Room 2.7+, Hilt aktuell, OkHttp 5, Coil 3.x, Navigation aktuell; compileSdk/targetSdk 36; Configuration Cache; Lint + OSV-Scanner in CI; JVM-Toolchain 21. Exakte Versionen aus Maven-Metadaten, Begründung in DECISIONS.md.
+**Abnahme:** CI grün, R8-Release baut + Zertifikatsprüfung ok, Migrationstests grün, keine neuen Lint-Fehler.
+
+### ☐ 3 – Designsystem „C0re Glass“ + Branding
+Neues Modul `:core:designsystem`: Tokens (Farbe, Typo, Spacing, Radien, Motion), Liquid-Glass-Komponenten mit Fallback (RenderEffect-Blur ab API 31; Scrim/Verlauf auf API 29–30, Low-RAM und „Animationen reduzieren“), eigenständige Light/Dark-Paletten (WCAG AA), OLED-Schwarz, Dynamic Color optional, Skeletons, Empty/Error-States, Haptik, gemeinsame Poster/Karten (Duplikate entfernen). Branding: adaptives + monochromes Vektor-Icon, Splash (`core-splashscreen`), TV-Banner, Notification-Icon, README-/Release-Assets.
+**Abnahme:** Roborazzi-Screenshot-Tests aller Komponenten in Light/Dark; Kontrastprüfung dokumentiert.
+
+### ☐ 4 – String-Ressourcen & Mehrsprachigkeit
+Alle UI-Texte nach `strings.xml` (DE + EN), Locale-abhängige Formatierung, Plurals.
+**Abnahme:** Lint `HardcodedText`/`SetTextI18n` ohne Funde; Screenshot-Test EN.
+
+### ☐ 5 – Frontend-Überarbeitung
+Onboarding, adaptive Layouts (WindowSizeClass, List-Detail für VOD/Settings), Paging3 für große Bibliotheken, Lade-/Fehlerzustände (Home, Live-TV), EPG-Tageswahl, Kategorien Drag & Drop, Einstellungen nach Bereichen + Expertenmodus, Predictive Back, Cutouts/Insets.
+**Abnahme:** Screenshot-Matrix Phone/Foldable/Tablet × Light/Dark; Compose-UI-Tests der Kernflows.
+
+### ☐ 6 – Android TV & D-Pad
+`LEANBACK_LAUNCHER` + Banner, `touchscreen required=false`, sichtbarer Fokus, Startfokus, D-Pad/Medientasten im Player, 10-Fuß-Layout.
+**Abnahme:** UI-Tests mit Key-Events; TV-Screenshot-Tests; Manifest-Prüfung.
+
+### ☐ 7 – Multimedia-Engine
+FFmpeg-Audio-Decoder (AC3/EAC3/DTS/MP2) über vorgebautes LGPL-Artefakt falls Media3-kompatibel; MIME-Erkennung (Content-Type, Xtream-Muster); Frame-Rate-Anpassung; HDR/DV-Fähigkeitserkennung; UDP/RTP + MulticastLock; Stream-Failover (gleiche `tvg-id`); Reconnect auch VOD; Lautheitsangleichung/DRC; Statistik-Overlay; Aufnahme ungeschützter TS/HLS-Streams. Keine DRM-Umgehung.
+**Abnahme:** Unit-/Robolectric-Tests; Hardware-abhängige Punkte als „Gerätetest ausstehend“ dokumentiert.
+
+### ☐ 8 – Premium-Player
+Qualitätsauswahl (Auto/manuell), Geschwindigkeit, Sleep-Timer, Zoom/Crop, Hintergrundwiedergabe (Option), PiP-RemoteActions, Smart-Zapping (letzter Sender, Vorschau), kontextbezogene Experten-Menüs.
+**Abnahme:** ViewModel-/Logiktests; Screenshot-Tests der Overlays Light/Dark.
+
+### ☐ 9 – Quellen & Datenpflege
+M3U-Encoding-Erkennung (BOM/Latin-1), XMLTV `encoding=` + `.xz`, Importbericht (importiert/übersprungen/fehlerhaft), Duplikaterkennung, verschlüsseltes Backup/Export/Import (Nutzerpasswort), Profile inkl. Kinderprofil (DB v3 + Migrationstest).
+**Abnahme:** Importtests mit defekten/großen/Latin-1-Dateien; Backup-Roundtrip; Migrationstest v2→v3.
+
+### ☐ 10 – Zusatzfunktionen (je mit Nutzen/Aufwand/Datenschutz-Bewertung in DECISIONS.md)
+App-Shortcuts, Glance-Widget „Favoriten“, Deep Links, lokale Empfehlungen, QR-Übertragung (ZXing, ohne Google-Dienste) – nur bei nachweisbarem Mehrwert.
+
+### ☐ 11 – Performance
+Vorher/Nachher: APK-Größe, Methodenanzahl, Kaltstart (Macrobenchmark auf CI-Emulator, falls stabil). Baseline-/Startup-Profile, Compose-Stability-Konfiguration, Main-Thread-Entlastung (MediaCodecList, SimpleCache), Coil-Konfiguration mit gemeinsamem OkHttp.
+**Abnahme:** Messwerte in PROJECT_STATUS_REPORT.md.
+
+### ☐ 12 – Sicherheits-Audit & Abschluss → v2.0.0
+Audit (`security-audit`/`security-verify`), `network_security_config` (Klartext begründet), Abhängigkeits-CVE-Prüfung, Gesamtprüfung gegen Abschlusskriterien, README/Docs final.
+
+## Externe Grenzen
+Nicht in CI prüfbar (Gerätetest durch Nutzer): Hardware-Decoder, HDR/Dolby Vision, Audio-Passthrough, Bildwiederholraten, reale Provider, reale TV-Geräte, Akkuverbrauch. Kostenpflichtige Dienste oder neue Signaturschlüssel nur nach Rückfrage.

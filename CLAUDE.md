@@ -22,8 +22,10 @@ Dieses Projekt läuft auf einem Produktiv-Server, auf dem bereits zahlreiche and
 ---
 
 ## 1. Produkt-Spezifikation & Scope
-* **Zielplattform:** Android Smartphones & Tablets (API 29 / Android 10 bis API 35 / Android 15), Hoch- und Querformat, Split-Screen sowie systemweites Picture-in-Picture (PiP).
-* **Kein TV / Kein Billing / Kein VPN / Kein DVR:** Keine Android-TV/Leanback-Module, keine Paywalls, keine In-App-Käufe, kein VPN-Client und kein DVR-Server.
+* **Zielplattform:** Android Smartphones, Tablets, Foldables sowie Android TV / Google TV (minSdk 29 / Android 10 bis zum aktuellen targetSdk), Hoch- und Querformat, Split-Screen, systemweites Picture-in-Picture (PiP), Touch, D-Pad, Fernbedienung und Tastatur.
+* **Eine APK für alle Geräte:** Android TV wird in derselben App (`:app-mobile`, gleiche Paket-ID und Signatur) unterstützt – Leanback-Launcher-Eintrag, D-Pad-Fokus und 10-Fuß-Layouts in den bestehenden Compose-Screens. Kein separates TV-Modul.
+* **Kein Billing / Kein VPN / Kein DVR-Server:** Keine Paywalls, keine In-App-Käufe, kein VPN-Client, kein DVR-Server. Lokale Aufnahme ungeschützter Streams ist erlaubt; keine Umgehung von DRM/Kopierschutz.
+* **Update-Kompatibilität:** Paket-ID `com.c0replayer.mobile`, Signaturzertifikat und Nutzerdaten (Room-Migrationen, DataStore-Schlüssel) bleiben über alle Versionen erhalten.
 * **100 % Kostenloses Funktionsmodell:** Alle Funktionen (inkl. unbegrenztem EPG-Scrollen, Event-Carousels mit direktem Kanalstart, Push-Erinnerungen, OpenSubtitles-Suche über benutzerdefinierbaren API-Key, 4K HDR/Dolby Vision/Atmos, 4x Multi-View, Audio-Sync, Catch-up und Offline-Downloads) sind uneingeschränkt frei zugänglich.
 * **Striktes BYOC (Bring Your Own Content):** Die App startet komplett leer ohne vorinstallierte Sender, Logos oder Demo-URLs (Google Play Store Compliance).
 
@@ -52,12 +54,14 @@ Dieses Projekt läuft auf einem Produktiv-Server, auf dem bereits zahlreiche and
 * **OOM-Sicherheit:** Playlists mit >100.000 Zeilen und XMLTV-Dateien mit >100 MB dürfen niemals komplett in den RAM geladen werden. Nutze Streaming-Parser und Room-Batches à 1.000 Einträge.
 * **Smart Reconnects:** Bei `HttpDataSourceException` im Live-Stream führt ExoPlayer einen automatischen Exponential-Backoff-Reconnect durch, ohne den Player zu schließen.
 * **Multi-View Hardware-Schutz:** Prüfe `MediaCodecList` vor dem Öffnen weiterer Slots; Slot 0 nutzt Hardware-Decoding, Slots 1–3 fallen bei Bedarf automatisch auf Software-Decoding oder niedrigere Bitraten zurück.
-* **Token- & Build-Effizienz:** Nutze immer `GRADLE_USER_HOME=/Projects/C0rePlayer/.gradle-local ./gradlew testDebugUnitTest :app-mobile:assembleDebug --no-daemon` zur Verifikation.
+* **Verifikation ausschließlich über CI:** Lokale Gradle-Builds sind auf diesem Server untersagt (ein lokaler Release-Build hat den Server zum Absturz gebracht). Verifiziert wird über GitHub Actions (`ci.yml`: `testDebugUnitTest :app-mobile:assembleDebug`; `release.yml`: signierter R8-Release). Ergebnisse werden per `gh run watch` / `gh api …/jobs/<id>/logs` ausgewertet.
+* **Arbeitsablauf:** Jedes Arbeitspaket aus `MASTERPLAN.md` auf eigenem Branch mit eigenem PR; ein Paket gilt erst als erledigt, wenn die CI grün ist. Gemergt und getaggt wird nur durch den Nutzer bzw. mit seiner ausdrücklichen Zustimmung.
+* **Projektdokumentation:** `MASTERPLAN.md` (Plan), `PROJECT_STATUS_REPORT.md` (nur verifizierter Stand), `ARCHITECTURE.md`, `DECISIONS.md`, `SECURITY.md`, `AGENTS.md` – nach jedem Paket aktualisieren, keine Redundanz.
 
 ---
 
-## 4. Autonomer 5-Sprint-Ausführungsplan
-Arbeite alle 5 Sprints nacheinander selbstständig ab. Nach jedem Sprint: (1) Unit-Tests & Debug-APK bauen, (2) eventuelle Compiler-/Testfehler beheben, (3) lokalen Git-Commit erstellen.
+## 4. Autonomer 5-Sprint-Ausführungsplan (abgeschlossen mit v1.0.0)
+Historisch – die laufende Weiterentwicklung folgt `MASTERPLAN.md`. Arbeite alle 5 Sprints nacheinander selbstständig ab. Nach jedem Sprint: (1) Unit-Tests & Debug-APK bauen, (2) eventuelle Compiler-/Testfehler beheben, (3) lokalen Git-Commit erstellen.
 
 1. **Sprint 1 — Domain-Modelle, Room + FTS5 Datenbank & Encrypted DataStore:**
    * Implementiere `:core:model`, `:core:common`, `:core:database` (alle Entities, DAOs, Composite-Indizes, FTS5-Triggers) und `:core:datastore`. Schreibe Room- & FTS5-Unit-Tests.
