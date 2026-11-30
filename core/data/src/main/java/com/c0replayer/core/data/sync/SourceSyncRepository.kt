@@ -28,6 +28,7 @@ import com.c0replayer.core.network.stremio.StremioMapper
 import com.c0replayer.core.network.xtream.XtreamClient
 import com.c0replayer.core.network.xtream.XtreamMapper
 import com.c0replayer.core.network.xtream.XtreamUrls
+import com.c0replayer.core.parsers.xmltv.XmltvParseStats
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -115,8 +116,9 @@ class SourceSyncRepository @Inject constructor(
         removeStale(source.id, token, ContentKind.entries)
         val epgUrl = source.epgUrl?.takeIf { it.isNotBlank() } ?: result.epgUrls.firstOrNull()
         val warnings = mutableListOf<String>()
-        val programs = epgUrl?.let { importEpg(source, it, token, warnings) } ?: 0
-        return SyncReport(result.channels, result.movies, result.series, programs, result.categories, warnings, skipped = result.skipped, duplicates = result.duplicates)
+        val epgStats = XmltvParseStats()
+        val programs = epgUrl?.let { importEpg(source, it, token, warnings, epgStats) } ?: 0
+        return SyncReport(result.channels, result.movies, result.series, programs, result.categories, warnings, skipped = result.skipped, failed = result.failed + epgStats.failed, duplicates = result.duplicates)
     }
 
     // ---------------------------------------------------------------- Xtream
@@ -136,14 +138,17 @@ class SourceSyncRepository @Inject constructor(
         val channelWriter = BatchWriter<ChannelImport>(database) { database.channelDao().upsertImports(it) }
         var order = 0
         var liveSkipped = 0
+        var liveUnmapped = 0
         val liveResult = xtream.streamLiveStreams(creds, onSkipped = { liveSkipped = it }) { dto ->
-            XtreamMapper.toChannel(dto, source.id, creds, order++)?.let { channelWriter.add(it.asImport(token)) }
+            val mapped = XtreamMapper.toChannel(dto, source.id, creds, order++)
+            if (mapped == null) liveUnmapped++ else channelWriter.add(mapped.asImport(token))
             if (order % 5_000 == 0) running(source, SyncPhase.CHANNELS, order)
         }
         // Ein „kein Array“ (z. B. `{}`) ist kein harter Abbruch, aber auch kein Beleg für eine leere Senderliste.
         if (liveResult is AppResult.Error && !XtreamClient.isUnexpectedFormat(liveResult.error)) liveResult.orThrow()
         channelWriter.flush()
         liveResult.onFailureWarn("Live-TV", warnings)
+        liveSkipped += liveUnmapped
         warnSkipped("Live-TV", liveSkipped, warnings)
         if (liveResult.isCompleteImport(liveSkipped)) completed += ContentKind.LIVE
 
@@ -154,9 +159,12 @@ class SourceSyncRepository @Inject constructor(
         upsertCategories(vodCats, token)
         val vodWriter = vodWriter()
         var vodSkipped = 0
+        var vodUnmapped = 0
         val vodResult = xtream.streamVodStreams(creds, onSkipped = { vodSkipped = it }) { dto ->
-            XtreamMapper.toMovie(dto, source.id, creds)?.let { vodWriter.add(it.asEntity(token)) }
+            val mapped = XtreamMapper.toMovie(dto, source.id, creds)
+            if (mapped == null) vodUnmapped++ else vodWriter.add(mapped.asEntity(token))
         }
+        vodSkipped += vodUnmapped
         vodResult.onFailureWarn("Filme", warnings)
         vodWriter.flush()
         warnSkipped("Filme", vodSkipped, warnings)
@@ -170,9 +178,12 @@ class SourceSyncRepository @Inject constructor(
         upsertCategories(seriesCats, token)
         val seriesWriter = vodWriter()
         var seriesSkipped = 0
+        var seriesUnmapped = 0
         val seriesResult = xtream.streamSeries(creds, onSkipped = { seriesSkipped = it }) { dto ->
-            XtreamMapper.toSeries(dto, source.id)?.let { seriesWriter.add(it.asEntity(token)) }
+            val mapped = XtreamMapper.toSeries(dto, source.id)
+            if (mapped == null) seriesUnmapped++ else seriesWriter.add(mapped.asEntity(token))
         }
+        seriesSkipped += seriesUnmapped
         seriesResult.onFailureWarn("Serien", warnings)
         seriesWriter.flush()
         warnSkipped("Serien", seriesSkipped, warnings)
@@ -180,8 +191,10 @@ class SourceSyncRepository @Inject constructor(
 
         removeStale(source.id, token, completed)
         val epgUrl = source.epgUrl?.takeIf { it.isNotBlank() } ?: XtreamUrls.xmltv(creds.baseUrl, creds.username, creds.password)
-        val programs = importEpg(source, epgUrl, token, warnings)
-        return SyncReport(channelWriter.written, movies, seriesWriter.written, programs, liveCats.size + vodCats.size + seriesCats.size, warnings, skipped = liveSkipped + vodSkipped + seriesSkipped)
+        val epgStats = XmltvParseStats()
+        val programs = importEpg(source, epgUrl, token, warnings, epgStats)
+        // Xtream-Elemente mit fehlendem/fehlerhaftem Pflichtfeld sind "fehlerhaft" (nicht absichtlich uebersprungen).
+        return SyncReport(channelWriter.written, movies, seriesWriter.written, programs, liveCats.size + vodCats.size + seriesCats.size, warnings, failed = liveSkipped + vodSkipped + seriesSkipped + epgStats.failed)
     }
 
     /**
@@ -338,14 +351,14 @@ class SourceSyncRepository @Inject constructor(
 
     // ---------------------------------------------------------------- Gemeinsam
 
-    private suspend fun importEpg(source: SourceConfig, url: String, token: Long, warnings: MutableList<String>): Int {
+    private suspend fun importEpg(source: SourceConfig, url: String, token: Long, warnings: MutableList<String>, stats: XmltvParseStats? = null): Int {
         running(source, SyncPhase.EPG)
         val known = database.channelDao().epgIdsForSource(source.id).toSet()
         if (known.isEmpty()) return 0
         val offset = source.epgOffsetMinutes + preferences.playerSettings.first().epgGlobalOffsetMinutes
         return try {
             val count = http.open(url, source.userAgent, ::openLocal) { input ->
-                epgImporter.import(source.id, input, known, token, offset) { running(source, SyncPhase.EPG, it) }
+                epgImporter.import(source.id, input, known, token, offset, stats) { running(source, SyncPhase.EPG, it) }
             }
             database.epgDao().deleteStale(source.id, token)
             count

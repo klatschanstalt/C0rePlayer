@@ -113,4 +113,28 @@ class ImportPipelineTest {
         assertThat(result.skipped).isEqualTo(1)
         assertThat(db.channelDao().countBySource(sourceId)).isEqualTo(3)
     }
+
+    @Test
+    fun playlistImport_countsInvalidUrlsAsFailed() = runTest {
+        val importer = PlaylistImporter(db, M3uParser())
+        val text = "#EXTM3U\n#EXTINF:-1,Gut\nhttps://stream.example.invalid/live/1.ts\n#EXTINF:-1,Kaputt\n1nvalid://x.example.invalid/a\n#EXTINF:-1,Leer\nhttp://\n"
+        val result = importer.import(sourceId, text.byteInputStream(), syncToken = 1, nowMs = 1_000)
+        assertThat(result.channels).isEqualTo(1)
+        assertThat(result.failed).isEqualTo(2)
+        assertThat(result.skipped).isEqualTo(0)
+    }
+
+    @Test
+    fun epgImport_countsProgrammesWithBadTimeAsFailed() = runTest {
+        val xml = """<tv>
+            <programme start="kaputt" stop="20240101130000 +0000" channel="ch0"><title>A</title></programme>
+            <programme start="20240101120000 +0000" stop="20240101130000 +0000" channel="ch0"></programme>
+        </tv>"""
+        val stats = com.c0replayer.core.parsers.xmltv.XmltvParseStats()
+        val importer = EpgImporter(db, XmltvParser(), SportEventClassifier())
+        val count = importer.import(sourceId, xml.byteInputStream(), setOf("ch0"), syncToken = 1, offsetMinutes = 0, stats = stats)
+        assertThat(count).isEqualTo(0)
+        assertThat(stats.failed).isEqualTo(1)
+        assertThat(stats.skipped).isEqualTo(1)
+    }
 }

@@ -5,6 +5,7 @@ import com.c0replayer.core.database.C0reDatabase
 import com.c0replayer.core.database.entity.EpgProgramEntity
 import com.c0replayer.core.database.util.BatchWriter
 import com.c0replayer.core.parsers.xmltv.SportEventClassifier
+import com.c0replayer.core.parsers.xmltv.XmltvParseStats
 import com.c0replayer.core.parsers.xmltv.XmltvParser
 import com.c0replayer.core.parsers.xmltv.XmltvProgramme
 import java.io.InputStream
@@ -25,13 +26,14 @@ class EpgImporter @Inject constructor(
         knownChannelIds: Set<String>,
         syncToken: Long,
         offsetMinutes: Int,
+        stats: XmltvParseStats? = null,
         onProgress: (Int) -> Unit = {},
     ): Int {
         val dao = database.epgDao()
         val writer = BatchWriter<EpgProgramEntity>(database) { dao.upsertAll(it) }
         val lowerKnown = knownChannelIds.mapTo(HashSet()) { it.lowercase() }
         val canonical = knownChannelIds.associateBy { it.lowercase() }
-        parser.parse(input, offsetMinutes) { items ->
+        parser.parse(input, offsetMinutes, stats = stats) { items ->
             for (item in items) {
                 if (item !is XmltvProgramme) continue
                 val key = item.channelId.lowercase()

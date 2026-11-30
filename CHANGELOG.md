@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.3 – 2026-11-30
+### Verbessert
+- Importbericht zählt unverwertbare Einträge als „fehlerhaft“ (M3U: ungültige URL oder lokales Schema wie file:// – wird aus Sicherheitsgründen nicht mehr importiert; XMLTV: unlesbare Startzeit; Xtream: fehlerhafte Elemente), getrennt von „übersprungen“.
+- Key-Event-UI-Tests für Player-Tasten (Play/Pause, Kanal ±, letzter Kanal, Spulen) und D-Pad-Fokusnavigation – Abnahme Paket 6 (OK-Taste auf Kacheln nur per Gerätetest prüfbar).
+- Statusbericht/Masterplan aktualisiert.
+
 ## 2.0.2 – 2026-11-30
 ### Verbessert
 - Generiertes Baseline-Profil (9 364 Regeln, CI-Emulator): Kaltstart −5,9 % (Median 692 → 651 ms, Perf-Lauf 46488409793).

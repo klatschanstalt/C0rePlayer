@@ -62,9 +62,9 @@ class M3uParser @Inject constructor() {
                     val entry = pending
                     pending = null
                     if (entry != null) {
-                        yield(entry.toEntry(line, header))
+                        if (isPlayableUrl(line)) yield(entry.toEntry(line, header)) else stats?.let { it.failed++ }
                     } else if (looksLikeUrl(line)) {
-                        yield(PendingEntry(title = line.substringAfterLast('/')).toEntry(line, header))
+                        if (isPlayableUrl(line)) yield(PendingEntry(title = line.substringAfterLast('/')).toEntry(line, header)) else stats?.let { it.failed++ }
                     } else {
                         stats?.skipped++ // weder Metadaten noch URL
                     }
@@ -204,6 +204,24 @@ class M3uParser @Inject constructor() {
         private val VOD_EXTENSIONS = setOf("mp4", "mkv", "avi", "mov", "webm", "m4v", "wmv", "flv", "mpg", "mpeg")
 
         fun looksLikeUrl(line: String): Boolean = line.contains("://")
+
+        /**
+         * Syntaktisch gültiges Schema (RFC 3986: Buchstabe, dann Buchstaben/Ziffern/+.-) mit nicht leerem Rest.
+         * Bewusst keine Schema-Whitelist: rtmp, rtsps, srt u. a. wurden bisher importiert und bleiben erhalten.
+         * Lokale/aktive Schemata aus fremden Playlists werden abgewiesen (Zugriff auf Gerätedateien).
+         */
+        private val BLOCKED_SCHEMES = setOf("file", "content", "data", "javascript", "android.resource")
+
+        fun isPlayableUrl(url: String): Boolean {
+            val idx = url.indexOf("://")
+            if (idx <= 0 || idx + 3 >= url.length) return false
+            if (!url[0].isLetter()) return false
+            for (i in 1 until idx) {
+                val c = url[i]
+                if (!(c.isLetterOrDigit() || c == '+' || c == '.' || c == '-')) return false
+            }
+            return url.substring(0, idx).lowercase() !in BLOCKED_SCHEMES
+        }
 
         fun guessKind(url: String): ContentKind {
             val path = url.substringBefore('?').lowercase()

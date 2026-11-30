@@ -207,6 +207,24 @@ class SourceSyncRepositoryTest {
     }
 
     @Test
+    fun xtreamSync_countsUnusableElementsAsFailed() = runTest {
+        xtreamOverrides["get_live_streams"] = {
+            jsonBody("""[{"stream_id":101,"name":"Sport 1","category_id":"1","epg_channel_id":"ch0"},{"name":"Ohne Id"},"kein Objekt"]""")
+        }
+        val (repo, sources, secure) = repository()
+        val id = sources.add(SourceConfig(name = "Xtream", type = SourceType.XTREAM, url = server.url("/").toString(), username = "user"))
+        secure.setCredentials(id, SourceCredentials(password = "pass"))
+
+        assertThat(repo.sync(id)).isTrue()
+
+        val report = (repo.status.value as SyncStatus.Finished).report
+        assertThat(report.channels).isEqualTo(1)
+        assertThat(report.failed).isEqualTo(2)
+        assertThat(report.skipped).isEqualTo(0)
+        assertThat(report.warnings.any { it.startsWith("Live-TV") }).isTrue()
+    }
+
+    @Test
     fun xtreamSync_failsWithReadableStatusOnBadCredentials() = runTest {
         val (repo, sources, secure) = repository()
         val id = sources.add(SourceConfig(name = "Xtream", type = SourceType.XTREAM, url = server.url("/").toString(), username = "user"))

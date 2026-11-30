@@ -26,12 +26,13 @@ class XmltvParser(
         input: InputStream,
         offsetMinutes: Int = 0,
         maxDescriptionLength: Int = 2_000,
+        stats: XmltvParseStats? = null,
         block: (Sequence<XmltvItem>) -> R,
     ): R = StreamSupport.maybeGunzip(input).use { stream ->
-        block(items(stream, offsetMinutes, maxDescriptionLength))
+        block(items(stream, offsetMinutes, maxDescriptionLength, stats))
     }
 
-    fun items(input: InputStream, offsetMinutes: Int = 0, maxDescriptionLength: Int = 2_000): Sequence<XmltvItem> = sequence {
+    fun items(input: InputStream, offsetMinutes: Int = 0, maxDescriptionLength: Int = 2_000, stats: XmltvParseStats? = null): Sequence<XmltvItem> = sequence {
         val parser = parserFactory()
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
         parser.setInput(input, null) // Encoding aus BOM/XML-Deklaration
@@ -42,7 +43,7 @@ class XmltvParser(
             if (event == XmlPullParser.START_TAG) {
                 when (parser.name) {
                     "channel" -> readChannel(parser)?.let { yield(it) }
-                    "programme" -> readProgramme(parser, offsetMs, maxDescriptionLength)?.let { yield(it) }
+                    "programme" -> readProgramme(parser, offsetMs, maxDescriptionLength, stats)?.let { yield(it) }
                 }
             }
             event = parser.next()
@@ -68,7 +69,7 @@ class XmltvParser(
         return XmltvChannel(id, names, icon)
     }
 
-    private fun readProgramme(parser: XmlPullParser, offsetMs: Long, maxDescriptionLength: Int): XmltvProgramme? {
+    private fun readProgramme(parser: XmlPullParser, offsetMs: Long, maxDescriptionLength: Int, stats: XmltvParseStats?): XmltvProgramme? {
         val channel = parser.getAttributeValue(null, "channel")?.trim()
         val start = XmltvTime.parse(parser.getAttributeValue(null, "start"))
         val stop = XmltvTime.parse(parser.getAttributeValue(null, "stop"))
@@ -120,7 +121,14 @@ class XmltvParser(
                 else -> skip(parser)
             }
         }
-        if (channel.isNullOrEmpty() || start == null || title.isNullOrBlank()) return null
+        if (start == null) {
+            stats?.let { it.failed++ } // Startzeit fehlt oder ist nicht parsebar
+            return null
+        }
+        if (channel.isNullOrEmpty() || title.isNullOrBlank()) {
+            stats?.let { it.skipped++ }
+            return null
+        }
         // Fehlendes oder ungültiges Ende → Standarddauer 1 h, wird beim Import ggf. durch Folgesendung gekürzt.
         val end = stop?.takeIf { it > start } ?: (start + 3_600_000L)
         return XmltvProgramme(
