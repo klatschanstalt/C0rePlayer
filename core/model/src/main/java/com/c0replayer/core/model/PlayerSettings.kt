@@ -8,6 +8,14 @@ enum class DecoderMode { HARDWARE_PREFERRED, HARDWARE_ONLY, SOFTWARE_PREFERRED }
 @Serializable
 enum class AspectMode { FIT, FILL, ZOOM }
 
+/**
+ * Anpassung der Bildwiederholrate an das Video: [OFF] nie, [SEAMLESS] nur ohne sichtbaren Umschaltvorgang
+ * (Android `Surface.setFrameRate`), [ALWAYS] zusätzlich echter Display-Moduswechsel (v. a. Android TV;
+ * kurzes Schwarzbild möglich).
+ */
+@Serializable
+enum class FrameRateMode { OFF, SEAMLESS, ALWAYS }
+
 @Serializable
 data class SubtitleStyle(
     val textSizeScale: Float = 1.0f,
@@ -34,6 +42,9 @@ data class PlayerSettings(
     val autoEnterPip: Boolean = true,
     val seekIncrementMs: Int = 10_000,
     val epgGlobalOffsetMinutes: Int = 0,
+    val frameRateMode: FrameRateMode = FrameRateMode.SEAMLESS,
+    /** Nachtmodus: Lautheitsangleichung per Dynamikkompression (nur PCM, nicht bei Passthrough). */
+    val nightMode: Boolean = false,
 ) {
     companion object {
         const val AUDIO_DELAY_MIN_MS = -2000

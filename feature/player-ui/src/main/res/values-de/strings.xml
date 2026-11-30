@@ -28,6 +28,7 @@
     <string name="playerui_multiview">Multi-View</string>
     <string name="playerui_percent">%1$d %%</string>
     <string name="playerui_reconnecting">Verbindung wird wiederhergestellt … Versuch %1$d</string>
+    <string name="playerui_failover">Wechsel auf Ersatz-Stream %1$d von %2$d …</string>
     <string name="playerui_playback_impossible">Wiedergabe nicht möglich</string>
     <string name="playerui_casting">Wiedergabe auf Cast-Gerät</string>
 
@@ -113,4 +114,20 @@
     <string name="playerui_multiview_no_channels">Keine Sender vorhanden. Füge in den Einstellungen eine Quelle hinzu.</string>
     <string name="playerui_multiview_no_results">Keine Treffer</string>
     <string name="playerui_multiview_unresolvable">Stream für „%1$s“ konnte nicht aufgelöst werden</string>
+    <string name="playerui_stats_title">Statistik</string>
+    <string name="playerui_stats_video">Video</string>
+    <string name="playerui_stats_video_bitrate">Video-Bitrate</string>
+    <string name="playerui_stats_hdr">Dynamikumfang</string>
+    <string name="playerui_stats_video_decoder">Video-Decoder</string>
+    <string name="playerui_stats_audio">Audio</string>
+    <string name="playerui_stats_audio_decoder">Audio-Decoder</string>
+    <string name="playerui_stats_buffer">Puffer</string>
+    <string name="playerui_stats_bandwidth">Bandbreite</string>
+    <string name="playerui_stats_dropped">Verworfene Frames</string>
+    <string name="playerui_stats_display">Display-HDR</string>
+    <string name="playerui_night_mode">Nachtmodus</string>
+    <string name="playerui_night_mode_summary">Leise Dialoge lauter, laute Szenen leiser</string>
+    <string name="playerui_record_start">Aufnehmen</string>
+    <string name="playerui_record_stop">Aufnahme beenden</string>
+    <string name="playerui_recording_started">Aufnahme läuft bis %1$s</string>
 </resources>

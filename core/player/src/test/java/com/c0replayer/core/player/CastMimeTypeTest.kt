@@ -44,6 +44,8 @@ class CastMimeTypeTest {
             .isEqualTo(CastMimeResult.Unsupported)
         assertThat(castMimeTypeFor("http://iptv.example.invalid/x/1.m3u8", MimeTypes.VIDEO_MP2T, isLive = true))
             .isEqualTo(CastMimeResult.Unsupported)
+        assertThat(castMimeTypeFor("rtsp://cam.example.invalid/1", MimeTypes.APPLICATION_RTSP, isLive = true))
+            .isEqualTo(CastMimeResult.Unsupported)
     }
 
     @Test

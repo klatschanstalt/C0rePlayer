@@ -2,4 +2,12 @@
     <string name="download_channel_name">Downloads</string>
     <string name="download_channel_description">Fortschritt von Offline-Downloads</string>
     <string name="playback_channel_name">Wiedergabe</string>
+    <string name="recording_channel_name">Aufnahmen</string>
+    <string name="recording_channel_description">Zeigt laufende Aufnahmen an</string>
+    <string name="recording_preparing">Aufnahme wird gestartet …</string>
+    <string name="recording_stop_all">Alle stoppen</string>
+    <plurals name="recording_active">
+        <item quantity="one">Aufnahme läuft</item>
+        <item quantity="other">%1$d Aufnahmen laufen</item>
+    </plurals>
 </resources>

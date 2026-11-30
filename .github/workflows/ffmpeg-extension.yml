@@ -1,0 +1,105 @@
+name: Build FFmpeg-Audio-Erweiterung
+
+# Baut die offizielle Media3-FFmpeg-Erweiterung (FfmpegAudioRenderer) aus dem Quellcode:
+# - androidx/media im Tag der verwendeten Media3-Version
+# - FFmpeg (LGPL, ohne --enable-gpl/--enable-nonfree) nur mit Audio-Decodern
+# Ergebnis: AAR als Asset des Pre-Releases "ffmpeg-media3-<version>" (nicht "latest").
+# Die App bindet das AAR nur ein, wenn es in app-mobile/libs liegt (CI lädt es mit Prüfsummen-Pin).
+
+on:
+  # Läuft auch bei Änderungen an dieser Datei (workflow_dispatch geht erst, wenn sie auf main liegt).
+  push:
+    paths:
+      - '.github/workflows/ffmpeg-extension.yml'
+  workflow_dispatch:
+    inputs:
+      media3_version:
+        description: 'Media3-Tag (muss zu gradle/libs.versions.toml passen)'
+        required: true
+        default: '1.11.1'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      MEDIA3_VERSION: ${{ inputs.media3_version || '1.11.1' }}
+      # Von Media3 getestete NDK-Version (README decoder_ffmpeg).
+      NDK_VERSION: '26.1.10909125'
+      # API-Level der nativen Toolchain (<= minSdk 29).
+      ANDROID_ABI: '21'
+      # AC-3/E-AC-3/DTS/TrueHD/MP2 sind die typischen IPTV-Lücken der Hardware-Decoder.
+      ENABLED_DECODERS: 'ac3 eac3 dca mlp truehd mp2 mp3 aac vorbis opus flac alac pcm_mulaw pcm_alaw'
+    steps:
+      - name: Media3-Quellcode auschecken
+        uses: actions/checkout@v5
+        with:
+          repository: androidx/media
+          ref: ${{ inputs.media3_version || '1.11.1' }}
+          path: media
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: NDK und CMake installieren
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" "cmake;3.22.1" > /dev/null
+          echo "NDK_PATH=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: FFmpeg 6.0 holen
+        run: |
+          cd media/libraries/decoder_ffmpeg/src/main/jni
+          git clone https://git.ffmpeg.org/ffmpeg.git --branch=release/6.0 --depth=1 ffmpeg
+          git -C ffmpeg rev-parse HEAD > "$GITHUB_WORKSPACE/ffmpeg-commit.txt"
+
+      - name: FFmpeg bauen (LGPL, nur Audio-Decoder)
+        run: |
+          FFMPEG_MODULE_PATH="$GITHUB_WORKSPACE/media/libraries/decoder_ffmpeg/src/main"
+          cd "$FFMPEG_MODULE_PATH/jni"
+          # Lizenz-Schutz: keine GPL-/Nonfree-Optionen im Bauskript.
+          ! grep -E -- '--enable-(gpl|nonfree)' build_ffmpeg.sh
+          # shellcheck disable=SC2086
+          ./build_ffmpeg.sh "$FFMPEG_MODULE_PATH" "$NDK_PATH" linux-x86_64 "$ANDROID_ABI" $ENABLED_DECODERS
+
+      - name: AAR bauen
+        run: |
+          cd media
+          ./gradlew :lib-decoder-ffmpeg:assembleRelease --no-daemon
+          AAR=$(find libraries/decoder_ffmpeg -name '*release*.aar' | head -1)
+          test -n "$AAR"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp "$AAR" "$GITHUB_WORKSPACE/out/media3-decoder-ffmpeg-${MEDIA3_VERSION}.aar"
+          cd "$GITHUB_WORKSPACE/out"
+          sha256sum "media3-decoder-ffmpeg-${MEDIA3_VERSION}.aar" > "media3-decoder-ffmpeg-${MEDIA3_VERSION}.aar.sha256"
+          {
+            echo "Media3: ${MEDIA3_VERSION}"
+            echo "FFmpeg: release/6.0 @ $(cat "$GITHUB_WORKSPACE/ffmpeg-commit.txt")"
+            echo "Decoder: ${ENABLED_DECODERS}"
+            echo "NDK: ${NDK_VERSION}, ANDROID_ABI: ${ANDROID_ABI}"
+            echo "Lizenz: FFmpeg LGPL-2.1-or-later (ohne GPL/Nonfree), Media3-JNI-Wrapper Apache-2.0"
+          } > BUILDINFO.txt
+          cat BUILDINFO.txt "media3-decoder-ffmpeg-${MEDIA3_VERSION}.aar.sha256"
+
+      - name: Artefakt hochladen
+        uses: actions/upload-artifact@v6
+        with:
+          name: media3-decoder-ffmpeg
+          path: out/
+          retention-days: 30
+
+      - name: Als Pre-Release veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ffmpeg-media3-${MEDIA3_VERSION}"
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes 2>/dev/null || true
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+            --title "FFmpeg-Audio-Erweiterung für Media3 ${MEDIA3_VERSION}" \
+            --notes-file out/BUILDINFO.txt \
+            out/*

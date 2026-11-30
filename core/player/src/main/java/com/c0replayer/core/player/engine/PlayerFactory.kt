@@ -18,9 +18,11 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import com.c0replayer.core.model.DecoderMode
 import com.c0replayer.core.model.PlayerSettings
 import com.c0replayer.core.player.audio.AudioDelayProcessor
+import com.c0replayer.core.player.audio.DynamicRangeCompressor
 import com.c0replayer.core.player.download.OfflineDownloadManager
 import com.c0replayer.core.player.multiview.DecoderPreference
 import com.c0replayer.core.player.multiview.SlotPlan
+import com.c0replayer.core.player.network.SchemeRoutingDataSourceFactory
 import com.c0replayer.core.player.reconnect.SmartReconnectLoadErrorPolicy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -39,6 +41,7 @@ class PlayerFactory @Inject constructor(
         val player: ExoPlayer,
         val trackSelector: DefaultTrackSelector,
         val audioDelay: AudioDelayProcessor,
+        val compressor: DynamicRangeCompressor,
         /** HTTP-Header (User-Agent/Referrer) des Players; lassen sich ohne Neubau des Players austauschen. */
         val httpHeaders: SwitchableHttpDataSourceFactory,
     )
@@ -47,8 +50,9 @@ class PlayerFactory @Inject constructor(
         cachingDataSourceFactory(SwitchableHttpDataSourceFactory(okHttpClient, userAgent, referrer))
 
     private fun cachingDataSourceFactory(http: DataSource.Factory): DataSource.Factory =
-        // Offline-Downloads werden bevorzugt aus dem Cache gelesen, sonst über das Netz.
-        downloads.cacheReadingFactory(DefaultDataSource.Factory(context, http))
+        // UDP/RTP direkt (eigene DataSource mit RTP-Entpackung); alles andere bevorzugt aus dem
+        // Offline-Cache, sonst über das Netz.
+        SchemeRoutingDataSourceFactory(downloads.cacheReadingFactory(DefaultDataSource.Factory(context, http)))
 
     fun build(
         settings: PlayerSettings,
@@ -58,6 +62,7 @@ class PlayerFactory @Inject constructor(
         referrer: String? = null,
     ): Built {
         val audioDelay = AudioDelayProcessor().apply { delayMs = settings.audioDelayMs }
+        val compressor = DynamicRangeCompressor().apply { enabled = settings.nightMode }
         val preferSoftware = slotPlan?.decoder == DecoderPreference.SOFTWARE || settings.decoderMode == DecoderMode.SOFTWARE_PREFERRED
         val hardwareOnly = slotPlan?.decoder != DecoderPreference.SOFTWARE && settings.decoderMode == DecoderMode.HARDWARE_ONLY
 
@@ -66,7 +71,7 @@ class PlayerFactory @Inject constructor(
                 DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .setAudioProcessors(arrayOf(audioDelay))
+                    .setAudioProcessors(arrayOf(audioDelay, compressor))
                     .build()
         }
             .setEnableDecoderFallback(true)
@@ -118,7 +123,7 @@ class PlayerFactory @Inject constructor(
             .setSeekForwardIncrementMs(settings.seekIncrementMs.toLong())
             .build()
 
-        return Built(player, trackSelector, audioDelay, httpHeaders)
+        return Built(player, trackSelector, audioDelay, compressor, httpHeaders)
     }
 
     private fun codecSelector(preferSoftware: Boolean, hardwareOnly: Boolean): MediaCodecSelector =

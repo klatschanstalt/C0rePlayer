@@ -39,6 +39,17 @@ interface ChannelDao {
     @Query("SELECT * FROM channels WHERE epgChannelId IN (:epgIds)")
     suspend fun getByEpgIds(epgIds: List<String>): List<ChannelEntity>
 
+    /** Andere Sender mit derselben EPG-ID (Stream-Failover); fremde Quellen zuerst, dann nach Sortierung. */
+    @Query(
+        """
+        SELECT * FROM channels
+        WHERE epgChannelId = :epgId AND id != :excludeId
+        ORDER BY (sourceId = :preferOtherThanSourceId), sortOrder, name
+        LIMIT :limit
+        """,
+    )
+    suspend fun alternativesFor(epgId: String, excludeId: Long, preferOtherThanSourceId: Long, limit: Int): List<ChannelEntity>
+
     @Query("SELECT DISTINCT epgChannelId FROM channels WHERE sourceId = :sourceId AND epgChannelId IS NOT NULL")
     suspend fun epgIdsForSource(sourceId: Long): List<String>
 

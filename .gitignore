@@ -36,3 +36,6 @@ google-services.json
 
 # Kotlin Compiler-Daemon-Artefakte
 .kotlin/
+
+# FFmpeg-AAR wird in CI aus dem Pre-Release geladen (Prüfsumme: app-mobile/libs/media3-decoder-ffmpeg.sha256)
+app-mobile/libs/*.aar

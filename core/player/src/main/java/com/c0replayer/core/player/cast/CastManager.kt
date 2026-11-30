@@ -161,7 +161,8 @@ class CastManager @Inject constructor(
             val explicit = requestMimeType?.trim().orEmpty()
             if (explicit.isNotEmpty()) {
                 return when (explicit.lowercase()) {
-                    MimeTypes.VIDEO_MP2T.lowercase() -> CastMimeResult.Unsupported
+                    // MPEG-TS und RTSP spielt der Default Media Receiver nicht ab.
+                    MimeTypes.VIDEO_MP2T.lowercase(), MimeTypes.APPLICATION_RTSP.lowercase() -> CastMimeResult.Unsupported
                     MimeTypes.APPLICATION_M3U8.lowercase(), "application/vnd.apple.mpegurl" ->
                         CastMimeResult.Supported(MimeTypes.APPLICATION_M3U8)
                     MimeTypes.APPLICATION_MPD.lowercase() -> CastMimeResult.Supported(MimeTypes.APPLICATION_MPD)

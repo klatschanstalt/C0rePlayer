@@ -239,4 +239,10 @@
     <string name="settings_crash_hint">Reports are stored only on this device and are never uploaded automatically. Check the content before sharing it.</string>
     <string name="settings_crash_share_subject">C0rePlayer crash report</string>
     <string name="settings_msg_crash_report_deleted">Crash report deleted</string>
+    <string name="settings_frame_rate">Match refresh rate</string>
+    <string name="settings_frame_rate_off">Off</string>
+    <string name="settings_frame_rate_seamless">Only if seamless</string>
+    <string name="settings_frame_rate_always">Always (switch display mode, e.g. TV)</string>
+    <string name="settings_night_mode">Night mode</string>
+    <string name="settings_night_mode_summary">Evens out loudness: quiet dialogue louder, loud scenes softer (not with audio passthrough)</string>
 </resources>

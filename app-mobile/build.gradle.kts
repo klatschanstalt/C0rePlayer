@@ -118,4 +118,13 @@ dependencies {
     // Stellt die ComponentActivity für createComposeRule() im Unit-Test-Manifest bereit.
     debugImplementation(platform(libs.androidx.compose.bom))
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    // FFmpeg-Audio-Erweiterung (AC-3/E-AC-3/DTS/TrueHD/MP2 per Software), siehe DECISIONS.md.
+    // Wird von DefaultRenderersFactory (EXTENSION_RENDERER_MODE_ON) per Reflection gefunden. Fehlt das AAR
+    // (lokaler Build ohne CI-Download), baut die App ohne Software-Audio-Decoder.
+    val ffmpegAar = file("libs/media3-decoder-ffmpeg-${libs.versions.media3.get()}.aar")
+    if (ffmpegAar.isFile) {
+        implementation(files(ffmpegAar))
+        implementation(libs.media3.decoder)
+    }
 }

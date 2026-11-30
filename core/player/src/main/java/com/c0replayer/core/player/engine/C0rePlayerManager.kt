@@ -18,6 +18,8 @@ import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.database.dao.WatchProgressDao
 import com.c0replayer.core.database.entity.asEntity
 import com.c0replayer.core.datastore.UserPreferencesRepository
+import com.c0replayer.core.model.ContentResolver
+import com.c0replayer.core.model.FrameRateMode
 import com.c0replayer.core.model.PlaybackAction
 import com.c0replayer.core.model.PlaybackEvent
 import com.c0replayer.core.model.PlaybackTracker
@@ -25,11 +27,20 @@ import com.c0replayer.core.model.PlayerSettings
 import com.c0replayer.core.model.ProgressType
 import com.c0replayer.core.model.WatchProgress
 import com.c0replayer.core.player.audio.AudioDelayProcessor
+import com.c0replayer.core.player.download.OfflineDownloadManager
+import com.c0replayer.core.player.network.MulticastLockHolder
 import com.c0replayer.core.player.reconnect.ReconnectBackoff
+import com.c0replayer.core.player.reconnect.RecoveryAction
+import com.c0replayer.core.player.reconnect.RecoveryPolicy
 import com.c0replayer.core.player.reconnect.SmartReconnectLoadErrorPolicy
+import com.c0replayer.core.player.stats.DeviceCapabilities
+import com.c0replayer.core.player.stats.DeviceCapabilitiesProvider
+import com.c0replayer.core.player.stats.PlaybackStats
+import com.c0replayer.core.player.stats.StatsCollector
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -56,6 +67,11 @@ class C0rePlayerManager @Inject constructor(
     private val progressDao: WatchProgressDao,
     private val clock: Clock,
     private val playbackTracker: PlaybackTracker,
+    private val contentResolver: ContentResolver,
+    private val typeProbe: StreamTypeProbe,
+    private val multicastLock: MulticastLockHolder,
+    private val downloads: OfflineDownloadManager,
+    private val capabilitiesProvider: DeviceCapabilitiesProvider,
     @Dispatcher(C0reDispatchers.Main) mainDispatcher: CoroutineDispatcher,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + mainDispatcher)
@@ -65,6 +81,19 @@ class C0rePlayerManager @Inject constructor(
     private var settings = PlayerSettings()
     private var reconnectJob: Job? = null
     private var tickerJob: Job? = null
+
+    /** Index der nächsten noch nicht versuchten Alternative in [PlaybackRequest.alternatives]. */
+    private var nextAlternative = 0
+
+    private val statsCollector = StatsCollector { format ->
+        _state.update { it.copy(videoFrameRate = format.frameRate.coerceAtLeast(0f)) }
+    }
+    private var statsEnabled = false
+    private var capabilities: DeviceCapabilities? = null
+    private val _stats = MutableStateFlow<PlaybackStats?>(null)
+
+    /** Statistik-Overlay; nur befüllt, solange [setStatsEnabled] aktiv ist (sonst `null`). */
+    val stats: StateFlow<PlaybackStats?> = _stats.asStateFlow()
 
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
@@ -96,7 +125,9 @@ class C0rePlayerManager @Inject constructor(
             _state.update { it.copy(isBuffering = playbackState == Player.STATE_BUFFERING) }
             if (playbackState == Player.STATE_READY) {
                 reconnectJob?.cancel()
-                _state.update { it.copy(reconnectAttempt = 0, errorMessage = null) }
+                _state.update {
+                    it.copy(reconnectAttempt = 0, errorMessage = null, failover = it.failover?.copy(inProgress = false))
+                }
             }
             if (playbackState == Player.STATE_ENDED) {
                 saveProgress(completed = true)
@@ -129,11 +160,42 @@ class C0rePlayerManager @Inject constructor(
             progressDao.get(request.contentKey)?.takeIf { !it.completed }?.let { startPosition = it.positionMs }
         }
 
-        _state.value = PlayerUiState(request = request, audioDelayMs = settings.audioDelayMs, subtitlesEnabled = settings.subtitlesEnabled)
-        current.player.setMediaItem(buildMediaItem(request), if (request.isLive) C.TIME_UNSET else startPosition)
+        nextAlternative = 0
+        statsCollector.reset()
+        current.compressor.enabled = settings.nightMode
+        current.player.setVideoChangeFrameRateStrategy(
+            if (settings.frameRateMode == FrameRateMode.OFF) {
+                C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
+            } else {
+                C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
+            },
+        )
+        _state.value = PlayerUiState(
+            request = request,
+            isBuffering = true, // Spinner auch während der Typ-Erkennung
+            audioDelayMs = settings.audioDelayMs,
+            subtitlesEnabled = settings.subtitlesEnabled,
+            nightMode = settings.nightMode,
+        )
+        val effective = request.copy(mimeType = resolveMimeType(request))
+        _state.update { it.copy(request = effective) }
+        multicastLock.update(effective.url)
+        current.player.setMediaItem(buildMediaItem(effective), if (request.isLive) C.TIME_UNSET else startPosition)
         current.player.prepare()
         current.player.playWhenReady = true
         startTicker()
+    }
+
+    /**
+     * MIME-Typ für ExoPlayer: aus URL/Schema/Xtream-Muster ([StreamMimeResolver]), sonst ein kurzer
+     * Content-Type-Abruf ([StreamTypeProbe]). Offline vorhandene Inhalte werden nie abgefragt.
+     */
+    private suspend fun resolveMimeType(request: PlaybackRequest): String? {
+        StreamMimeResolver.resolve(request.url, request.mimeType, request.isLive)?.let { return it }
+        request.mimeType?.takeIf { it.isNotBlank() }?.let { return it }
+        val downloaded = request.contentKey?.let { downloads.completedUriFor(it) } != null
+        if (downloaded) return null
+        return typeProbe.probe(request.url, request.userAgent, request.referrer)
     }
 
     /**
@@ -148,6 +210,7 @@ class C0rePlayerManager @Inject constructor(
         }
         return factory.build(settings, isLive = { _state.value.isLive }, userAgent = userAgent, referrer = referrer).also {
             it.player.addListener(listener)
+            it.player.addAnalyticsListener(statsCollector)
             built = it
             _currentPlayer.value = it.player
         }
@@ -182,39 +245,91 @@ class C0rePlayerManager @Inject constructor(
     }
 
     /**
-     * Fehler auf Player-Ebene (nachdem die Load-Error-Policy aufgegeben hat): Bei Live-Streams wird mit
-     * exponentiellem Backoff neu vorbereitet, ohne den Player freizugeben – die Oberfläche bleibt bestehen.
+     * Fehler auf Player-Ebene (nachdem die Load-Error-Policy aufgegeben hat). [RecoveryPolicy] entscheidet:
+     * Live wird mit exponentiellem Backoff am Live-Rand neu vorbereitet, VOD an der letzten Position; bei
+     * dauerhaften Fehlern oder aufgebrauchten Versuchen wechselt Live auf einen alternativen Stream. Der
+     * Player wird dabei nie freigegeben – Oberfläche, MediaSession und PiP bleiben bestehen.
      */
     private fun handleError(error: PlaybackException) {
         val current = built ?: return
         val state = _state.value
-        // Endgültige HTTP-Fehler (401/403/404/410) werden auch bei Live nicht erneut versucht.
-        val permanentHttpFailure = SmartReconnectLoadErrorPolicy.permanentHttpResponseCode(error) != null
-        val recoverable = !permanentHttpFailure && (
-            error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW ||
-                error.errorCode in PlaybackException.ERROR_CODE_IO_UNSPECIFIED..PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE ||
-                error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
-                error.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED
-            )
-
+        val request = state.request
         val attempt = state.reconnectAttempt + 1
-        if (!settings.smartReconnect || !recoverable || (!state.isLive && error.errorCode != PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) ||
-            attempt > settings.maxReconnectAttempts
-        ) {
-            _state.update { it.copy(errorMessage = describe(error), reconnectAttempt = 0) }
-            return
-        }
-
-        _state.update { it.copy(reconnectAttempt = attempt, errorMessage = null) }
+        val action = RecoveryPolicy.decide(
+            errorCode = error.errorCode,
+            permanentHttpFailure = SmartReconnectLoadErrorPolicy.permanentHttpResponseCode(error) != null,
+            isLive = state.isLive,
+            attempt = attempt,
+            maxAttempts = settings.maxReconnectAttempts,
+            smartReconnect = settings.smartReconnect,
+            hasAlternative = request != null && nextAlternative < request.alternatives.size,
+        )
         reconnectJob?.cancel()
-        reconnectJob = scope.launch {
-            delay(backoff.delayFor(attempt))
-            if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW || state.isLive) {
-                current.player.seekToDefaultPosition()
+        when (action) {
+            RecoveryAction.GIVE_UP -> giveUp(error)
+            RecoveryAction.FAILOVER -> reconnectJob = scope.launch { failover(error) }
+            RecoveryAction.RECONNECT_LIVE_EDGE, RecoveryAction.RECONNECT_RESUME -> {
+                val resumeAt = current.player.currentPosition
+                _state.update { it.copy(reconnectAttempt = attempt, errorMessage = null) }
+                reconnectJob = scope.launch {
+                    delay(backoff.delayFor(attempt))
+                    if (action == RecoveryAction.RECONNECT_LIVE_EDGE) {
+                        current.player.seekToDefaultPosition()
+                    } else {
+                        current.player.seekTo(resumeAt)
+                    }
+                    current.player.prepare()
+                    current.player.playWhenReady = true
+                }
             }
+        }
+    }
+
+    private fun giveUp(error: PlaybackException) {
+        _state.update {
+            it.copy(errorMessage = describe(error), reconnectAttempt = 0, failover = it.failover?.copy(inProgress = false))
+        }
+    }
+
+    /**
+     * Wechselt auf die nächste auflösbare Alternative (gleiche `tvg-id`). Titel, EPG und Fortschritts-
+     * schlüssel bleiben die des ursprünglichen Senders; nur URL und HTTP-Header ändern sich.
+     */
+    private suspend fun failover(error: PlaybackException) {
+        val current = built ?: return
+        val request = _state.value.request ?: return
+        val alternatives = request.alternatives
+        while (nextAlternative < alternatives.size) {
+            val alternative = alternatives[nextAlternative++]
+            val resolved = resolveAlternative(alternative) ?: continue
+            val switched = request.copy(url = resolved.url, userAgent = resolved.userAgent, referrer = resolved.referrer, mimeType = null)
+            _state.update {
+                it.copy(
+                    request = switched,
+                    reconnectAttempt = 0,
+                    errorMessage = null,
+                    failover = FailoverStatus(index = nextAlternative, total = alternatives.size, inProgress = true),
+                )
+            }
+            val effective = switched.copy(mimeType = resolveMimeType(switched))
+            _state.update { it.copy(request = effective) }
+            current.httpHeaders.update(effective.userAgent, effective.referrer)
+            multicastLock.update(effective.url)
+            statsCollector.reset()
+            current.player.setMediaItem(buildMediaItem(effective), C.TIME_UNSET)
             current.player.prepare()
             current.player.playWhenReady = true
+            return
         }
+        giveUp(error)
+    }
+
+    private suspend fun resolveAlternative(alternative: StreamAlternative) = try {
+        contentResolver.resolvePlayback(alternative.sourceId, alternative.url)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null // nicht auflösbar (z. B. Stremio-Addon offline) → nächste Alternative
     }
 
     private fun describe(error: PlaybackException): String = when (error.errorCode) {
@@ -232,6 +347,8 @@ class C0rePlayerManager @Inject constructor(
 
     fun retry() {
         val current = built ?: return
+        // Manueller Neustart: alle Alternativen dürfen erneut versucht werden.
+        nextAlternative = 0
         _state.update { it.copy(errorMessage = null, reconnectAttempt = 0) }
         if (_state.value.isLive) current.player.seekToDefaultPosition()
         current.player.prepare()
@@ -264,6 +381,13 @@ class C0rePlayerManager @Inject constructor(
         built?.audioDelay?.delayMs = clamped
         _state.update { it.copy(audioDelayMs = clamped) }
         scope.launch { preferences.setAudioDelay(clamped) }
+    }
+
+    /** Nachtmodus (Dynamikkompression) live umschalten und als Präferenz speichern. */
+    fun setNightMode(enabled: Boolean) {
+        built?.compressor?.enabled = enabled
+        _state.update { it.copy(nightMode = enabled) }
+        scope.launch { preferences.updatePlayer { it.copy(nightMode = enabled) } }
     }
 
     fun selectTrack(option: TrackOption) {
@@ -354,10 +478,32 @@ class C0rePlayerManager @Inject constructor(
                         )
                     }
                 }
+                if (statsEnabled) publishStats()
                 if (++ticks % 20 == 0) saveProgress() // alle ~10 s
                 delay(500)
             }
         }
+    }
+
+    /** Schaltet die Erfassung für das Statistik-Overlay ein/aus (Aktualisierung im 500-ms-Takt des Tickers). */
+    fun setStatsEnabled(enabled: Boolean) {
+        statsEnabled = enabled
+        if (!enabled) {
+            _stats.value = null
+            return
+        }
+        publishStats()
+        if (capabilities == null) {
+            scope.launch {
+                capabilities = capabilitiesProvider.get()
+                if (statsEnabled) publishStats()
+            }
+        }
+    }
+
+    private fun publishStats() {
+        val p = built?.player ?: return
+        _stats.value = statsCollector.snapshot(bufferedMs = p.totalBufferedDuration, capabilities = capabilities)
     }
 
     private fun saveProgress(completed: Boolean = false) {
@@ -383,11 +529,13 @@ class C0rePlayerManager @Inject constructor(
         reconnectJob?.cancel()
         tickerJob?.cancel()
         player?.stop()
+        multicastLock.release()
         _state.value = PlayerUiState()
     }
 
     private fun release(target: PlayerFactory.Built) {
         target.player.removeListener(listener)
+        target.player.removeAnalyticsListener(statsCollector)
         target.player.release()
     }
 

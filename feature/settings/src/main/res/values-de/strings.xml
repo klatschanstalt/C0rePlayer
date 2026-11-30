@@ -219,4 +219,10 @@
     <string name="settings_crash_hint">Berichte werden nur auf diesem Gerät gespeichert und nie automatisch hochgeladen. Prüfe den Inhalt vor dem Teilen.</string>
     <string name="settings_crash_share_subject">C0rePlayer-Absturzbericht</string>
     <string name="settings_msg_crash_report_deleted">Absturzbericht gelöscht</string>
+    <string name="settings_frame_rate">Bildwiederholrate anpassen</string>
+    <string name="settings_frame_rate_off">Aus</string>
+    <string name="settings_frame_rate_seamless">Nur ohne Unterbrechung</string>
+    <string name="settings_frame_rate_always">Immer (Display-Modus wechseln, z. B. TV)</string>
+    <string name="settings_night_mode">Nachtmodus</string>
+    <string name="settings_night_mode_summary">Gleicht die Lautstärke an: leise Dialoge lauter, laute Szenen leiser (nicht bei Audio-Passthrough)</string>
 </resources>

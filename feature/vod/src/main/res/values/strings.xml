@@ -81,4 +81,11 @@
     <string name="vod_load_failed">The titles could not be loaded.</string>
     <string name="vod_load_more_failed">More titles could not be loaded.</string>
     <string name="vod_downloads_loading">Loading downloads</string>
+    <string name="vod_recordings">Recordings</string>
+    <string name="vod_recording_running">Recording</string>
+    <string name="vod_recording_completed">Recorded</string>
+    <string name="vod_recording_failed">Recording failed</string>
+    <string name="vod_recording_protected">Protected stream – not recorded</string>
+    <string name="vod_recording_stop">Stop recording</string>
+    <string name="vod_recording_delete_title">Delete recording?</string>
 </resources>

@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -23,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -44,7 +47,13 @@ internal fun snapAudioDelay(value: Float): Int =
 /** Audio-Delay-HUD: Slider in 50-ms-Schritten, Feinjustierung ±50 ms und Zurücksetzen – wirkt sofort. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AudioDelaySheet(delayMs: Int, onDelayChange: (Int) -> Unit, onDismiss: () -> Unit) {
+fun AudioDelaySheet(
+    delayMs: Int,
+    onDelayChange: (Int) -> Unit,
+    onDismiss: () -> Unit,
+    nightMode: Boolean = false,
+    onNightModeChange: ((Boolean) -> Unit)? = null,
+) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var value by remember { mutableIntStateOf(delayMs) }
 
@@ -102,6 +111,26 @@ fun AudioDelaySheet(delayMs: Int, onDelayChange: (Int) -> Unit, onDismiss: () ->
                 OutlinedButton(onClick = { apply(value - STEP_MS) }) { Text(stringResource(R.string.playerui_audio_delay_minus)) }
                 FilledTonalButton(onClick = { apply(0) }) { Text(stringResource(R.string.playerui_reset)) }
                 OutlinedButton(onClick = { apply(value + STEP_MS) }) { Text(stringResource(R.string.playerui_audio_delay_plus)) }
+            }
+            if (onNightModeChange != null) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .c0reFocusIndication(shape = MaterialTheme.shapes.small, focusedScale = 1f)
+                        .toggleable(value = nightMode, role = Role.Switch, onValueChange = onNightModeChange)
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.playerui_night_mode), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(R.string.playerui_night_mode_summary),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = nightMode, onCheckedChange = null)
+                }
             }
             Text(
                 stringResource(R.string.playerui_audio_delay_range),

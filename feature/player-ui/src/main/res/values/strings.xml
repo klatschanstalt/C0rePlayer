@@ -29,6 +29,7 @@
     <string name="playerui_multiview">Multi-View</string>
     <string name="playerui_percent">%1$d%%</string>
     <string name="playerui_reconnecting">Reconnecting … attempt %1$d</string>
+    <string name="playerui_failover">Switching to backup stream %1$d of %2$d …</string>
     <string name="playerui_playback_impossible">Playback not possible</string>
     <string name="playerui_casting">Playing on Cast device</string>
 
@@ -120,4 +121,20 @@
     <string name="playerui_multiview_no_channels">No channels available. Add a source in the settings.</string>
     <string name="playerui_multiview_no_results">No results</string>
     <string name="playerui_multiview_unresolvable">Stream for “%1$s” could not be resolved</string>
+    <string name="playerui_stats_title">Statistics</string>
+    <string name="playerui_stats_video">Video</string>
+    <string name="playerui_stats_video_bitrate">Video bitrate</string>
+    <string name="playerui_stats_hdr">Dynamic range</string>
+    <string name="playerui_stats_video_decoder">Video decoder</string>
+    <string name="playerui_stats_audio">Audio</string>
+    <string name="playerui_stats_audio_decoder">Audio decoder</string>
+    <string name="playerui_stats_buffer">Buffer</string>
+    <string name="playerui_stats_bandwidth">Bandwidth</string>
+    <string name="playerui_stats_dropped">Dropped frames</string>
+    <string name="playerui_stats_display">Display HDR</string>
+    <string name="playerui_night_mode">Night mode</string>
+    <string name="playerui_night_mode_summary">Quiet dialogue louder, loud scenes softer</string>
+    <string name="playerui_record_start">Record</string>
+    <string name="playerui_record_stop">Stop recording</string>
+    <string name="playerui_recording_started">Recording until %1$s</string>
 </resources>

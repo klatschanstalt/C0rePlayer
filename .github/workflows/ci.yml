@@ -37,6 +37,15 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      # FFmpeg-Audio-Erweiterung aus dem Pre-Release ffmpeg-media3-<version>; Prüfsumme ist im Repo festgeschrieben.
+      - name: FFmpeg-Erweiterung laden und prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep -oP '^media3 = "\K[^"]+' gradle/libs.versions.toml)
+          gh release download "ffmpeg-media3-$V" --repo "$GITHUB_REPOSITORY" -p "media3-decoder-ffmpeg-$V.aar" -D app-mobile/libs
+          (cd app-mobile/libs && sha256sum -c media3-decoder-ffmpeg.sha256)
+
       # Gleicher Verifikationsbefehl wie in CLAUDE.md (Abschnitt 3).
       - name: Unit tests & Debug-APK
         run: ./gradlew testDebugUnitTest :app-mobile:assembleDebug --no-daemon

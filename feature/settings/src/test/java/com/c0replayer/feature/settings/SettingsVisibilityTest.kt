@@ -9,7 +9,7 @@ import org.junit.Test
 
 class SettingsVisibilityTest {
 
-    private val expertKeys = listOf(SettingKey.DECODER, SettingKey.BUFFER, SettingKey.TUNNELING, SettingKey.MAX_RECONNECTS)
+    private val expertKeys = listOf(SettingKey.DECODER, SettingKey.BUFFER, SettingKey.TUNNELING, SettingKey.FRAME_RATE, SettingKey.MAX_RECONNECTS)
 
     private fun all(prefs: UserPreferences, sdk: Int = 35, sources: Int = 1): List<SettingKey> =
         SettingsSection.entries.flatMap { visibleSettings(it, prefs, sources, sdk) }
@@ -25,7 +25,7 @@ class SettingsVisibilityTest {
     @Test
     fun expertOptions_appearInAdvancedSectionWhenEnabled() {
         val advanced = visibleSettings(SettingsSection.ADVANCED, UserPreferences(expertMode = true), sourceCount = 0, sdkInt = 35)
-        assertThat(advanced).containsExactly(SettingKey.EXPERT_MODE, SettingKey.DECODER, SettingKey.BUFFER, SettingKey.TUNNELING, SettingKey.MAX_RECONNECTS).inOrder()
+        assertThat(advanced).containsExactly(SettingKey.EXPERT_MODE, SettingKey.DECODER, SettingKey.BUFFER, SettingKey.TUNNELING, SettingKey.FRAME_RATE, SettingKey.MAX_RECONNECTS).inOrder()
         // Reconnect-Versuche nur, wenn Smart Reconnect aktiv ist (sonst wirkungslos).
         val noReconnect = UserPreferences(expertMode = true, player = PlayerSettings(smartReconnect = false))
         assertThat(visibleSettings(SettingsSection.ADVANCED, noReconnect, 0, 35)).doesNotContain(SettingKey.MAX_RECONNECTS)
