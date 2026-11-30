@@ -53,10 +53,10 @@ class ImportRobustnessTest {
 
     @Test
     fun invalidUrls_areCountedAsFailed_notSkipped() {
-        val text = "#EXTM3U\n#EXTINF:-1,A\nrtsp://s.example.invalid/a\n#EXTINF:-1,B\nfile:///x\n#EXTINF:-1,C\nhttp://\n#EXTINF:-1,D\nudp://@239.0.0.1:1234\n"
+        val text = "#EXTM3U\n#EXTINF:-1,A\nrtsp://s.example.invalid/a\n#EXTINF:-1,B\nfile:///x\n#EXTINF:-1,C\nhttp://\n#EXTINF:-1,D\nudp://@239.0.0.1:1234\n#EXTINF:-1,E\nrtmp://s.example.invalid/live\n"
         val stats = M3uParseStats()
         val result = m3u.parse(text.byteInputStream(), stats) { _, entries -> entries.map { it.title }.toList() }
-        assertThat(result).containsExactly("A", "D").inOrder()
+        assertThat(result).containsExactly("A", "D", "E").inOrder()
         assertThat(stats.failed).isEqualTo(2)
         assertThat(stats.skipped).isEqualTo(0)
     }
