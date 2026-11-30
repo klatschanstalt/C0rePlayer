@@ -79,7 +79,7 @@ class TvKeyEventTest {
     }
 
     /** Drueckt die Tasten nacheinander in EINER Komposition (setContent darf pro Test nur einmal laufen). */
-    private fun press(context: PlayerKeyContext, vararg keys: Key): List<PlayerKeyAction> {
+    private fun press(context: PlayerKeyContext, keys: List<Key>): List<PlayerKeyAction> {
         val calls = Calls()
         composeRule.setContent { KeyHarness(context, calls) }
         composeRule.waitForIdle()
@@ -93,34 +93,34 @@ class TvKeyEventTest {
 
     @Test
     fun mediaPlayPause_togglesPlay() {
-        assertThat(press(live, Key.MediaPlayPause)).containsExactly(PlayerKeyAction.TogglePlayPause)
+        assertThat(press(live, listOf(Key.MediaPlayPause))).containsExactly(PlayerKeyAction.TogglePlayPause)
     }
 
     @Test
     fun dpadCenter_focusesControls() {
-        assertThat(press(live, Key.DirectionCenter)).containsExactly(PlayerKeyAction.FocusControls)
+        assertThat(press(live, listOf(Key.DirectionCenter))).containsExactly(PlayerKeyAction.FocusControls)
     }
 
     @Test
     fun live_channelUpDown_zap() {
-        assertThat(press(live, Key.ChannelUp, Key.ChannelDown))
+        assertThat(press(live, listOf(Key.ChannelUp, Key.ChannelDown)))
             .containsExactly(PlayerKeyAction.Zap(1), PlayerKeyAction.Zap(-1)).inOrder()
     }
 
     @Test
     fun live_dpadUpDown_zapInQuickMode() {
-        assertThat(press(live, Key.DirectionUp, Key.DirectionDown))
+        assertThat(press(live, listOf(Key.DirectionUp, Key.DirectionDown)))
             .containsExactly(PlayerKeyAction.Zap(1), PlayerKeyAction.Zap(-1)).inOrder()
     }
 
     @Test
     fun lastChannel_recalls() {
-        assertThat(press(live, Key.LastChannel)).containsExactly(PlayerKeyAction.RecallLastChannel)
+        assertThat(press(live, listOf(Key.LastChannel))).containsExactly(PlayerKeyAction.RecallLastChannel)
     }
 
     @Test
     fun vod_dpadRight_seeks() {
-        assertThat(press(vod, Key.DirectionRight)).containsExactly(PlayerKeyAction.SeekBy(10_000L))
+        assertThat(press(vod, listOf(Key.DirectionRight))).containsExactly(PlayerKeyAction.SeekBy(10_000L))
     }
 
     @Test
