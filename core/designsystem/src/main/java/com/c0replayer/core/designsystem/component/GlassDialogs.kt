@@ -66,8 +66,8 @@ fun GlassDialog(
     modifier: Modifier = Modifier,
     text: String? = null,
     dismiss: (@Composable () -> Unit)? = null,
-    content: (@Composable ColumnScope.() -> Unit)? = null,
     secure: Boolean = false,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val motion = C0reTheme.motion
     var shown by remember { mutableStateOf(motion.reducedMotion) }
