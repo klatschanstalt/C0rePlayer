@@ -60,7 +60,7 @@ Onboarding, adaptive Layouts (WindowSizeClass, List-Detail für VOD/Settings), P
 FFmpeg-Audio-Decoder (AC3/EAC3/DTS/MP2) über vorgebautes LGPL-Artefakt falls Media3-kompatibel; MIME-Erkennung (Content-Type, Xtream-Muster); Frame-Rate-Anpassung; HDR/DV-Fähigkeitserkennung; UDP/RTP + MulticastLock; Stream-Failover (gleiche `tvg-id`); Reconnect auch VOD; Lautheitsangleichung/DRC; Statistik-Overlay; Aufnahme ungeschützter TS/HLS-Streams. Keine DRM-Umgehung.
 **Abnahme:** Unit-/Robolectric-Tests; Hardware-abhängige Punkte als „Gerätetest ausstehend“ dokumentiert.
 
-### ☑ 8 – Premium-Player (PR #TBD, CI grün; Gerätetests ausstehend)
+### ☑ 8 – Premium-Player (PR #11, CI grün; Gerätetests ausstehend)
 Qualitätsauswahl (Auto/manuell), Geschwindigkeit, Sleep-Timer, Zoom/Crop, Hintergrundwiedergabe (Option), PiP-RemoteActions, Smart-Zapping (letzter Sender, Vorschau), kontextbezogene Experten-Menüs.
 **Abnahme:** ViewModel-/Logiktests; Screenshot-Tests der Overlays Light/Dark.
 
