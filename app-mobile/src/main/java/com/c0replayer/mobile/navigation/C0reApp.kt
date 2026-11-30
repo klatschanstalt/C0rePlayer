@@ -21,6 +21,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import androidx.compose.ui.platform.LocalContext
+import com.c0replayer.core.designsystem.theme.C0reTheme
+import com.c0replayer.core.designsystem.theme.C0reTransitions
 import com.c0replayer.mobile.onboarding.OnboardingRoute
 import com.c0replayer.mobile.onboarding.OnboardingState
 import com.c0replayer.mobile.onboarding.OnboardingViewModel
@@ -90,9 +92,14 @@ fun NavHostController.navigateTopLevel(top: TopLevelDestination) {
 private fun AppNavHost(navController: NavHostController, padding: PaddingValues) {
     // Fläche der Glas-Navigation: Inhalt endet davor; die Insets darunter gelten als verbraucht, damit Scaffolds der
     // Feature-Module die Systemleiste nicht doppelt einrechnen.
+    val motion = C0reTheme.motion
     NavHost(
         navController,
         startDestination = HomeRoute,
+        enterTransition = { C0reTransitions.enter(motion) },
+        exitTransition = { C0reTransitions.exit(motion) },
+        popEnterTransition = { C0reTransitions.popEnter(motion) },
+        popExitTransition = { C0reTransitions.popExit(motion) },
         modifier = Modifier
             .padding(padding)
             .consumeWindowInsets(padding),

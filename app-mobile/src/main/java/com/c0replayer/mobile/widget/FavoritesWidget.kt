@@ -2,7 +2,6 @@ package com.c0replayer.mobile.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -20,7 +19,8 @@ import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
+import androidx.glance.color.ColorProvider
+import com.c0replayer.core.designsystem.theme.C0reBrand
 import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.model.Channel
@@ -61,12 +61,14 @@ class FavoritesWidget : GlanceAppWidget() {
 
     @Composable
     private fun Content(context: Context, channels: List<Channel>) {
-        val textColor = ColorProvider(Color(0xFFE6E9EE))
-        val dimColor = ColorProvider(Color(0xFFA9B0BC))
+        // Blau/Weiß/Schwarz-Palette mit Tag/Nacht-Variante (Glance wählt je nach Systemmodus).
+        val textColor = ColorProvider(day = C0reBrand.Abyss, night = C0reBrand.Ice)
+        val dimColor = ColorProvider(day = C0reBrand.Gray700, night = C0reBrand.Gray300)
+        val surface = ColorProvider(day = C0reBrand.Frost.copy(alpha = 0.92f), night = C0reBrand.Midnight.copy(alpha = 0.92f))
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(ColorProvider(Color(0xE6141820)))
+                .background(surface)
                 .padding(12.dp)
                 .clickable(actionStartActivity(deepLinkIntent(context, DeepLinks.liveTvUri()))),
         ) {

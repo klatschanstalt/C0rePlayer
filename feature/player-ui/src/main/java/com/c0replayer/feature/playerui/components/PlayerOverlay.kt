@@ -43,14 +43,9 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Subtitles
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -76,6 +71,35 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassSlider
+import com.c0replayer.core.designsystem.component.pressScale
+import com.c0replayer.core.designsystem.glass.glassHighlight
+import com.c0replayer.core.designsystem.icons.C0reIcons
+import com.c0replayer.core.designsystem.theme.C0reBrand
+import com.c0replayer.core.designsystem.theme.OnVideoColors
+import com.c0replayer.core.designsystem.theme.tabularNumbers
 import com.c0replayer.core.common.time.LocalizedTimeFormat
 import com.c0replayer.core.common.time.TimeFormat
 import com.c0replayer.core.designsystem.component.LiveBadge
@@ -114,21 +138,24 @@ data class OverlayActions(
     val onRecallLastChannel: (() -> Unit)? = null,
 )
 
-/** Inhaltsfarben des Overlays: liegt immer auf Video bzw. Schwarz, daher themenunabhängig hell. */
-private val OnVideo = Color.White
-private val OnVideoMuted = Color.White.copy(alpha = 0.75f)
-private val ControlContainer = Color.White.copy(alpha = 0.14f)
-private val ControlContainerEmphasized = Color.White.copy(alpha = 0.22f)
+private val OnVideo = OnVideoColors.Content
+private val OnVideoMuted = OnVideoColors.ContentSecondary
 
-/** Aufnahme läuft: Live-Rot des Designsystems (Badge-Fläche, AA-Kontrast mit Weiß). */
-private val RecordingContainer = Color(0xFFD3203A)
+/** Aufnahme läuft: Azure-Blau (Designsystem kennt kein Rot) mit pulsierendem Glow. */
+private val RecordingContainer = C0reBrand.Azure.copy(alpha = 0.55f)
+
+private val BarShape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+
+/** Halbtransparente Leiste mit Lichtkante: Glas über Video ohne Blur (SurfaceView ist nicht blurbar). */
+private fun Modifier.videoGlassBar(shape: Shape = BarShape): Modifier =
+    this.clip(shape).background(OnVideoColors.Scrim, shape).glassHighlight(shape = shape)
 
 /**
  * Zustandsloses Player-Overlay. Bewusst ohne Blur: Haze kann den Inhalt einer SurfaceView (Video) nicht unscharf
- * zeichnen; Lesbarkeit entsteht über Scrims (Verläufe) oben und unten. Glas (Fallback-Fläche) nur für Karten/Sheets.
+ * zeichnen; Lesbarkeit entsteht über halbtransparente Glas-Leisten (Scrim + Lichtkante) oben und unten.
  *
  * @param playPauseFocusRequester Startfokus für D-Pad/Fernbedienung.
- * @param animated `false` für deterministische Screenshots (Live-Badge pulsiert nicht).
+ * @param animated `false` für deterministische Screenshots (keine Puls-/Einblend-Animation).
  */
 @Composable
 fun PlayerOverlay(
@@ -147,18 +174,37 @@ fun PlayerOverlay(
     playPauseFocusRequester: FocusRequester = remember { FocusRequester() },
     animated: Boolean = true,
     isRecording: Boolean = false,
+    channelLogo: (@Composable () -> Unit)? = null,
 ) {
+    // Ein-/Ausblenden: Fade + Slide der Leisten beim Erscheinen (Ausblenden übernimmt der Eltern-AnimatedVisibility).
+    var appeared by remember { mutableStateOf(!animated) }
+    LaunchedEffect(Unit) { appeared = true }
+    val enter by animateFloatAsState(if (appeared) 1f else 0f, tween(220), label = "playerBarsEnter")
+    val slidePx = with(androidx.compose.ui.platform.LocalDensity.current) { 28.dp.toPx() }
+
     Box(modifier = modifier.fillMaxSize()) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
-                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.72f), Color.Transparent)))
+                .graphicsLayer {
+                    alpha = enter
+                    translationY = -(1f - enter) * slidePx
+                }
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .padding(horizontal = C0reTheme.spacing.s, vertical = C0reTheme.spacing.s)
-                .padding(bottom = C0reTheme.spacing.xl),
+                .padding(horizontal = C0reTheme.spacing.s, vertical = C0reTheme.spacing.s),
         ) {
-            TopBar(isLive = playback.isLive, title = title, subtitle = subtitle, onBack = actions.onBack, animated = animated)
+            TopBar(
+                isLive = playback.isLive,
+                title = title,
+                subtitle = subtitle,
+                aspectLabel = aspectLabel,
+                castAvailable = castAvailable,
+                isCasting = isCasting,
+                actions = actions,
+                animated = animated,
+                channelLogo = channelLogo,
+            )
         }
 
         if (playback.errorMessage == null) {
@@ -177,9 +223,13 @@ fun PlayerOverlay(
             Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
-                .padding(top = C0reTheme.spacing.xxl)
+                .graphicsLayer {
+                    alpha = enter
+                    translationY = (1f - enter) * slidePx
+                }
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                .padding(horizontal = C0reTheme.spacing.s, vertical = C0reTheme.spacing.s)
+                .videoGlassBar()
                 .padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s),
             verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.xs),
         ) {
@@ -188,22 +238,39 @@ fun PlayerOverlay(
             } else {
                 SeekBar(playback, seekIncrementMs, actions)
             }
-            ActionRow(aspectLabel, castAvailable, isCasting, actions, isRecording)
+            ActionRow(actions, isRecording, animated)
         }
     }
 }
 
 @Composable
-private fun TopBar(isLive: Boolean, title: String, subtitle: String?, onBack: () -> Unit, animated: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
+private fun TopBar(
+    isLive: Boolean,
+    title: String,
+    subtitle: String?,
+    aspectLabel: String,
+    castAvailable: Boolean,
+    isCasting: Boolean,
+    actions: OverlayActions,
+    animated: Boolean,
+    channelLogo: (@Composable () -> Unit)?,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .videoGlassBar()
+            .padding(horizontal = C0reTheme.spacing.s, vertical = C0reTheme.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
+    ) {
         OverlayIconButton(
-            icon = Icons.AutoMirrored.Filled.ArrowBack,
+            icon = C0reIcons.Back,
             description = stringResource(R.string.playerui_back),
-            onClick = onBack,
+            onClick = actions.onBack,
             size = 48.dp,
             iconSize = 24.dp,
-            container = Color.Transparent,
         )
+        if (channelLogo != null) Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { channelLogo() }
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
                 if (isLive) LiveBadge(text = stringResource(R.string.playerui_live_badge), pulsing = animated)
@@ -224,6 +291,28 @@ private fun TopBar(isLive: Boolean, title: String, subtitle: String?, onBack: ()
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (castAvailable) {
+                CastButton(
+                    isCasting = isCasting,
+                    tint = OnVideo,
+                    modifier = Modifier
+                        .c0reFocusIndication(shape = CircleShape)
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(OnVideoColors.Control, CircleShape)
+                        .glassHighlight(shape = CircleShape),
+                )
+            }
+            ActionIcon(C0reIcons.Pip, stringResource(R.string.playerui_pip), actions.onEnterPip)
+            ActionIcon(C0reIcons.Subtitles, stringResource(R.string.playerui_tracks), actions.onOpenTracks)
+            actions.onOpenPlaybackMenu?.let { ActionIcon(Icons.Filled.Tune, stringResource(R.string.playerui_playback_menu), it) }
+            actions.onToggleStats?.let { ActionIcon(C0reIcons.Info, stringResource(R.string.playerui_stats_title), it) }
         }
     }
 }
@@ -256,14 +345,16 @@ private fun CenterControls(
             )
         }
         Box(contentAlignment = Alignment.Center) {
+            // Morph: Icon-Crossfade Play <-> Pause im großen Glas-Kreis (pressScale/Lichtkante im Button).
             OverlayIconButton(
-                icon = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                icon = if (isPlaying) C0reIcons.Pause else C0reIcons.Play,
                 description = stringResource(if (isPlaying) R.string.playerui_pause else R.string.playerui_play),
                 onClick = actions.onTogglePlay,
                 size = 80.dp,
                 iconSize = 48.dp,
-                container = ControlContainerEmphasized,
+                emphasized = true,
                 focusRequester = playPauseFocusRequester,
+                morph = true,
             )
             if (isBuffering) CircularProgressIndicator(color = OnVideo, modifier = Modifier.size(88.dp), strokeWidth = 3.dp)
         }
@@ -280,7 +371,10 @@ private fun CenterControls(
     }
 }
 
-/** Runder Overlay-Button mit sichtbarem D-Pad-Fokus (Rahmen + leichte Vergrößerung aus dem Designsystem). */
+/**
+ * Runder Glas-Button über Video (Scrim-Fläche + Lichtkante statt Blur) mit pressScale und D-Pad-Fokus.
+ * [glowPulse] lässt einen Azure-Glow pulsieren (Aufnahme aktiv); [morph] blendet Icon-Wechsel über.
+ */
 @Composable
 private fun OverlayIconButton(
     icon: ImageVector,
@@ -288,19 +382,41 @@ private fun OverlayIconButton(
     onClick: () -> Unit,
     size: Dp = 60.dp,
     iconSize: Dp = 34.dp,
-    container: Color = ControlContainer,
+    emphasized: Boolean = false,
     focusRequester: FocusRequester? = null,
+    glowPulse: State<Float>? = null,
+    tinted: Boolean = false,
+    morph: Boolean = false,
 ) {
     val requester = if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier
-    IconButton(
-        onClick = onClick,
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressGlow by animateFloatAsState(if (pressed) 1f else 0f, label = "overlayBtnGlow")
+    val fill = when {
+        tinted -> RecordingContainer
+        emphasized -> OnVideoColors.ControlPressed
+        else -> OnVideoColors.Control
+    }
+    Box(
         modifier = Modifier
-            .c0reFocusIndication(shape = CircleShape)
             .then(requester)
+            .pressScale(interaction)
+            .c0reFocusIndication(shape = CircleShape)
             .size(size)
-            .background(container, CircleShape),
+            .clip(CircleShape)
+            .background(fill, CircleShape)
+            .glassHighlight(shape = CircleShape, glowAlpha = { maxOf(pressGlow, glowPulse?.value ?: 0f) })
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = description, tint = OnVideo, modifier = Modifier.size(iconSize))
+        if (morph) {
+            Crossfade(targetState = icon, label = "overlayIconMorph") { shown ->
+                Icon(shown, contentDescription = null, tint = OnVideo, modifier = Modifier.size(iconSize))
+            }
+        } else {
+            Icon(icon, contentDescription = null, tint = OnVideo, modifier = Modifier.size(iconSize))
+        }
     }
 }
 
@@ -312,8 +428,9 @@ private fun SeekBar(playback: PlayerUiState, seekIncrementMs: Long, actions: Ove
     val positionText = TimeFormat.formatDuration(position)
     val durationText = if (duration > 0) TimeFormat.formatDuration(duration) else "--:--"
     val seekDescription = stringResource(R.string.playerui_seek_position, positionText, durationText)
+    val timeStyle = MaterialTheme.typography.labelLarge.tabularNumbers()
     Column {
-        Slider(
+        GlassSlider(
             value = if (duration > 0) position.coerceIn(0, duration).toFloat() else 0f,
             onValueChange = {
                 dragPosition = it
@@ -325,13 +442,8 @@ private fun SeekBar(playback: PlayerUiState, seekIncrementMs: Long, actions: Ove
             },
             valueRange = 0f..(if (duration > 0) duration.toFloat() else 1f),
             enabled = duration > 0,
-            colors = SliderDefaults.colors(
-                thumbColor = OnVideo,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-                inactiveTrackColor = Color.White.copy(alpha = 0.3f),
-            ),
             modifier = Modifier
-                .c0reFocusIndication(shape = MaterialTheme.shapes.small, focusedScale = 1f)
+                .fillMaxWidth()
                 .semantics { contentDescription = seekDescription }
                 // D-Pad: Links/Rechts spulen um den eingestellten Schritt (unabhängig von der Slider-Schrittweite).
                 .onPreviewKeyEvent { event ->
@@ -346,9 +458,9 @@ private fun SeekBar(playback: PlayerUiState, seekIncrementMs: Long, actions: Ove
                 },
         )
         Row(Modifier.fillMaxWidth()) {
-            Text(positionText, color = OnVideo, style = MaterialTheme.typography.labelLarge)
+            Text(positionText, color = OnVideo, style = timeStyle)
             Spacer(Modifier.weight(1f))
-            Text(durationText, color = OnVideo, style = MaterialTheme.typography.labelLarge)
+            Text(durationText, color = OnVideo, style = timeStyle)
         }
     }
 }
@@ -379,9 +491,9 @@ private fun LiveInfo(now: EpgProgram?, next: EpgProgram?, nowMs: Long) {
                 ProgressStrip(
                     progress = TimeFormat.progress(program.startMs, program.endMs, nowMs),
                     modifier = Modifier.weight(1f),
-                    trackColor = Color.White.copy(alpha = 0.3f),
+                    trackColor = OnVideoColors.ProgressTrack,
                 )
-                Text(span(program), color = OnVideoMuted, style = MaterialTheme.typography.labelMedium)
+                Text(span(program), color = OnVideoMuted, style = MaterialTheme.typography.labelMedium.tabularNumbers())
             }
         }
         next?.let { program ->
@@ -397,7 +509,7 @@ private fun LiveInfo(now: EpgProgram?, next: EpgProgram?, nowMs: Long) {
 }
 
 @Composable
-private fun ActionRow(aspectLabel: String, castAvailable: Boolean, isCasting: Boolean, actions: OverlayActions, isRecording: Boolean) {
+private fun ActionRow(actions: OverlayActions, isRecording: Boolean, animated: Boolean) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -406,32 +518,29 @@ private fun ActionRow(aspectLabel: String, castAvailable: Boolean, isCasting: Bo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         actions.onToggleRecording?.let { toggle ->
+            val glow: State<Float>? = if (isRecording && animated && !C0reTheme.motion.reducedMotion) {
+                rememberInfiniteTransition(label = "recordingGlow").animateFloat(
+                    initialValue = 0.2f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
+                    label = "recordingGlowAlpha",
+                )
+            } else {
+                null
+            }
             OverlayIconButton(
-                icon = if (isRecording) Icons.Filled.Stop else Icons.Filled.FiberManualRecord,
+                icon = if (isRecording) Icons.Filled.Stop else C0reIcons.Record,
                 description = stringResource(if (isRecording) R.string.playerui_record_stop else R.string.playerui_record_start),
                 onClick = toggle,
                 size = 48.dp,
                 iconSize = 24.dp,
-                container = if (isRecording) RecordingContainer else ControlContainer,
+                tinted = isRecording,
+                glowPulse = glow,
             )
         }
         actions.onRecallLastChannel?.let { ActionIcon(Icons.Filled.SwapHoriz, stringResource(R.string.playerui_last_channel), it) }
-        actions.onOpenPlaybackMenu?.let { ActionIcon(Icons.Filled.Tune, stringResource(R.string.playerui_playback_menu), it) }
-        ActionIcon(Icons.Filled.Subtitles, stringResource(R.string.playerui_tracks), actions.onOpenTracks)
         ActionIcon(Icons.Filled.GraphicEq, stringResource(R.string.playerui_audio_delay), actions.onOpenAudioDelay)
-        ActionIcon(Icons.Filled.AspectRatio, stringResource(R.string.playerui_aspect_ratio, aspectLabel), actions.onCycleAspect)
-        ActionIcon(Icons.Filled.PictureInPictureAlt, stringResource(R.string.playerui_pip), actions.onEnterPip)
         ActionIcon(Icons.Filled.GridView, stringResource(R.string.playerui_multiview), actions.onOpenMultiView)
-        actions.onToggleStats?.let { ActionIcon(Icons.Filled.Info, stringResource(R.string.playerui_stats_title), it) }
-        if (castAvailable) {
-            CastButton(
-                isCasting = isCasting,
-                modifier = Modifier
-                    .c0reFocusIndication(shape = CircleShape)
-                    .size(48.dp)
-                    .background(ControlContainer, CircleShape),
-            )
-        }
     }
 }
 
@@ -443,30 +552,81 @@ private fun ActionIcon(icon: ImageVector, description: String, onClick: () -> Un
 /** Zentrale Anzeige während einer Geste (Helligkeit, Lautstärke, Spulziel) oder eines kurzen Hinweises. */
 @Composable
 fun GestureHudView(hud: GestureHud, modifier: Modifier = Modifier) {
+    if (hud is GestureHud.Zap) {
+        ZapPreviewCard(hud, modifier)
+        return
+    }
     val (icon, text) = when (hud) {
         is GestureHud.Brightness -> Icons.Filled.BrightnessMedium to stringResource(R.string.playerui_percent, hud.percent)
         is GestureHud.Volume -> Icons.AutoMirrored.Filled.VolumeUp to stringResource(R.string.playerui_percent, hud.percent)
         is GestureHud.Seek -> (if (hud.deltaMs < 0) Icons.Filled.FastRewind else Icons.Filled.FastForward) to
             PlayerText.seekPreview(hud.deltaMs, hud.targetMs, TimeFormat::formatDuration)
-        is GestureHud.Zap -> (if (hud.step > 0) Icons.Filled.SkipNext else Icons.Filled.SkipPrevious) to
-            (hud.nowTitle?.let { "${hud.label}\n$it" } ?: hud.label)
         is GestureHud.Zoom -> Icons.Filled.ZoomIn to stringResource(R.string.playerui_zoom_factor, hud.scale)
+        is GestureHud.Zap -> Icons.Filled.SkipNext to hud.label
     }
-    HudPill(icon, text, modifier)
+    val level = when (hud) {
+        is GestureHud.Brightness -> hud.percent
+        is GestureHud.Volume -> hud.percent
+        else -> null
+    }
+    HudPill(icon, text, modifier, level = level)
 }
 
-/** Hinweis-Pille über dem Video (halbtransparent statt Blur, siehe [PlayerOverlay]). */
+/** Hinweis-Pille über dem Video (Scrim + Lichtkante statt Blur); optional mit animiertem Pegel (0..100). */
 @Composable
-fun HudPill(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
+fun HudPill(icon: ImageVector, text: String, modifier: Modifier = Modifier, level: Int? = null) {
+    val fraction by animateFloatAsState((level ?: 0) / 100f, tween(120), label = "hudLevel")
     Row(
         modifier
-            .background(Color.Black.copy(alpha = 0.7f), MaterialTheme.shapes.large)
+            .videoGlassBar(CircleShape)
             .padding(horizontal = C0reTheme.spacing.l + C0reTheme.spacing.xs, vertical = C0reTheme.spacing.m),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m),
     ) {
         Icon(icon, contentDescription = null, tint = OnVideo, modifier = Modifier.size(28.dp))
-        Text(text, color = OnVideo, style = MaterialTheme.typography.titleMedium)
+        if (level != null) {
+            Box(
+                Modifier
+                    .size(width = 96.dp, height = 6.dp)
+                    .clip(CircleShape)
+                    .background(OnVideoColors.ProgressTrack),
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxHeight()
+                        .graphicsLayer { scaleX = fraction.coerceIn(0f, 1f); transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }
+                        .fillMaxWidth()
+                        .background(OnVideoColors.Accent),
+                )
+            }
+        }
+        Text(text, color = OnVideo, style = MaterialTheme.typography.titleMedium.tabularNumbers())
+    }
+}
+
+/** Zap-Vorschau: Glas-Karte mit Zielsender und laufender Sendung. */
+@Composable
+private fun ZapPreviewCard(hud: GestureHud.Zap, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .widthIn(max = 360.dp)
+            .videoGlassBar()
+            .padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.m),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m),
+    ) {
+        Icon(
+            if (hud.step > 0) Icons.Filled.SkipNext else Icons.Filled.SkipPrevious,
+            contentDescription = null,
+            tint = OnVideoColors.Accent,
+            modifier = Modifier.size(28.dp),
+        )
+        Column {
+            Text(hud.label, color = OnVideo, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            hud.nowTitle?.let {
+                Text(it, color = OnVideoMuted, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 
@@ -474,7 +634,7 @@ fun HudPill(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
 fun ReconnectBanner(text: String, modifier: Modifier = Modifier) {
     Row(
         modifier
-            .background(Color.Black.copy(alpha = 0.75f), CircleShape)
+            .videoGlassBar(CircleShape)
             .padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m),
@@ -488,7 +648,7 @@ fun ReconnectBanner(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Fehlerkarte auf Glas (deckende Fallback-Fläche – über Video wird nicht geblurrt). */
+/** Fehlerkarte auf Glas (ohne Rot; Icon + Text, deckende Fallback-Fläche – über Video wird nicht geblurrt). */
 @Composable
 fun ErrorCard(
     message: String,
@@ -506,7 +666,7 @@ fun ErrorCard(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m)) {
-                Icon(Icons.Filled.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.Filled.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text(stringResource(R.string.playerui_playback_impossible), style = MaterialTheme.typography.titleMedium)
             }
             Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -514,15 +674,10 @@ fun ErrorCard(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m, Alignment.End),
             ) {
-                OutlinedButton(
-                    onClick = onBack,
-                    modifier = Modifier.c0reFocusIndication(shape = CircleShape),
-                ) { Text(stringResource(R.string.playerui_back)) }
-                Button(
+                GlassButton(onClick = onBack, style = GlassButtonStyle.Secondary) { Text(stringResource(R.string.playerui_back)) }
+                GlassButton(
                     onClick = onRetry,
-                    modifier = Modifier
-                        .c0reFocusIndication(shape = CircleShape)
-                        .focusRequester(retryFocusRequester),
+                    modifier = Modifier.focusRequester(retryFocusRequester),
                 ) { Text(stringResource(R.string.playerui_retry)) }
             }
         }

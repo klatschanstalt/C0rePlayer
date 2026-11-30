@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Fensterhintergrund = C0re-Glass background (Light); verhindert Farbsprung zwischen Splash und Compose. -->
+    <!-- Fensterhintergrund = C0reBrand.Frost (Light); verhindert Farbsprung zwischen Splash und Compose. -->
     <color name="c0re_window_background">#FFF5F9FF</color>
 </resources>

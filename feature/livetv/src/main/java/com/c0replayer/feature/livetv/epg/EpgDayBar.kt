@@ -12,19 +12,18 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassChip
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
 import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.feature.livetv.R
@@ -44,7 +43,6 @@ fun EpgDayBar(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val dateFormat = remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEdMMM"), locale) }
-    val chipShape = MaterialTheme.shapes.small
     val rowState = rememberLazyListState()
     LaunchedEffect(selectedIndex) {
         if (selectedIndex >= 0) rowState.animateScrollToItem((selectedIndex - 1).coerceAtLeast(0))
@@ -68,17 +66,21 @@ fun EpgDayBar(
                     1 -> stringResource(R.string.livetv_epg_tomorrow)
                     else -> dateFormat.format(day.date)
                 }
-                FilterChip(
+                GlassChip(
                     selected = index == selectedIndex,
                     onClick = { onSelectDay(day) },
-                    label = { Text(label, maxLines = 1) },
-                    modifier = Modifier.c0reFocusIndication(shape = chipShape),
+                    label = label,
+                    modifier = Modifier.c0reFocusIndication(shape = CircleShape),
                 )
             }
         }
-        FilledTonalButton(onClick = onNow, modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.extraLarge)) {
-            Icon(Icons.Filled.AccessTime, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(stringResource(R.string.livetv_epg_now), modifier = Modifier.padding(start = C0reTheme.spacing.s))
+        GlassButton(
+            onClick = onNow,
+            style = GlassButtonStyle.Secondary,
+            leadingIcon = Icons.Filled.AccessTime,
+            modifier = Modifier.c0reFocusIndication(shape = CircleShape),
+        ) {
+            Text(stringResource(R.string.livetv_epg_now))
         }
     }
 }

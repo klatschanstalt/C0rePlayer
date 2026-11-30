@@ -2,14 +2,13 @@ package com.c0replayer.feature.livetv.components
 
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassDialog
+import com.c0replayer.core.designsystem.component.GlassTextField
+import com.c0replayer.core.designsystem.icons.C0reIcons
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,37 +63,35 @@ fun PinDialog(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = pin,
-                onValueChange = { value -> pin = value.filter(Char::isDigit).take(PIN_MAX) },
-                label = { Text(stringResource(R.string.livetv_pin_label)) },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (canSubmit) onSubmit(pin) }),
-                isError = failed,
-                supportingText = {
-                    when (lastResult) {
-                        is PinCheck.Wrong -> Text(
-                            pluralStringResource(R.plurals.livetv_pin_wrong, lastResult.remainingAttempts, lastResult.remainingAttempts),
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                        )
-                        is PinCheck.LockedOut -> Text(
-                            stringResource(R.string.livetv_pin_locked_out, LocalizedTimeFormat.format(lockFormat, lastResult.untilMs)),
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                        )
-                        else -> Text(stringResource(R.string.livetv_pin_hint))
-                    }
-                },
-                modifier = Modifier.focusRequester(focus),
-            )
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = title,
+        confirm = {
+            GlassButton(onClick = { onSubmit(pin) }, enabled = canSubmit) { Text(stringResource(R.string.livetv_pin_unlock)) }
         },
-        confirmButton = { TextButton(onClick = { onSubmit(pin) }, enabled = canSubmit) { Text(stringResource(R.string.livetv_pin_unlock)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.livetv_cancel)) } },
-    )
+        dismiss = {
+            GlassButton(onClick = onDismiss, style = GlassButtonStyle.Ghost) { Text(stringResource(R.string.livetv_cancel)) }
+        },
+    ) {
+        val supporting = when (lastResult) {
+            is PinCheck.Wrong -> pluralStringResource(R.plurals.livetv_pin_wrong, lastResult.remainingAttempts, lastResult.remainingAttempts)
+            is PinCheck.LockedOut -> stringResource(R.string.livetv_pin_locked_out, LocalizedTimeFormat.format(lockFormat, lastResult.untilMs))
+            else -> stringResource(R.string.livetv_pin_hint)
+        }
+        GlassTextField(
+            value = pin,
+            onValueChange = { value -> pin = value.filter(Char::isDigit).take(PIN_MAX) },
+            label = stringResource(R.string.livetv_pin_label),
+            leadingIcon = C0reIcons.Lock,
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { if (canSubmit) onSubmit(pin) }),
+            isError = failed,
+            supportingText = supporting,
+            modifier = Modifier
+                .focusRequester(focus)
+                .semantics { if (failed) liveRegion = LiveRegionMode.Assertive },
+        )
+    }
 }

@@ -27,25 +27,17 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,7 +48,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -66,14 +57,22 @@ import androidx.compose.ui.unit.min
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0replayer.core.common.time.TimeFormat
+import androidx.compose.ui.graphics.Color
 import com.c0replayer.core.designsystem.component.EmptyState
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassChip
+import com.c0replayer.core.designsystem.component.GlassIconButton
+import com.c0replayer.core.designsystem.glass.GlassDefaults
+import com.c0replayer.core.designsystem.glass.glassEffect
+import com.c0replayer.core.designsystem.icons.C0reIcons
+import com.c0replayer.core.designsystem.theme.OnVideoColors
 import com.c0replayer.core.designsystem.component.InfoBadge
 import com.c0replayer.core.designsystem.component.POSTER_ASPECT_RATIO
 import com.c0replayer.core.designsystem.component.ProgressStrip
 import com.c0replayer.core.designsystem.component.SkeletonBox
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
 import com.c0replayer.core.designsystem.glass.GlassCard
-import com.c0replayer.core.designsystem.glass.GlassSurface
 import com.c0replayer.core.designsystem.glass.GlassThickness
 import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.model.DownloadState
@@ -154,18 +153,14 @@ internal fun VodDetailContent(
             )
         }
         if (!embedded) {
-            GlassSurface(
-                state = null,
-                shape = CircleShape,
-                thickness = GlassThickness.Thin,
+            GlassIconButton(
+                icon = C0reIcons.Back,
+                contentDescription = stringResource(R.string.vod_back),
+                onClick = onBack,
                 modifier = Modifier
                     .statusBarsPadding()
                     .padding(C0reTheme.spacing.s),
-            ) {
-                IconButton(onClick = onBack, modifier = Modifier.c0reFocusIndication(shape = CircleShape)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.vod_back))
-                }
-            }
+            )
         }
     }
 }
@@ -204,11 +199,15 @@ private fun DetailBody(
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.m)) {
                     MetaRow(item)
                     if (state.isBlocked) {
-                        Text(
-                            text = stringResource(R.string.vod_detail_blocked_kids),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.s)) {
+                            Icon(C0reIcons.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Text(
+                                text = stringResource(R.string.vod_detail_blocked_kids),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     } else if (state.isSeries) {
                         SeriesActions(state, onPlayEpisode, primaryAction)
                     } else {
@@ -344,41 +343,30 @@ private fun MovieActions(
         horizontalArrangement = Arrangement.spacedBy(spacing.m),
         verticalArrangement = Arrangement.spacedBy(spacing.s),
     ) {
-        Button(
+        GlassButton(
             onClick = { onPlayMovie(item.id) },
-            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-            modifier = Modifier
-                .focusRequester(primaryAction)
-                .c0reFocusIndication(shape = CircleShape),
+            leadingIcon = Icons.Filled.PlayArrow,
+            modifier = Modifier.focusRequester(primaryAction),
         ) {
-            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
             Text(
                 text = if (resume != null) {
                     stringResource(R.string.vod_detail_resume, TimeFormat.formatDuration(resume.positionMs))
                 } else {
                     stringResource(R.string.vod_detail_play)
                 },
-                modifier = Modifier.padding(start = ButtonDefaults.IconSpacing),
             )
         }
         if (item.streamUrl != null) {
             val download = state.movieDownload
-            OutlinedButton(
+            GlassIconButton(
                 onClick = onDownloadMovie,
                 enabled = download.canEnqueue,
-                contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-                modifier = Modifier.c0reFocusIndication(shape = CircleShape),
-            ) {
-                DownloadStateIcon(download, decorative = true)
-                Text(
-                    text = when {
-                        download == null -> stringResource(R.string.vod_detail_download)
-                        download.state == DownloadState.FAILED -> stringResource(R.string.vod_detail_download_again)
-                        else -> download.statusLabel()
-                    },
-                    modifier = Modifier.padding(start = ButtonDefaults.IconSpacing),
-                )
-            }
+                contentDescription = when {
+                    download == null -> stringResource(R.string.vod_detail_download)
+                    download.state == DownloadState.FAILED -> stringResource(R.string.vod_detail_download_again)
+                    else -> download.statusLabel()
+                },
+            ) { DownloadStateIcon(download, decorative = true) }
         }
     }
     resume?.let { progress -> ProgressStrip(progress = progress.fraction) }
@@ -388,22 +376,18 @@ private fun MovieActions(
 private fun SeriesActions(state: VodDetailUiState, onPlayEpisode: (Long) -> Unit, primaryAction: FocusRequester) {
     val next = state.nextUp ?: return
     val progress = state.progress[EpisodeMatrix.progressKey(next)]?.takeIf { it.positionMs > 0 && !it.isCompleted }
-    Button(
+    val code = EpisodeMatrix.code(next)
+    GlassButton(
         onClick = { onPlayEpisode(next.id) },
-        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-        modifier = Modifier
-            .focusRequester(primaryAction)
-            .c0reFocusIndication(shape = CircleShape),
+        leadingIcon = Icons.Filled.PlayArrow,
+        modifier = Modifier.focusRequester(primaryAction),
     ) {
-        Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-        val code = EpisodeMatrix.code(next)
         Text(
             text = if (progress != null) {
                 stringResource(R.string.vod_detail_resume_episode, code, TimeFormat.formatDuration(progress.positionMs))
             } else {
                 stringResource(R.string.vod_detail_play_episode, code)
             },
-            modifier = Modifier.padding(start = ButtonDefaults.IconSpacing),
         )
     }
     progress?.let { ProgressStrip(progress = it.fraction) }
@@ -452,18 +436,16 @@ private fun LazyListScope.seriesSection(
             }
             item(key = "seasons", contentType = "seasons") {
                 val spacing = C0reTheme.spacing
-                val chipShape = FilterChipDefaults.shape
                 LazyRow(
                     modifier = Modifier.widthIn(max = ContentMaxWidth),
                     contentPadding = PaddingValues(horizontal = spacing.l, vertical = spacing.m),
                     horizontalArrangement = Arrangement.spacedBy(spacing.s),
                 ) {
                     items(state.seasons, key = { it.season }) { group ->
-                        FilterChip(
+                        GlassChip(
                             selected = group.season == state.selectedSeason,
                             onClick = { onSelectSeason(group.season) },
-                            label = { Text(seasonLabel(group.season)) },
-                            modifier = Modifier.c0reFocusIndication(shape = chipShape, focusedScale = 1f),
+                            label = seasonLabel(group.season),
                         )
                     }
                 }
@@ -503,17 +485,14 @@ private fun EpisodeLoadError(onRetry: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.s),
     ) {
-        Icon(Icons.Filled.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+        Icon(C0reIcons.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Text(
             stringResource(R.string.vod_detail_episodes_failed),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        TextButton(
-            onClick = onRetry,
-            modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.small, focusedScale = 1f),
-        ) { Text(stringResource(R.string.vod_retry)) }
+        GlassButton(onClick = onRetry, style = GlassButtonStyle.Secondary) { Text(stringResource(R.string.vod_retry)) }
     }
 }
 
@@ -540,6 +519,7 @@ private fun EpisodeRow(
                 .weight(1f)
                 .heightIn(min = 72.dp)
                 .c0reFocusIndication(shape = shape, focusedScale = 1f)
+                .glassEffect(null, GlassDefaults.style(GlassThickness.Thin), shape)
                 .clip(shape)
                 .clickable(onClick = onClick)
                 .semantics(mergeDescendants = true) {}
@@ -557,7 +537,7 @@ private fun EpisodeRow(
                 if (progress != null && progress.fraction > 0f) {
                     ProgressStrip(
                         progress = progress.fraction,
-                        trackColor = Color.Black.copy(alpha = 0.45f),
+                        trackColor = OnVideoColors.ProgressTrack,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(spacing.xs),
@@ -590,10 +570,10 @@ private fun EpisodeRow(
                 }
             }
         }
-        IconButton(
+        GlassIconButton(
             onClick = onDownload,
             enabled = download.canEnqueue,
-            modifier = Modifier.c0reFocusIndication(shape = CircleShape),
+            modifier = Modifier.padding(start = spacing.xs),
         ) {
             DownloadStateIcon(download, decorative = false)
         }
@@ -615,7 +595,7 @@ private fun DownloadStateIcon(download: OfflineDownload?, decorative: Boolean) {
         DownloadState.COMPLETED ->
             Icon(Icons.Filled.DownloadDone, contentDescription = description(stringResource(R.string.vod_download_completed)), modifier = iconModifier)
         DownloadState.FAILED ->
-            Icon(Icons.Filled.ErrorOutline, contentDescription = description(stringResource(R.string.vod_detail_download_failed)), modifier = iconModifier)
+            Icon(C0reIcons.Warning, contentDescription = description(stringResource(R.string.vod_detail_download_failed)), modifier = iconModifier)
         DownloadState.QUEUED, DownloadState.REMOVING -> CircularProgressIndicator(iconModifier, strokeWidth = 2.dp)
         DownloadState.DOWNLOADING, DownloadState.PAUSED -> CircularProgressIndicator(
             progress = { download.percent / 100f },

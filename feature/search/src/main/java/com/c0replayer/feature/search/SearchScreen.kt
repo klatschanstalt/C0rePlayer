@@ -3,11 +3,14 @@ package com.c0replayer.feature.search
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,18 +38,15 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,7 +78,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.c0replayer.core.common.time.LocalizedTimeFormat
 import com.c0replayer.core.designsystem.component.EmptyState
+import com.c0replayer.core.designsystem.component.AmbientBackground
 import com.c0replayer.core.designsystem.component.ErrorState
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassChip
+import com.c0replayer.core.designsystem.component.GlassTextField
+import com.c0replayer.core.designsystem.component.pressScale
+import com.c0replayer.core.designsystem.glass.glassHighlight
 import com.c0replayer.core.designsystem.component.SkeletonBox
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
 import com.c0replayer.core.designsystem.theme.C0reTheme
@@ -151,32 +158,33 @@ internal fun SearchContent(
         }
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+    AmbientBackground(Modifier.fillMaxSize()) {
+    Scaffold(containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            OutlinedTextField(
+            GlassTextField(
                 value = queryText,
                 onValueChange = onQueryChange,
                 modifier = Modifier
                     .widthIn(max = ContentMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = spacing.l, vertical = spacing.s)
+                    .padding(horizontal = spacing.l, vertical = spacing.m)
                     .focusRequester(focusRequester),
-                placeholder = { Text(stringResource(R.string.search_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (queryText.isNotEmpty()) {
+                placeholder = stringResource(R.string.search_placeholder),
+                leadingIcon = Icons.Filled.Search,
+                trailingContent = if (queryText.isNotEmpty()) {
+                    {
                         IconButton(onClick = onClear, modifier = Modifier.c0reFocusIndication(shape = CircleShape)) {
                             Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.search_clear_input))
                         }
                     }
+                } else {
+                    null
                 },
-                singleLine = true,
-                shape = CircleShape,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = {
                     onSubmit()
@@ -232,6 +240,7 @@ internal fun SearchContent(
             }
         }
     }
+    }
 }
 
 /** Maximale Breite von Suchfeld und Listen (Lesbarkeit auf Tablets/TV). */
@@ -243,7 +252,6 @@ private val RowMinHeight = 56.dp
 @Composable
 private fun FilterRow(state: SearchUiState, onSelectFilter: (SearchFilter) -> Unit) {
     val spacing = C0reTheme.spacing
-    val chipShape = FilterChipDefaults.shape
     LazyRow(
         modifier = Modifier.widthIn(max = ContentMaxWidth),
         contentPadding = PaddingValues(horizontal = spacing.l, vertical = spacing.xs),
@@ -251,19 +259,17 @@ private fun FilterRow(state: SearchUiState, onSelectFilter: (SearchFilter) -> Un
     ) {
         items(SearchFilter.entries.toList(), key = { it.name }) { filter ->
             val count = state.counts[filter]
-            FilterChip(
+            val label = stringResource(filter.labelRes)
+            GlassChip(
                 selected = state.filter == filter,
                 onClick = { onSelectFilter(filter) },
-                label = {
-                    val label = stringResource(filter.labelRes)
-                    Text(if (count != null) stringResource(R.string.search_label_with_count, label, count) else label)
-                },
-                modifier = Modifier.c0reFocusIndication(shape = chipShape, focusedScale = 1f),
+                label = if (count != null) stringResource(R.string.search_label_with_count, label, count) else label,
             )
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HistoryList(history: List<String>, onEntry: (String) -> Unit, onClear: () -> Unit) {
     val spacing = C0reTheme.spacing
@@ -287,23 +293,27 @@ private fun HistoryList(history: List<String>, onEntry: (String) -> Unit, onClea
                         .weight(1f)
                         .semantics { heading() },
                 )
-                TextButton(
-                    onClick = onClear,
-                    modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.small, focusedScale = 1f),
-                ) { Text(stringResource(R.string.search_clear_history)) }
+                GlassButton(onClick = onClear, style = GlassButtonStyle.Secondary) {
+                    Text(stringResource(R.string.search_clear_history))
+                }
             }
         }
-        items(history, key = { "history-$it" }) { entry ->
-            val description = stringResource(R.string.search_history_entry, entry)
-            ClickableRow(onClick = { onEntry(entry) }, modifier = Modifier.semantics { contentDescription = description }) {
-                Icon(Icons.Filled.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    entry,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+        item(key = "history-chips") {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.s, vertical = spacing.s),
+                horizontalArrangement = Arrangement.spacedBy(spacing.s),
+                verticalArrangement = Arrangement.spacedBy(spacing.s),
+            ) {
+                history.forEach { entry ->
+                    val description = stringResource(R.string.search_history_entry, entry)
+                    GlassChip(
+                        selected = false,
+                        onClick = { onEntry(entry) },
+                        label = entry,
+                        leadingIcon = Icons.Filled.History,
+                        modifier = Modifier.semantics { contentDescription = description },
+                    )
+                }
             }
         }
     }
@@ -334,14 +344,14 @@ private fun ResultList(sections: List<SearchSection>, onOpen: (SearchResult) -> 
                 )
             }
             items(section.results, key = { "${it.type}-${it.id}" }, contentType = { "result" }) { result ->
-                ResultRow(result, startFormat, onClick = { onOpen(result) })
+                ResultRow(result, startFormat, onClick = { onOpen(result) }, modifier = Modifier.animateItem())
             }
         }
     }
 }
 
 @Composable
-private fun ResultRow(result: SearchResult, startFormat: DateTimeFormatter, onClick: () -> Unit) {
+private fun ResultRow(result: SearchResult, startFormat: DateTimeFormatter, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val supporting = when (result.type) {
         SearchResultType.PROGRAM -> listOfNotNull(
             result.startMs?.let { LocalizedTimeFormat.format(startFormat, it) },
@@ -349,7 +359,7 @@ private fun ResultRow(result: SearchResult, startFormat: DateTimeFormatter, onCl
         )
         else -> listOfNotNull(result.subtitle?.takeIf { it.isNotBlank() })
     }.joinToString(" · ")
-    ClickableRow(onClick = onClick) {
+    ClickableRow(onClick = onClick, modifier = modifier) {
         ResultImage(result)
         Column(Modifier.weight(1f)) {
             Text(
@@ -383,13 +393,16 @@ private fun ClickableRow(
 ) {
     val shape = MaterialTheme.shapes.medium
     val spacing = C0reTheme.spacing
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = RowMinHeight)
+            .pressScale(interaction)
             .c0reFocusIndication(shape = shape, focusedScale = 1f)
             .clip(shape)
-            .clickable(onClick = onClick)
+            .glassHighlight(shape, edgeAlpha = 0.25f)
+            .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = spacing.s, vertical = spacing.s),
         verticalAlignment = Alignment.CenterVertically,

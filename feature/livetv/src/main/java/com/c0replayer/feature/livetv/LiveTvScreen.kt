@@ -14,23 +14,24 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import com.c0replayer.core.designsystem.component.GlassChip
+import com.c0replayer.core.designsystem.component.GlassIconButton
+import com.c0replayer.core.designsystem.component.GlassSegmentedTabs
+import com.c0replayer.core.designsystem.component.GlassTopBar
+import com.c0replayer.core.designsystem.icons.C0reIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -146,7 +147,6 @@ fun LiveTvRoute(
  * Zustandsloser Live-TV-Bildschirm (Senderliste + TV-Guide-Slot). [guide] wird nur im Guide-Reiter komponiert,
  * damit der Guide-ViewModel-Takt nicht im Hintergrund läuft.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LiveTvContent(
     state: LiveTvUiState,
@@ -167,35 +167,41 @@ fun LiveTvContent(
     LaunchedEffect(Unit) {
         if (inputMode == InputMode.Keyboard) runCatching { startFocus.requestFocus() }
     }
+    val tabLabels = LiveTvTab.entries.map {
+        stringResource(if (it == LiveTvTab.CHANNELS) R.string.livetv_tab_channels else R.string.livetv_tab_guide)
+    }
     Scaffold(
         modifier = modifier,
+        containerColor = Color.Transparent,
         topBar = {
             Column {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.livetv_nav_label)) },
+                GlassTopBar(
+                    title = stringResource(R.string.livetv_nav_label),
                     actions = {
                         if (state.unlocked && state.lockedCategoryIds.isNotEmpty()) {
-                            IconButton(onClick = onLockAgain, modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.extraLarge)) {
-                                Icon(Icons.Filled.LockOpen, contentDescription = stringResource(R.string.livetv_lock_again))
-                            }
+                            GlassIconButton(
+                                icon = Icons.Filled.LockOpen,
+                                contentDescription = stringResource(R.string.livetv_lock_again),
+                                onClick = onLockAgain,
+                                modifier = Modifier.c0reFocusIndication(shape = CircleShape),
+                            )
                         }
-                        IconButton(onClick = onOpenCategoryEditor, modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.extraLarge)) {
-                            Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.livetv_edit_categories))
-                        }
+                        GlassIconButton(
+                            icon = C0reIcons.Edit,
+                            contentDescription = stringResource(R.string.livetv_edit_categories),
+                            onClick = onOpenCategoryEditor,
+                            modifier = Modifier.c0reFocusIndication(shape = CircleShape),
+                        )
                     },
                 )
-                PrimaryTabRow(selectedTabIndex = tab.ordinal) {
-                    LiveTvTab.entries.forEach { entry ->
-                        Tab(
-                            selected = tab == entry,
-                            onClick = { onTabChange(entry) },
-                            text = { Text(stringResource(if (entry == LiveTvTab.CHANNELS) R.string.livetv_tab_channels else R.string.livetv_tab_guide)) },
-                            modifier = Modifier
-                                .then(if (tab == entry) Modifier.focusRequester(startFocus) else Modifier)
-                                .c0reFocusIndication(shape = MaterialTheme.shapes.small, focusedScale = 1f),
-                        )
-                    }
-                }
+                GlassSegmentedTabs(
+                    tabs = tabLabels,
+                    selected = tab.ordinal,
+                    onSelect = { onTabChange(LiveTvTab.entries[it]) },
+                    modifier = Modifier
+                        .padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.xs)
+                        .focusRequester(startFocus),
+                )
             }
         },
     ) { padding ->
@@ -279,31 +285,26 @@ private fun ChannelList(
 
 @Composable
 private fun CategoryChips(state: LiveTvUiState, onSelectCategory: (Category?) -> Unit) {
-    val chipShape = MaterialTheme.shapes.small
     LazyRow(
         contentPadding = PaddingValues(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s),
         horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
     ) {
         item(key = "fav") {
-            FilterChip(
+            GlassChip(
                 selected = state.selectedCategoryId == FAVORITES_CATEGORY_ID,
                 onClick = { onSelectCategory(null) },
-                label = { Text(stringResource(R.string.livetv_favorites)) },
-                leadingIcon = { Icon(Icons.Filled.Star, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                modifier = Modifier.c0reFocusIndication(shape = chipShape),
+                label = stringResource(R.string.livetv_favorites),
+                leadingIcon = C0reIcons.Favorite,
+                modifier = Modifier.c0reFocusIndication(shape = CircleShape),
             )
         }
         items(state.categories, key = { it.id }) { category ->
-            FilterChip(
+            GlassChip(
                 selected = state.selectedCategoryId == category.id,
                 onClick = { onSelectCategory(category) },
-                label = { Text(category.displayName) },
-                leadingIcon = if (category.isLocked) {
-                    { Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.livetv_locked), modifier = Modifier.size(18.dp)) }
-                } else {
-                    null
-                },
-                modifier = Modifier.c0reFocusIndication(shape = chipShape),
+                label = category.displayName,
+                leadingIcon = if (category.isLocked) C0reIcons.Lock else null,
+                modifier = Modifier.c0reFocusIndication(shape = CircleShape),
             )
         }
     }
@@ -336,20 +337,34 @@ private fun LiveChannelRow(channel: Channel, program: EpgProgram?, nowMs: Long, 
                 .menuKey { toggle() }
                 .semantics { customActions = listOf(CustomAccessibilityAction(favoriteLabel) { toggle(); true }) },
         )
-        IconButton(
+        val heartScale = remember { Animatable(1f) }
+        LaunchedEffect(channel.isFavorite) {
+            if (channel.isFavorite) {
+                heartScale.snapTo(HEART_POP_SCALE)
+                heartScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+            }
+        }
+        GlassIconButton(
             onClick = toggle,
+            contentDescription = favoriteLabel,
             modifier = Modifier
                 .padding(start = C0reTheme.spacing.xs)
-                .c0reFocusIndication(shape = MaterialTheme.shapes.extraLarge),
+                .c0reFocusIndication(shape = CircleShape),
         ) {
-            if (channel.isFavorite) {
-                Icon(Icons.Filled.Star, contentDescription = favoriteLabel, tint = MaterialTheme.colorScheme.primary)
-            } else {
-                Icon(Icons.Outlined.StarOutline, contentDescription = favoriteLabel)
-            }
+            Icon(
+                imageVector = if (channel.isFavorite) C0reIcons.Favorite else C0reIcons.FavoriteOutline,
+                contentDescription = null,
+                tint = if (channel.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.graphicsLayer {
+                    scaleX = heartScale.value
+                    scaleY = heartScale.value
+                },
+            )
         }
     }
 }
+
+private const val HEART_POP_SCALE = 1.35f
 
 @Composable
 private fun ChannelListSkeleton() {

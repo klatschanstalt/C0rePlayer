@@ -8,10 +8,26 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import android.graphics.Color as AndroidColor
+import android.os.PowerManager
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.c0replayer.mobile.display.RefreshMode
+import com.c0replayer.mobile.display.RefreshRatePolicy
+import com.c0replayer.mobile.navigation.MultiViewRoute
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -104,6 +120,22 @@ class MainActivity : ComponentActivity() {
                     null -> Unit
                 }
             }
+            val darkTheme = when (prefs.themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            // Statusleisten-/Navigationsleisten-Icons folgen dem effektiven App-Theme (System oder erzwungen).
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT) { darkTheme },
+                    navigationBarStyle = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT) { darkTheme },
+                )
+                onDispose { }
+            }
+            val backStack by navController.currentBackStackEntryAsState()
+            val playbackActive = backStack?.destination?.let { it.hasRoute(PlayerRoute::class) || it.hasRoute(MultiViewRoute::class) } == true
+            HighRefreshRateEffect(playbackActive)
             C0reTheme(
                 themeMode = prefs.themeMode.toC0reThemeMode(),
                 dynamicColor = prefs.dynamicColor,
@@ -162,6 +194,41 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+/**
+ * Fordert außerhalb der Wiedergabe die höchste Bildrate bei unveränderter Auflösung an (flüssigere Oberfläche).
+ * Im Player gilt dessen eigene Bildratenanpassung (DisplayModeMatcher); der Energiesparmodus erhöht nichts.
+ */
+@Composable
+private fun HighRefreshRateEffect(playbackActive: Boolean) {
+    val view = LocalView.current
+    var resumes by remember { mutableIntStateOf(0) }
+    // Nach Rückkehr in die App erneut prüfen (Energiesparmodus kann sich geändert haben).
+    LifecycleResumeEffect(Unit) {
+        resumes++
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(playbackActive, resumes) {
+        // Der Player gibt seinen Modus beim Verlassen erst nach der Ausblend-Animation frei.
+        if (!playbackActive) delay(PLAYER_RELEASE_DELAY_MS)
+        val window = (view.context as? android.app.Activity)?.window
+        val display = view.display
+        if (window == null || display == null) return@LaunchedEffect
+        val powerSave = view.context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+        val mode = display.mode
+        val target = RefreshRatePolicy.pickHighest(
+            modes = display.supportedModes.map { RefreshMode(it.modeId, it.physicalWidth, it.physicalHeight, it.refreshRate) },
+            current = RefreshMode(mode.modeId, mode.physicalWidth, mode.physicalHeight, mode.refreshRate),
+            powerSave = powerSave,
+            playbackActive = playbackActive,
+        )
+        if (target != null && window.attributes.preferredDisplayModeId != target) {
+            window.attributes = window.attributes.apply { preferredDisplayModeId = target }
+        }
+    }
+}
+
+private const val PLAYER_RELEASE_DELAY_MS = 800L
 
 /** Gespeicherte Präferenz (Schlüssel/Werte unverändert) → Designsystem-Modus. */
 private fun ThemeMode.toC0reThemeMode(): C0reThemeMode = when (this) {

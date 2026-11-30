@@ -182,3 +182,23 @@ fun showSourceUserAgent(expertMode: Boolean, currentUserAgent: String): Boolean 
 
 /** Zweispaltiges Layout (Bereichsliste links, Unterseite rechts) ab dieser Breite (Material „expanded“). */
 const val SETTINGS_TWO_PANE_MIN_WIDTH_DP = 840
+
+/** Optionen, die immer eine eigene Glas-Gruppe bilden (Theme-Kacheln, Listen, Experten-Schalter). */
+private val STANDALONE_KEYS = setOf(SettingKey.THEME, SettingKey.SOURCE_LIST, SettingKey.PROFILE_LIST, SettingKey.EXPERT_MODE)
+
+/**
+ * Teilt die sichtbaren Optionen einer Seite in iOS-artige Gruppen. Reine Funktion (JVM-testbar):
+ * [STANDALONE_KEYS] stehen allein, alle anderen aufeinanderfolgenden Optionen teilen sich eine Gruppe.
+ */
+fun settingGroups(keys: List<SettingKey>): List<List<SettingKey>> {
+    val groups = mutableListOf<MutableList<SettingKey>>()
+    keys.forEach { key ->
+        val last = groups.lastOrNull()
+        if (key in STANDALONE_KEYS || last == null || last.first() in STANDALONE_KEYS) {
+            groups += mutableListOf(key)
+        } else {
+            last += key
+        }
+    }
+    return groups
+}

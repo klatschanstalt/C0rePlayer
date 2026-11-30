@@ -11,7 +11,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import com.c0replayer.core.designsystem.glass.glassHighlight
+import com.c0replayer.core.designsystem.theme.OnVideoColors
+import com.c0replayer.core.designsystem.theme.tabularNumbers
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -51,20 +54,22 @@ fun StatsPanel(stats: PlaybackStats, modifier: Modifier = Modifier) {
     Column(
         modifier
             .widthIn(max = 420.dp)
-            .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(OnVideoColors.ScrimStrong, RoundedCornerShape(16.dp))
+            .glassHighlight(shape = RoundedCornerShape(16.dp))
             .padding(horizontal = C0reTheme.spacing.m, vertical = C0reTheme.spacing.s),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(stringResource(R.string.playerui_stats_title), color = Color.White, style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.playerui_stats_title), color = OnVideoColors.Content, style = MaterialTheme.typography.labelLarge)
         statsRows(stats).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
                 Text(
                     stringResource(row.labelRes),
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = OnVideoColors.ContentSecondary,
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.widthIn(min = 96.dp),
                 )
-                Text(row.value, color = Color.White, style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace))
+                Text(row.value, color = OnVideoColors.Content, style = MaterialTheme.typography.labelSmall.tabularNumbers().copy(fontFamily = FontFamily.Monospace))
             }
         }
     }

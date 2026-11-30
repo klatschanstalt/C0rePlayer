@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
@@ -32,12 +33,18 @@ import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.ripple
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,7 +69,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -73,7 +79,16 @@ import com.c0replayer.core.common.time.LocalizedTimeFormat
 import com.c0replayer.core.common.time.TimeFormat
 import com.c0replayer.core.designsystem.component.ChannelTile
 import com.c0replayer.core.designsystem.component.EmptyState
+import com.c0replayer.core.designsystem.component.AmbientBackground
 import com.c0replayer.core.designsystem.component.ErrorState
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassChip
+import com.c0replayer.core.designsystem.component.GlassTopBar
+import com.c0replayer.core.designsystem.component.pressScale
+import com.c0replayer.core.designsystem.glass.glassHighlight
+import com.c0replayer.core.designsystem.haptics.rememberC0reHaptics
+import com.c0replayer.core.designsystem.theme.OnVideoColors
 import com.c0replayer.core.designsystem.component.POSTER_ASPECT_RATIO
 import com.c0replayer.core.designsystem.component.PosterCard
 import com.c0replayer.core.designsystem.component.ProgressStrip
@@ -106,7 +121,6 @@ fun HomeRoute(
 }
 
 /** Zustandslose Startseite (testbar mit Fake-State). */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeContent(
     state: HomeUiState,
@@ -117,10 +131,10 @@ internal fun HomeContent(
     onOpenSettings: () -> Unit,
     onRetry: () -> Unit,
 ) {
+    AmbientBackground(Modifier.fillMaxSize()) {
     Scaffold(
-        topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.home_app_title), fontWeight = FontWeight.Bold) })
-        },
+        containerColor = Color.Transparent,
+        topBar = { GlassTopBar(title = stringResource(R.string.home_app_title)) },
     ) { padding ->
         Box(
             Modifier
@@ -152,6 +166,7 @@ internal fun HomeContent(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -166,8 +181,9 @@ private fun HomeSections(
     val locale = LocalConfiguration.current.locales[0]
     val timeFormat = remember(locale) { LocalizedTimeFormat.time(locale) }
     val firstFocus = remember { FocusRequester() }
+    val hero = state.continueWatching.firstOrNull()
     val firstSection = listOf(
-        state.continueWatching,
+        state.continueWatching.drop(1),
         state.recommendations,
         state.liveEvents,
         state.upcomingEvents,
@@ -175,44 +191,77 @@ private fun HomeSections(
         state.newMovies,
         state.newSeries,
     ).indexOfFirst { it.isNotEmpty() }
-    InitialFocus(firstFocus, ready = firstSection >= 0)
-    fun requesterFor(section: Int): FocusRequester? = if (section == firstSection) firstFocus else null
+    InitialFocus(firstFocus, ready = hero != null || firstSection >= 0)
+    fun requesterFor(section: Int): FocusRequester? = if (hero == null && section == firstSection) firstFocus else null
+    val wide = LocalConfiguration.current.screenWidthDp >= WIDE_DP
+    val posterWidth = if (wide) 152.dp else 128.dp
+    var order = 0
+    val heroOrder = if (hero != null) order++ else 0
+    val favoritesOrder = order++
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = C0reTheme.spacing.s, bottom = C0reTheme.spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.l),
+        contentPadding = PaddingValues(top = C0reTheme.spacing.s, bottom = C0reTheme.spacing.xxl),
+        verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.xl),
     ) {
-        section(R.string.home_section_continue_watching, state.continueWatching, requesterFor(0), key = { it.contentKey }) { item, mod ->
+        if (hero != null) {
+            item(key = "hero", contentType = "hero") {
+                StaggerIn(order = heroOrder) {
+                    HeroBanner(
+                        progress = hero,
+                        onClick = { onResume(hero) },
+                        modifier = Modifier.padding(horizontal = C0reTheme.spacing.l).then(Modifier.focusRequester(firstFocus)),
+                    )
+                }
+            }
+        }
+        section(R.string.home_section_continue_watching, state.continueWatching.drop(1), requesterFor(0), order = order++, key = { it.contentKey }) { item, mod ->
             ContinueCard(item, onClick = { onResume(item) }, onRemove = { onRemoveProgress(item) }, modifier = mod)
         }
-        section(R.string.home_section_for_you, state.recommendations, requesterFor(1), key = { "rec-${it.id}" }) { item, mod ->
-            PosterCard(title = item.title, imageModel = item.posterUrl, onClick = { onOpenVod(item.id) }, subtitle = item.year?.toString(), modifier = mod)
+        section(R.string.home_section_for_you, state.recommendations, requesterFor(1), order = order++, key = { "rec-${it.id}" }) { item, mod ->
+            PosterCard(title = item.title, imageModel = item.posterUrl, onClick = { onOpenVod(item.id) }, subtitle = item.year?.toString(), width = posterWidth, modifier = mod)
         }
-        section(R.string.home_section_live_now, state.liveEvents, requesterFor(2), key = { "live-${it.program.id}" }) { event, mod ->
+        section(R.string.home_section_live_now, state.liveEvents, requesterFor(2), order = order++, key = { "live-${it.program.id}" }) { event, mod ->
             EventTile(event, state.nowMs, live = true, timeFormat = timeFormat, onClick = { onPlayChannel(event.channel.id) }, modifier = mod)
         }
-        section(R.string.home_section_upcoming, state.upcomingEvents, requesterFor(3), key = { "up-${it.program.id}" }) { event, mod ->
+        section(R.string.home_section_upcoming, state.upcomingEvents, requesterFor(3), order = order++, key = { "up-${it.program.id}" }) { event, mod ->
             EventTile(event, state.nowMs, live = false, timeFormat = timeFormat, onClick = { onPlayChannel(event.channel.id) }, modifier = mod)
         }
-        section(R.string.home_section_favorites, state.favorites, requesterFor(4), key = { it.id }) { channel, mod ->
-            ChannelTile(
-                name = channel.name,
-                logoModel = channel.logoUrl,
-                onClick = { onPlayChannel(channel.id) },
-                modifier = mod.width(FavoriteWidth),
-            )
+        if (state.favorites.isNotEmpty()) {
+            item(key = "section-favorites", contentType = "favorites") {
+                StaggerIn(order = favoritesOrder) {
+                    Column {
+                        SectionHeader(title = stringResource(R.string.home_section_favorites))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.xs),
+                            horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
+                        ) {
+                            items(state.favorites, key = { "fav-${it.id}" }) { channel ->
+                                GlassChip(
+                                    selected = false,
+                                    onClick = { onPlayChannel(channel.id) },
+                                    label = channel.name,
+                                    leadingIcon = Icons.Outlined.LiveTv,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
-        section(R.string.home_section_new_movies, state.newMovies, requesterFor(5), key = { it.id }) { item, mod ->
-            PosterCard(title = item.title, imageModel = item.posterUrl, onClick = { onOpenVod(item.id) }, subtitle = item.year?.toString(), modifier = mod)
+        section(R.string.home_section_new_movies, state.newMovies, requesterFor(5), order = order++, key = { it.id }) { item, mod ->
+            PosterCard(title = item.title, imageModel = item.posterUrl, onClick = { onOpenVod(item.id) }, subtitle = item.year?.toString(), width = posterWidth, modifier = mod)
         }
-        section(R.string.home_section_new_series, state.newSeries, requesterFor(6), key = { it.id }) { item, mod ->
-            PosterCard(title = item.title, imageModel = item.posterUrl, onClick = { onOpenVod(item.id) }, subtitle = item.year?.toString(), modifier = mod)
+        section(R.string.home_section_new_series, state.newSeries, requesterFor(6), order = order++, key = { it.id }) { item, mod ->
+            PosterCard(title = item.title, imageModel = item.posterUrl, onClick = { onOpenVod(item.id) }, subtitle = item.year?.toString(), width = posterWidth, modifier = mod)
         }
     }
 }
 
-private val FavoriteWidth = 240.dp
+private const val WIDE_DP = 840
+private const val STAGGER_MS = 70L
+private const val STAGGER_MAX = 6
+private val HeroMaxWidth = 960.dp
 private val EventWidth = 300.dp
 private val ContinueWidth = 240.dp
 
@@ -224,11 +273,13 @@ private fun <T> LazyListScope.section(
     @StringRes titleRes: Int,
     items: List<T>,
     requester: FocusRequester?,
+    order: Int,
     key: (T) -> Any,
     content: @Composable (T, Modifier) -> Unit,
 ) {
     if (items.isEmpty()) return
     item(key = "section-$titleRes", contentType = "section") {
+        StaggerIn(order) {
         Column {
             SectionHeader(title = stringResource(titleRes))
             LazyRow(
@@ -241,8 +292,101 @@ private fun <T> LazyListScope.section(
                 }
             }
         }
+        }
     }
 }
+
+/** Blendet [content] gestaffelt ein (Alpha + leichtes Aufsteigen); bei reduzierter Bewegung sofort sichtbar. */
+@Composable
+private fun StaggerIn(order: Int, content: @Composable () -> Unit) {
+    val motion = C0reTheme.motion
+    var visible by remember { mutableStateOf(motion.reducedMotion) }
+    LaunchedEffect(Unit) {
+        if (!visible) {
+            delay(order.coerceAtMost(STAGGER_MAX) * STAGGER_MS)
+            visible = true
+        }
+    }
+    val progress by animateFloatAsState(if (visible) 1f else 0f, motion.effects(), label = "c0reHomeStagger")
+    Box(
+        Modifier.graphicsLayer {
+            alpha = progress
+            translationY = (1f - progress) * RISE_PX
+        },
+    ) { content() }
+}
+
+private const val RISE_PX = 24f
+
+/** Großes Glas-Banner für das zuletzt Angeschaute: Poster, Verlauf, Titel, Fortschritt und Weiter-Button. */
+@Composable
+private fun HeroBanner(progress: WatchProgress, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = MaterialTheme.shapes.extraLarge
+    val spacing = C0reTheme.spacing
+    val interaction = remember { MutableInteractionSource() }
+    val haptics = rememberC0reHaptics()
+    val timeLeft = stringResource(R.string.home_time_left, TimeFormat.formatDuration(progress.durationMs - progress.positionMs))
+    Box(
+        modifier
+            .widthIn(max = HeroMaxWidth)
+            .fillMaxWidth()
+            .aspectRatio(HERO_ASPECT)
+            .pressScale(interaction, haptics = haptics)
+            .c0reFocusIndication(shape = shape)
+            .clip(shape)
+            .background(placeholderBrush())
+            .glassHighlight(shape)
+            .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick),
+    ) {
+        if (progress.posterUrl != null) {
+            AsyncImage(
+                model = progress.posterUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(OnVideoColors.BottomGradient)),
+        )
+        Column(
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(spacing.l),
+            verticalArrangement = Arrangement.spacedBy(spacing.s),
+        ) {
+            Text(
+                stringResource(R.string.home_section_continue_watching),
+                style = MaterialTheme.typography.labelLarge,
+                color = OnVideoColors.ContentSecondary,
+            )
+            Text(
+                progress.title,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.headlineSmall,
+                color = OnVideoColors.Content,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.m)) {
+                GlassButton(onClick = onClick, style = GlassButtonStyle.Primary, leadingIcon = Icons.Filled.PlayArrow) {
+                    Text(stringResource(R.string.home_resume))
+                }
+                Text(timeLeft, style = MaterialTheme.typography.bodyMedium, color = OnVideoColors.ContentSecondary)
+            }
+        }
+        ProgressStrip(
+            progress = progress.fraction,
+            trackColor = OnVideoColors.ProgressTrack,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth(),
+        )
+    }
+}
+
+private const val HERO_ASPECT = 2.2f
 
 /**
  * Weiterschauen-Karte (16:9) mit Fortschritt. „Entfernen“ ist per langem Drücken, per Menü-Taste
@@ -252,6 +396,7 @@ private fun <T> LazyListScope.section(
 @Composable
 private fun ContinueCard(progress: WatchProgress, onClick: () -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier) {
     var menuOpen by remember { mutableStateOf(false) }
+    val cardInteraction = remember { MutableInteractionSource() }
     val shape = MaterialTheme.shapes.medium
     val spacing = C0reTheme.spacing
     val removeLabel = stringResource(R.string.home_remove_continue)
@@ -260,13 +405,14 @@ private fun ContinueCard(progress: WatchProgress, onClick: () -> Unit, onRemove:
         Column(
             modifier = Modifier
                 .width(ContinueWidth)
+                .pressScale(cardInteraction)
                 .c0reFocusIndication(shape = shape)
                 .onPreviewKeyEvent { event ->
                     val isMenuKey = event.key == Key.Menu
                     if (isMenuKey && event.type == KeyEventType.KeyUp) menuOpen = true
                     isMenuKey
                 }
-                .combinedClickable(onClick = onClick, onLongClick = { menuOpen = true })
+                .combinedClickable(interactionSource = cardInteraction, indication = ripple(), onClick = onClick, onLongClick = { menuOpen = true })
                 .semantics(mergeDescendants = true) {
                     customActions = listOf(CustomAccessibilityAction(removeLabel) { onRemove(); true })
                 },
@@ -290,16 +436,16 @@ private fun ContinueCard(progress: WatchProgress, onClick: () -> Unit, onRemove:
                 Icon(
                     Icons.Filled.PlayArrow,
                     contentDescription = stringResource(R.string.home_resume),
-                    tint = Color.White,
+                    tint = OnVideoColors.Content,
                     modifier = Modifier
                         .align(Alignment.Center)
                         .size(48.dp)
-                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                        .background(OnVideoColors.Scrim, CircleShape)
                         .padding(spacing.s),
                 )
                 ProgressStrip(
                     progress = progress.fraction,
-                    trackColor = Color.Black.copy(alpha = 0.45f),
+                    trackColor = OnVideoColors.ProgressTrack,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(spacing.s),
@@ -389,6 +535,14 @@ private fun HomeSkeleton() {
             .padding(vertical = spacing.s),
         verticalArrangement = Arrangement.spacedBy(spacing.xl),
     ) {
+        SkeletonBox(
+            Modifier
+                .padding(horizontal = spacing.l)
+                .widthIn(max = HeroMaxWidth)
+                .fillMaxWidth()
+                .aspectRatio(HERO_ASPECT),
+            shape = MaterialTheme.shapes.extraLarge,
+        )
         SkeletonRow(cardWidth = ContinueWidth, cardAspect = 16f / 9f)
         SkeletonRow(cardWidth = EventWidth, cardAspect = 300f / 80f)
         SkeletonRow(cardWidth = 128.dp, cardAspect = POSTER_ASPECT_RATIO)

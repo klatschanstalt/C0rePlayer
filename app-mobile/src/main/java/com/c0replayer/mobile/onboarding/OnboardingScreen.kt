@@ -2,8 +2,12 @@ package com.c0replayer.mobile.onboarding
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -15,7 +19,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -24,31 +27,21 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.LiveTv
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
@@ -57,12 +50,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.c0replayer.core.designsystem.focus.c0reFocusIndication
+import com.c0replayer.core.designsystem.component.AmbientBackground
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
 import com.c0replayer.core.designsystem.glass.GlassSurface
 import com.c0replayer.core.designsystem.glass.GlassThickness
 import com.c0replayer.core.designsystem.glass.glassSource
 import com.c0replayer.core.designsystem.glass.rememberGlassState
-import com.c0replayer.core.designsystem.theme.C0reBrand
+import com.c0replayer.core.designsystem.icons.C0reIcons
 import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.designsystem.theme.SmoothCornerShape
 import com.c0replayer.mobile.R
@@ -87,7 +82,7 @@ fun OnboardingRoute(onAddSource: () -> Unit, onSkip: () -> Unit) {
 }
 
 /**
- * Zustandslose Onboarding-Seite. Hintergrund (Markenverlauf) ist Glas-Quelle, die Karte eine Glasfläche darüber.
+ * Zustandslose Onboarding-Seite. Hintergrund ([AmbientBackground]) ist Glas-Quelle, die Karte eine Glasfläche darüber.
  */
 @Composable
 fun OnboardingScreen(
@@ -113,11 +108,7 @@ fun OnboardingScreen(
                 }
             },
     ) {
-        OnboardingBackdrop(
-            Modifier
-                .fillMaxSize()
-                .glassSource(glass),
-        )
+        AmbientBackground(Modifier.fillMaxSize().glassSource(glass))
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -142,7 +133,16 @@ fun OnboardingScreen(
                 ) {
                     AnimatedContent(
                         targetState = page.coerceIn(0, ONBOARDING_PAGE_COUNT - 1),
-                        transitionSpec = { fadeIn(motion.fade()) togetherWith fadeOut(motion.fade()) },
+                        transitionSpec = {
+                            if (motion.reducedMotion) {
+                                fadeIn(motion.fade()) togetherWith fadeOut(motion.fade())
+                            } else {
+                                val forward = targetState > initialState
+                                val dir = if (forward) 1 else -1
+                                (fadeIn(motion.fade()) + slideInHorizontally(motion.spatial()) { dir * it / 4 }) togetherWith
+                                    (fadeOut(motion.fade(motion.durationShortMs)) + slideOutHorizontally(motion.spatial()) { -dir * it / 4 })
+                            }
+                        },
                         label = "onboardingPage",
                     ) { current ->
                         when (current) {
@@ -157,16 +157,14 @@ fun OnboardingScreen(
                         horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        TextButton(onClick = onSkip, modifier = Modifier.c0reFocusIndication(shape = CircleShape)) {
+                        GlassButton(onClick = onSkip, style = GlassButtonStyle.Ghost) {
                             Text(stringResource(R.string.onboarding_later))
                         }
                         Spacer(Modifier.weight(1f))
                         val last = page >= ONBOARDING_PAGE_COUNT - 1
-                        Button(
+                        GlassButton(
                             onClick = if (last) onAddSource else onNext,
-                            modifier = Modifier
-                                .c0reFocusIndication(shape = CircleShape)
-                                .focusRequester(primaryFocus),
+                            modifier = Modifier.focusRequester(primaryFocus),
                         ) {
                             Text(stringResource(if (last) R.string.onboarding_add_source else R.string.onboarding_next))
                         }
@@ -174,33 +172,6 @@ fun OnboardingScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun OnboardingBackdrop(modifier: Modifier) {
-    val background = MaterialTheme.colorScheme.background
-    Box(modifier.background(background)) {
-        // Weiche Markenflächen hinter dem Glas; ohne Blur-Fähigkeit bleibt die Karte deckend lesbar.
-        Box(
-            Modifier
-                .size(360.dp)
-                .offset(x = (-80).dp, y = (-60).dp)
-                .alpha(0.55f)
-                .blur(80.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(C0reBrand.Gradient)),
-        )
-        Box(
-            Modifier
-                .align(Alignment.BottomEnd)
-                .size(320.dp)
-                .offset(x = 60.dp, y = 40.dp)
-                .alpha(0.45f)
-                .blur(80.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(C0reBrand.Cyan, C0reBrand.Coral))),
-        )
     }
 }
 
@@ -225,10 +196,10 @@ private fun FeaturesPage() {
     PageColumn {
         PageTitle(stringResource(R.string.onboarding_features_title))
         Column(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m), modifier = Modifier.fillMaxWidth()) {
-            FeatureRow(Icons.Outlined.LiveTv, stringResource(R.string.onboarding_feature_live))
-            FeatureRow(Icons.Outlined.Movie, stringResource(R.string.onboarding_feature_vod))
-            FeatureRow(Icons.Outlined.GridView, stringResource(R.string.onboarding_feature_multiview))
-            FeatureRow(Icons.Outlined.FavoriteBorder, stringResource(R.string.onboarding_feature_free))
+            FeatureRow(C0reIcons.LiveTv, stringResource(R.string.onboarding_feature_live))
+            FeatureRow(C0reIcons.Movie, stringResource(R.string.onboarding_feature_vod))
+            FeatureRow(C0reIcons.Pip, stringResource(R.string.onboarding_feature_multiview))
+            FeatureRow(C0reIcons.FavoriteOutline, stringResource(R.string.onboarding_feature_free))
         }
     }
 }
@@ -291,17 +262,24 @@ private fun FeatureRow(icon: ImageVector, text: String) {
 @Composable
 private fun PageIndicator(page: Int, count: Int) {
     val description = stringResource(R.string.onboarding_page_indicator, page + 1, count)
+    val motion = C0reTheme.motion
     Row(
         modifier = Modifier.semantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
     ) {
         repeat(count) { index ->
             val active = index == page
+            val width by animateFloatAsState(if (active) 24f else 8f, motion.spatial(), label = "onboardingDotWidth")
+            val color by animateColorAsState(
+                if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                motion.effects(),
+                label = "onboardingDotColor",
+            )
             Box(
                 Modifier
-                    .size(width = if (active) 24.dp else 8.dp, height = 8.dp)
+                    .size(width = width.dp, height = 8.dp)
                     .clip(CircleShape)
-                    .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                    .background(color),
             )
         }
     }

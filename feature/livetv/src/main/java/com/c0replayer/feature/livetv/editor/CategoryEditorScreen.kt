@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.DragHandle
@@ -26,19 +25,23 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassDialog
+import com.c0replayer.core.designsystem.component.GlassIconButton
+import com.c0replayer.core.designsystem.component.GlassSegmentedTabs
+import com.c0replayer.core.designsystem.component.GlassTextField
+import com.c0replayer.core.designsystem.component.GlassTopBar
+import com.c0replayer.core.designsystem.icons.C0reIcons
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -114,26 +117,27 @@ fun CategoryEditorContent(
 
     Scaffold(
         modifier = modifier,
+        containerColor = Color.Transparent,
         topBar = {
             Column {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.livetv_editor_title)) },
+                GlassTopBar(
+                    title = stringResource(R.string.livetv_editor_title),
                     navigationIcon = {
-                        IconButton(onClick = onBack, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.livetv_back))
-                        }
+                        GlassIconButton(
+                            icon = C0reIcons.Back,
+                            contentDescription = stringResource(R.string.livetv_back),
+                            onClick = onBack,
+                            modifier = Modifier.c0reFocusIndication(shape = CircleShape),
+                        )
                     },
                 )
-                PrimaryTabRow(selectedTabIndex = state.kind.ordinal) {
-                    ContentKind.entries.forEach { kind ->
-                        Tab(
-                            selected = state.kind == kind,
-                            onClick = { onKindChange(kind) },
-                            text = { Text(stringResource(kind.labelRes())) },
-                            modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.small, focusedScale = 1f),
-                        )
-                    }
-                }
+                val kindLabels = ContentKind.entries.map { stringResource(it.labelRes()) }
+                GlassSegmentedTabs(
+                    tabs = kindLabels,
+                    selected = state.kind.ordinal,
+                    onSelect = { onKindChange(ContentKind.entries[it]) },
+                    modifier = Modifier.padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.xs),
+                )
             }
         },
     ) { padding ->
@@ -374,30 +378,33 @@ private fun CategoryRow(
 @Composable
 private fun RenameDialog(category: Category, onSave: (String) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit) {
     var name by remember(category.id) { mutableStateOf(category.displayName) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.livetv_editor_rename_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.livetv_editor_name)) },
-                )
-                if (category.customName != null) {
-                    Text(
-                        stringResource(R.string.livetv_editor_original, category.name),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    TextButton(onClick = onReset) { Text(stringResource(R.string.livetv_editor_reset)) }
-                }
-            }
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.livetv_editor_rename_title),
+        confirm = {
+            GlassButton(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.livetv_save)) }
         },
-        confirmButton = { TextButton(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.livetv_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.livetv_cancel)) } },
-    )
+        dismiss = {
+            GlassButton(onClick = onDismiss, style = GlassButtonStyle.Ghost) { Text(stringResource(R.string.livetv_cancel)) }
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
+            GlassTextField(
+                value = name,
+                onValueChange = { name = it },
+                singleLine = true,
+                label = stringResource(R.string.livetv_editor_name),
+            )
+            if (category.customName != null) {
+                Text(
+                    stringResource(R.string.livetv_editor_original, category.name),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                GlassButton(onClick = onReset, style = GlassButtonStyle.Ghost) { Text(stringResource(R.string.livetv_editor_reset)) }
+            }
+        }
+    }
 }
 
 private fun ContentKind.labelRes(): Int = when (this) {

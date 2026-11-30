@@ -51,7 +51,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import com.c0replayer.core.designsystem.glass.glassHighlight
+import com.c0replayer.core.designsystem.theme.tabularNumbers
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -87,6 +91,7 @@ import kotlinx.coroutines.launch
 private val MIN_ROW_HEIGHT = 64.dp
 private val MIN_TIME_HEADER_HEIGHT = 36.dp
 private val CHANNEL_COLUMN = 96.dp
+private val NOW_GLOW_WIDTH = 10.dp
 private const val DP_PER_MINUTE = 4f
 
 /** Abstand zum Rand, wenn das Raster einer per D-Pad fokussierten Sendung hinterherscrollt. */
@@ -285,6 +290,7 @@ fun EpgGrid(
 private fun TimeHeader(viewport: EpgViewport, window: LongRange, scrollProvider: () -> Float, modifier: Modifier) {
     val locale = LocalConfiguration.current.locales[0]
     val format = remember(locale) { LocalizedTimeFormat.time(locale) }
+    val tickStyle = remember(MaterialTheme.typography) { MaterialTheme.typography.labelSmall.tabularNumbers() }
     val tickMs = 30 * 60_000L
     val firstTick = window.first - Math.floorMod(window.first, tickMs)
     Box(modifier.clipToBounds(), contentAlignment = Alignment.CenterStart) {
@@ -293,7 +299,7 @@ private fun TimeHeader(viewport: EpgViewport, window: LongRange, scrollProvider:
             val time = tick
             Text(
                 text = LocalizedTimeFormat.format(format, time),
-                style = MaterialTheme.typography.labelSmall,
+                style = tickStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.offset { IntOffset((viewport.xFor(time) - scrollProvider()).roundToInt() + 6, 0) },
             )
@@ -344,6 +350,7 @@ private fun ProgramRow(
     val timeFormat = remember(locale) { LocalizedTimeFormat.time(locale) }
     val shape = MaterialTheme.shapes.small
     val colors = MaterialTheme.colorScheme
+    val timeStyle = remember(MaterialTheme.typography) { MaterialTheme.typography.labelSmall.tabularNumbers() }
     Box(modifier.clipToBounds()) {
         if (visible.isEmpty()) {
             Text(
@@ -374,7 +381,7 @@ private fun ProgramRow(
                     .onFocusChanged { if (it.isFocused) onFocused(program) }
                     .c0reFocusIndication(shape = shape, focusedScale = 1f)
                     .background(container, shape)
-                    .border(0.5.dp, colors.outlineVariant, shape)
+                    .then(if (airing) Modifier.glassHighlight(shape) else Modifier.border(0.5.dp, colors.outlineVariant, shape))
                     .combinedClickable(onClick = { onClick(channel, program) }, onLongClick = { onLongClick(channel, program) })
                     .padding(horizontal = C0reTheme.spacing.s, vertical = C0reTheme.spacing.xs + C0reTheme.spacing.xxs),
             ) {
@@ -392,7 +399,7 @@ private fun ProgramRow(
                     }
                     Text(
                         LocalizedTimeFormat.format(timeFormat, program.startMs),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = timeStyle,
                         color = if (airing) colors.onPrimaryContainer else colors.onSurfaceVariant,
                         maxLines = 1,
                     )
@@ -404,11 +411,20 @@ private fun ProgramRow(
 
 @Composable
 private fun NowLine(viewport: EpgViewport, nowMs: Long, scrollProvider: () -> Float, startPadding: Dp) {
-    val color = C0reTheme.extendedColors.live
+    val color = C0reTheme.extendedColors.liveIndicator
+    // Leuchtende Azure-Linie: schmaler Kern plus breiter, transparenter Glow-Streifen (statisch, kein Blur).
+    val glow = remember(color) { Brush.horizontalGradient(listOf(Color.Transparent, color.copy(alpha = 0.35f), Color.Transparent)) }
     Box(Modifier.fillMaxSize().padding(start = startPadding).clipToBounds()) {
         Box(
             Modifier
-                .offset { IntOffset((viewport.xFor(nowMs) - scrollProvider()).roundToInt(), 0) }
+                .offset { IntOffset((viewport.xFor(nowMs) - scrollProvider()).roundToInt() - NOW_GLOW_WIDTH.roundToPx() / 2, 0) }
+                .width(NOW_GLOW_WIDTH)
+                .fillMaxHeight()
+                .background(glow),
+        )
+        Box(
+            Modifier
+                .offset { IntOffset((viewport.xFor(nowMs) - scrollProvider()).roundToInt() - 1.dp.roundToPx(), 0) }
                 .width(2.dp)
                 .fillMaxHeight()
                 .background(color),

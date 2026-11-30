@@ -12,11 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -32,6 +28,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.c0replayer.core.common.time.TimeFormat
+import com.c0replayer.core.designsystem.component.GlassBottomSheet
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassChip
+import com.c0replayer.core.designsystem.component.GlassSwitch
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
 import com.c0replayer.core.player.engine.PlayerUiState
 import com.c0replayer.core.player.engine.VideoQualityOption
@@ -79,7 +80,7 @@ fun PlaybackSheet(
             delay(1_000)
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    GlassBottomSheet(onDismiss = onDismiss, sheetState = sheetState) {
         PlaybackSheetContent(
             playback = playback,
             zoomed = zoomed,
@@ -103,7 +104,6 @@ fun PlaybackSheetContent(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val isVod = !playback.isLive
-    val chipShape = MaterialTheme.shapes.small
     Column(
         modifier
             .fillMaxWidth()
@@ -117,19 +117,9 @@ fun PlaybackSheetContent(
         if (playback.videoQualities.size >= 2) {
             SectionTitle(stringResource(R.string.playerui_quality))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FilterChip(
-                    selected = playback.qualityAuto,
-                    onClick = { actions.onSelectQuality(null) },
-                    label = { Text(stringResource(R.string.playerui_quality_auto)) },
-                    modifier = Modifier.c0reFocusIndication(shape = chipShape, focusedScale = 1f),
-                )
+                GlassChip(selected = playback.qualityAuto, onClick = { actions.onSelectQuality(null) }, label = stringResource(R.string.playerui_quality_auto))
                 playback.videoQualities.forEach { option ->
-                    FilterChip(
-                        selected = !playback.qualityAuto && option.isSelected,
-                        onClick = { actions.onSelectQuality(option) },
-                        label = { Text(option.label) },
-                        modifier = Modifier.c0reFocusIndication(shape = chipShape, focusedScale = 1f),
-                    )
+                    GlassChip(selected = !playback.qualityAuto && option.isSelected, onClick = { actions.onSelectQuality(option) }, label = option.label)
                 }
             }
         }
@@ -138,12 +128,7 @@ fun PlaybackSheetContent(
             SectionTitle(stringResource(R.string.playerui_speed))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 PLAYBACK_SPEEDS.forEach { speed ->
-                    FilterChip(
-                        selected = abs(playback.playbackSpeed - speed) < 0.01f,
-                        onClick = { actions.onSelectSpeed(speed) },
-                        label = { Text(stringResource(R.string.playerui_speed_value, formatSpeed(speed, locale))) },
-                        modifier = Modifier.c0reFocusIndication(shape = chipShape, focusedScale = 1f),
-                    )
+                    GlassChip(selected = abs(playback.playbackSpeed - speed) < 0.01f, onClick = { actions.onSelectSpeed(speed) }, label = stringResource(R.string.playerui_speed_value, formatSpeed(speed, locale)))
                 }
             }
         }
@@ -152,27 +137,12 @@ fun PlaybackSheetContent(
         val sleepEnd = playback.sleepTimerEndsAtMs
         val sleepActive = sleepEnd != null || playback.sleepAtEndOfItem
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            FilterChip(
-                selected = !sleepActive,
-                onClick = actions.onCancelSleepTimer,
-                label = { Text(stringResource(R.string.playerui_sleep_off)) },
-                modifier = Modifier.c0reFocusIndication(shape = chipShape, focusedScale = 1f),
-            )
+            GlassChip(selected = !sleepActive, onClick = actions.onCancelSleepTimer, label = stringResource(R.string.playerui_sleep_off))
             SLEEP_TIMER_MINUTES.forEach { minutes ->
-                FilterChip(
-                    selected = false,
-                    onClick = { actions.onStartSleepTimer(minutes) },
-                    label = { Text(stringResource(R.string.playerui_sleep_minutes, minutes)) },
-                    modifier = Modifier.c0reFocusIndication(shape = chipShape, focusedScale = 1f),
-                )
+                GlassChip(selected = false, onClick = { actions.onStartSleepTimer(minutes) }, label = stringResource(R.string.playerui_sleep_minutes, minutes))
             }
             if (isVod) {
-                FilterChip(
-                    selected = playback.sleepAtEndOfItem,
-                    onClick = actions.onSleepAtEndOfItem,
-                    label = { Text(stringResource(R.string.playerui_sleep_end_of_item)) },
-                    modifier = Modifier.c0reFocusIndication(shape = chipShape, focusedScale = 1f),
-                )
+                GlassChip(selected = playback.sleepAtEndOfItem, onClick = actions.onSleepAtEndOfItem, label = stringResource(R.string.playerui_sleep_end_of_item))
             }
         }
         when {
@@ -189,10 +159,7 @@ fun PlaybackSheetContent(
         }
 
         if (zoomed) {
-            FilledTonalButton(
-                onClick = actions.onResetZoom,
-                modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.large),
-            ) { Text(stringResource(R.string.playerui_zoom_reset)) }
+            GlassButton(onClick = actions.onResetZoom, style = GlassButtonStyle.Secondary) { Text(stringResource(R.string.playerui_zoom_reset)) }
         }
 
         actions.onToggleStats?.let { toggle ->
@@ -206,7 +173,7 @@ fun PlaybackSheetContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.playerui_stats_toggle), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Switch(checked = statsVisible, onCheckedChange = null)
+                GlassSwitch(checked = statsVisible, onCheckedChange = null)
             }
         }
     }
