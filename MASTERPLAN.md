@@ -55,7 +55,7 @@ Onboarding, adaptive Layouts (WindowSizeClass, List-Detail für VOD/Settings), P
 `LEANBACK_LAUNCHER` + Banner, `touchscreen required=false`, sichtbarer Fokus, Startfokus, D-Pad/Medientasten im Player, 10-Fuß-Layout.
 **Abnahme:** UI-Tests mit Key-Events; TV-Screenshot-Tests; Manifest-Prüfung.
 
-### ◐ 7 – Multimedia-Engine (Branch `feat/player-engine`)
+### ☑ 7 – Multimedia-Engine (PR #9, CI grün; Gerätetests ausstehend)
 **Stand:** ☑ FFmpeg-Audio (7b) · ☑ MIME-Erkennung · ☑ Reconnect VOD · ☑ Stream-Failover · ☑ UDP/RTP + MulticastLock · ☑ Statistik-Overlay · ☑ HDR/DV-Erkennung · ☑ Frame-Rate-Anpassung · ☑ Lautheit/DRC (Nachtmodus) · ☑ Aufnahme (TS/HLS, ungeschützt). Gerätetest ausstehend: Multicast-Netz, HDR/DV-Displays, Display-Moduswechsel auf TV.
 FFmpeg-Audio-Decoder (AC3/EAC3/DTS/MP2) über vorgebautes LGPL-Artefakt falls Media3-kompatibel; MIME-Erkennung (Content-Type, Xtream-Muster); Frame-Rate-Anpassung; HDR/DV-Fähigkeitserkennung; UDP/RTP + MulticastLock; Stream-Failover (gleiche `tvg-id`); Reconnect auch VOD; Lautheitsangleichung/DRC; Statistik-Overlay; Aufnahme ungeschützter TS/HLS-Streams. Keine DRM-Umgehung.
 **Abnahme:** Unit-/Robolectric-Tests; Hardware-abhängige Punkte als „Gerätetest ausstehend“ dokumentiert.
