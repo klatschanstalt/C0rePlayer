@@ -3,6 +3,7 @@ package com.c0replayer.core.database.repository
 import com.c0replayer.core.database.dao.CategoryDao
 import com.c0replayer.core.database.dao.ChannelDao
 import com.c0replayer.core.database.dao.EpgDao
+import com.c0replayer.core.database.dao.FavoriteDao
 import com.c0replayer.core.database.entity.asModel
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.Channel
@@ -11,7 +12,12 @@ import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.EpgProgram
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
 @Singleton
@@ -19,22 +25,39 @@ class LiveRepository @Inject constructor(
     private val categoryDao: CategoryDao,
     private val channelDao: ChannelDao,
     private val epgDao: EpgDao,
+    private val favoriteDao: FavoriteDao,
+    private val activeProfile: ActiveProfileIdSource,
 ) {
+    private val profileId: Flow<Long> = activeProfile.activeProfileId.distinctUntilChanged()
+
+    /** IDs der Favoriten-Sender des aktiven Profils. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun favoriteIds(): Flow<Set<Long>> =
+        profileId.flatMapLatest { favoriteDao.observeIds(it) }.map { it.toSet() }
+
+    private fun Flow<List<com.c0replayer.core.database.entity.ChannelEntity>>.withFavorites(): Flow<List<Channel>> =
+        combine(this, favoriteIds()) { list, ids -> list.map { it.asModel().copy(isFavorite = it.id in ids) } }
+
     fun categories(kind: ContentKind = ContentKind.LIVE, includeHidden: Boolean = false): Flow<List<Category>> =
         categoryDao.observeByKind(kind, includeHidden).map { list -> list.map { it.asModel() } }
 
     fun lockedCategoryIds(): Flow<Set<Long>> = categoryDao.observeLockedIds().map { it.toSet() }
 
-    fun channels(categoryId: Long): Flow<List<Channel>> =
-        channelDao.observeByCategory(categoryId).map { list -> list.map { it.asModel() } }
+    fun channels(categoryId: Long): Flow<List<Channel>> = channelDao.observeByCategory(categoryId).withFavorites()
 
-    fun visibleChannels(): Flow<List<Channel>> = channelDao.observeVisible().map { list -> list.map { it.asModel() } }
+    fun visibleChannels(): Flow<List<Channel>> = channelDao.observeVisible().withFavorites()
 
-    fun favorites(): Flow<List<Channel>> = channelDao.observeFavorites().map { list -> list.map { it.asModel() } }
+    /** Favoriten des aktiven Profils, in der gewählten Reihenfolge. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun favorites(): Flow<List<Channel>> =
+        profileId.flatMapLatest { favoriteDao.observeChannels(it) }
+            .map { list -> list.map { it.asModel().copy(isFavorite = true) } }
 
-    fun channel(id: Long): Flow<Channel?> = channelDao.observeById(id).map { it?.asModel() }
+    fun channel(id: Long): Flow<Channel?> =
+        combine(channelDao.observeById(id), favoriteIds()) { c, ids -> c?.asModel()?.copy(isFavorite = c.id in ids) }
 
-    suspend fun getChannel(id: Long): Channel? = channelDao.getById(id)?.asModel()
+    suspend fun getChannel(id: Long): Channel? =
+        channelDao.getById(id)?.let { it.asModel().copy(isFavorite = favoriteIds().first().contains(it.id)) }
 
     /** Sender zu einer EPG-Kanal-ID (z. B. für Suchtreffer in EPG-Sendungen). */
     suspend fun channelForEpgId(epgChannelId: String): Channel? =
@@ -53,7 +76,11 @@ class LiveRepository @Inject constructor(
             .take(limit)
     }
 
-    suspend fun toggleFavorite(channelId: Long): Boolean = channelDao.toggleFavorite(channelId)
+    /** Schaltet den Favoriten-Status des Senders für das aktive Profil um; liefert den neuen Status. */
+    suspend fun toggleFavorite(channelId: Long): Boolean {
+        if (channelDao.getById(channelId) == null) return false
+        return favoriteDao.toggle(profileId.first(), channelId)
+    }
 
     suspend fun setChannelHidden(channelId: Long, hidden: Boolean) = channelDao.setHidden(channelId, hidden)
 
@@ -88,9 +115,13 @@ class LiveRepository @Inject constructor(
 
     suspend fun program(id: Long): EpgProgram? = epgDao.getById(id)?.asModel()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun sportEvents(nowMs: Long, horizonMs: Long, limit: Int = 30): Flow<List<ChannelProgram>> =
-        epgDao.observeSportEvents(nowMs, nowMs + horizonMs, limit).map { rows ->
-            rows.map { ChannelProgram(it.channel.asModel(), it.program.asModel()) }
+        profileId.flatMapLatest { pid ->
+            combine(epgDao.observeSportEvents(nowMs, nowMs + horizonMs, limit, pid), favoriteDao.observeIds(pid)) { rows, ids ->
+                val fav = ids.toSet()
+                rows.map { ChannelProgram(it.channel.asModel().copy(isFavorite = it.channel.id in fav), it.program.asModel()) }
+            }
         }
 
     companion object {

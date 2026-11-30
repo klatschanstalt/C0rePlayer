@@ -31,7 +31,7 @@ abstract class SearchDao {
             SELECT c.* FROM channels c
             JOIN ${FtsSchema.CHANNELS.name} f ON f.rowid = c.id
             WHERE ${FtsSchema.CHANNELS.name} MATCH ? AND c.isHidden = 0
-            ORDER BY c.isFavorite DESC, length(c.name), c.name
+            ORDER BY length(c.name), c.name
             LIMIT ?
             """.trimIndent(),
             arrayOf<Any>(match, limit),

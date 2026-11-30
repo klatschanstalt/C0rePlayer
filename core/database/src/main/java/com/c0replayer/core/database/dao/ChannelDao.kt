@@ -2,7 +2,6 @@ package com.c0replayer.core.database.dao
 
 import androidx.room.Dao
 import androidx.room.Query
-import androidx.room.Transaction
 import androidx.room.Upsert
 import com.c0replayer.core.database.entity.ChannelEntity
 import com.c0replayer.core.database.entity.ChannelImport
@@ -23,9 +22,6 @@ interface ChannelDao {
         """,
     )
     fun observeVisible(): Flow<List<ChannelEntity>>
-
-    @Query("SELECT * FROM channels WHERE isFavorite = 1 ORDER BY favoriteOrder, name")
-    fun observeFavorites(): Flow<List<ChannelEntity>>
 
     @Query("SELECT * FROM channels WHERE id = :id")
     suspend fun getById(id: Long): ChannelEntity?
@@ -58,20 +54,6 @@ interface ChannelDao {
 
     @Upsert(entity = ChannelEntity::class)
     suspend fun upsertImports(items: List<ChannelImport>)
-
-    @Query("SELECT COALESCE(MAX(favoriteOrder), -1) + 1 FROM channels WHERE isFavorite = 1")
-    suspend fun nextFavoriteOrder(): Int
-
-    @Query("UPDATE channels SET isFavorite = :favorite, favoriteOrder = :order WHERE id = :id")
-    suspend fun setFavorite(id: Long, favorite: Boolean, order: Int)
-
-    @Transaction
-    suspend fun toggleFavorite(id: Long): Boolean {
-        val current = getById(id) ?: return false
-        val newValue = !current.isFavorite
-        setFavorite(id, newValue, if (newValue) nextFavoriteOrder() else 0)
-        return newValue
-    }
 
     @Query("UPDATE channels SET isHidden = :hidden WHERE id = :id")
     suspend fun setHidden(id: Long, hidden: Boolean)

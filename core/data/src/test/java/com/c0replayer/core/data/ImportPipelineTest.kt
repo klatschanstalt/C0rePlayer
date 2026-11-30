@@ -66,10 +66,10 @@ class ImportPipelineTest {
 
         // Favorit setzen, erneut importieren (weniger Sender) → Favorit bleibt, veraltete Sender verschwinden
         val firstId = db.channelDao().observeVisible().first().first { it.name == "Sender 0" }.id
-        db.channelDao().toggleFavorite(firstId)
+        db.favoriteDao().toggle(1, firstId)
         importer.import(sourceId, playlist(10).byteInputStream(), syncToken = 2, nowMs = 2_000)
         assertThat(db.channelDao().deleteStale(sourceId, 2)).isEqualTo(2_490)
-        assertThat(db.channelDao().getById(firstId)!!.isFavorite).isTrue()
+        assertThat(db.favoriteDao().observeIds(1).first()).containsExactly(firstId)
         assertThat(db.categoryDao().observeByKind(ContentKind.LIVE).first()).hasSize(3)
     }
 

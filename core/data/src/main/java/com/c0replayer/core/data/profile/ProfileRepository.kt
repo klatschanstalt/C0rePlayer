@@ -1,5 +1,6 @@
 package com.c0replayer.core.data.profile
 
+import com.c0replayer.core.database.dao.FavoriteDao
 import com.c0replayer.core.database.dao.ProfileDao
 import com.c0replayer.core.database.entity.ProfileEntity
 import com.c0replayer.core.database.entity.asModel
@@ -49,6 +50,7 @@ object ProfileNames {
 @Singleton
 class ProfileRepository @Inject constructor(
     private val dao: ProfileDao,
+    private val favoriteDao: FavoriteDao,
     private val preferences: UserPreferencesRepository,
     private val parentalControl: ParentalControl,
 ) {
@@ -81,6 +83,7 @@ class ProfileRepository @Inject constructor(
         val wasActive = isActive(id)
         if (wasActive && target.isKids) leaveKidsCheck(pin)?.let { return it }
         dao.deleteProgress(id)
+        favoriteDao.deleteForProfile(id)
         dao.delete(id)
         if (wasActive) preferences.setActiveProfile(Profile.DEFAULT_ID)
         return ProfileResult.Done

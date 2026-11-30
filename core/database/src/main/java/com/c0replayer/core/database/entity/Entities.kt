@@ -217,6 +217,22 @@ data class ProfileEntity(
     @ColumnInfo(defaultValue = "0") val isKids: Boolean = false,
 )
 
+/** Favorit eines Sender pro Profil (v5). Der Sender-Spalte `channels.isFavorite` ist veraltet und wird nicht mehr gelesen. */
+@Entity(
+    tableName = "favorites",
+    primaryKeys = ["profileId", "channelId"],
+    foreignKeys = [
+        ForeignKey(ProfileEntity::class, ["id"], ["profileId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(ChannelEntity::class, ["id"], ["channelId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index(value = ["channelId"])],
+)
+data class FavoriteEntity(
+    val profileId: Long,
+    val channelId: Long,
+    val sortOrder: Int,
+)
+
 @Entity(tableName = "reminders", indices = [Index(value = ["programId"], unique = true), Index(value = ["startMs"])])
 data class ReminderEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

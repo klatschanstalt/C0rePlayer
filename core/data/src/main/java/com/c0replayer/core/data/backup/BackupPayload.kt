@@ -35,6 +35,15 @@ data class BackupChannel(
     val isHidden: Boolean = false,
 )
 
+/** Favorit eines Profils (seit Favoriten pro Profil), Sender identifiziert über (Quelle, Remote-ID). */
+@Serializable
+data class BackupFavorite(
+    val sourceRef: Long,
+    val remoteId: String,
+    val profileId: Long = Profile.DEFAULT_ID,
+    val sortOrder: Int = 0,
+)
+
 /** Klartext-Inhalt der Backup-Datei (vor der Verschlüsselung). Enthält Geheimnisse - nie loggen. */
 @Serializable
 data class BackupPayload(
@@ -43,10 +52,18 @@ data class BackupPayload(
     val sources: List<BackupSource> = emptyList(),
     val categories: List<BackupCategory> = emptyList(),
     val channels: List<BackupChannel> = emptyList(),
+    /** Favoriten pro Profil. Fehlt das Feld (altes Backup), gelten [BackupChannel.isFavorite]-Einträge als Favoriten von Profil 1. */
+    val favorites: List<BackupFavorite> = emptyList(),
     val profiles: List<Profile> = emptyList(),
     val preferences: UserPreferences = UserPreferences(),
 ) {
     override fun toString(): String = "BackupPayload(***)"
+
+    /** Effektive Favoriten: neues Feld, sonst Altformat (globale Favoriten gehören Profil 1). */
+    fun effectiveFavorites(): List<BackupFavorite> =
+        favorites.ifEmpty {
+            channels.filter { it.isFavorite }.map { BackupFavorite(it.sourceRef, it.remoteId, Profile.DEFAULT_ID, it.favoriteOrder) }
+        }
 
     companion object {
         const val SCHEMA = 1

@@ -10,6 +10,7 @@ import com.c0replayer.core.database.dao.CategoryDao
 import com.c0replayer.core.database.dao.ChannelDao
 import com.c0replayer.core.database.dao.DownloadDao
 import com.c0replayer.core.database.dao.EpgDao
+import com.c0replayer.core.database.dao.FavoriteDao
 import com.c0replayer.core.database.dao.BackupDao
 import com.c0replayer.core.database.dao.ProfileDao
 import com.c0replayer.core.database.dao.ReminderDao
@@ -21,6 +22,7 @@ import com.c0replayer.core.database.entity.CategoryEntity
 import com.c0replayer.core.database.entity.ChannelEntity
 import com.c0replayer.core.database.entity.DownloadEntity
 import com.c0replayer.core.database.entity.EpgProgramEntity
+import com.c0replayer.core.database.entity.FavoriteEntity
 import com.c0replayer.core.database.entity.EpisodeEntity
 import com.c0replayer.core.database.entity.ProfileEntity
 import com.c0replayer.core.database.entity.ReminderEntity
@@ -41,8 +43,9 @@ import com.c0replayer.core.database.fts.FtsSchema
         ReminderEntity::class,
         DownloadEntity::class,
         ProfileEntity::class,
+        FavoriteEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class C0reDatabase : RoomDatabase() {
@@ -57,6 +60,7 @@ abstract class C0reDatabase : RoomDatabase() {
     abstract fun searchDao(): SearchDao
     abstract fun profileDao(): ProfileDao
     abstract fun backupDao(): BackupDao
+    abstract fun favoriteDao(): FavoriteDao
 
     companion object {
         const val NAME = "c0re.db"
@@ -119,7 +123,29 @@ abstract class C0reDatabase : RoomDatabase() {
             }
         }
 
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        /**
+         * v5: Favoriten pro Profil. Bisherige globale Favoriten (`channels.isFavorite`) gehen ins Standardprofil 1;
+         * die alten Spalten bleiben (ungenutzt) bestehen, damit FTS-Trigger/Tabelle unangetastet bleiben.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `favorites` (`profileId` INTEGER NOT NULL, `channelId` INTEGER NOT NULL, " +
+                        "`sortOrder` INTEGER NOT NULL, PRIMARY KEY(`profileId`, `channelId`), " +
+                        "FOREIGN KEY(`profileId`) REFERENCES `profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE, " +
+                        "FOREIGN KEY(`channelId`) REFERENCES `channels`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_favorites_channelId` ON `favorites` (`channelId`)")
+                db.execSQL("INSERT OR IGNORE INTO profiles (id, name, isKids) VALUES (1, 'Default', 0)")
+                db.execSQL(
+                    "INSERT OR IGNORE INTO favorites (profileId, channelId, sortOrder) " +
+                        "SELECT 1, id, favoriteOrder FROM channels WHERE isFavorite = 1",
+                )
+                db.execSQL("UPDATE channels SET isFavorite = 0, favoriteOrder = 0 WHERE isFavorite = 1")
+            }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 
         /** Stellt das Standardprofil sicher (Neuinstallation legt Tabellen ohne Migration an). Idempotent. */
         val PROFILE_CALLBACK = object : Callback() {

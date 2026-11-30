@@ -93,9 +93,42 @@ class MigrationTest {
     }
 
     @Test
-    fun migrateAll_from1To4() {
+    fun migrate4To5_movesGlobalFavoritesToDefaultProfile() {
+        helper.createDatabase(DB, 4).use { db ->
+            db.execSQL(
+                "INSERT INTO sources (id, name, type, url, epgOffsetMinutes, enabled, sortOrder, createdAt) " +
+                    "VALUES (1, 'S', 'M3U', 'https://example.invalid', 0, 1, 0, 0)",
+            )
+            db.execSQL("INSERT INTO profiles (id, name, isKids) VALUES (1, 'Default', 0)")
+            for ((id, fav, order) in listOf(Triple(10, 1, 2), Triple(11, 0, 0), Triple(12, 1, 0))) {
+                db.execSQL(
+                    "INSERT INTO channels (id, sourceId, categoryId, remoteId, name, streamUrl, catchupType, catchupDays, " +
+                        "sortOrder, syncToken, isFavorite, favoriteOrder, isHidden) " +
+                        "VALUES ($id, 1, 0, 'r$id', 'C$id', 'https://example.invalid/$id', 'NONE', 0, 0, 1, $fav, $order, 0)",
+                )
+            }
+        }
+
+        helper.runMigrationsAndValidate(DB, 5, true, C0reDatabase.MIGRATION_4_5).use { db ->
+            db.query("SELECT channelId, sortOrder FROM favorites WHERE profileId = 1 ORDER BY sortOrder, channelId").use { c ->
+                assertThat(c.count).isEqualTo(2)
+                c.moveToFirst()
+                assertThat(c.getLong(0)).isEqualTo(12L)
+                c.moveToNext()
+                assertThat(c.getLong(0)).isEqualTo(10L)
+                assertThat(c.getInt(1)).isEqualTo(2)
+            }
+            db.query("SELECT COUNT(*) FROM channels").use { c ->
+                c.moveToFirst()
+                assertThat(c.getInt(0)).isEqualTo(3)
+            }
+        }
+    }
+
+    @Test
+    fun migrateAll_from1To5() {
         helper.createDatabase(DB, 1).close()
-        helper.runMigrationsAndValidate(DB, 4, true, *C0reDatabase.ALL_MIGRATIONS).close()
+        helper.runMigrationsAndValidate(DB, 5, true, *C0reDatabase.ALL_MIGRATIONS).close()
     }
 
     private companion object {
