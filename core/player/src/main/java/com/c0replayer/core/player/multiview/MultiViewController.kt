@@ -40,7 +40,7 @@ class MultiViewController @Inject constructor(
     private val factory: PlayerFactory,
     private val preferences: UserPreferencesRepository,
 ) {
-    private val planner by lazy { MultiViewPlanner(MediaCodecDecoderInventory()) }
+    private val planner by lazy { MultiViewPlanner(MediaCodecDecoderInventory.shared) }
 
     private val _state = MutableStateFlow(MultiViewState())
     val state: StateFlow<MultiViewState> = _state.asStateFlow()

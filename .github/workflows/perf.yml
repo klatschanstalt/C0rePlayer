@@ -1,0 +1,94 @@
+name: Perf
+
+# Manuell: APK-Größe, Dex-Methoden, optional Macrobenchmark (Emulator). Keine Secrets nötig.
+on:
+  workflow_dispatch:
+    inputs:
+      macrobenchmark:
+        description: 'Macrobenchmark auf Emulator ausführen'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
+
+      - run: chmod +x gradlew
+
+      - name: FFmpeg-Erweiterung laden und prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep -oP '^media3 = "\K[^"]+' gradle/libs.versions.toml)
+          gh release download "ffmpeg-media3-$V" --repo "$GITHUB_REPOSITORY" -p "media3-decoder-ffmpeg-$V.aar" -D app-mobile/libs
+          (cd app-mobile/libs && sha256sum -c media3-decoder-ffmpeg.sha256)
+
+      - name: Benchmark-APK bauen (R8 an, debug-signiert)
+        run: ./gradlew :app-mobile:assembleBenchmark -Pc0re.perf=true --no-daemon
+
+      - name: APK-Größe und Dex-Methoden messen
+        run: |
+          mkdir -p perf-results
+          APK=$(ls app-mobile/build/outputs/apk/benchmark/*.apk | head -n1)
+          AA=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/apkanalyzer 2>/dev/null | head -n1)
+          {
+            echo "## Perf-Messung"
+            echo "- APK: \`$(basename "$APK")\`"
+            echo "- Größe: $(stat -c %s "$APK") Bytes ($(du -h "$APK" | cut -f1))"
+            if [ -n "$AA" ]; then
+              echo "- Download-Größe (apkanalyzer): $("$AA" apk download-size "$APK") Bytes"
+              echo "- Dex-Methoden (definiert): $("$AA" dex packages --defined-only "$APK" | grep -c '^M')"
+              echo "- Dex-Methoden (Referenzen): $("$AA" dex references "$APK" | tail -n +1 | awk '{s+=$2} END {print s}')"
+            else
+              echo "- apkanalyzer nicht gefunden"
+            fi
+          } | tee perf-results/summary.md >> "$GITHUB_STEP_SUMMARY"
+          cp "$APK" perf-results/
+
+      - name: KVM aktivieren
+        if: ${{ inputs.macrobenchmark }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Macrobenchmark (Emulator API 34)
+        if: ${{ inputs.macrobenchmark }}
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: ./gradlew :baselineprofile:connectedBenchmarkAndroidTest -Pc0re.perf=true -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR,LOW-BATTERY,DEBUGGABLE --no-daemon
+
+      - name: Macrobenchmark-Ergebnisse einsammeln
+        if: ${{ always() && inputs.macrobenchmark }}
+        run: |
+          mkdir -p perf-results/macrobenchmark
+          find baselineprofile/build/outputs -name '*benchmarkData.json' -exec cp {} perf-results/macrobenchmark/ \; || true
+          echo "- Macrobenchmark-JSON: $(ls perf-results/macrobenchmark | wc -l) Datei(en) im Artefakt" | tee -a perf-results/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: perf-results
+          path: perf-results/
+          retention-days: 14
+          if-no-files-found: warn

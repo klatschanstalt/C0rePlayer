@@ -33,3 +33,9 @@ include(":feature:vod")
 include(":feature:search")
 include(":feature:player-ui")
 include(":feature:settings")
+
+// Macrobenchmark/Baseline-Profil nur auf Anforderung (-Pc0re.perf=true, siehe perf.yml); normale CI und
+// lokale Builds konfigurieren das Modul nicht.
+if (providers.gradleProperty("c0re.perf").isPresent) {
+    include(":baselineprofile")
+}

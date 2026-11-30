@@ -23,7 +23,20 @@ interface DecoderInventory {
 }
 
 class MediaCodecDecoderInventory : DecoderInventory {
-    private val infos by lazy { MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filterNot { it.isEncoder } }
+    private val infosCache = com.c0replayer.core.common.OnceCache {
+        MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filterNot { it.isEncoder }
+    }
+    private val infos get() = infosCache.get()
+
+    /** Lädt die (langsame) Codec-Liste vorab; für den Aufruf auf einem Hintergrund-Dispatcher gedacht. */
+    fun warmUp() {
+        runCatching { infosCache.get() }
+    }
+
+    companion object {
+        /** Prozessweit geteilte Instanz, damit die Codec-Liste nur einmal ermittelt wird. */
+        val shared: MediaCodecDecoderInventory by lazy { MediaCodecDecoderInventory() }
+    }
 
     override fun hardwareInstances(mime: String): Int = infos
         .filter { info -> info.isHardwareAccelerated && info.supportedTypes.any { it.equals(mime, ignoreCase = true) } }
