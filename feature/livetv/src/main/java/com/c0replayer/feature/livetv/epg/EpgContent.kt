@@ -1,7 +1,14 @@
 package com.c0replayer.feature.livetv.epg
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -68,6 +75,7 @@ fun EpgContent(
             val selectedIndex by remember(days, nowMs) {
                 derivedStateOf { EpgDays.indexAt(days, gridState.centerTimeMs ?: nowMs) }
             }
+            Box(modifier.fillMaxSize()) {
             EpgGrid(
                 channels = channels,
                 programs = programs,
@@ -81,16 +89,22 @@ fun EpgContent(
                 onChannelClick = onChannelClick,
                 state = gridState,
                 glassState = glassState,
-                modifier = modifier,
+                modifier = Modifier.fillMaxSize(),
                 header = {
                     EpgDayBar(
                         days = days,
                         selectedIndex = selectedIndex,
                         onSelectDay = { day -> gridState.jumpTo(EpgDays.jumpTarget(day, nowMs, zone, timelineStartMs, timelineEndMs)) },
-                        onNow = { gridState.jumpTo(nowMs) },
                     )
                 },
             )
+            GlassButton(
+                onClick = { gridState.jumpTo(nowMs) },
+                style = GlassButtonStyle.Secondary,
+                leadingIcon = Icons.Filled.AccessTime,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(C0reTheme.spacing.m).navigationBarsPadding(),
+            ) { Text(stringResource(R.string.livetv_epg_now)) }
+            }
         }
     }
 }

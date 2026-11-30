@@ -2,6 +2,7 @@ package com.c0replayer.core.designsystem
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import com.c0replayer.core.designsystem.theme.C0reBrand
 import com.c0replayer.core.designsystem.theme.C0reDarkColorScheme
 import com.c0replayer.core.designsystem.theme.C0reLightColorScheme
 import com.c0replayer.core.designsystem.theme.C0reOledColorScheme
@@ -44,7 +45,115 @@ class ColorContrastTest {
         Triple("primary/background", s.primary, s.background),
         Triple("primary/surface", s.primary, s.surface),
         Triple("error/surface", s.error, s.surface),
+        Triple("error/background", s.error, s.background),
+        Triple("tertiary/surface", s.tertiary, s.surface),
+        Triple("onSurface/surfaceContainerLow", s.onSurface, s.surfaceContainerLow),
+        Triple("onSurface/surfaceContainerHigh", s.onSurface, s.surfaceContainerHigh),
+        Triple("onSurfaceVariant/surfaceContainer", s.onSurfaceVariant, s.surfaceContainer),
+        Triple("onSurfaceVariant/surfaceContainerHigh", s.onSurfaceVariant, s.surfaceContainerHigh),
+        Triple("onSurface/surfaceBright", s.onSurface, s.surfaceBright),
+        Triple("primary/surfaceContainerHigh", s.primary, s.surfaceContainerHigh),
     )
+
+    /** Große Elemente/Grafiken (Indikatoren, Schalter-Thumb, Rahmen): mindestens 3:1. */
+    private fun largeElementPairs(s: ColorScheme): List<Triple<String, Color, Color>> = listOf(
+        Triple("outline/surface", s.outline, s.surface),
+        Triple("outline/surfaceContainerHighest", s.outline, s.surfaceContainerHighest),
+        Triple("primary/surface", s.primary, s.surface),
+        Triple("primary/surfaceContainerHighest", s.primary, s.surfaceContainerHighest),
+        Triple("error/surface", s.error, s.surface),
+    )
+
+    /** Alle explizit gesetzten Rollen eines Schemas (für die Farbton-Prüfung). */
+    private fun allColors(s: ColorScheme): Map<String, Color> = mapOf(
+        "primary" to s.primary, "onPrimary" to s.onPrimary, "primaryContainer" to s.primaryContainer,
+        "onPrimaryContainer" to s.onPrimaryContainer, "inversePrimary" to s.inversePrimary,
+        "secondary" to s.secondary, "onSecondary" to s.onSecondary, "secondaryContainer" to s.secondaryContainer,
+        "onSecondaryContainer" to s.onSecondaryContainer, "tertiary" to s.tertiary, "onTertiary" to s.onTertiary,
+        "tertiaryContainer" to s.tertiaryContainer, "onTertiaryContainer" to s.onTertiaryContainer,
+        "background" to s.background, "onBackground" to s.onBackground, "surface" to s.surface,
+        "onSurface" to s.onSurface, "surfaceVariant" to s.surfaceVariant, "onSurfaceVariant" to s.onSurfaceVariant,
+        "surfaceTint" to s.surfaceTint, "inverseSurface" to s.inverseSurface, "inverseOnSurface" to s.inverseOnSurface,
+        "error" to s.error, "onError" to s.onError, "errorContainer" to s.errorContainer,
+        "onErrorContainer" to s.onErrorContainer, "outline" to s.outline, "outlineVariant" to s.outlineVariant,
+        "scrim" to s.scrim, "surfaceBright" to s.surfaceBright, "surfaceDim" to s.surfaceDim,
+        "surfaceContainerLowest" to s.surfaceContainerLowest, "surfaceContainerLow" to s.surfaceContainerLow,
+        "surfaceContainer" to s.surfaceContainer, "surfaceContainerHigh" to s.surfaceContainerHigh,
+        "surfaceContainerHighest" to s.surfaceContainerHighest,
+        "primaryFixed" to s.primaryFixed, "primaryFixedDim" to s.primaryFixedDim,
+        "onPrimaryFixed" to s.onPrimaryFixed, "onPrimaryFixedVariant" to s.onPrimaryFixedVariant,
+        "secondaryFixed" to s.secondaryFixed, "secondaryFixedDim" to s.secondaryFixedDim,
+        "onSecondaryFixed" to s.onSecondaryFixed, "onSecondaryFixedVariant" to s.onSecondaryFixedVariant,
+        "tertiaryFixed" to s.tertiaryFixed, "tertiaryFixedDim" to s.tertiaryFixedDim,
+        "onTertiaryFixed" to s.onTertiaryFixed, "onTertiaryFixedVariant" to s.onTertiaryFixedVariant,
+    )
+
+    private fun brandColors(): Map<String, Color> = mapOf(
+        "Abyss" to C0reBrand.Abyss, "Midnight" to C0reBrand.Midnight, "DeepBlue" to C0reBrand.DeepBlue,
+        "Royal" to C0reBrand.Royal, "Azure" to C0reBrand.Azure, "Sky" to C0reBrand.Sky, "Ice" to C0reBrand.Ice,
+        "Frost" to C0reBrand.Frost, "Gray100" to C0reBrand.Gray100, "Gray300" to C0reBrand.Gray300,
+        "Gray500" to C0reBrand.Gray500, "Gray700" to C0reBrand.Gray700, "Gray900" to C0reBrand.Gray900,
+    ) + C0reBrand.Gradient.mapIndexed { i, c -> "Gradient$i" to c }
+
+    private fun extendedColors(): Map<String, Color> = listOf(LightExtendedColors, DarkExtendedColors).flatMapIndexed { i, e ->
+        listOf("live$i" to e.live, "onLive$i" to e.onLive, "liveIndicator$i" to e.liveIndicator, "liveGlow$i" to e.liveGlow)
+    }.toMap()
+
+    /** HSV-Farbton in Grad (0..360) und Sättigung (0..1). */
+    private fun hueAndSaturation(c: Color): Pair<Double, Double> {
+        val r = c.red.toDouble()
+        val g = c.green.toDouble()
+        val b = c.blue.toDouble()
+        val max = maxOf(r, g, b)
+        val min = minOf(r, g, b)
+        val delta = max - min
+        val saturation = if (max == 0.0) 0.0 else delta / max
+        if (delta == 0.0) return 0.0 to saturation
+        val sector = when (max) {
+            r -> ((g - b) / delta) % 6.0
+            g -> (b - r) / delta + 2.0
+            else -> (r - g) / delta + 4.0
+        }
+        val hue = (sector * 60.0).let { if (it < 0) it + 360.0 else it }
+        return hue to saturation
+    }
+
+    @Test
+    fun noColorLeavesTheBlueRange() {
+        val sources = schemes.mapValues { allColors(it.value) } + mapOf("BRAND" to brandColors(), "EXTENDED" to extendedColors())
+        val offenders = sources.flatMap { (name, colors) ->
+            colors.mapNotNull { (role, color) ->
+                val (hue, saturation) = hueAndSaturation(color)
+                if (saturation > MAX_NEUTRAL_SATURATION && hue !in BLUE_HUE_MIN..BLUE_HUE_MAX) {
+                    "$name $role hue=${hue.toInt()} sat=${"%.2f".format(saturation)}"
+                } else {
+                    null
+                }
+            }
+        }
+        assertTrue("Farben ausserhalb Blau/Grau: $offenders", offenders.isEmpty())
+    }
+
+    @Test
+    fun hueHelperClassifiesReferenceColors() {
+        assertEquals(0.0, hueAndSaturation(Color.Red).first, 0.5)
+        assertEquals(120.0, hueAndSaturation(Color.Green).first, 0.5)
+        assertEquals(240.0, hueAndSaturation(Color.Blue).first, 0.5)
+        assertEquals(0.0, hueAndSaturation(Color(0xFF808080)).second, 0.0001)
+        // Violett (Alt-Marke #6D5EF5) liegt ausserhalb des erlaubten Bereichs.
+        assertTrue(hueAndSaturation(Color(0xFF6D5EF5)).first > BLUE_HUE_MAX)
+    }
+
+    @Test
+    fun largeElementsMeetNonTextContrast() {
+        val failures = schemes.flatMap { (name, scheme) ->
+            largeElementPairs(scheme).mapNotNull { (pair, fg, bg) ->
+                val ratio = contrast(fg, bg)
+                if (ratio < AA_NON_TEXT) "$name $pair = ${"%.2f".format(ratio)}" else null
+            }
+        }
+        assertTrue("Kontrast unter 3:1: $failures", failures.isEmpty())
+    }
 
     @Test
     fun allTextPairsMeetWcagAa() {
@@ -109,5 +218,8 @@ class ColorContrastTest {
     private companion object {
         const val AA_NORMAL_TEXT = 4.5
         const val AA_NON_TEXT = 3.0
+        const val MAX_NEUTRAL_SATURATION = 0.15
+        const val BLUE_HUE_MIN = 190.0
+        const val BLUE_HUE_MAX = 235.0
     }
 }

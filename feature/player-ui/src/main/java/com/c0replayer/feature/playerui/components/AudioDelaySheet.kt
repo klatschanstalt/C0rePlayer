@@ -7,12 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -29,7 +24,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import com.c0replayer.core.designsystem.component.GlassBottomSheet
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassSlider
+import com.c0replayer.core.designsystem.component.GlassSwitch
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
+import com.c0replayer.core.designsystem.theme.tabularNumbers
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.c0replayer.core.common.time.TimeFormat
@@ -65,7 +66,7 @@ fun AudioDelaySheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    GlassBottomSheet(onDismiss = onDismiss, sheetState = sheetState) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -77,7 +78,7 @@ fun AudioDelaySheet(
             Text(stringResource(R.string.playerui_audio_delay), style = MaterialTheme.typography.titleMedium)
             Text(
                 TimeFormat.formatSignedMillis(value.toLong()),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMedium.tabularNumbers(),
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
@@ -89,13 +90,13 @@ fun AudioDelaySheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Slider(
+            GlassSlider(
                 value = value.toFloat(),
                 onValueChange = { apply(snapAudioDelay(it)) },
                 valueRange = MIN_MS.toFloat()..MAX_MS.toFloat(),
                 steps = (MAX_MS - MIN_MS) / STEP_MS - 1,
                 modifier = Modifier
-                    .c0reFocusIndication(shape = MaterialTheme.shapes.small, focusedScale = 1f)
+                    .fillMaxWidth()
                     // D-Pad/Tastatur: Links/Rechts verstellen um genau einen 50-ms-Schritt.
                     .onPreviewKeyEvent { event ->
                         val delta = when (event.nativeKeyEvent.keyCode) {
@@ -108,9 +109,9 @@ fun AudioDelaySheet(
                     },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = { apply(value - STEP_MS) }) { Text(stringResource(R.string.playerui_audio_delay_minus)) }
-                FilledTonalButton(onClick = { apply(0) }) { Text(stringResource(R.string.playerui_reset)) }
-                OutlinedButton(onClick = { apply(value + STEP_MS) }) { Text(stringResource(R.string.playerui_audio_delay_plus)) }
+                GlassButton(onClick = { apply(value - STEP_MS) }, style = GlassButtonStyle.Secondary) { Text(stringResource(R.string.playerui_audio_delay_minus)) }
+                GlassButton(onClick = { apply(0) }) { Text(stringResource(R.string.playerui_reset)) }
+                GlassButton(onClick = { apply(value + STEP_MS) }, style = GlassButtonStyle.Secondary) { Text(stringResource(R.string.playerui_audio_delay_plus)) }
             }
             if (onNightModeChange != null) {
                 Row(
@@ -129,7 +130,7 @@ fun AudioDelaySheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Switch(checked = nightMode, onCheckedChange = null)
+                    GlassSwitch(checked = nightMode, onCheckedChange = null)
                 }
             }
             Text(

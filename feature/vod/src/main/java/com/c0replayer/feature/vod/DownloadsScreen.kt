@@ -14,28 +14,30 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DownloadForOffline
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.VideoFile
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.foundation.layout.widthIn
+import com.c0replayer.core.designsystem.glass.GlassCard
+import com.c0replayer.core.designsystem.glass.GlassThickness
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassDialog
+import com.c0replayer.core.designsystem.component.GlassIconButton
+import com.c0replayer.core.designsystem.component.GlassTopBar
+import com.c0replayer.core.designsystem.icons.C0reIcons
+import com.c0replayer.core.designsystem.theme.tabularNumbers
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,7 +81,6 @@ fun DownloadsRoute(onBack: () -> Unit, onPlay: (contentKey: String) -> Unit) {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DownloadsContent(
     state: DownloadsUiState,
@@ -96,19 +97,17 @@ internal fun DownloadsContent(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.vod_downloads)) },
+            GlassTopBar(
+                title = stringResource(R.string.vod_downloads),
                 navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.c0reFocusIndication(shape = CircleShape)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.vod_back))
-                    }
+                    GlassIconButton(icon = C0reIcons.Back, contentDescription = stringResource(R.string.vod_back), onClick = onBack)
                 },
                 actions = {
                     if (state.hasActive) {
-                        IconButton(onClick = onPauseAll, modifier = Modifier.c0reFocusIndication(shape = CircleShape)) { Icon(Icons.Filled.Pause, contentDescription = stringResource(R.string.vod_downloads_pause_all)) }
+                        GlassIconButton(icon = C0reIcons.Pause, contentDescription = stringResource(R.string.vod_downloads_pause_all), onClick = onPauseAll)
                     }
                     if (state.hasPaused) {
-                        IconButton(onClick = onResumeAll, modifier = Modifier.c0reFocusIndication(shape = CircleShape)) { Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.vod_downloads_resume_all)) }
+                        GlassIconButton(icon = C0reIcons.Play, contentDescription = stringResource(R.string.vod_downloads_resume_all), onClick = onResumeAll)
                     }
                 },
             )
@@ -127,7 +126,10 @@ internal fun DownloadsContent(
                         message = stringResource(R.string.vod_downloads_empty_message),
                     )
                 }
-                else -> LazyColumn(contentPadding = PaddingValues(vertical = C0reTheme.spacing.s)) {
+                else -> LazyColumn(
+                    modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.TopCenter),
+                    contentPadding = PaddingValues(vertical = C0reTheme.spacing.s),
+                ) {
                     if (state.recordings.isNotEmpty()) {
                         item(key = "recordings-header") { SectionHeader(stringResource(R.string.vod_recordings)) }
                         items(state.recordings, key = { "rec-" + it.id }) { recording ->
@@ -137,7 +139,6 @@ internal fun DownloadsContent(
                                 onStop = { onStopRecording(recording) },
                                 onDelete = { pendingRecordingRemoval = recording },
                             )
-                            HorizontalDivider()
                         }
                         if (state.downloads.isNotEmpty()) {
                             item(key = "downloads-header") { SectionHeader(stringResource(R.string.vod_downloads)) }
@@ -149,7 +150,6 @@ internal fun DownloadsContent(
                             onClick = { onPlay(download.contentKey) },
                             onRemove = { pendingRemoval = download },
                         )
-                        HorizontalDivider()
                     }
                 }
             }
@@ -157,35 +157,35 @@ internal fun DownloadsContent(
     }
 
     pendingRecordingRemoval?.let { recording ->
-        AlertDialog(
-            onDismissRequest = { pendingRecordingRemoval = null },
-            title = { Text(stringResource(R.string.vod_recording_delete_title)) },
-            text = { Text(stringResource(R.string.vod_downloads_delete_message, recording.title)) },
-            confirmButton = {
-                TextButton(onClick = {
+        GlassDialog(
+            onDismiss = { pendingRecordingRemoval = null },
+            title = stringResource(R.string.vod_recording_delete_title),
+            text = stringResource(R.string.vod_downloads_delete_message, recording.title),
+            dismiss = {
+                GlassButton(onClick = { pendingRecordingRemoval = null }, style = GlassButtonStyle.Ghost) { Text(stringResource(R.string.vod_cancel)) }
+            },
+            confirm = {
+                GlassButton(onClick = {
                     onDeleteRecording(recording)
                     pendingRecordingRemoval = null
                 }) { Text(stringResource(R.string.vod_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingRecordingRemoval = null }) { Text(stringResource(R.string.vod_cancel)) }
             },
         )
     }
 
     pendingRemoval?.let { download ->
-        AlertDialog(
-            onDismissRequest = { pendingRemoval = null },
-            title = { Text(stringResource(R.string.vod_downloads_delete_title)) },
-            text = { Text(stringResource(R.string.vod_downloads_delete_message, download.title)) },
-            confirmButton = {
-                TextButton(onClick = {
+        GlassDialog(
+            onDismiss = { pendingRemoval = null },
+            title = stringResource(R.string.vod_downloads_delete_title),
+            text = stringResource(R.string.vod_downloads_delete_message, download.title),
+            dismiss = {
+                GlassButton(onClick = { pendingRemoval = null }, style = GlassButtonStyle.Ghost) { Text(stringResource(R.string.vod_cancel)) }
+            },
+            confirm = {
+                GlassButton(onClick = {
                     onRemove(download)
                     pendingRemoval = null
                 }) { Text(stringResource(R.string.vod_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingRemoval = null }) { Text(stringResource(R.string.vod_cancel)) }
             },
         )
     }
@@ -196,70 +196,76 @@ private fun DownloadRow(download: OfflineDownload, onClick: () -> Unit, onRemove
     val playable = download.state == DownloadState.COMPLETED
     val spacing = C0reTheme.spacing
     val shape = MaterialTheme.shapes.medium
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.s, vertical = spacing.xxs),
-        verticalAlignment = Alignment.CenterVertically,
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.l, vertical = spacing.xxs),
+        thickness = GlassThickness.Thin,
+        contentPadding = PaddingValues(0.dp),
     ) {
         Row(
             modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 72.dp)
-                .then(
-                    if (playable) {
-                        Modifier
-                            .c0reFocusIndication(shape = shape, focusedScale = 1f)
-                            .clip(shape)
-                            .clickable(onClick = onClick)
-                    } else {
-                        Modifier
-                    },
-                )
-                .semantics(mergeDescendants = true) {}
-                .padding(spacing.s),
+                .fillMaxWidth()
+                .padding(horizontal = spacing.s, vertical = spacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.m),
         ) {
-            ArtworkImage(
-                url = download.posterUrl,
-                contentDescription = null,
+            Row(
                 modifier = Modifier
-                    .width(56.dp)
-                    .aspectRatio(POSTER_ASPECT_RATIO)
-                    .clip(MaterialTheme.shapes.small),
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                Text(download.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(
-                    text = "${download.statusLabel()} · ${download.sizeLabel()}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (download.state == DownloadState.FAILED) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    .weight(1f)
+                    .heightIn(min = 72.dp)
+                    .then(
+                        if (playable) {
+                            Modifier
+                                .c0reFocusIndication(shape = shape, focusedScale = 1f)
+                                .clip(shape)
+                                .clickable(onClick = onClick)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .semantics(mergeDescendants = true) {}
+                    .padding(spacing.s),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.m),
+            ) {
+                ArtworkImage(
+                    url = download.posterUrl,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .width(56.dp)
+                        .aspectRatio(POSTER_ASPECT_RATIO)
+                        .clip(MaterialTheme.shapes.small),
                 )
-                when (download.state) {
-                    DownloadState.DOWNLOADING, DownloadState.PAUSED -> ProgressStrip(progress = download.percent / 100f)
-                    DownloadState.QUEUED, DownloadState.REMOVING -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                    DownloadState.COMPLETED, DownloadState.FAILED -> Unit
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    Text(download.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                        Icon(
+                            imageVector = downloadStatusIcon(download.state),
+                            contentDescription = null,
+                            tint = if (download.state == DownloadState.FAILED) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = "${download.statusLabel()} · ${download.sizeLabel()}",
+                            style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    when (download.state) {
+                        DownloadState.DOWNLOADING, DownloadState.PAUSED -> ProgressStrip(progress = download.percent / 100f)
+                        DownloadState.QUEUED, DownloadState.REMOVING -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                        DownloadState.COMPLETED, DownloadState.FAILED -> Unit
+                    }
+                }
+                if (playable) {
+                    PlayLabel()
                 }
             }
-            if (playable) {
-                Icon(
-                    Icons.Filled.PlayArrow,
-                    contentDescription = stringResource(R.string.vod_downloads_play),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-        IconButton(
-            onClick = onRemove,
-            enabled = download.state != DownloadState.REMOVING,
-            modifier = Modifier.c0reFocusIndication(shape = CircleShape),
-        ) {
-            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.vod_delete))
+            GlassIconButton(
+                icon = C0reIcons.Delete,
+                contentDescription = stringResource(R.string.vod_delete),
+                onClick = onRemove,
+                tint = MaterialTheme.colorScheme.onSurface,
+                enabled = download.state != DownloadState.REMOVING,
+            )
         }
     }
 }
@@ -280,62 +286,60 @@ private fun RecordingRow(recording: Recording, onPlay: () -> Unit, onStop: () ->
     val shape = MaterialTheme.shapes.medium
     val context = LocalContext.current
     val running = recording.status == RecordingStatus.RECORDING
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.s, vertical = spacing.xxs),
-        verticalAlignment = Alignment.CenterVertically,
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.l, vertical = spacing.xxs),
+        thickness = GlassThickness.Thin,
+        contentPadding = PaddingValues(0.dp),
     ) {
         Row(
             modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 64.dp)
-                .then(
-                    if (recording.isPlayable) {
-                        Modifier
-                            .c0reFocusIndication(shape = shape, focusedScale = 1f)
-                            .clip(shape)
-                            .clickable(onClick = onPlay)
-                    } else {
-                        Modifier
-                    },
-                )
-                .semantics(mergeDescendants = true) {}
-                .padding(spacing.s),
+                .fillMaxWidth()
+                .padding(horizontal = spacing.s, vertical = spacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.m),
         ) {
-            Icon(
-                if (running) Icons.Filled.FiberManualRecord else Icons.Filled.VideoFile,
-                contentDescription = null,
-                tint = if (running) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                Text(recording.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val date = DateUtils.formatDateTime(context, recording.startedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
-                val size = Formatter.formatShortFileSize(context, recording.sizeBytes)
-                Text(
-                    "${recordingStatusLabel(recording.status)} · $date · $size",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (recording.status == RecordingStatus.FAILED || recording.status == RecordingStatus.PROTECTED) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 64.dp)
+                    .then(
+                        if (recording.isPlayable) {
+                            Modifier
+                                .c0reFocusIndication(shape = shape, focusedScale = 1f)
+                                .clip(shape)
+                                .clickable(onClick = onPlay)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .semantics(mergeDescendants = true) {}
+                    .padding(spacing.s),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.m),
+            ) {
+                Icon(
+                    if (running) Icons.Filled.FiberManualRecord else Icons.Filled.VideoFile,
+                    contentDescription = null,
+                    tint = if (running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    Text(recording.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    val date = DateUtils.formatDateTime(context, recording.startedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
+                    val size = Formatter.formatShortFileSize(context, recording.sizeBytes)
+                    Text(
+                        "${recordingStatusLabel(recording.status)} · $date · $size",
+                        style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+                if (recording.isPlayable) {
+                        PlayLabel()
+                }
             }
-            if (recording.isPlayable) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.vod_downloads_play), tint = MaterialTheme.colorScheme.primary)
-            }
-        }
-        if (running) {
-            IconButton(onClick = onStop, modifier = Modifier.c0reFocusIndication(shape = CircleShape)) {
-                Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.vod_recording_stop))
-            }
-        } else {
-            IconButton(onClick = onDelete, modifier = Modifier.c0reFocusIndication(shape = CircleShape)) {
-                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.vod_delete))
+            if (running) {
+                GlassIconButton(icon = Icons.Filled.Stop, contentDescription = stringResource(R.string.vod_recording_stop), onClick = onStop)
+            } else {
+                GlassIconButton(icon = C0reIcons.Delete, contentDescription = stringResource(R.string.vod_delete), onClick = onDelete, tint = MaterialTheme.colorScheme.onSurface)
             }
         }
     }
@@ -350,3 +354,23 @@ private fun recordingStatusLabel(status: RecordingStatus): String = stringResour
         RecordingStatus.PROTECTED -> R.string.vod_recording_protected
     },
 )
+
+private fun downloadStatusIcon(state: DownloadState): ImageVector = when (state) {
+    DownloadState.COMPLETED -> Icons.Filled.DownloadDone
+    DownloadState.FAILED -> C0reIcons.Warning
+    DownloadState.PAUSED -> C0reIcons.Pause
+    DownloadState.QUEUED, DownloadState.DOWNLOADING, DownloadState.REMOVING -> C0reIcons.Download
+}
+
+@Composable
+private fun PlayLabel() {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.xs)) {
+        Icon(C0reIcons.Play, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Text(
+            text = stringResource(R.string.vod_downloads_play),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+        )
+    }
+}

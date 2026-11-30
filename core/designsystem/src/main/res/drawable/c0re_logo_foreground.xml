@@ -12,7 +12,7 @@
     android:viewportHeight="108">
     <group android:translateY="1.5">
         <path
-            android:fillColor="#40150C66"
+            android:fillColor="#4005070D"
             android:fillType="evenOdd"
             android:pathData="M54,28 A22,26 0 1,1 54,80 A22,26 0 1,1 54,28 Z M54,33.5 A16.5,20.5 0 1,1 54,74.5 A16.5,20.5 0 1,1 54,33.5 Z M54,38 A12,16 0 1,1 54,70 A12,16 0 1,1 54,38 Z M50.5,46.5 L61.5,54 L50.5,61.5 Z" />
     </group>
@@ -27,7 +27,7 @@
                 android:endX="54"
                 android:endY="80"
                 android:startColor="#FFFFFFFF"
-                android:endColor="#FFE1E6FF" />
+                android:endColor="#FFE8F2FF" />
         </aapt:attr>
     </path>
 </vector>

@@ -1,30 +1,18 @@
 package com.c0replayer.feature.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -32,14 +20,20 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import com.c0replayer.core.designsystem.focus.c0reFocusIndication
+import com.c0replayer.core.designsystem.component.GlassDialog
+import com.c0replayer.core.designsystem.component.GlassIconButton
+import com.c0replayer.core.designsystem.component.GlassSwitch
+import com.c0replayer.core.designsystem.component.GlassTextField
+import com.c0replayer.core.designsystem.icons.C0reIcons
 import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.model.Profile
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Alignment
 
-/** Mindestlänge des Backup-Passworts (die Datei enthält Zugangsdaten). */
+/** Mindestlaenge des Backup-Passworts (die Datei enthaelt Zugangsdaten). */
 internal const val BACKUP_PASSWORD_MIN_LENGTH = 8
 
-/** Einzelnes Profil in der Liste: Klick wechselt, Stift bearbeitet, Papierkorb löscht (nicht beim Standardprofil). */
+/** Einzelnes Profil in der Glas-Gruppe: Klick wechselt, Stift bearbeitet, Papierkorb loescht (nicht beim Standardprofil). */
 @Composable
 internal fun ProfileRow(
     profile: Profile,
@@ -48,35 +42,26 @@ internal fun ProfileRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val shape = MaterialTheme.shapes.large
-    val iconShape = MaterialTheme.shapes.extraLarge
     val name = if (profile.isDefault && profile.name == Profile.DEFAULT_NAME) stringResource(R.string.settings_profile_default_name) else profile.name
     val details = listOfNotNull(
         if (active) stringResource(R.string.settings_profile_active) else null,
         if (profile.isKids) stringResource(R.string.settings_profile_kids_label) else null,
     ).joinToString(" · ").ifEmpty { null }
-    ListItem(
-        headlineContent = { Text(name) },
-        supportingContent = details?.let { { Text(it) } },
-        leadingContent = if (active) {
-            { Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
-        } else {
-            null
-        },
-        trailingContent = {
-            Row {
-                IconButton(onClick = onEdit, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
-                    Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.settings_profile_edit_action))
-                }
+    RowLayout(
+        title = name,
+        subtitle = details,
+        icon = if (active) C0reIcons.Profile else null,
+        trailing = {
+            Row(horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
+                GlassIconButton(C0reIcons.Edit, stringResource(R.string.settings_profile_edit_action), onEdit)
                 if (!profile.isDefault) {
-                    IconButton(onClick = onDelete, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
-                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.settings_remove))
-                    }
+                    GlassIconButton(C0reIcons.Delete, stringResource(R.string.settings_remove), onDelete)
                 }
             }
         },
         modifier = Modifier
-            .settingRow(shape)
+            .settingRow(rowShape())
+            .then(if (active) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)) else Modifier)
             .semantics { selected = active }
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.settings_profile_select), onClick = onSelect),
     )
@@ -89,45 +74,43 @@ internal fun ProfileEditorDialog(initial: Profile?, onSave: (name: String, isKid
         mutableStateOf(if (initial == null || (initial.isDefault && initial.name == Profile.DEFAULT_NAME)) "" else initial.name)
     }
     var kids by remember { mutableStateOf(initial?.isKids ?: false) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (initial == null) R.string.settings_profile_add else R.string.settings_profile_edit)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(Profile.MAX_NAME_LENGTH) },
-                    label = { Text(stringResource(R.string.settings_profile_name)) },
-                    singleLine = true,
-                )
-                Row(
-                    Modifier.fillMaxWidth().clickable(role = Role.Switch) { kids = !kids },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(stringResource(R.string.settings_profile_kids_switch), Modifier.weight(1f))
-                    Switch(checked = kids, onCheckedChange = null)
-                }
-                Text(
-                    stringResource(R.string.settings_profile_kids_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = stringResource(if (initial == null) R.string.settings_profile_add else R.string.settings_profile_edit),
+        confirm = { DialogConfirmButton(stringResource(R.string.settings_save), { onSave(name, kids) }, name.isNotBlank()) },
+        dismiss = { DialogDismissButton(onClick = onDismiss) },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
+            GlassTextField(
+                value = name,
+                onValueChange = { name = it.take(Profile.MAX_NAME_LENGTH) },
+                label = stringResource(R.string.settings_profile_name),
+            )
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.Switch) { kids = !kids },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(stringResource(R.string.settings_profile_kids_switch), Modifier.weight(1f))
+                GlassSwitch(checked = kids, onCheckedChange = null)
             }
-        },
-        confirmButton = { TextButton(onClick = { onSave(name, kids) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.settings_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
-    )
+            Text(
+                stringResource(R.string.settings_profile_kids_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 @Composable
 internal fun ProfileDeleteDialog(profile: Profile, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_profile_delete_title)) },
-        text = { Text(stringResource(R.string.settings_profile_delete_message, profile.name)) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.settings_remove)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.settings_profile_delete_title),
+        text = stringResource(R.string.settings_profile_delete_message, profile.name),
+        confirm = { DialogConfirmButton(stringResource(R.string.settings_remove), onConfirm) },
+        dismiss = { DialogDismissButton(onClick = onDismiss) },
     )
 }
 
@@ -135,29 +118,20 @@ internal fun ProfileDeleteDialog(profile: Profile, onConfirm: () -> Unit, onDism
 @Composable
 internal fun ProfilePinDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var pin by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_profile_pin_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
-                Text(stringResource(R.string.settings_profile_pin_message), style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(
-                    value = pin,
-                    onValueChange = { pin = it.filter(Char::isDigit).take(8) },
-                    label = { Text(stringResource(R.string.settings_pin_current)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = { onConfirm(pin) }, enabled = pin.length >= 4) { Text(stringResource(R.string.settings_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
-    )
+    GlassDialog(
+        secure = true,
+        onDismiss = onDismiss,
+        title = stringResource(R.string.settings_profile_pin_title),
+        text = stringResource(R.string.settings_profile_pin_message),
+        confirm = { DialogConfirmButton(stringResource(R.string.settings_save), { onConfirm(pin) }, pin.length >= 4) },
+        dismiss = { DialogDismissButton(onClick = onDismiss) },
+    ) {
+        PinField(stringResource(R.string.settings_pin_current), pin) { pin = it }
+    }
 }
 
 /**
- * Passwortabfrage für Backup. Beim Export ([confirmRepeat] = true) mit Wiederholung und Mindestlänge,
+ * Passwortabfrage fuer Backup. Beim Export ([confirmRepeat] = true) mit Wiederholung und Mindestlaenge,
  * beim Import nur ein Feld.
  */
 @Composable
@@ -171,46 +145,42 @@ internal fun BackupPasswordDialog(
     var password by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
     val valid = if (confirmRepeat) password.length >= BACKUP_PASSWORD_MIN_LENGTH && password == repeat else password.isNotEmpty()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
-                Text(hint, style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = { Text(stringResource(R.string.settings_backup_password)) },
-                    singleLine = true,
+    GlassDialog(
+        secure = true,
+        onDismiss = onDismiss,
+        title = title,
+        text = hint,
+        confirm = { DialogConfirmButton(stringResource(R.string.settings_save), { onConfirm(password) }, valid) },
+        dismiss = { DialogDismissButton(onClick = onDismiss) },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
+            GlassTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = stringResource(R.string.settings_backup_password),
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            )
+            if (confirmRepeat) {
+                GlassTextField(
+                    value = repeat,
+                    onValueChange = { repeat = it },
+                    label = stringResource(R.string.settings_backup_password_repeat),
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 )
-                if (confirmRepeat) {
-                    OutlinedTextField(
-                        value = repeat,
-                        onValueChange = { repeat = it },
-                        label = { Text(stringResource(R.string.settings_backup_password_repeat)) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    )
-                }
             }
-        },
-        confirmButton = { TextButton(onClick = { onConfirm(password) }, enabled = valid) { Text(stringResource(R.string.settings_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
-    )
+        }
+    }
 }
 
 @Composable
 internal fun BackupRestoreDialog(summary: com.c0replayer.core.data.backup.BackupSummary, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_backup_restore_title)) },
-        text = {
-            Text(stringResource(R.string.settings_backup_restore_message, summary.sources, summary.profiles, summary.categories, summary.favorites))
-        },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.settings_backup_restore_confirm)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.settings_backup_restore_title),
+        text = stringResource(R.string.settings_backup_restore_message, summary.sources, summary.profiles, summary.categories, summary.favorites),
+        confirm = { DialogConfirmButton(stringResource(R.string.settings_backup_restore_confirm), onConfirm) },
+        dismiss = { DialogDismissButton(onClick = onDismiss) },
     )
 }

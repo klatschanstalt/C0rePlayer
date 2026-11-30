@@ -32,7 +32,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -55,7 +54,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.animateFloatAsState
+import com.c0replayer.core.designsystem.component.GlassBottomSheet
+import com.c0replayer.core.designsystem.glass.glassHighlight
+import com.c0replayer.core.designsystem.theme.C0reBrand
+import com.c0replayer.core.designsystem.theme.OnVideoColors
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -97,7 +100,7 @@ fun MultiViewRoute(onBack: () -> Unit) {
     }
 
     Scaffold(
-        containerColor = Color.Black,
+        containerColor = C0reBrand.Abyss,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
@@ -106,9 +109,9 @@ fun MultiViewRoute(onBack: () -> Unit) {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.playerui_back)) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Black,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
+                    containerColor = C0reBrand.Abyss,
+                    titleContentColor = OnVideoColors.Content,
+                    navigationIconContentColor = OnVideoColors.Content,
                 ),
             )
         },
@@ -168,21 +171,24 @@ private fun MultiViewTile(
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(8.dp)
-    val borderColor = if (slot != null && hasAudioFocus) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.15f)
+    val shape = RoundedCornerShape(16.dp)
+    val focused = slot != null && hasAudioFocus
+    val glow by animateFloatAsState(if (focused) 1f else 0f, label = "multiViewSlotGlow")
+    val borderColor = if (focused) C0reBrand.Azure else OnVideoColors.Control
     Box(
         modifier
             .clip(shape)
-            .background(Color(0xFF111111))
-            .border(BorderStroke(if (slot != null && hasAudioFocus) 3.dp else 1.dp, borderColor), shape)
+            .background(C0reBrand.Abyss)
+            .border(BorderStroke(if (focused) 2.dp else 1.dp, borderColor), shape)
+            .glassHighlight(shape = shape, glowAlpha = { glow })
             .clickable { if (slot != null) onFocus() else onAdd() },
         contentAlignment = Alignment.Center,
     ) {
         when {
-            isOpening -> CircularProgressIndicator(color = Color.White)
+            isOpening -> CircularProgressIndicator(color = OnVideoColors.Content)
             slot == null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.playerui_multiview_add_to_tile, index + 1), tint = Color.White, modifier = Modifier.size(40.dp))
-                Text(stringResource(R.string.playerui_multiview_add_channel), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.playerui_multiview_add_to_tile, index + 1), tint = OnVideoColors.Content, modifier = Modifier.size(40.dp))
+                Text(stringResource(R.string.playerui_multiview_add_channel), color = OnVideoColors.ContentSecondary, style = MaterialTheme.typography.labelMedium)
             }
             else -> {
                 SlotPlayerView(slot.player, Modifier.fillMaxSize())
@@ -190,24 +196,24 @@ private fun MultiViewTile(
                     Modifier
                         .align(Alignment.TopStart)
                         .fillMaxWidth()
-                        .background(Color.Black.copy(alpha = 0.5f))
+                        .background(OnVideoColors.Scrim)
                         .padding(start = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (hasAudioFocus) {
-                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.playerui_multiview_audio_active), tint = Color.White, modifier = Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.playerui_multiview_audio_active), tint = OnVideoColors.Content, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.size(6.dp))
                     }
                     Text(
                         slot.title,
-                        color = Color.White,
+                        color = OnVideoColors.Content,
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.playerui_multiview_close_tile), tint = Color.White)
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.playerui_multiview_close_tile), tint = OnVideoColors.Content)
                     }
                 }
             }
@@ -241,7 +247,7 @@ private fun ChannelPickerSheet(viewModel: MultiViewViewModel, onPick: (Channel) 
     val channels by viewModel.channels.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    GlassBottomSheet(onDismiss = onDismiss, sheetState = sheetState) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Text(stringResource(R.string.playerui_multiview_pick_channel), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
@@ -269,7 +275,7 @@ private fun ChannelPickerSheet(viewModel: MultiViewViewModel, onPick: (Channel) 
                                 .padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Surface(shape = RoundedCornerShape(6.dp), color = Color.White.copy(alpha = 0.08f), modifier = Modifier.size(48.dp, 32.dp)) {
+                            Surface(shape = RoundedCornerShape(6.dp), color = OnVideoColors.Control, modifier = Modifier.size(48.dp, 32.dp)) {
                                 channel.logoUrl?.let {
                                     AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                                 }

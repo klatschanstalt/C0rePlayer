@@ -134,7 +134,7 @@ class PlayerInteractionTest {
                 )
             }
         }
-        composeRule.onNodeWithText(string(R.string.playerui_playback_menu)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.playerui_sleep_timer)).assertIsDisplayed() // Menütitel steht seit dem Redesign im GlassBottomSheet-Rahmen
         composeRule.onNodeWithText(string(R.string.playerui_speed_value, "2")).performClick()
         assertThat(speeds).containsExactly(2f)
     }

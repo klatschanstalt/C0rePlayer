@@ -1,6 +1,9 @@
 package com.c0replayer.feature.settings
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -56,7 +59,9 @@ class SourceEditorInteractionTest {
     @Test
     fun typingHttpUrl_showsCleartextWarning() {
         show()
-        composeRule.onNodeWithText(string(R.string.settings_source_url_m3u)).performTextInput("http://example.invalid/a.m3u")
+        // Das Label ist ein eigener Text neben dem Eingabefeld (GlassTextField): Feld ueber Test-Tag finden.
+        composeRule.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(SOURCE_URL_FIELD_TAG)))
+            .performTextInput("http://example.invalid/a.m3u")
         composeRule.onNodeWithText(string(R.string.settings_source_cleartext_warning)).assertIsDisplayed()
     }
 

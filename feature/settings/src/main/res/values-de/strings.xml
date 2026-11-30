@@ -300,4 +300,8 @@
     <string name="settings_qr_camera_denied">Zum Scannen wird die Kamera-Berechtigung benötigt.</string>
     <string name="settings_qr_no_camera">Dieses Gerät hat keine Kamera.</string>
     <string name="settings_source_cleartext_warning">Achtung: Diese Adresse nutzt http:// - die Verbindung ist unverschlüsselt und Zugangsdaten bzw. Token werden im Klartext übertragen. Nutze https://, falls der Server es unterstützt.</string>
+    <string name="settings_theme_oled">OLED</string>
+    <string name="settings_chip_skipped">%1$d übersprungen</string>
+    <string name="settings_chip_failed">%1$d fehlerhaft</string>
+    <string name="settings_chip_duplicates">%1$d Duplikate</string>
 </resources>

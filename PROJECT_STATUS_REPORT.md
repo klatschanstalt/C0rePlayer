@@ -51,6 +51,9 @@ Nicht verifiziert: echte Geräte (Foldables, TV-Hardware, D-Pad-Bedienung), echt
 ## Wartung v2.0.1 (CI 46473486537 grün; Profil-Generierung 46473107182 grün)
 Favoriten pro Profil (DB v5), 19 Compose-UI-Tests (Paket-5-Abnahme nun erfüllt), Baseline-Profil-Generierung auf CI. Gerätetests offen.
 
+## v2.1.0 – Redesign „C0re Liquid Glass“ (CI 46534380898 grün)
+Designsystem v2 und alle Screens neu gestaltet; drei QA-Runden anhand der Roborazzi-Screenshots (Phone/Tablet/TV, Light/Dark/OLED; Vorher-Lauf 46499693831, Nachher 46534380898): Farbregel durchgehend eingehalten, Kontrast-, Überlappungs- und Breitenfehler behoben. Offen: Gerätetests (Blur, 120 Hz, Haptik, TV-Fokus), kleine Textreste am Rand schmaler EPG-Zellen.
+
 ## v2.0.2
 Generiertes Baseline-Profil eingecheckt (#30): Kaltstart Median 692 → 651 ms (−5,9 %), APK 17,8 MB, 41 579 Dex-Methoden (Perf-Lauf 46488409793). Dependabot-Updates #18–#26 gemergt, CI und Perf auf main grün.
 

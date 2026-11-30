@@ -23,25 +23,26 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.c0replayer.feature.playerui.R
+import com.c0replayer.core.designsystem.component.GlassBottomSheet
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassSegmentedTabs
+import com.c0replayer.core.designsystem.component.GlassSlider
+import com.c0replayer.core.designsystem.component.GlassSwitch
+import com.c0replayer.core.designsystem.theme.C0reBrand
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,20 +90,33 @@ fun TrackSheet(
     var query by rememberSaveable { mutableStateOf(initialQuery) }
     var language by rememberSaveable { mutableStateOf(initialLanguage) }
     var style by remember { mutableStateOf(subtitleStyle) }
+    var tab by rememberSaveable { mutableStateOf(0) }
 
     fun updateStyle(newStyle: SubtitleStyle) {
         style = newStyle
         onStylePreview(newStyle)
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    GlassBottomSheet(onDismiss = onDismiss, sheetState = sheetState) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            item { SectionHeader(stringResource(R.string.playerui_audio_track)) }
+            item {
+                GlassSegmentedTabs(
+                    tabs = listOf(
+                        stringResource(R.string.playerui_audio_track),
+                        stringResource(R.string.playerui_subtitles),
+                        stringResource(R.string.playerui_subtitle_style),
+                    ),
+                    selected = tab,
+                    onSelect = { tab = it },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+            if (tab == 0) {
             if (playback.audioTracks.isEmpty()) {
                 item { Hint(stringResource(R.string.playerui_no_audio_tracks)) }
             } else {
@@ -111,7 +125,8 @@ fun TrackSheet(
                 }
             }
 
-            item { SectionHeader(stringResource(R.string.playerui_subtitles)) }
+            }
+            if (tab == 1) {
             item { SelectableRow(stringResource(R.string.playerui_subtitles_off), selected = !playback.subtitlesEnabled, onClick = onDisableSubtitles) }
             items(playback.textTracks, key = { "t${it.groupIndex}_${it.trackIndex}" }) { track ->
                 SelectableRow(
@@ -167,8 +182,10 @@ fun TrackSheet(
                 }
             }
 
-            item { SectionHeader(stringResource(R.string.playerui_subtitle_style)) }
-            item { SubtitleStyler(style = style, onChange = ::updateStyle, onSave = { onSaveStyle(style) }) }
+            }
+            if (tab == 2) {
+                item { SubtitleStyler(style = style, onChange = ::updateStyle, onSave = { onSaveStyle(style) }) }
+            }
             item { Spacer(Modifier.size(24.dp)) }
         }
     }
@@ -176,15 +193,12 @@ fun TrackSheet(
 
 @Composable
 private fun SectionHeader(text: String) {
-    Column(Modifier.padding(top = 12.dp)) {
-        HorizontalDivider()
-        Text(
-            text,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-        )
-    }
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+    )
 }
 
 @Composable
@@ -256,13 +270,13 @@ private fun SubtitleStyler(style: SubtitleStyle, onChange: (SubtitleStyle) -> Un
     val backgroundAlpha = ((style.backgroundColor ushr 24) and 0xFF).toFloat() / 255f
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.playerui_text_size, (style.textSizeScale * 100).roundToInt()), style = MaterialTheme.typography.bodyMedium)
-        Slider(
+        GlassSlider(
             value = style.textSizeScale,
             onValueChange = { onChange(style.copy(textSizeScale = (it * 20).roundToInt() / 20f)) },
             valueRange = 0.5f..2.0f,
         )
         Text(stringResource(R.string.playerui_background_opacity, (backgroundAlpha * 100).roundToInt()), style = MaterialTheme.typography.bodyMedium)
-        Slider(
+        GlassSlider(
             value = backgroundAlpha,
             onValueChange = { alpha ->
                 val a = (alpha * 255).roundToInt().coerceIn(0, 255).toLong()
@@ -279,23 +293,23 @@ private fun SubtitleStyler(style: SubtitleStyle, onChange: (SubtitleStyle) -> Un
                         .size(36.dp)
                         .background(Color(color.toInt()), CircleShape)
                         .border(
-                            BorderStroke(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Gray),
+                            BorderStroke(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
                             CircleShape,
                         )
                         .clickable { onChange(style.copy(textColor = color)) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (selected) Icon(Icons.Filled.Check, contentDescription = stringResource(nameRes), tint = Color.Black, modifier = Modifier.size(18.dp))
+                    if (selected) Icon(Icons.Filled.Check, contentDescription = stringResource(nameRes), tint = C0reBrand.Abyss, modifier = Modifier.size(18.dp))
                 }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.playerui_outline), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            Switch(checked = style.edgeOutline, onCheckedChange = { onChange(style.copy(edgeOutline = it)) })
+            GlassSwitch(checked = style.edgeOutline, onCheckedChange = { onChange(style.copy(edgeOutline = it)) })
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-            TextButton(onClick = { onChange(SubtitleStyle()) }) { Text(stringResource(R.string.playerui_default)) }
-            Button(onClick = onSave) { Text(stringResource(R.string.playerui_save)) }
+            GlassButton(onClick = { onChange(SubtitleStyle()) }, style = GlassButtonStyle.Ghost) { Text(stringResource(R.string.playerui_default)) }
+            GlassButton(onClick = onSave) { Text(stringResource(R.string.playerui_save)) }
         }
     }
 }

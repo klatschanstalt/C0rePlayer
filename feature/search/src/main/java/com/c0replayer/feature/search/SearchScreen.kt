@@ -2,12 +2,18 @@ package com.c0replayer.feature.search
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +27,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -35,18 +47,15 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,7 +87,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.c0replayer.core.common.time.LocalizedTimeFormat
 import com.c0replayer.core.designsystem.component.EmptyState
+import com.c0replayer.core.designsystem.component.AmbientBackground
 import com.c0replayer.core.designsystem.component.ErrorState
+import com.c0replayer.core.designsystem.theme.C0reBrand
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassChip
+import com.c0replayer.core.designsystem.component.GlassTextField
+import com.c0replayer.core.designsystem.component.pressScale
+import com.c0replayer.core.designsystem.glass.glassHighlight
 import com.c0replayer.core.designsystem.component.SkeletonBox
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
 import com.c0replayer.core.designsystem.theme.C0reTheme
@@ -151,32 +168,33 @@ internal fun SearchContent(
         }
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+    AmbientBackground(Modifier.fillMaxSize()) {
+    Scaffold(containerColor = Color.Transparent, snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            OutlinedTextField(
+            GlassTextField(
                 value = queryText,
                 onValueChange = onQueryChange,
                 modifier = Modifier
                     .widthIn(max = ContentMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = spacing.l, vertical = spacing.s)
+                    .padding(horizontal = spacing.l, vertical = spacing.m)
                     .focusRequester(focusRequester),
-                placeholder = { Text(stringResource(R.string.search_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (queryText.isNotEmpty()) {
+                placeholder = stringResource(R.string.search_placeholder),
+                leadingIcon = Icons.Filled.Search,
+                trailingContent = if (queryText.isNotEmpty()) {
+                    {
                         IconButton(onClick = onClear, modifier = Modifier.c0reFocusIndication(shape = CircleShape)) {
                             Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.search_clear_input))
                         }
                     }
+                } else {
+                    null
                 },
-                singleLine = true,
-                shape = CircleShape,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = {
                     onSubmit()
@@ -232,6 +250,7 @@ internal fun SearchContent(
             }
         }
     }
+    }
 }
 
 /** Maximale Breite von Suchfeld und Listen (Lesbarkeit auf Tablets/TV). */
@@ -239,11 +258,11 @@ private val ContentMaxWidth = 840.dp
 
 /** Mindesthöhe einer Listenzeile (Touch-Ziel ≥ 48 dp, wächst mit der Schriftgröße). */
 private val RowMinHeight = 56.dp
+private val ResultTile = 56.dp
 
 @Composable
 private fun FilterRow(state: SearchUiState, onSelectFilter: (SearchFilter) -> Unit) {
     val spacing = C0reTheme.spacing
-    val chipShape = FilterChipDefaults.shape
     LazyRow(
         modifier = Modifier.widthIn(max = ContentMaxWidth),
         contentPadding = PaddingValues(horizontal = spacing.l, vertical = spacing.xs),
@@ -251,19 +270,17 @@ private fun FilterRow(state: SearchUiState, onSelectFilter: (SearchFilter) -> Un
     ) {
         items(SearchFilter.entries.toList(), key = { it.name }) { filter ->
             val count = state.counts[filter]
-            FilterChip(
+            val label = stringResource(filter.labelRes)
+            GlassChip(
                 selected = state.filter == filter,
                 onClick = { onSelectFilter(filter) },
-                label = {
-                    val label = stringResource(filter.labelRes)
-                    Text(if (count != null) stringResource(R.string.search_label_with_count, label, count) else label)
-                },
-                modifier = Modifier.c0reFocusIndication(shape = chipShape, focusedScale = 1f),
+                label = if (count != null) stringResource(R.string.search_label_with_count, label, count) else label,
             )
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HistoryList(history: List<String>, onEntry: (String) -> Unit, onClear: () -> Unit) {
     val spacing = C0reTheme.spacing
@@ -271,7 +288,7 @@ private fun HistoryList(history: List<String>, onEntry: (String) -> Unit, onClea
         modifier = Modifier
             .widthIn(max = ContentMaxWidth)
             .fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = spacing.s, vertical = spacing.s),
+        contentPadding = PaddingValues(horizontal = spacing.l, vertical = spacing.s),
     ) {
         item(key = "header") {
             Row(
@@ -287,23 +304,27 @@ private fun HistoryList(history: List<String>, onEntry: (String) -> Unit, onClea
                         .weight(1f)
                         .semantics { heading() },
                 )
-                TextButton(
-                    onClick = onClear,
-                    modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.small, focusedScale = 1f),
-                ) { Text(stringResource(R.string.search_clear_history)) }
+                GlassButton(onClick = onClear, style = GlassButtonStyle.Secondary) {
+                    Text(stringResource(R.string.search_clear_history))
+                }
             }
         }
-        items(history, key = { "history-$it" }) { entry ->
-            val description = stringResource(R.string.search_history_entry, entry)
-            ClickableRow(onClick = { onEntry(entry) }, modifier = Modifier.semantics { contentDescription = description }) {
-                Icon(Icons.Filled.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    entry,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+        item(key = "history-chips") {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.s, vertical = spacing.s),
+                horizontalArrangement = Arrangement.spacedBy(spacing.s),
+                verticalArrangement = Arrangement.spacedBy(spacing.s),
+            ) {
+                history.forEach { entry ->
+                    val description = stringResource(R.string.search_history_entry, entry)
+                    GlassChip(
+                        selected = false,
+                        onClick = { onEntry(entry) },
+                        label = entry,
+                        leadingIcon = Icons.Filled.History,
+                        modifier = Modifier.semantics { contentDescription = description },
+                    )
+                }
             }
         }
     }
@@ -319,7 +340,7 @@ private fun ResultList(sections: List<SearchSection>, onOpen: (SearchResult) -> 
         modifier = Modifier
             .widthIn(max = ContentMaxWidth)
             .fillMaxSize(),
-        contentPadding = PaddingValues(start = spacing.s, end = spacing.s, bottom = spacing.xl),
+        contentPadding = PaddingValues(start = spacing.l, end = spacing.l, bottom = spacing.xl),
     ) {
         sections.forEach { section ->
             item(key = "section-${section.type}", contentType = "header") {
@@ -333,15 +354,48 @@ private fun ResultList(sections: List<SearchSection>, onOpen: (SearchResult) -> 
                         .semantics { heading() },
                 )
             }
-            items(section.results, key = { "${it.type}-${it.id}" }, contentType = { "result" }) { result ->
-                ResultRow(result, startFormat, onClick = { onOpen(result) })
+            itemsIndexed(section.results, key = { _, it -> "${it.type}-${it.id}" }, contentType = { _, _ -> "result" }) { index, result ->
+                val first = index == 0
+                val last = index == section.results.lastIndex
+                val base = MaterialTheme.shapes.large
+                val zero = CornerSize(0.dp)
+                val shape = base.copy(
+                    topStart = if (first) base.topStart else zero,
+                    topEnd = if (first) base.topEnd else zero,
+                    bottomStart = if (last) base.bottomStart else zero,
+                    bottomEnd = if (last) base.bottomEnd else zero,
+                )
+                val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+                val cardColor = if (light) {
+                    lerp(MaterialTheme.colorScheme.surfaceContainer, C0reBrand.Ice, 0.5f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f)
+                }
+                Column(
+                    Modifier
+                        .animateItem()
+                        .fillMaxWidth()
+                        .padding(bottom = if (last) spacing.s else 0.dp)
+                        .clip(shape)
+                        .background(cardColor)
+                        .then(if (light) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
+                        .glassHighlight(shape, edgeAlpha = 0.25f),
+                ) {
+                    ResultRow(result, startFormat, shape = shape, onClick = { onOpen(result) })
+                    if (!last) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = ResultTile + spacing.s + spacing.l + spacing.s),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ResultRow(result: SearchResult, startFormat: DateTimeFormatter, onClick: () -> Unit) {
+private fun ResultRow(result: SearchResult, startFormat: DateTimeFormatter, shape: Shape, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val supporting = when (result.type) {
         SearchResultType.PROGRAM -> listOfNotNull(
             result.startMs?.let { LocalizedTimeFormat.format(startFormat, it) },
@@ -349,7 +403,7 @@ private fun ResultRow(result: SearchResult, startFormat: DateTimeFormatter, onCl
         )
         else -> listOfNotNull(result.subtitle?.takeIf { it.isNotBlank() })
     }.joinToString(" · ")
-    ClickableRow(onClick = onClick) {
+    ClickableRow(onClick = onClick, shape = shape, modifier = modifier) {
         ResultImage(result)
         Column(Modifier.weight(1f)) {
             Text(
@@ -368,6 +422,12 @@ private fun ResultRow(result: SearchResult, startFormat: DateTimeFormatter, onCl
                 )
             }
         }
+        Icon(
+            imageVector = if (result.type == SearchResultType.CHANNEL || result.type == SearchResultType.MOVIE) Icons.Filled.PlayArrow else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 
@@ -378,18 +438,20 @@ private fun ResultRow(result: SearchResult, startFormat: DateTimeFormatter, onCl
 @Composable
 private fun ClickableRow(
     onClick: () -> Unit,
+    shape: Shape,
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val shape = MaterialTheme.shapes.medium
     val spacing = C0reTheme.spacing
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = RowMinHeight)
+            .pressScale(interaction)
             .c0reFocusIndication(shape = shape, focusedScale = 1f)
             .clip(shape)
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = spacing.s, vertical = spacing.s),
         verticalAlignment = Alignment.CenterVertically,
@@ -402,7 +464,7 @@ private fun ClickableRow(
 private fun ResultImage(result: SearchResult) {
     val isPoster = result.type == SearchResultType.MOVIE || result.type == SearchResultType.SERIES
     val modifier = Modifier
-        .size(width = if (isPoster) 40.dp else 56.dp, height = if (isPoster) 60.dp else 40.dp)
+        .size(ResultTile)
         .clip(MaterialTheme.shapes.small)
         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -439,7 +501,7 @@ private fun ResultSkeleton() {
         SkeletonBox(Modifier.width(120.dp).height(16.dp))
         repeat(SKELETON_ROWS) {
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.l), verticalAlignment = Alignment.CenterVertically) {
-                SkeletonBox(Modifier.size(width = 56.dp, height = 40.dp))
+                SkeletonBox(Modifier.size(ResultTile))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.s)) {
                     SkeletonBox(Modifier.fillMaxWidth(0.7f).height(16.dp))
                     SkeletonBox(Modifier.fillMaxWidth(0.4f).height(12.dp))

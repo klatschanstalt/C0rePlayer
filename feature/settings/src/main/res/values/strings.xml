@@ -320,4 +320,8 @@
     <string name="settings_qr_camera_denied">Camera permission is required to scan a QR code.</string>
     <string name="settings_qr_no_camera">This device has no camera.</string>
     <string name="settings_source_cleartext_warning">Warning: this address uses http:// - the connection is unencrypted and credentials or tokens are sent in plain text. Use https:// if the server supports it.</string>
+    <string name="settings_theme_oled">OLED</string>
+    <string name="settings_chip_skipped">%1$d skipped</string>
+    <string name="settings_chip_failed">%1$d failed</string>
+    <string name="settings_chip_duplicates">%1$d duplicates</string>
 </resources>

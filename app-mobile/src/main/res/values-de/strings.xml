@@ -26,4 +26,5 @@
     <string name="widget_description">Schnellstart für deine Favoriten-Sender</string>
     <string name="widget_empty">Noch keine Favoriten. Markiere Sender im Live-TV als Favoriten.</string>
     <string name="widget_preview_item">Favoriten-Sender</string>
+    <string name="nav_movies_short">Filme</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.c0replayer.core.designsystem.theme
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.snap
@@ -64,7 +65,20 @@ data class C0reMotion(
     val durationMediumMs: Int = 250,
     val durationLongMs: Int = 400,
     val durationExtraLongMs: Int = 600,
+    /** Skalierung gedrückter Elemente ([pressScale]). */
+    val pressedScale: Float = 0.96f,
 ) {
+    /** Räumliche Bewegung (Position, Größe, Indikatoren): leichtes, schnelles Nachfedern. */
+    fun <T> spatial(): FiniteAnimationSpec<T> =
+        if (reducedMotion) snap() else spring(dampingRatio = SPATIAL_DAMPING, stiffness = SPATIAL_STIFFNESS)
+
+    /** Effekte (Farbe, Alpha, Glow): kein Überschwingen, damit Werte im gültigen Bereich bleiben. */
+    fun <T> effects(): FiniteAnimationSpec<T> =
+        if (reducedMotion) snap() else spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = EFFECTS_STIFFNESS)
+
+    /** Sehr kurzes Überblenden als Ersatz für Bewegung bei reduzierter Animation (statt snap, damit nichts „ploppt“). */
+    fun <T> shortFade(): FiniteAnimationSpec<T> = tween(durationMillis = if (reducedMotion) REDUCED_FADE_MS else durationShortMs)
+
     fun <T> standard(): FiniteAnimationSpec<T> =
         if (reducedMotion) snap() else spring(dampingRatio = standardDampingRatio, stiffness = standardStiffness)
 
@@ -74,6 +88,18 @@ data class C0reMotion(
     /** Für Ein-/Ausblenden, wo eine feste Dauer besser passt als eine Feder. */
     fun <T> fade(durationMs: Int = durationMediumMs): FiniteAnimationSpec<T> =
         if (reducedMotion) snap() else tween(durationMillis = durationMs)
+}
+
+private const val SPATIAL_DAMPING = 0.78f
+private const val SPATIAL_STIFFNESS = 380f
+private const val EFFECTS_STIFFNESS = 800f
+private const val REDUCED_FADE_MS = 90
+
+/** Easing-Kurven (Material-3-Expressive-nah). */
+object C0reEasing {
+    val Standard = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+    val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 }
 
 /** Eine Glas-Stufe: Stärke der Unschärfe und Deckkraft der Tönung je Farbschema. */

@@ -52,6 +52,7 @@
     <string name="livetv_editor_hide">Ausblenden</string>
     <string name="livetv_editor_unlock">Entsperren</string>
     <string name="livetv_editor_lock">Sperren</string>
+    <string name="livetv_editor_more">Weitere Aktionen</string>
     <string name="livetv_editor_rename_title">Kategorie umbenennen</string>
     <string name="livetv_editor_name">Name</string>
     <string name="livetv_editor_reset">Zurücksetzen</string>

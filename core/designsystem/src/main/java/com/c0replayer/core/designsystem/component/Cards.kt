@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,18 +76,13 @@ fun PosterCard(
                 .fillMaxWidth()
                 .aspectRatio(POSTER_ASPECT_RATIO)
                 .clip(shape)
-                .background(placeholderBrush()),
+                .background(posterPlaceholderBrush()),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(C0reTheme.spacing.m),
+            Icon(
+                imageVector = com.c0replayer.core.designsystem.icons.C0reIcons.Movie,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f),
+                modifier = Modifier.align(Alignment.Center).size(40.dp),
             )
             if (imageModel != null) {
                 AsyncImage(
@@ -249,6 +245,12 @@ fun SectionHeader(
 }
 
 @Composable
+private fun posterPlaceholderBrush(): Brush {
+    val colors = MaterialTheme.colorScheme
+    return Brush.linearGradient(listOf(colors.primaryContainer, colors.surfaceContainerHigh))
+}
+
+@Composable
 private fun placeholderBrush(): Brush {
     val colors = MaterialTheme.colorScheme
     return Brush.linearGradient(listOf(colors.surfaceContainerHigh, colors.surfaceContainerHighest))
@@ -261,4 +263,26 @@ internal fun initialsOf(name: String): String {
         .mapNotNull { word -> word.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar() }
         .joinToString("")
         .ifEmpty { "?" }
+}
+
+/** Gemeinsamer Glas-Container (Tönung/Rand wie GlassCard) für Listenzeilen; Trenner via [GlassListDivider]. */
+@Composable
+fun GlassListGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    com.c0replayer.core.designsystem.glass.GlassCard(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+        content = content,
+    )
+}
+
+/** Dezenter Trenner zwischen Zeilen einer [GlassListGroup]. */
+@Composable
+fun GlassListDivider(modifier: Modifier = Modifier) {
+    androidx.compose.material3.HorizontalDivider(
+        modifier = modifier.padding(horizontal = C0reTheme.spacing.l),
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
 }

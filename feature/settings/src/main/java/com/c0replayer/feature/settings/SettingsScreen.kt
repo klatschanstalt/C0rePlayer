@@ -1,27 +1,21 @@
 package com.c0replayer.feature.settings
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import kotlinx.coroutines.launch
-import com.journeyapps.barcodescanner.ScanOptions
-import com.journeyapps.barcodescanner.ScanContract
-import com.c0replayer.core.data.transfer.SourceTransfer
-import androidx.core.content.ContextCompat
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.QrCode2
-import android.content.pm.PackageManager
-import android.Manifest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -31,69 +25,42 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.Subtitles
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.Update
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalResources
@@ -104,29 +71,34 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.c0replayer.core.common.time.LocalizedTimeFormat
-import com.c0replayer.core.data.sync.SyncPhase
-import com.c0replayer.core.data.sync.SyncStatus
-import com.c0replayer.core.data.trakt.TraktLoginState
+import com.c0replayer.core.data.transfer.SourceTransfer
 import com.c0replayer.core.datastore.SyncInterval
-import com.c0replayer.core.datastore.ThemeMode
 import com.c0replayer.core.datastore.UserPreferences
+import com.c0replayer.core.designsystem.component.EmptyState
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassIconButton
+import com.c0replayer.core.designsystem.component.GlassSnackbarHost
+import com.c0replayer.core.designsystem.component.GlassTopBar
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
+import com.c0replayer.core.designsystem.glass.GlassSurface
+import com.c0replayer.core.designsystem.icons.C0reIcons
 import com.c0replayer.core.designsystem.theme.C0reTheme
+import com.c0replayer.core.designsystem.theme.C0reTransitions
 import com.c0replayer.core.model.DecoderMode
 import com.c0replayer.core.model.FrameRateMode
 import com.c0replayer.core.model.PlayerSettings
 import com.c0replayer.core.model.Profile
 import com.c0replayer.core.model.SourceConfig
-import java.time.format.FormatStyle
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private enum class DialogKind { PIN, OPEN_SUBTITLES, TRAKT, BACKUP_EXPORT_PASSWORD, BACKUP_IMPORT_PASSWORD }
 
@@ -295,7 +267,7 @@ fun SettingsRoute(
         selected = selected,
         onSelect = { selected = it },
         actions = actions,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { GlassSnackbarHost(snackbar) },
     )
 
     editing?.let { draft ->
@@ -362,12 +334,10 @@ fun SettingsRoute(
     }
 
     deleting?.let { source ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.settings_delete_source_title)) },
-            text = { Text(stringResource(R.string.settings_delete_source_message, source.name)) },
-            confirmButton = { TextButton(onClick = { viewModel.deleteSource(source); deleting = null }) { Text(stringResource(R.string.settings_remove)) } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.settings_cancel)) } },
+        DeleteSourceDialog(
+            source = source,
+            onConfirm = { viewModel.deleteSource(source); deleting = null },
+            onDismiss = { deleting = null },
         )
     }
 
@@ -443,10 +413,10 @@ private fun copyText(context: Context, text: String) {
 }
 
 /**
- * Zustandslose Einstellungen: Übersicht der Bereiche, je Bereich eine Unterseite. Kompakt einspaltig mit
- * Zurück (Systemgeste/Taste und Pfeil); ab [SETTINGS_TWO_PANE_MIN_WIDTH_DP] dp zweispaltig.
+ * Zustandslose Einstellungen: Uebersicht der Bereiche (gruppierte Glas-Sektionen), je Bereich eine Detailseite.
+ * Kompakt einspaltig mit animiertem Uebergang und Zurueck (Systemgeste/Taste und Pfeil); ab
+ * [SETTINGS_TWO_PANE_MIN_WIDTH_DP] dp zweispaltig (Liste links, Detail rechts).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsContent(
     state: SettingsUiState,
@@ -463,53 +433,77 @@ fun SettingsContent(
         val twoPane = maxWidth >= SETTINGS_TWO_PANE_MIN_WIDTH_DP.dp
         val current = selected ?: if (twoPane) SettingsSection.APPEARANCE else null
         val showBack = !twoPane && current != null
+        val motion = C0reTheme.motion
         BackHandler(enabled = showBack) { onSelect(null) }
         Scaffold(
+            containerColor = Color.Transparent,
             topBar = {
-                TopAppBar(
-                    title = { Text(stringResource(if (showBack && current != null) current.titleRes() else R.string.settings_nav_label)) },
-                    navigationIcon = {
-                        if (showBack) {
-                            IconButton(onClick = { onSelect(null) }, modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.extraLarge)) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))
-                            }
-                        }
+                GlassTopBar(
+                    title = stringResource(if (showBack && current != null) current.titleRes() else R.string.settings_nav_label),
+                    navigationIcon = if (showBack) {
+                        { GlassIconButton(C0reIcons.Back, stringResource(R.string.settings_back), { onSelect(null) }) }
+                    } else {
+                        null
                     },
                 )
             },
             snackbarHost = snackbarHost,
         ) { padding ->
             val contentModifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize()
-            when {
-                twoPane -> Row(contentModifier) {
+            if (twoPane) {
+                Row(contentModifier) {
                     SectionList(
                         selected = current,
                         onSelect = onSelect,
                         modifier = Modifier.width(360.dp).fillMaxHeight(),
                     )
-                    VerticalDivider()
-                    SettingsPage(
-                        section = current ?: SettingsSection.APPEARANCE,
-                        state = state,
-                        diagnostics = diagnostics,
-                        crashReport = crashReport,
-                        actions = actions,
-                        sdkInt = sdkInt,
-                        showHeading = true,
+                    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    AnimatedContent(
+                        targetState = current ?: SettingsSection.APPEARANCE,
+                        transitionSpec = { fadeIn(motion.shortFade()) togetherWith fadeOut(motion.shortFade()) },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
+                        label = "settingsDetail",
+                    ) { section ->
+                        SettingsPage(
+                            section = section,
+                            state = state,
+                            diagnostics = diagnostics,
+                            crashReport = crashReport,
+                            actions = actions,
+                            sdkInt = sdkInt,
+                            showHeading = true,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
-                current == null -> SectionList(selected = null, onSelect = onSelect, modifier = contentModifier)
-                else -> SettingsPage(
-                    section = current,
-                    state = state,
-                    diagnostics = diagnostics,
-                    crashReport = crashReport,
-                    actions = actions,
-                    sdkInt = sdkInt,
-                    showHeading = false,
+            } else {
+                AnimatedContent(
+                    targetState = current,
+                    transitionSpec = {
+                        if (targetState != null) {
+                            C0reTransitions.enter(motion) togetherWith C0reTransitions.exit(motion)
+                        } else {
+                            C0reTransitions.popEnter(motion) togetherWith C0reTransitions.popExit(motion)
+                        }
+                    },
                     modifier = contentModifier,
-                )
+                    label = "settingsNav",
+                ) { section ->
+                    if (section == null) {
+                        SectionList(selected = null, onSelect = onSelect, modifier = Modifier.fillMaxSize())
+                    } else {
+                        SettingsPage(
+                            section = section,
+                            state = state,
+                            diagnostics = diagnostics,
+                            crashReport = crashReport,
+                            actions = actions,
+                            sdkInt = sdkInt,
+                            showHeading = false,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
             }
         }
     }
@@ -546,48 +540,57 @@ private fun SettingsSection.summaryRes(): Int = when (this) {
 }
 
 private fun SettingsSection.icon(): ImageVector = when (this) {
-    SettingsSection.APPEARANCE -> Icons.Outlined.Palette
-    SettingsSection.PLAYBACK -> Icons.Outlined.PlayCircle
-    SettingsSection.SUBTITLES -> Icons.Outlined.Subtitles
-    SettingsSection.SOURCES -> Icons.Outlined.Dns
-    SettingsSection.EPG_SYNC -> Icons.Outlined.Update
-    SettingsSection.PARENTAL -> Icons.Outlined.Shield
-    SettingsSection.PROFILES -> Icons.Outlined.Person
-    SettingsSection.SERVICES -> Icons.Outlined.Extension
-    SettingsSection.STORAGE -> Icons.Outlined.Storage
-    SettingsSection.ADVANCED -> Icons.Outlined.Tune
-    SettingsSection.ABOUT -> Icons.Outlined.Info
+    SettingsSection.APPEARANCE -> Icons.Rounded.Palette
+    SettingsSection.PLAYBACK -> C0reIcons.Play
+    SettingsSection.SUBTITLES -> C0reIcons.Subtitles
+    SettingsSection.SOURCES -> C0reIcons.LiveTv
+    SettingsSection.EPG_SYNC -> C0reIcons.Epg
+    SettingsSection.PARENTAL -> C0reIcons.Lock
+    SettingsSection.PROFILES -> C0reIcons.Profile
+    SettingsSection.SERVICES -> C0reIcons.Cast
+    SettingsSection.STORAGE -> C0reIcons.Download
+    SettingsSection.ADVANCED -> C0reIcons.Settings
+    SettingsSection.ABOUT -> C0reIcons.Info
 }
+
+/** Gruppierung der Bereichsliste in iOS-artige Sektionen. */
+private val SECTION_GROUPS: List<List<SettingsSection>> = listOf(
+    listOf(SettingsSection.APPEARANCE, SettingsSection.PLAYBACK, SettingsSection.SUBTITLES),
+    listOf(SettingsSection.SOURCES, SettingsSection.EPG_SYNC),
+    listOf(SettingsSection.PARENTAL, SettingsSection.PROFILES, SettingsSection.SERVICES),
+    listOf(SettingsSection.STORAGE, SettingsSection.ADVANCED, SettingsSection.ABOUT),
+)
 
 @Composable
 private fun SectionList(selected: SettingsSection?, onSelect: (SettingsSection) -> Unit, modifier: Modifier) {
     val startFocus = remember { FocusRequester() }
     val inputMode = LocalInputModeManager.current.inputMode
-    // Startfokus nur bei D-Pad/Tastatur, damit Touch-Geräte keinen Fokusrahmen zeigen.
+    // Startfokus nur bei D-Pad/Tastatur, damit Touch-Geraete keinen Fokusrahmen zeigen.
     LaunchedEffect(Unit) {
         if (inputMode == InputMode.Keyboard) runCatching { startFocus.requestFocus() }
     }
-    val shape = MaterialTheme.shapes.large
-    LazyColumn(modifier, contentPadding = PaddingValues(vertical = C0reTheme.spacing.s)) {
-        itemsIndexed(SettingsSection.entries, key = { _, section -> section.name }) { index, section ->
-            val isSelected = section == selected
-            val focusTarget = if (selected == null) index == 0 else isSelected
-            ListItem(
-                headlineContent = { Text(stringResource(section.titleRes()), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                supportingContent = { Text(stringResource(section.summaryRes()), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                leadingContent = { Icon(section.icon(), contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                colors = if (isSelected) {
-                    ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-                } else {
-                    ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0f))
+    val shape = rowShape()
+    LazyColumn(modifier, contentPadding = PaddingValues(top = C0reTheme.spacing.s, bottom = C0reTheme.spacing.xxl)) {
+        items(SECTION_GROUPS, key = { group -> group.first().name }) { group ->
+            GlassGroup(
+                rows = group.map<SettingsSection, @Composable () -> Unit> { section ->
+                    {
+                        val isSelected = section == selected
+                        val focusTarget = if (selected == null) section == SettingsSection.APPEARANCE else isSelected
+                        RowLayout(
+                            title = stringResource(section.titleRes()),
+                            subtitle = stringResource(section.summaryRes()),
+                            icon = section.icon(),
+                            trailing = { ChevronIcon() },
+                            modifier = Modifier
+                                .settingRow(shape)
+                                .then(if (focusTarget) Modifier.focusRequester(startFocus) else Modifier)
+                                .then(if (isSelected) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)) else Modifier)
+                                .clickable(role = Role.Button) { onSelect(section) }
+                                .semantics { this.selected = isSelected },
+                        )
+                    }
                 },
-                modifier = Modifier
-                    .padding(horizontal = C0reTheme.spacing.s, vertical = C0reTheme.spacing.xxs)
-                    .then(if (focusTarget) Modifier.focusRequester(startFocus) else Modifier)
-                    .c0reFocusIndication(shape = shape, focusedScale = 1.02f)
-                    .clip(shape)
-                    .clickable(role = Role.Button) { onSelect(section) }
-                    .semantics { this.selected = isSelected },
             )
         }
     }
@@ -605,6 +608,7 @@ private fun SettingsPage(
     modifier: Modifier,
 ) {
     val keys = visibleSettings(section, state.preferences, state.sources.size, sdkInt)
+    val groups = remember(keys) { settingGroups(keys) }
     LazyColumn(modifier, contentPadding = PaddingValues(top = C0reTheme.spacing.s, bottom = C0reTheme.spacing.xxl)) {
         if (showHeading) {
             item(key = "heading") {
@@ -617,12 +621,76 @@ private fun SettingsPage(
                 )
             }
         }
-        keys.forEach { key -> settingItem(key, state, diagnostics, crashReport, actions) }
+        groups.forEach { group -> groupItems(group, state, diagnostics, crashReport, actions) }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-private fun LazyListScope.settingItem(
+private fun LazyListScope.groupItems(
+    group: List<SettingKey>,
+    state: SettingsUiState,
+    diagnostics: DiagnosticsInfo,
+    crashReport: String?,
+    actions: SettingsActions,
+) {
+    val first = group.first()
+    when (first) {
+        SettingKey.SOURCE_LIST -> {
+            if (state.sources.isEmpty()) {
+                item(key = first.name) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        EmptyState(
+                            title = stringResource(R.string.settings_no_sources),
+                            message = stringResource(R.string.settings_no_sources_summary),
+                            icon = C0reIcons.LiveTv,
+                        )
+                    }
+                }
+            }
+            item(key = "source-qr-scan") {
+                GlassGroup(
+                    rows = listOf({
+                        ClickRow(stringResource(R.string.settings_qr_scan), stringResource(R.string.settings_qr_scan_summary), C0reIcons.Qr, actions::scanSourceQr)
+                    }),
+                )
+            }
+            items(state.sources, key = { "source-${it.id}" }) { source ->
+                SourceCard(
+                    source = source,
+                    status = state.syncStatus,
+                    onEdit = { actions.editSource(source) },
+                    onSync = { actions.syncSource(source) },
+                    onShare = { actions.shareSourceQr(source) },
+                    onDelete = { actions.deleteSource(source) },
+                )
+            }
+        }
+        SettingKey.PROFILE_LIST -> item(key = first.name) {
+            GlassGroup(
+                rows = state.profiles.map<Profile, @Composable () -> Unit> { profile ->
+                    {
+                        ProfileRow(
+                            profile = profile,
+                            active = profile.id == state.activeProfileId,
+                            onSelect = { actions.selectProfile(profile) },
+                            onEdit = { actions.editProfile(profile) },
+                            onDelete = { actions.deleteProfile(profile) },
+                        )
+                    }
+                },
+            )
+        }
+        else -> item(key = "group-${first.name}") {
+            GlassGroup(
+                rows = group.map<SettingKey, @Composable () -> Unit> { key ->
+                    { SettingEntry(key, state, diagnostics, crashReport, actions) }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingEntry(
     key: SettingKey,
     state: SettingsUiState,
     diagnostics: DiagnosticsInfo,
@@ -631,208 +699,172 @@ private fun LazyListScope.settingItem(
 ) {
     val prefs = state.preferences
     val player = prefs.player
-    if (key == SettingKey.SOURCE_LIST) {
-        if (state.sources.isEmpty()) {
-            item(key = key.name) { InfoRow(stringResource(R.string.settings_no_sources), stringResource(R.string.settings_no_sources_summary)) }
+    when (key) {
+        SettingKey.THEME -> ThemeTiles(
+            title = stringResource(R.string.settings_theme),
+            mode = prefs.themeMode,
+            oled = prefs.oledBlack,
+            onSelect = { mode, oled -> actions.updatePreferences { it.copy(themeMode = mode, oledBlack = oled ?: it.oledBlack) } },
+        )
+        SettingKey.DYNAMIC_COLOR -> ToggleRow(stringResource(R.string.settings_dynamic_color), stringResource(R.string.settings_dynamic_color_summary), prefs.dynamicColor) { v ->
+            actions.updatePreferences { it.copy(dynamicColor = v) }
         }
-        item(key = "source-qr-scan") {
-            Clickable(stringResource(R.string.settings_qr_scan), stringResource(R.string.settings_qr_scan_summary), Icons.Filled.QrCodeScanner, actions::scanSourceQr)
+        SettingKey.OLED_BLACK -> ToggleRow(stringResource(R.string.settings_oled_black), stringResource(R.string.settings_oled_black_summary), prefs.oledBlack) { v ->
+            actions.updatePreferences { it.copy(oledBlack = v) }
         }
-        items(state.sources, key = { "source-${it.id}" }) { source ->
-            SourceRow(
-                source = source,
-                status = state.syncStatus,
-                onEdit = { actions.editSource(source) },
-                onSync = { actions.syncSource(source) },
-                onShare = { actions.shareSourceQr(source) },
-                onDelete = { actions.deleteSource(source) },
-            )
+        SettingKey.GLASS_EFFECTS -> ToggleRow(stringResource(R.string.settings_glass), stringResource(R.string.settings_glass_summary), prefs.glassEffects) { v ->
+            actions.updatePreferences { it.copy(glassEffects = v) }
         }
-        return
-    }
-    if (key == SettingKey.PROFILE_LIST) {
-        items(state.profiles, key = { "profile-${it.id}" }) { profile ->
-            ProfileRow(
-                profile = profile,
-                active = profile.id == state.activeProfileId,
-                onSelect = { actions.selectProfile(profile) },
-                onEdit = { actions.editProfile(profile) },
-                onDelete = { actions.deleteProfile(profile) },
-            )
+        SettingKey.AUTO_PIP -> ToggleRow(stringResource(R.string.settings_auto_pip), stringResource(R.string.settings_auto_pip_summary), player.autoEnterPip) { v ->
+            actions.updatePlayer { it.copy(autoEnterPip = v) }
         }
-        return
-    }
-    item(key = key.name) {
-        when (key) {
-            SettingKey.THEME -> Choice(
-                title = stringResource(R.string.settings_theme),
-                options = listOf(
-                    ThemeMode.SYSTEM to stringResource(R.string.settings_theme_system),
-                    ThemeMode.LIGHT to stringResource(R.string.settings_theme_light),
-                    ThemeMode.DARK to stringResource(R.string.settings_theme_dark),
-                ),
-                selected = prefs.themeMode,
-                onSelect = { mode -> actions.updatePreferences { it.copy(themeMode = mode) } },
-            )
-            SettingKey.DYNAMIC_COLOR -> Toggle(stringResource(R.string.settings_dynamic_color), stringResource(R.string.settings_dynamic_color_summary), prefs.dynamicColor) { v ->
-                actions.updatePreferences { it.copy(dynamicColor = v) }
-            }
-            SettingKey.OLED_BLACK -> Toggle(stringResource(R.string.settings_oled_black), stringResource(R.string.settings_oled_black_summary), prefs.oledBlack) { v ->
-                actions.updatePreferences { it.copy(oledBlack = v) }
-            }
-            SettingKey.GLASS_EFFECTS -> Toggle(stringResource(R.string.settings_glass), stringResource(R.string.settings_glass_summary), prefs.glassEffects) { v ->
-                actions.updatePreferences { it.copy(glassEffects = v) }
-            }
-            SettingKey.AUTO_PIP -> Toggle(stringResource(R.string.settings_auto_pip), stringResource(R.string.settings_auto_pip_summary), player.autoEnterPip) { v ->
-                actions.updatePlayer { it.copy(autoEnterPip = v) }
-            }
-            SettingKey.BACKGROUND_PLAYBACK -> Toggle(stringResource(R.string.settings_background_playback), stringResource(R.string.settings_background_playback_summary), player.backgroundPlayback) { v ->
-                actions.updatePlayer { it.copy(backgroundPlayback = v) }
-            }
-            SettingKey.SEEK_STEP -> SliderSetting(
-                stringResource(R.string.settings_seek_step), player.seekIncrementMs / 1000f, 5f..60f,
-                stringResource(R.string.settings_value_seconds, player.seekIncrementMs / 1000), steps = 10,
-            ) { v -> actions.updatePlayer { it.copy(seekIncrementMs = v.roundToInt() * 1000) } }
-            SettingKey.PREFERRED_AUDIO -> LanguageField(stringResource(R.string.settings_preferred_audio), player.preferredAudioLanguage) { v ->
-                actions.updatePlayer { it.copy(preferredAudioLanguage = v) }
-            }
-            SettingKey.SMART_RECONNECT -> Toggle(stringResource(R.string.settings_smart_reconnect), stringResource(R.string.settings_smart_reconnect_summary), player.smartReconnect) { v ->
-                actions.updatePlayer { it.copy(smartReconnect = v) }
-            }
-            SettingKey.NIGHT_MODE -> Toggle(stringResource(R.string.settings_night_mode), stringResource(R.string.settings_night_mode_summary), player.nightMode) { v ->
-                actions.updatePlayer { it.copy(nightMode = v) }
-            }
-            SettingKey.SUBTITLES_ENABLED -> Toggle(stringResource(R.string.settings_subtitles_enabled), stringResource(R.string.settings_subtitles_enabled_summary), player.subtitlesEnabled) { v ->
-                actions.updatePlayer { it.copy(subtitlesEnabled = v) }
-            }
-            SettingKey.PREFERRED_SUBTITLES -> LanguageField(stringResource(R.string.settings_preferred_subtitles), player.preferredSubtitleLanguage) { v ->
-                actions.updatePlayer { it.copy(preferredSubtitleLanguage = v) }
-            }
-            SettingKey.SUBTITLE_SIZE -> SliderSetting(
-                stringResource(R.string.settings_subtitle_size), player.subtitleStyle.textSizeScale, 0.5f..2f,
-                stringResource(R.string.settings_value_percent, (player.subtitleStyle.textSizeScale * 100).roundToInt()), steps = 14,
-            ) { v -> actions.updatePlayer { it.copy(subtitleStyle = it.subtitleStyle.copy(textSizeScale = (v * 10).roundToInt() / 10f)) } }
-            SettingKey.SUBTITLE_BACKGROUND -> Choice(
-                title = stringResource(R.string.settings_subtitle_background),
-                options = SubtitleBackground.entries.map { it to stringResource(it.labelRes) },
-                selected = SubtitleBackground.of(player.subtitleStyle.backgroundColor),
-                onSelect = { bg -> actions.updatePlayer { it.copy(subtitleStyle = it.subtitleStyle.copy(backgroundColor = bg.applyTo(it.subtitleStyle.backgroundColor))) } },
-            )
-            SettingKey.SUBTITLE_OUTLINE -> Toggle(stringResource(R.string.settings_subtitle_outline), stringResource(R.string.settings_subtitle_outline_summary), player.subtitleStyle.edgeOutline) { v ->
-                actions.updatePlayer { it.copy(subtitleStyle = it.subtitleStyle.copy(edgeOutline = v)) }
-            }
-            SettingKey.ADD_SOURCE -> Clickable(stringResource(R.string.settings_add_source), stringResource(R.string.settings_add_source_types), Icons.Filled.Add, actions::addSource)
-            SettingKey.SYNC_ALL -> Clickable(stringResource(R.string.settings_sync_all), null, Icons.Filled.Sync, actions::syncAll)
-            SettingKey.MANAGE_CATEGORIES -> Clickable(stringResource(R.string.settings_manage_categories), stringResource(R.string.settings_manage_categories_summary), null, actions::openCategoryEditor)
-            SettingKey.BACKGROUND_SYNC -> Choice(
-                title = stringResource(R.string.settings_background_sync),
-                options = listOf(
-                    SyncInterval.OFF to stringResource(R.string.settings_sync_off),
-                    SyncInterval.H6 to pluralStringResource(R.plurals.settings_sync_every_hours, 6, 6),
-                    SyncInterval.H12 to pluralStringResource(R.plurals.settings_sync_every_hours, 12, 12),
-                    SyncInterval.H24 to pluralStringResource(R.plurals.settings_sync_every_hours, 24, 24),
-                ),
-                selected = prefs.backgroundSync,
-                onSelect = { interval -> actions.setBackgroundSync(interval, prefs.syncWifiOnly) },
-            )
-            SettingKey.WIFI_ONLY -> Toggle(stringResource(R.string.settings_wifi_only), stringResource(R.string.settings_wifi_only_summary), prefs.syncWifiOnly) { v ->
-                actions.setBackgroundSync(prefs.backgroundSync, v)
-            }
-            SettingKey.EPG_OFFSET -> SliderSetting(
-                stringResource(R.string.settings_epg_offset), player.epgGlobalOffsetMinutes.toFloat(), -180f..180f,
-                stringResource(R.string.settings_value_minutes, player.epgGlobalOffsetMinutes), steps = 23,
-            ) { v -> actions.updatePlayer { it.copy(epgGlobalOffsetMinutes = (v / 15f).roundToInt() * 15) } }
-            SettingKey.EPG_KEEP -> SliderSetting(
-                stringResource(R.string.settings_epg_keep), prefs.epgDaysToKeep.toFloat(), 1f..14f,
-                pluralStringResource(R.plurals.settings_value_days, prefs.epgDaysToKeep, prefs.epgDaysToKeep), steps = 12,
-            ) { v -> actions.updatePreferences { it.copy(epgDaysToKeep = v.roundToInt()) } }
-            SettingKey.REMINDERS -> Toggle(stringResource(R.string.settings_reminders), stringResource(R.string.settings_reminders_summary), prefs.remindersEnabled) { v ->
-                actions.updatePreferences { it.copy(remindersEnabled = v) }
-            }
-            SettingKey.REMINDER_LEAD -> SliderSetting(
-                stringResource(R.string.settings_reminder_lead), prefs.reminderLeadMinutes.toFloat(), 0f..30f,
-                stringResource(R.string.settings_value_minutes, prefs.reminderLeadMinutes), steps = 5,
-            ) { v -> actions.updatePreferences { it.copy(reminderLeadMinutes = (v / 5f).roundToInt() * 5) } }
-            SettingKey.PARENTAL_PIN -> Clickable(
-                stringResource(if (state.isPinSet) R.string.settings_pin_change_or_remove else R.string.settings_pin_set),
-                stringResource(if (state.isPinSet) R.string.settings_pin_active else R.string.settings_pin_summary),
-                null,
-                actions::openPinDialog,
-            )
-            SettingKey.OPENSUBTITLES -> Clickable(
-                stringResource(R.string.settings_opensubtitles),
-                stringResource(if (state.openSubtitlesConfigured) R.string.settings_opensubtitles_configured else R.string.settings_opensubtitles_missing),
-                null,
-                actions::openOpenSubtitles,
-            )
-            SettingKey.TRAKT -> Clickable(
-                stringResource(R.string.settings_trakt),
-                stringResource(
-                    when {
-                        state.traktConnected -> R.string.settings_trakt_connected
-                        state.traktConfigured -> R.string.settings_trakt_configured
-                        else -> R.string.settings_trakt_missing
-                    },
-                ),
-                null,
-                actions::openTrakt,
-            )
-            SettingKey.DOWNLOADS -> Clickable(stringResource(R.string.settings_offline_downloads), stringResource(R.string.settings_offline_downloads_summary), null, actions::openDownloads)
-            SettingKey.CLEAR_IMAGE_CACHE -> Clickable(stringResource(R.string.settings_clear_image_cache), stringResource(R.string.settings_clear_image_cache_summary), null, actions::clearImageCache)
-            SettingKey.CLEAR_EPG -> Clickable(stringResource(R.string.settings_clear_epg), stringResource(R.string.settings_clear_epg_summary), null, actions::clearEpg)
-            SettingKey.EXPERT_MODE -> Column {
-                Toggle(stringResource(R.string.settings_expert_mode), stringResource(R.string.settings_expert_mode_summary), prefs.expertMode) { v ->
-                    actions.updatePreferences { it.copy(expertMode = v) }
-                }
-                if (!prefs.expertMode) InfoText(stringResource(R.string.settings_expert_hint))
-            }
-            SettingKey.DECODER -> Choice(
-                title = stringResource(R.string.settings_decoder),
-                options = listOf(
-                    DecoderMode.HARDWARE_PREFERRED to stringResource(R.string.settings_decoder_hw_preferred),
-                    DecoderMode.HARDWARE_ONLY to stringResource(R.string.settings_decoder_hw_only),
-                    DecoderMode.SOFTWARE_PREFERRED to stringResource(R.string.settings_decoder_sw_preferred),
-                ),
-                selected = player.decoderMode,
-                onSelect = { mode -> actions.updatePlayer { it.copy(decoderMode = mode) } },
-            )
-            SettingKey.BUFFER -> SliderSetting(
-                stringResource(R.string.settings_buffer), player.minBufferMs / 1000f, 5f..60f,
-                stringResource(R.string.settings_value_seconds, player.minBufferMs / 1000), steps = 10,
-            ) { v -> actions.updatePlayer { it.copy(minBufferMs = v.roundToInt() * 1000, maxBufferMs = maxOf(it.maxBufferMs, v.roundToInt() * 1000 + 10_000)) } }
-            SettingKey.TUNNELING -> Toggle(stringResource(R.string.settings_tunneling), stringResource(R.string.settings_tunneling_summary), player.tunneling) { v ->
-                actions.updatePlayer { it.copy(tunneling = v) }
-            }
-            SettingKey.FRAME_RATE -> Choice(
-                title = stringResource(R.string.settings_frame_rate),
-                options = listOf(
-                    FrameRateMode.OFF to stringResource(R.string.settings_frame_rate_off),
-                    FrameRateMode.SEAMLESS to stringResource(R.string.settings_frame_rate_seamless),
-                    FrameRateMode.ALWAYS to stringResource(R.string.settings_frame_rate_always),
-                ),
-                selected = player.frameRateMode,
-                onSelect = { mode -> actions.updatePlayer { it.copy(frameRateMode = mode) } },
-            )
-            SettingKey.MAX_RECONNECTS -> SliderSetting(
-                stringResource(R.string.settings_max_reconnects), player.maxReconnectAttempts.toFloat(), 1f..20f,
-                "${player.maxReconnectAttempts}", steps = 18,
-            ) { v -> actions.updatePlayer { it.copy(maxReconnectAttempts = v.roundToInt()) } }
-            SettingKey.APP_INFO -> InfoRow(stringResource(R.string.settings_diag_app_version), diagnostics.appVersion.ifBlank { "–" })
-            SettingKey.DEVICE_INFO -> Column {
-                InfoRow(stringResource(R.string.settings_diag_android), stringResource(R.string.settings_diag_android_value, diagnostics.androidRelease, diagnostics.sdkInt))
-                InfoRow(stringResource(R.string.settings_diag_device), diagnostics.device)
-            }
-            SettingKey.CRASH_REPORT -> CrashReportItem(crashReport, actions)
-            SettingKey.ABOUT_TEXT -> InfoRow(stringResource(R.string.settings_about_version, diagnostics.appVersion), stringResource(R.string.settings_about_text))
-            SettingKey.SOURCE_LIST, SettingKey.PROFILE_LIST -> Unit
-            SettingKey.ADD_PROFILE -> Clickable(stringResource(R.string.settings_profile_add), stringResource(R.string.settings_profile_add_summary), Icons.Filled.Add, actions::addProfile)
-            SettingKey.BACKUP_EXPORT -> Clickable(stringResource(R.string.settings_backup_export), stringResource(if (state.backupBusy) R.string.settings_backup_busy else R.string.settings_backup_export_summary), null, actions::exportBackup)
-            SettingKey.BACKUP_IMPORT -> Clickable(stringResource(R.string.settings_backup_import), stringResource(if (state.backupBusy) R.string.settings_backup_busy else R.string.settings_backup_import_summary), null, actions::importBackup)
+        SettingKey.BACKGROUND_PLAYBACK -> ToggleRow(stringResource(R.string.settings_background_playback), stringResource(R.string.settings_background_playback_summary), player.backgroundPlayback) { v ->
+            actions.updatePlayer { it.copy(backgroundPlayback = v) }
         }
+        SettingKey.SEEK_STEP -> SliderRow(
+            stringResource(R.string.settings_seek_step), player.seekIncrementMs / 1000f, 5f..60f,
+            stringResource(R.string.settings_value_seconds, player.seekIncrementMs / 1000), steps = 10,
+        ) { v -> actions.updatePlayer { it.copy(seekIncrementMs = v.roundToInt() * 1000) } }
+        SettingKey.PREFERRED_AUDIO -> LanguageRow(stringResource(R.string.settings_preferred_audio), player.preferredAudioLanguage) { v ->
+            actions.updatePlayer { it.copy(preferredAudioLanguage = v) }
+        }
+        SettingKey.SMART_RECONNECT -> ToggleRow(stringResource(R.string.settings_smart_reconnect), stringResource(R.string.settings_smart_reconnect_summary), player.smartReconnect) { v ->
+            actions.updatePlayer { it.copy(smartReconnect = v) }
+        }
+        SettingKey.NIGHT_MODE -> ToggleRow(stringResource(R.string.settings_night_mode), stringResource(R.string.settings_night_mode_summary), player.nightMode) { v ->
+            actions.updatePlayer { it.copy(nightMode = v) }
+        }
+        SettingKey.SUBTITLES_ENABLED -> ToggleRow(stringResource(R.string.settings_subtitles_enabled), stringResource(R.string.settings_subtitles_enabled_summary), player.subtitlesEnabled) { v ->
+            actions.updatePlayer { it.copy(subtitlesEnabled = v) }
+        }
+        SettingKey.PREFERRED_SUBTITLES -> LanguageRow(stringResource(R.string.settings_preferred_subtitles), player.preferredSubtitleLanguage) { v ->
+            actions.updatePlayer { it.copy(preferredSubtitleLanguage = v) }
+        }
+        SettingKey.SUBTITLE_SIZE -> SliderRow(
+            stringResource(R.string.settings_subtitle_size), player.subtitleStyle.textSizeScale, 0.5f..2f,
+            stringResource(R.string.settings_value_percent, (player.subtitleStyle.textSizeScale * 100).roundToInt()), steps = 14,
+        ) { v -> actions.updatePlayer { it.copy(subtitleStyle = it.subtitleStyle.copy(textSizeScale = (v * 10).roundToInt() / 10f)) } }
+        SettingKey.SUBTITLE_BACKGROUND -> ChoiceRow(
+            title = stringResource(R.string.settings_subtitle_background),
+            options = SubtitleBackground.entries.map { it to stringResource(it.labelRes) },
+            selected = SubtitleBackground.of(player.subtitleStyle.backgroundColor),
+            onSelect = { bg -> actions.updatePlayer { it.copy(subtitleStyle = it.subtitleStyle.copy(backgroundColor = bg.applyTo(it.subtitleStyle.backgroundColor))) } },
+        )
+        SettingKey.SUBTITLE_OUTLINE -> ToggleRow(stringResource(R.string.settings_subtitle_outline), stringResource(R.string.settings_subtitle_outline_summary), player.subtitleStyle.edgeOutline) { v ->
+            actions.updatePlayer { it.copy(subtitleStyle = it.subtitleStyle.copy(edgeOutline = v)) }
+        }
+        SettingKey.ADD_SOURCE -> ClickRow(stringResource(R.string.settings_add_source), stringResource(R.string.settings_add_source_types), C0reIcons.Add, actions::addSource)
+        SettingKey.SYNC_ALL -> ClickRow(stringResource(R.string.settings_sync_all), null, C0reIcons.Refresh, actions::syncAll)
+        SettingKey.MANAGE_CATEGORIES -> ClickRow(stringResource(R.string.settings_manage_categories), stringResource(R.string.settings_manage_categories_summary), C0reIcons.Category, actions::openCategoryEditor)
+        SettingKey.BACKGROUND_SYNC -> ChoiceRow(
+            title = stringResource(R.string.settings_background_sync),
+            options = listOf(
+                SyncInterval.OFF to stringResource(R.string.settings_sync_off),
+                SyncInterval.H6 to pluralStringResource(R.plurals.settings_sync_every_hours, 6, 6),
+                SyncInterval.H12 to pluralStringResource(R.plurals.settings_sync_every_hours, 12, 12),
+                SyncInterval.H24 to pluralStringResource(R.plurals.settings_sync_every_hours, 24, 24),
+            ),
+            selected = prefs.backgroundSync,
+            onSelect = { interval -> actions.setBackgroundSync(interval, prefs.syncWifiOnly) },
+        )
+        SettingKey.WIFI_ONLY -> ToggleRow(stringResource(R.string.settings_wifi_only), stringResource(R.string.settings_wifi_only_summary), prefs.syncWifiOnly) { v ->
+            actions.setBackgroundSync(prefs.backgroundSync, v)
+        }
+        SettingKey.EPG_OFFSET -> SliderRow(
+            stringResource(R.string.settings_epg_offset), player.epgGlobalOffsetMinutes.toFloat(), -180f..180f,
+            stringResource(R.string.settings_value_minutes, player.epgGlobalOffsetMinutes), steps = 23,
+        ) { v -> actions.updatePlayer { it.copy(epgGlobalOffsetMinutes = (v / 15f).roundToInt() * 15) } }
+        SettingKey.EPG_KEEP -> SliderRow(
+            stringResource(R.string.settings_epg_keep), prefs.epgDaysToKeep.toFloat(), 1f..14f,
+            pluralStringResource(R.plurals.settings_value_days, prefs.epgDaysToKeep, prefs.epgDaysToKeep), steps = 12,
+        ) { v -> actions.updatePreferences { it.copy(epgDaysToKeep = v.roundToInt()) } }
+        SettingKey.REMINDERS -> ToggleRow(stringResource(R.string.settings_reminders), stringResource(R.string.settings_reminders_summary), prefs.remindersEnabled) { v ->
+            actions.updatePreferences { it.copy(remindersEnabled = v) }
+        }
+        SettingKey.REMINDER_LEAD -> SliderRow(
+            stringResource(R.string.settings_reminder_lead), prefs.reminderLeadMinutes.toFloat(), 0f..30f,
+            stringResource(R.string.settings_value_minutes, prefs.reminderLeadMinutes), steps = 5,
+        ) { v -> actions.updatePreferences { it.copy(reminderLeadMinutes = (v / 5f).roundToInt() * 5) } }
+        SettingKey.PARENTAL_PIN -> ClickRow(
+            stringResource(if (state.isPinSet) R.string.settings_pin_change_or_remove else R.string.settings_pin_set),
+            stringResource(if (state.isPinSet) R.string.settings_pin_active else R.string.settings_pin_summary),
+            C0reIcons.Lock,
+            actions::openPinDialog,
+        )
+        SettingKey.OPENSUBTITLES -> ClickRow(
+            stringResource(R.string.settings_opensubtitles),
+            stringResource(if (state.openSubtitlesConfigured) R.string.settings_opensubtitles_configured else R.string.settings_opensubtitles_missing),
+            C0reIcons.Subtitles,
+            actions::openOpenSubtitles,
+        )
+        SettingKey.TRAKT -> ClickRow(
+            stringResource(R.string.settings_trakt),
+            stringResource(
+                when {
+                    state.traktConnected -> R.string.settings_trakt_connected
+                    state.traktConfigured -> R.string.settings_trakt_configured
+                    else -> R.string.settings_trakt_missing
+                },
+            ),
+            C0reIcons.Cast,
+            actions::openTrakt,
+        )
+        SettingKey.DOWNLOADS -> ClickRow(stringResource(R.string.settings_offline_downloads), stringResource(R.string.settings_offline_downloads_summary), C0reIcons.Download, actions::openDownloads)
+        SettingKey.CLEAR_IMAGE_CACHE -> ClickRow(stringResource(R.string.settings_clear_image_cache), stringResource(R.string.settings_clear_image_cache_summary), C0reIcons.Delete, actions::clearImageCache)
+        SettingKey.CLEAR_EPG -> ClickRow(stringResource(R.string.settings_clear_epg), stringResource(R.string.settings_clear_epg_summary), C0reIcons.Delete, actions::clearEpg)
+        SettingKey.EXPERT_MODE -> Column {
+            ToggleRow(stringResource(R.string.settings_expert_mode), stringResource(R.string.settings_expert_mode_summary), prefs.expertMode) { v ->
+                actions.updatePreferences { it.copy(expertMode = v) }
+            }
+            if (!prefs.expertMode) InfoText(stringResource(R.string.settings_expert_hint), Modifier.padding(bottom = C0reTheme.spacing.s))
+        }
+        SettingKey.DECODER -> ChoiceRow(
+            title = stringResource(R.string.settings_decoder),
+            options = listOf(
+                DecoderMode.HARDWARE_PREFERRED to stringResource(R.string.settings_decoder_hw_preferred),
+                DecoderMode.HARDWARE_ONLY to stringResource(R.string.settings_decoder_hw_only),
+                DecoderMode.SOFTWARE_PREFERRED to stringResource(R.string.settings_decoder_sw_preferred),
+            ),
+            selected = player.decoderMode,
+            onSelect = { mode -> actions.updatePlayer { it.copy(decoderMode = mode) } },
+        )
+        SettingKey.BUFFER -> SliderRow(
+            stringResource(R.string.settings_buffer), player.minBufferMs / 1000f, 5f..60f,
+            stringResource(R.string.settings_value_seconds, player.minBufferMs / 1000), steps = 10,
+        ) { v -> actions.updatePlayer { it.copy(minBufferMs = v.roundToInt() * 1000, maxBufferMs = maxOf(it.maxBufferMs, v.roundToInt() * 1000 + 10_000)) } }
+        SettingKey.TUNNELING -> ToggleRow(stringResource(R.string.settings_tunneling), stringResource(R.string.settings_tunneling_summary), player.tunneling) { v ->
+            actions.updatePlayer { it.copy(tunneling = v) }
+        }
+        SettingKey.FRAME_RATE -> ChoiceRow(
+            title = stringResource(R.string.settings_frame_rate),
+            options = listOf(
+                FrameRateMode.OFF to stringResource(R.string.settings_frame_rate_off),
+                FrameRateMode.SEAMLESS to stringResource(R.string.settings_frame_rate_seamless),
+                FrameRateMode.ALWAYS to stringResource(R.string.settings_frame_rate_always),
+            ),
+            selected = player.frameRateMode,
+            onSelect = { mode -> actions.updatePlayer { it.copy(frameRateMode = mode) } },
+        )
+        SettingKey.MAX_RECONNECTS -> SliderRow(
+            stringResource(R.string.settings_max_reconnects), player.maxReconnectAttempts.toFloat(), 1f..20f,
+            "${player.maxReconnectAttempts}", steps = 18,
+        ) { v -> actions.updatePlayer { it.copy(maxReconnectAttempts = v.roundToInt()) } }
+        SettingKey.APP_INFO -> InfoRow(stringResource(R.string.settings_diag_app_version), diagnostics.appVersion.ifBlank { "-" })
+        SettingKey.DEVICE_INFO -> Column {
+            InfoRow(stringResource(R.string.settings_diag_android), stringResource(R.string.settings_diag_android_value, diagnostics.androidRelease, diagnostics.sdkInt))
+            GroupDivider()
+            InfoRow(stringResource(R.string.settings_diag_device), diagnostics.device)
+        }
+        SettingKey.CRASH_REPORT -> CrashReportItem(crashReport, actions)
+        SettingKey.ABOUT_TEXT -> InfoRow(stringResource(R.string.settings_about_version, diagnostics.appVersion), stringResource(R.string.settings_about_text))
+        SettingKey.SOURCE_LIST, SettingKey.PROFILE_LIST -> Unit
+        SettingKey.ADD_PROFILE -> ClickRow(stringResource(R.string.settings_profile_add), stringResource(R.string.settings_profile_add_summary), C0reIcons.Add, actions::addProfile)
+        SettingKey.BACKUP_EXPORT -> ClickRow(stringResource(R.string.settings_backup_export), stringResource(if (state.backupBusy) R.string.settings_backup_busy else R.string.settings_backup_export_summary), Icons.Rounded.Upload, actions::exportBackup)
+        SettingKey.BACKUP_IMPORT -> ClickRow(stringResource(R.string.settings_backup_import), stringResource(if (state.backupBusy) R.string.settings_backup_busy else R.string.settings_backup_import_summary), C0reIcons.Download, actions::importBackup)
     }
 }
 
-/** Untertitel-Hintergrund als drei verständliche Stufen statt freier Alpha-Werte (Farbe bleibt erhalten). */
+/** Untertitel-Hintergrund als drei verstaendliche Stufen statt freier Alpha-Werte (Farbe bleibt erhalten). */
 internal enum class SubtitleBackground(val alpha: Long, @StringRes val labelRes: Int) {
     NONE(0x00, R.string.settings_subtitle_background_none),
     SEMI(0x80, R.string.settings_subtitle_background_semi),
@@ -853,9 +885,10 @@ internal enum class SubtitleBackground(val alpha: Long, @StringRes val labelRes:
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CrashReportItem(report: String?, actions: SettingsActions) {
-    Column(Modifier.padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s)) {
+    Column(Modifier.padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.m)) {
         Text(stringResource(R.string.settings_crash_report), style = MaterialTheme.typography.titleMedium)
         if (report == null) {
             Text(stringResource(R.string.settings_crash_none), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -870,18 +903,14 @@ private fun CrashReportItem(report: String?, actions: SettingsActions) {
                 modifier = Modifier.padding(vertical = C0reTheme.spacing.s),
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s), verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
-                val buttonShape = MaterialTheme.shapes.extraLarge
-                OutlinedButton(onClick = { actions.shareCrashReport(report) }, modifier = Modifier.c0reFocusIndication(shape = buttonShape)) {
-                    Icon(Icons.Outlined.Share, contentDescription = null)
-                    Text(stringResource(R.string.settings_crash_share), modifier = Modifier.padding(start = C0reTheme.spacing.s))
+                GlassButton(onClick = { actions.shareCrashReport(report) }, style = GlassButtonStyle.Secondary, leadingIcon = Icons.Outlined.Share) {
+                    Text(stringResource(R.string.settings_crash_share))
                 }
-                OutlinedButton(onClick = { actions.copyCrashReport(report) }, modifier = Modifier.c0reFocusIndication(shape = buttonShape)) {
-                    Icon(Icons.Outlined.ContentCopy, contentDescription = null)
-                    Text(stringResource(R.string.settings_crash_copy), modifier = Modifier.padding(start = C0reTheme.spacing.s))
+                GlassButton(onClick = { actions.copyCrashReport(report) }, style = GlassButtonStyle.Secondary, leadingIcon = Icons.Outlined.ContentCopy) {
+                    Text(stringResource(R.string.settings_crash_copy))
                 }
-                OutlinedButton(onClick = actions::clearCrashReport, modifier = Modifier.c0reFocusIndication(shape = buttonShape)) {
-                    Icon(Icons.Outlined.DeleteOutline, contentDescription = null)
-                    Text(stringResource(R.string.settings_crash_delete), modifier = Modifier.padding(start = C0reTheme.spacing.s))
+                GlassButton(onClick = actions::clearCrashReport, style = GlassButtonStyle.Secondary, leadingIcon = Icons.Outlined.DeleteOutline) {
+                    Text(stringResource(R.string.settings_crash_delete))
                 }
             }
         }
@@ -890,287 +919,3 @@ private fun CrashReportItem(report: String?, actions: SettingsActions) {
 }
 
 private const val CRASH_PREVIEW_LINES = 6
-
-@Composable
-private fun SourceRow(source: SourceConfig, status: SyncStatus, onEdit: () -> Unit, onSync: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
-    val running = status as? SyncStatus.Running
-    val isRunning = running?.sourceId == source.id
-    val locale = LocalConfiguration.current.locales[0]
-    val syncedFormat = remember(locale) { LocalizedTimeFormat.dateTime(locale, FormatStyle.SHORT, FormatStyle.SHORT) }
-    val numberFormat = remember(locale) { java.text.NumberFormat.getIntegerInstance(locale) }
-    val lastSyncedAt = source.lastSyncedAt
-    val subtitle = when {
-        running != null && isRunning -> stringResource(phaseLabel(running.phase)) +
-            if (running.processed > 0) " · ${numberFormat.format(running.processed)}" else ""
-        status is SyncStatus.Failed && status.sourceId == source.id -> stringResource(R.string.settings_sync_error, status.message)
-        status is SyncStatus.Finished && status.sourceId == source.id -> with(status.report) {
-            listOfNotNull(
-                channels.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_channels, it, it) },
-                movies.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_movies, it, it) },
-                series.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_series, it, it) },
-                programs.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_programs, it, it) },
-            ).joinToString(" · ").ifEmpty { stringResource(R.string.settings_sync_nothing_found) } +
-                (if (skipped + failed + duplicates > 0) "\n" + stringResource(R.string.settings_import_report, channels + movies + series, skipped, failed, duplicates) else "") +
-                warnings.firstOrNull()?.let { "\n$it" }.orEmpty()
-        }
-        lastSyncedAt != null -> stringResource(R.string.settings_last_synced, LocalizedTimeFormat.format(syncedFormat, lastSyncedAt))
-        else -> stringResource(R.string.settings_never_synced)
-    }
-    val shape = MaterialTheme.shapes.large
-    val iconShape = MaterialTheme.shapes.extraLarge
-    Column {
-        ListItem(
-            headlineContent = { Text(source.name) },
-            overlineContent = { Text(source.type.label()) },
-            supportingContent = { Text(subtitle) },
-            trailingContent = {
-                Row {
-                    IconButton(onClick = onSync, enabled = !isRunning, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
-                        Icon(Icons.Filled.Sync, contentDescription = stringResource(R.string.settings_sync))
-                    }
-                    IconButton(onClick = onShare, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
-                        Icon(Icons.Filled.QrCode2, contentDescription = stringResource(R.string.settings_qr_share))
-                    }
-                    IconButton(onClick = onDelete, modifier = Modifier.c0reFocusIndication(shape = iconShape)) {
-                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.settings_remove))
-                    }
-                }
-            },
-            modifier = Modifier
-                .settingRow(shape)
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.settings_source_edit_title), onClick = onEdit),
-        )
-        if (isRunning) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = C0reTheme.spacing.l))
-    }
-}
-
-@StringRes
-private fun phaseLabel(phase: SyncPhase): Int = when (phase) {
-    SyncPhase.CONNECTING -> R.string.settings_phase_connecting
-    SyncPhase.CHANNELS -> R.string.settings_phase_channels
-    SyncPhase.MOVIES -> R.string.settings_phase_movies
-    SyncPhase.SERIES -> R.string.settings_phase_series
-    SyncPhase.EPG -> R.string.settings_phase_epg
-    SyncPhase.CLEANUP -> R.string.settings_phase_cleanup
-}
-
-/** Gemeinsame Zeilen-Optik: Innenabstand, sichtbarer D-Pad-Fokus (ohne Skalierung in Listen), Clip für Ripple. */
-internal fun Modifier.settingRow(shape: Shape): Modifier = this
-    .padding(horizontal = 8.dp, vertical = 2.dp)
-    .c0reFocusIndication(shape = shape, focusedScale = 1f)
-    .clip(shape)
-
-@Composable
-private fun Clickable(title: String, subtitle: String?, icon: ImageVector?, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = if (subtitle != null) {
-            { Text(subtitle) }
-        } else {
-            null
-        },
-        leadingContent = if (icon != null) {
-            { Icon(icon, contentDescription = null) }
-        } else {
-            null
-        },
-        modifier = Modifier.settingRow(MaterialTheme.shapes.large).clickable(role = Role.Button, onClick = onClick),
-    )
-}
-
-@Composable
-private fun Toggle(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    // Eine einzige Fokus-/Klickfläche für die ganze Zeile; der Switch selbst ist nur Anzeige (Rolle „Switch“).
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(subtitle) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
-        modifier = Modifier.settingRow(MaterialTheme.shapes.large).toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
-    )
-}
-
-@Composable
-private fun InfoRow(title: String, value: String) {
-    // Fokussierbar, damit D-Pad-Nutzer (TV) auch reine Infozeilen erreichen und die Liste mitscrollt.
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(value) },
-        modifier = Modifier.settingRow(MaterialTheme.shapes.large).semantics(mergeDescendants = true) {}.focusable(),
-    )
-}
-
-@Composable
-private fun InfoText(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.xs),
-    )
-}
-
-@Composable
-private fun SliderSetting(title: String, value: Float, range: ClosedFloatingPointRange<Float>, label: String, steps: Int = 0, onChange: (Float) -> Unit) {
-    var local by remember(value) { mutableStateOf(value) }
-    Column(Modifier.padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-        }
-        Slider(
-            value = local,
-            onValueChange = { local = it },
-            onValueChangeFinished = { onChange(local) },
-            valueRange = range,
-            steps = steps,
-            modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.small, focusedScale = 1f),
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    val chipShape = MaterialTheme.shapes.small
-    Column(Modifier.padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s)) {
-        Text(title, style = MaterialTheme.typography.bodyLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
-            options.forEach { (value, label) ->
-                FilterChip(
-                    selected = value == selected,
-                    onClick = { onSelect(value) },
-                    label = { Text(label) },
-                    modifier = Modifier.c0reFocusIndication(shape = chipShape),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LanguageField(label: String, value: String?, onChange: (String?) -> Unit) {
-    var text by remember(value) { mutableStateOf(value.orEmpty()) }
-    OutlinedTextField(
-        value = text,
-        onValueChange = { v ->
-            text = v.filter(Char::isLetter).take(3).lowercase()
-            onChange(text.ifEmpty { null })
-        },
-        label = { Text(label) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.xs),
-    )
-}
-
-@Composable
-private fun PinSettingsDialog(isPinSet: Boolean, onSave: (String, String?) -> Unit, onClear: (String) -> Unit, onDismiss: () -> Unit) {
-    var current by remember { mutableStateOf("") }
-    var newPin by remember { mutableStateOf("") }
-    var confirm by remember { mutableStateOf("") }
-    val valid = newPin.length in 4..8 && newPin == confirm && (!isPinSet || current.length >= 4)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (isPinSet) R.string.settings_pin_change else R.string.settings_pin_set)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
-                if (isPinSet) PinField(stringResource(R.string.settings_pin_current), current) { current = it }
-                PinField(stringResource(R.string.settings_pin_new), newPin) { newPin = it }
-                PinField(stringResource(R.string.settings_pin_repeat), confirm) { confirm = it }
-                if (isPinSet) {
-                    TextButton(onClick = { onClear(current) }, enabled = current.length >= 4) { Text(stringResource(R.string.settings_pin_disable)) }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { onSave(newPin, current.ifEmpty { null }) }, enabled = valid) { Text(stringResource(R.string.settings_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
-    )
-}
-
-@Composable
-private fun PinField(label: String, value: String, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { onChange(it.filter(Char::isDigit).take(8)) },
-        label = { Text(label) },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-    )
-}
-
-@Composable
-private fun CredentialsDialog(title: String, hint: String, fields: List<Pair<String, Boolean>>, onSave: (List<String>) -> Unit, onDismiss: () -> Unit) {
-    val values = remember { mutableStateOf(List(fields.size) { "" }) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
-                Text(hint, style = MaterialTheme.typography.bodySmall)
-                fields.forEachIndexed { index, (label, secret) ->
-                    OutlinedTextField(
-                        value = values.value[index],
-                        onValueChange = { v -> values.value = values.value.toMutableList().also { it[index] = v } },
-                        label = { Text(label) },
-                        singleLine = true,
-                        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
-                    )
-                }
-                Text(stringResource(R.string.settings_credentials_clear_hint), style = MaterialTheme.typography.labelSmall)
-            }
-        },
-        confirmButton = { TextButton(onClick = { onSave(values.value) }) { Text(stringResource(R.string.settings_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
-    )
-}
-
-@Composable
-private fun TraktDialog(
-    connected: Boolean,
-    configured: Boolean,
-    login: TraktLoginState,
-    onSaveClient: (String, String) -> Unit,
-    onConnect: () -> Unit,
-    onDisconnect: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var clientId by remember { mutableStateOf("") }
-    var clientSecret by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_trakt)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
-                when {
-                    login is TraktLoginState.AwaitingUser -> {
-                        Text(stringResource(R.string.settings_trakt_open_url, login.verificationUrl))
-                        Text(login.userCode, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
-                    }
-                    connected -> Text(stringResource(R.string.settings_trakt_connected_message))
-                    else -> {
-                        Text(stringResource(R.string.settings_trakt_setup_hint), style = MaterialTheme.typography.bodySmall)
-                        OutlinedTextField(clientId, { clientId = it }, label = { Text(stringResource(R.string.settings_trakt_client_id)) }, singleLine = true)
-                        OutlinedTextField(
-                            clientSecret,
-                            { clientSecret = it },
-                            label = { Text(stringResource(R.string.settings_trakt_client_secret)) },
-                            singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                        )
-                        TextButton(onClick = { onSaveClient(clientId, clientSecret) }, enabled = clientId.isNotBlank()) { Text(stringResource(R.string.settings_trakt_save_client)) }
-                    }
-                }
-                if (login is TraktLoginState.Failed) Text(login.message, color = MaterialTheme.colorScheme.error)
-            }
-        },
-        confirmButton = {
-            when {
-                connected -> TextButton(onClick = onDisconnect) { Text(stringResource(R.string.settings_trakt_disconnect)) }
-                configured && login !is TraktLoginState.AwaitingUser -> TextButton(onClick = onConnect) { Text(stringResource(R.string.settings_trakt_connect)) }
-                else -> Unit
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_close)) } },
-    )
-}

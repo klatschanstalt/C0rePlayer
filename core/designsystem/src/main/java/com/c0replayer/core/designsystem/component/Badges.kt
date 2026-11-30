@@ -18,9 +18,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -33,8 +40,8 @@ import com.c0replayer.core.designsystem.R
 import com.c0replayer.core.designsystem.theme.C0reTheme
 
 /**
- * „LIVE“-Kennzeichnung. Hintergrund ist ein abgedunkeltes Rot (AA mit weißem Text); der Punkt
- * pulsiert, außer bei reduzierter Bewegung oder [pulsing] = false.
+ * „LIVE“-Kennzeichnung in leuchtendem Azure. Der Punkt pulsiert und ein weicher Glow atmet um die Pille;
+ * bei reduzierter Bewegung oder [pulsing] = false bleibt alles statisch.
  */
 @Composable
 fun LiveBadge(
@@ -44,18 +51,33 @@ fun LiveBadge(
 ) {
     val extended = C0reTheme.extendedColors
     val animate = pulsing && !C0reTheme.motion.reducedMotion
-    val dotAlpha = if (animate) {
+    val pulse: State<Float> = if (animate) {
         rememberInfiniteTransition(label = "c0reLivePulse").animateFloat(
             initialValue = 1f,
             targetValue = 0.35f,
             animationSpec = infiniteRepeatable(tween(LIVE_PULSE_MS), RepeatMode.Reverse),
             label = "c0reLivePulseAlpha",
-        ).value
+        )
     } else {
-        1f
+        remember { mutableFloatStateOf(1f) }
     }
+    val glowColor = extended.liveGlow
     Row(
         modifier = modifier
+            .drawBehind {
+                val a = if (animate) (1.35f - pulse.value) * GLOW_PEAK else GLOW_STATIC
+                val h = size.height
+                for (i in 1..GLOW_RINGS) {
+                    val g = i * GLOW_RING_STEP_DP.dp.toPx()
+                    drawRoundRect(
+                        color = glowColor,
+                        topLeft = Offset(-g, -g),
+                        size = Size(size.width + 2f * g, h + 2f * g),
+                        cornerRadius = CornerRadius(h / 2f + g),
+                        alpha = a / (i * GLOW_FALLOFF),
+                    )
+                }
+            }
             .clip(CircleShape)
             .background(extended.live)
             .padding(horizontal = C0reTheme.spacing.s, vertical = C0reTheme.spacing.xxs),
@@ -65,7 +87,7 @@ fun LiveBadge(
         Box(
             Modifier
                 .size(6.dp)
-                .alpha(dotAlpha)
+                .graphicsLayer { alpha = pulse.value }
                 .clip(CircleShape)
                 .background(extended.onLive),
         )
@@ -73,6 +95,11 @@ fun LiveBadge(
     }
 }
 
+private const val GLOW_RINGS = 3
+private const val GLOW_RING_STEP_DP = 3
+private const val GLOW_FALLOFF = 2.2f
+private const val GLOW_PEAK = 0.5f
+private const val GLOW_STATIC = 0.3f
 private const val LIVE_PULSE_MS = 900
 
 /** Kleines Text-Badge (z. B. „4K“, „NEU“, Episodenzahl) auf Postern und Kacheln. */

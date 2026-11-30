@@ -11,34 +11,23 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.FiberNew
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,12 +51,19 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
+import androidx.compose.animation.core.tween
 import com.c0replayer.core.designsystem.component.EmptyState
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassChip
+import com.c0replayer.core.designsystem.component.GlassIconButton
+import com.c0replayer.core.designsystem.component.GlassSegmentedTabs
+import com.c0replayer.core.designsystem.component.GlassTopBar
+import com.c0replayer.core.designsystem.icons.C0reIcons
 import com.c0replayer.core.designsystem.component.ErrorState
 import com.c0replayer.core.designsystem.component.POSTER_ASPECT_RATIO
 import com.c0replayer.core.designsystem.component.PosterCard
 import com.c0replayer.core.designsystem.component.SkeletonBox
-import com.c0replayer.core.designsystem.focus.c0reFocusIndication
 import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.ContentKind
@@ -150,7 +146,6 @@ private val tabs = listOf(ContentKind.MOVIE to R.string.vod_tab_movies, ContentK
  * @param twoPane Liste und [detailPane] nebeneinander (Expanded-Breite).
  * @param selectedId im Zweispalten-Layout gewählter Titel.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun VodBrowserContent(
     state: VodBrowserUiState,
@@ -168,17 +163,21 @@ internal fun VodBrowserContent(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.vod_nav_label)) },
+            GlassTopBar(
+                title = stringResource(R.string.vod_nav_label),
                 actions = {
                     if (state.unlocked && state.lockedCategoryIds.isNotEmpty()) {
-                        IconButton(onClick = onLockAgain, modifier = Modifier.c0reFocusIndication(shape = CircleShape)) {
-                            Icon(Icons.Filled.LockOpen, contentDescription = stringResource(R.string.vod_lock_again))
-                        }
+                        GlassIconButton(
+                            icon = Icons.Filled.LockOpen,
+                            contentDescription = stringResource(R.string.vod_lock_again),
+                            onClick = onLockAgain,
+                        )
                     }
-                    IconButton(onClick = onOpenDownloads, modifier = Modifier.c0reFocusIndication(shape = CircleShape)) {
-                        Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.vod_downloads))
-                    }
+                    GlassIconButton(
+                        icon = Icons.Filled.Download,
+                        contentDescription = stringResource(R.string.vod_downloads),
+                        onClick = onOpenDownloads,
+                    )
                 },
             )
         },
@@ -225,16 +224,14 @@ private fun BrowserList(
     onUnlock: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    PrimaryTabRow(selectedTabIndex = tabs.indexOfFirst { it.first == state.kind }.coerceAtLeast(0)) {
-        tabs.forEach { (kind, labelRes) ->
-            Tab(
-                selected = state.kind == kind,
-                onClick = { onSelectKind(kind) },
-                text = { Text(stringResource(labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.small, focusedScale = 1f),
-            )
-        }
-    }
+    GlassSegmentedTabs(
+        tabs = tabs.map { stringResource(it.second) },
+        selected = tabs.indexOfFirst { it.first == state.kind }.coerceAtLeast(0),
+        onSelect = { onSelectKind(tabs[it].first) },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s),
+    )
     CategoryChips(
         categories = state.categories,
         lockedIds = state.lockedCategoryIds,
@@ -293,39 +290,31 @@ private fun CategoryChips(
     onSelect: (VodSelection) -> Unit,
 ) {
     val spacing = C0reTheme.spacing
-    val chipShape = FilterChipDefaults.shape
     LazyRow(
         contentPadding = PaddingValues(horizontal = spacing.l, vertical = spacing.s),
         horizontalArrangement = Arrangement.spacedBy(spacing.s),
     ) {
         item(key = "new") {
-            FilterChip(
+            GlassChip(
                 selected = selection == VodSelection.New,
                 onClick = { onSelect(VodSelection.New) },
-                label = { Text(stringResource(R.string.vod_filter_new)) },
-                leadingIcon = { Icon(Icons.Filled.FiberNew, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
-                modifier = Modifier.c0reFocusIndication(shape = chipShape, focusedScale = 1f),
+                label = stringResource(R.string.vod_filter_new),
+                leadingIcon = null,
             )
         }
         items(categories, key = { it.id }) { category ->
-            val locked = category.id in lockedIds
-            FilterChip(
+            GlassChip(
                 selected = selection == VodSelection.InCategory(category.id),
                 onClick = { onSelect(VodSelection.InCategory(category.id)) },
-                label = { Text(category.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = if (locked) {
-                    { Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.vod_locked), Modifier.size(FilterChipDefaults.IconSize)) }
-                } else {
-                    null
-                },
-                modifier = Modifier.c0reFocusIndication(shape = chipShape, focusedScale = 1f),
+                label = category.displayName,
+                leadingIcon = if (category.id in lockedIds) Icons.Filled.Lock else null,
             )
         }
     }
 }
 
 /** Mindestbreite einer Rasterzelle; die Spaltenzahl passt sich der Breite an (Phone 2–3, Tablet/TV 5+). */
-private val PosterMinWidth = 128.dp
+private val PosterMinWidth = 110.dp
 
 @Composable
 private fun PosterGrid(pagingItems: LazyPagingItems<VodItem>, onOpenItem: (Long) -> Unit, onRetry: () -> Unit) {
@@ -355,6 +344,7 @@ private fun PosterGrid(pagingItems: LazyPagingItems<VodItem>, onOpenItem: (Long)
                     badge = ratingBadge(item.rating),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .animateItem(fadeInSpec = tween(FADE_IN_MS), placementSpec = null, fadeOutSpec = null)
                         .then(if (index == 0) Modifier.focusRequester(firstItem) else Modifier),
                 )
             } else {
@@ -382,16 +372,14 @@ private fun PosterGrid(pagingItems: LazyPagingItems<VodItem>, onOpenItem: (Long)
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(spacing.s),
                 ) {
+                    Icon(C0reIcons.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Text(
                         text = stringResource(R.string.vod_load_more_failed),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(
-                        onClick = onRetry,
-                        modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.small, focusedScale = 1f),
-                    ) { Text(stringResource(R.string.vod_retry)) }
+                    GlassButton(onClick = onRetry, style = GlassButtonStyle.Secondary) { Text(stringResource(R.string.vod_retry)) }
                 }
             }
             is LoadState.NotLoading -> Unit
@@ -399,6 +387,7 @@ private fun PosterGrid(pagingItems: LazyPagingItems<VodItem>, onOpenItem: (Long)
     }
 }
 
+private const val FADE_IN_MS = 280
 private const val POSTER_CONTENT_TYPE = "vod-poster"
 
 /** Lade-Layout in Form des Rasters statt eines Spinners. */

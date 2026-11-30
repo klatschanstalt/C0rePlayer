@@ -41,6 +41,8 @@ import com.c0replayer.feature.playerui.input.PlayerKeyAction
 import com.c0replayer.feature.playerui.input.PlayerKeyContext
 import com.c0replayer.feature.playerui.input.PlayerKeyMap
 import androidx.compose.ui.graphics.Color
+import com.c0replayer.core.designsystem.theme.C0reBrand
+import com.c0replayer.core.designsystem.theme.OnVideoColors
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -337,7 +339,7 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(C0reBrand.Abyss)
             .onPreviewKeyEvent { event ->
                 val keyCode = event.nativeKeyEvent.keyCode
                 when (event.type) {
@@ -441,7 +443,7 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
 
             val showSpinner = (screen.isResolving || playback.isBuffering) && !overlayVisible && errorMessage == null
             if (showSpinner) {
-                CircularProgressIndicator(color = Color.White, modifier = Modifier.align(Alignment.Center).size(56.dp))
+                CircularProgressIndicator(color = OnVideoColors.Content, modifier = Modifier.align(Alignment.Center).size(56.dp))
             }
 
             val currentStats = stats

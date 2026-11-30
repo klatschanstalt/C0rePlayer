@@ -57,6 +57,7 @@
     <string name="livetv_editor_hide">Hide</string>
     <string name="livetv_editor_unlock">Unlock</string>
     <string name="livetv_editor_lock">Lock</string>
+    <string name="livetv_editor_more">More actions</string>
     <string name="livetv_editor_rename_title">Rename category</string>
     <string name="livetv_editor_name">Name</string>
     <string name="livetv_editor_reset">Reset</string>

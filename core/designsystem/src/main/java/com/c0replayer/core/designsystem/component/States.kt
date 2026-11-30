@@ -8,12 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.c0replayer.core.designsystem.R
 import com.c0replayer.core.designsystem.glass.GlassSurface
 import com.c0replayer.core.designsystem.glass.GlassThickness
+import com.c0replayer.core.designsystem.icons.C0reIcons
 import com.c0replayer.core.designsystem.theme.C0reTheme
 
 /** Maximale Textbreite für Zustands-Hinweise (Lesbarkeit auf Tablets/TV). */
@@ -42,7 +38,7 @@ fun EmptyState(
     title: String,
     message: String,
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Outlined.Info,
+    icon: ImageVector = C0reIcons.Info,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
@@ -54,7 +50,7 @@ fun EmptyState(
         modifier = modifier,
     ) {
         if (actionLabel != null && onAction != null) {
-            Button(onClick = onAction) { Text(actionLabel) }
+            GlassButton(onClick = onAction) { Text(actionLabel) }
         }
     }
 }
@@ -67,7 +63,7 @@ fun ErrorState(
     modifier: Modifier = Modifier,
     title: String = stringResource(R.string.c0re_error_title),
     retryLabel: String = stringResource(R.string.c0re_retry),
-    icon: ImageVector = Icons.Outlined.ErrorOutline,
+    icon: ImageVector = C0reIcons.Warning,
 ) {
     StateLayout(
         icon = icon,
@@ -77,7 +73,7 @@ fun ErrorState(
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         if (onRetry != null) {
-            FilledTonalButton(onClick = onRetry) { Text(retryLabel) }
+            GlassButton(onClick = onRetry, style = GlassButtonStyle.Secondary, leadingIcon = C0reIcons.Refresh) { Text(retryLabel) }
         }
     }
 }

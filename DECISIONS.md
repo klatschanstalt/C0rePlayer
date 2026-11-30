@@ -113,3 +113,10 @@ Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenst
 - **Entpack-Limits:** gzip/xz-Ausgabe max. 2 GiB, XZ-Decoder max. 256 MiB Speicher; schützt vor Dekompressionsbomben, ohne reale Listen/EPG zu begrenzen.
 - **Action-Pinning + Dependabot:** Drittanbieter-Actions auf Commit-SHAs gepinnt, Dependabot (wöchentlich) für Actions und Gradle; Workflow-Rechte minimal (`contents: read`).
 
+
+## 2026-12-01 · Redesign „C0re Liquid Glass“ (v2.1.0)
+- Farbregel: nur Blau/Schwarz/Weiß/Grau; durch Test erzwungen (Farbton 190°–235° bei Sättigung > 0,15) plus WCAG-AA-Kontrasttests für Light/Dark/OLED.
+- Fehler/Live/Aufnahme ohne Rot: Azure bzw. neutral, Bedeutung über Icon + Text (Barrierefreiheit unabhängig von Farbe).
+- Blur nur über Haze (API 31+, GlassCapability, nicht bei Low-RAM/reduzierter Bewegung); über der Videofläche kein Blur.
+- Alte Markenfarben (Indigo/Coral/LiveRed) als @Deprecated-Aliase auf Blautöne behalten, um Kompatibilität zu wahren.
+- Bildrate: höchster Display-Modus gleicher Auflösung außerhalb von Player/MultiView; der Player behält seine eigene Bildratenanpassung.

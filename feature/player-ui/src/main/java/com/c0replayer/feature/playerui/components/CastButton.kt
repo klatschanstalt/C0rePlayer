@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
+import com.c0replayer.core.designsystem.theme.OnVideoColors
 import com.google.android.gms.cast.framework.CastContext
 
 /**
@@ -44,7 +45,7 @@ import com.google.android.gms.cast.framework.CastContext
  * die Geräteauswahl direkt über [MediaRouter] in einem Compose-Dialog angeboten.
  */
 @Composable
-fun CastButton(isCasting: Boolean, modifier: Modifier = Modifier, tint: Color = Color.White) {
+fun CastButton(isCasting: Boolean, modifier: Modifier = Modifier, tint: Color = OnVideoColors.Content) {
     var showDialog by remember { mutableStateOf(false) }
     IconButton(onClick = { showDialog = true }, modifier = modifier) {
         Icon(

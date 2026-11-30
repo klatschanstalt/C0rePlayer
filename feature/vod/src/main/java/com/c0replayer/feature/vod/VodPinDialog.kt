@@ -1,11 +1,14 @@
 package com.c0replayer.feature.vod
 
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassDialog
+import com.c0replayer.core.designsystem.component.GlassTextField
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,30 +28,29 @@ internal fun VodPinDialog(lastResult: PinCheck?, onSubmit: (String) -> Unit, onD
     var pin by remember { mutableStateOf("") }
     val locale = LocalConfiguration.current.locales[0]
     val lockFormat = remember(locale) { LocalizedTimeFormat.time(locale, FormatStyle.MEDIUM) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.vod_pin_title)) },
-        text = {
-            OutlinedTextField(
-                value = pin,
-                onValueChange = { value -> pin = value.filter(Char::isDigit).take(8) },
-                label = { Text(stringResource(R.string.vod_pin_label)) },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                isError = lastResult is PinCheck.Wrong || lastResult is PinCheck.LockedOut,
-                supportingText = {
-                    when (lastResult) {
-                        is PinCheck.Wrong -> Text(pluralStringResource(R.plurals.vod_pin_wrong, lastResult.remainingAttempts, lastResult.remainingAttempts))
-                        is PinCheck.LockedOut -> Text(
-                            stringResource(R.string.vod_pin_locked_out, LocalizedTimeFormat.format(lockFormat, lastResult.untilMs)),
-                        )
-                        else -> Unit
-                    }
-                },
-            )
+    val supporting = when (lastResult) {
+        is PinCheck.Wrong -> pluralStringResource(R.plurals.vod_pin_wrong, lastResult.remainingAttempts, lastResult.remainingAttempts)
+        is PinCheck.LockedOut -> stringResource(R.string.vod_pin_locked_out, LocalizedTimeFormat.format(lockFormat, lastResult.untilMs))
+        else -> null
+    }
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.vod_pin_title),
+        dismiss = { GlassButton(onClick = onDismiss, style = GlassButtonStyle.Ghost) { Text(stringResource(R.string.vod_cancel)) } },
+        confirm = {
+            GlassButton(onClick = { onSubmit(pin) }, enabled = pin.length >= 4) { Text(stringResource(R.string.vod_pin_unlock)) }
         },
-        confirmButton = { TextButton(onClick = { onSubmit(pin) }, enabled = pin.length >= 4) { Text(stringResource(R.string.vod_pin_unlock)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.vod_cancel)) } },
-    )
+    ) {
+        GlassTextField(
+            value = pin,
+            onValueChange = { value -> pin = value.filter(Char::isDigit).take(8) },
+            label = stringResource(R.string.vod_pin_label),
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            isError = lastResult is PinCheck.Wrong || lastResult is PinCheck.LockedOut,
+            supportingText = supporting,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }

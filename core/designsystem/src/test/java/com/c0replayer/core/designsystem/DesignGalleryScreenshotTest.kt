@@ -13,12 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LiveTv
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -31,7 +32,26 @@ import androidx.compose.ui.unit.dp
 import com.c0replayer.core.designsystem.component.ChannelTile
 import com.c0replayer.core.designsystem.component.EmptyState
 import com.c0replayer.core.designsystem.component.ErrorState
+import com.c0replayer.core.designsystem.component.AmbientBackground
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassChip
+import com.c0replayer.core.designsystem.component.GlassIconButton
+import com.c0replayer.core.designsystem.component.GlassNavBar
+import com.c0replayer.core.designsystem.component.GlassNavItem
+import com.c0replayer.core.designsystem.component.GlassNavRail
+import com.c0replayer.core.designsystem.component.GlassSegmentedTabs
+import com.c0replayer.core.designsystem.component.GlassSheetFrame
+import com.c0replayer.core.designsystem.component.GlassSlider
+import com.c0replayer.core.designsystem.component.GlassSwitch
+import com.c0replayer.core.designsystem.component.GlassTextField
+import com.c0replayer.core.designsystem.component.GlassToast
+import com.c0replayer.core.designsystem.component.GlassTopBar
 import com.c0replayer.core.designsystem.component.InfoBadge
+import com.c0replayer.core.designsystem.component.ShimmerSkeleton
+import com.c0replayer.core.designsystem.component.SkeletonGrid
+import com.c0replayer.core.designsystem.component.SkeletonRow
+import com.c0replayer.core.designsystem.icons.C0reIcons
 import com.c0replayer.core.designsystem.component.LiveBadge
 import com.c0replayer.core.designsystem.component.LoadingIndicator
 import com.c0replayer.core.designsystem.component.PosterCard
@@ -86,6 +106,24 @@ class DesignGalleryScreenshotTest {
 
     @Test fun brand_oled() = capture("brand", Variant.OLED) { BrandPage() }
 
+    @Test fun glass_light() = capture("glass", Variant.LIGHT) { GlassControlsPage() }
+
+    @Test fun glass_dark() = capture("glass", Variant.DARK) { GlassControlsPage() }
+
+    @Test fun glass_oled() = capture("glass", Variant.OLED) { GlassControlsPage() }
+
+    @Test fun sheet_light() = capture("sheet", Variant.LIGHT) { SheetPage() }
+
+    @Test fun sheet_dark() = capture("sheet", Variant.DARK) { SheetPage() }
+
+    @Test fun sheet_oled() = capture("sheet", Variant.OLED) { SheetPage() }
+
+    @Test fun navigation_light() = capture("navigation", Variant.LIGHT) { NavigationPage() }
+
+    @Test fun navigation_dark() = capture("navigation", Variant.DARK) { NavigationPage() }
+
+    @Test fun navigation_oled() = capture("navigation", Variant.OLED) { NavigationPage() }
+
     private fun capture(page: String, variant: Variant, content: @Composable () -> Unit) {
         composeRule.setContent {
             C0reTheme(
@@ -133,7 +171,7 @@ private fun ComponentsPage() {
                 .fillMaxWidth()
                 .height(150.dp)
                 .clip(MaterialTheme.shapes.large)
-                .background(Brush.linearGradient(C0reBrand.Gradient + C0reBrand.Coral)),
+                .background(Brush.linearGradient(C0reBrand.Gradient + C0reBrand.Ice)),
         ) {
             GlassSurface(
                 state = null,
@@ -173,7 +211,7 @@ private fun StatesPage() {
         EmptyState(
             title = "No sources yet",
             message = "Add a playlist or server to get started.",
-            icon = Icons.Outlined.LiveTv,
+            icon = C0reIcons.LiveTv,
             actionLabel = "Add source",
             onAction = {},
         )
@@ -186,7 +224,6 @@ private fun StatesPage() {
                 Text("Title", style = MaterialTheme.typography.titleMedium)
                 Text("Body", style = MaterialTheme.typography.bodyMedium)
                 Text("Label", style = MaterialTheme.typography.labelMedium)
-                Button(onClick = {}) { Text("Primary") }
             }
         }
     }
@@ -230,7 +267,7 @@ private fun BrandPage() {
                 .clip(MaterialTheme.shapes.medium),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
-            listOf(C0reBrand.CoreIndigo, C0reBrand.Cyan, C0reBrand.Coral, C0reBrand.LiveRed, Color.Black).forEach {
+            listOf(C0reBrand.DeepBlue, C0reBrand.Royal, C0reBrand.Azure, C0reBrand.Sky, C0reBrand.Ice, Color.Black).forEach {
                 Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.small).background(it))
             }
         }
@@ -242,5 +279,81 @@ private fun AdaptiveIcon(modifier: Modifier) {
     Box(modifier) {
         Image(painter = painterResource(R.drawable.c0re_logo_background), contentDescription = null, modifier = Modifier.fillMaxSize())
         Image(painter = painterResource(R.drawable.c0re_logo_foreground), contentDescription = null, modifier = Modifier.fillMaxSize())
+    }
+}
+
+@Composable
+private fun GlassControlsPage() {
+    var checked by remember { mutableStateOf(true) }
+    var slider by remember { mutableStateOf(0.4f) }
+    var tab by remember { mutableStateOf(1) }
+    var text by remember { mutableStateOf("") }
+    Column(
+        modifier = Modifier.padding(C0reTheme.spacing.l),
+        verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
+            GlassButton(onClick = {}, style = GlassButtonStyle.Primary) { Text("Primary") }
+            GlassButton(onClick = {}, style = GlassButtonStyle.Secondary, leadingIcon = C0reIcons.Play) { Text("Secondary") }
+            GlassButton(onClick = {}, style = GlassButtonStyle.Ghost) { Text("Ghost") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
+            GlassIconButton(icon = C0reIcons.Record, contentDescription = null, onClick = {})
+            GlassIconButton(icon = C0reIcons.Cast, contentDescription = null, onClick = {})
+            GlassChip(selected = true, onClick = {}, label = "Selected")
+            GlassChip(selected = false, onClick = {}, label = "Chip")
+            GlassSwitch(checked = checked, onCheckedChange = { checked = it })
+            GlassSwitch(checked = false, onCheckedChange = null)
+        }
+        GlassSegmentedTabs(tabs = listOf("Live", "Movies", "Series"), selected = tab, onSelect = { tab = it }, modifier = Modifier.fillMaxWidth())
+        GlassSlider(value = slider, onValueChange = { slider = it })
+        GlassTextField(
+            value = text,
+            onValueChange = { text = it },
+            label = "Label",
+            placeholder = "Search",
+            leadingIcon = C0reIcons.Search,
+            supportingText = "Supporting text",
+            modifier = Modifier.fillMaxWidth(),
+        )
+        GlassToast(message = "Saved", actionLabel = "Undo", onAction = {}, icon = C0reIcons.Info)
+        SkeletonRow(count = 3, animated = false)
+        SkeletonGrid(columns = 3, rows = 1, animated = false)
+        ShimmerSkeleton(Modifier.fillMaxWidth().height(16.dp), animated = false)
+    }
+}
+
+@Composable
+private fun NavigationPage() {
+    val items = listOf(
+        GlassNavItem("Home", C0reIcons.Home),
+        GlassNavItem("Live", C0reIcons.LiveTv),
+        GlassNavItem("Movies", C0reIcons.Movie),
+        GlassNavItem("Search", C0reIcons.Search),
+    )
+    AmbientBackground(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            GlassTopBar(title = "Title", navigationIcon = { GlassIconButton(icon = C0reIcons.Back, contentDescription = null, onClick = {}) })
+            Row(Modifier.weight(1f)) {
+                GlassNavRail(items = items, selected = 1, onSelect = {})
+            }
+            GlassNavBar(items = items, selected = 0, onSelect = {})
+        }
+    }
+}
+
+@Composable
+private fun SheetPage() {
+    GlassSheetFrame(title = { Text("Sheet title", style = MaterialTheme.typography.titleLarge) }) {
+        Text(
+            "Example content",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(C0reTheme.spacing.l),
+        )
+        Text(
+            "Second row",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(C0reTheme.spacing.l),
+        )
     }
 }
