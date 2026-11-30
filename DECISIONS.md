@@ -68,3 +68,9 @@ Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenst
 - **Hintergrundwiedergabe:** standardmäßig aus; nur per ausdrücklicher Einstellung aktivierbar.
 - **PiP-Receiver:** für RemoteActions mit `RECEIVER_NOT_EXPORTED` registriert, damit keine fremden Apps Aktionen auslösen können.
 - **Zoom:** per Compose-`graphicsLayer` (Skalierung/Verschiebung) statt Eingriff in die Surface; Verhalten auf `SurfaceView` am Gerät noch zu prüfen.
+
+## 2026-11-30 · Quellen & Datenpflege (Paket 9)
+- Encoding: BOM hat Vorrang, sonst UTF-8-Prüfung der ersten 64 KiB, Fallback Windows-1252 (Obermenge von Latin-1); Streaming bleibt erhalten.
+- `.xz` über `org.tukaani:xz` (Erkennung per Magic-Bytes wie gzip).
+- Backup: eigenes Format (Magic `C0RB`, Version, Iterationen, Salt, IV; Header als AAD), PBKDF2-HmacSHA256 210 000 Iterationen, AES-256-GCM. PIN-Hash und Dienst-Zugänge bewusst nicht im Backup; Sender/Kategorien werden nach Import per Neu-Sync erzeugt.
+- Profile: Standardprofil id=1 per Migration; Kinderprofil blendet PIN-gesperrte Kategorien unabhängig vom Tresor-Status aus, Verlassen nur mit PIN.
