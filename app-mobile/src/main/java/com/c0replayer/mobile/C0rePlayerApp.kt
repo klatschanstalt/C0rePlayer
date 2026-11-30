@@ -24,6 +24,7 @@ import dagger.hilt.android.HiltAndroidApp
 import dagger.Lazy
 import javax.inject.Inject
 import okhttp3.OkHttpClient
+import okio.Path.Companion.toOkioPath
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -57,7 +58,7 @@ class C0rePlayerApp : Application(), Configuration.Provider, SingletonImageLoade
         .memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.20).build() }
         .diskCache {
             DiskCache.Builder()
-                .directory(cacheDir.resolve("image_cache"))
+                .directory(cacheDir.resolve("image_cache").toOkioPath())
                 .maxSizeBytes(128L * 1024 * 1024)
                 .build()
         }
