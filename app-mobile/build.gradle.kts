@@ -35,8 +35,8 @@ android {
 
     defaultConfig {
         applicationId = "com.c0replayer.mobile"
-        versionCode = 4
-        versionName = "2.0.1"
+        versionCode = 5
+        versionName = "2.0.2"
     }
 
     testOptions {
