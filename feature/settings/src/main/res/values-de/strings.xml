@@ -299,4 +299,5 @@
     <string name="settings_qr_imported">„%1$s“ wurde hinzugefügt</string>
     <string name="settings_qr_camera_denied">Zum Scannen wird die Kamera-Berechtigung benötigt.</string>
     <string name="settings_qr_no_camera">Dieses Gerät hat keine Kamera.</string>
+    <string name="settings_source_cleartext_warning">Achtung: Diese Adresse nutzt http:// - die Verbindung ist unverschlüsselt und Zugangsdaten bzw. Token werden im Klartext übertragen. Nutze https://, falls der Server es unterstützt.</string>
 </resources>

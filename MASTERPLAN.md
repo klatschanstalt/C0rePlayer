@@ -1,6 +1,6 @@
 # MASTERPLAN – C0rePlayer Next Generation
 
-Ausgangsstand: **v1.0.1** (2026-11-29). Ziel: moderne Premium-IPTV-App für Smartphones, Tablets, Foldables und Android TV in **einer** APK – updatefähig (Paket-ID, Signatur, Nutzerdaten bleiben erhalten), 100 % kostenlos, BYOC, ohne Tracking.
+Ausgangsstand: **v1.0.1**; Abschluss: **v2.0.0** (2026-11-29). Ziel: moderne Premium-IPTV-App für Smartphones, Tablets, Foldables und Android TV in **einer** APK – updatefähig (Paket-ID, Signatur, Nutzerdaten bleiben erhalten), 100 % kostenlos, BYOC, ohne Tracking.
 
 **Arbeitsweise:** ein Branch + PR pro Paket, Verifikation ausschließlich über CI, Merge/Tag durch den Nutzer. Status-Legende: ☐ offen · ◐ in Arbeit · ☑ erledigt (CI-verifiziert) · ⊘ blockiert/verschoben (mit Begründung).
 
@@ -75,8 +75,9 @@ App-Shortcuts, Glance-Widget „Favoriten“, Deep Links, lokale Empfehlungen, Q
 Vorher/Nachher: APK-Größe, Methodenanzahl, Kaltstart (Macrobenchmark auf CI-Emulator, falls stabil). Baseline-/Startup-Profile, Compose-Stability-Konfiguration, Main-Thread-Entlastung (MediaCodecList, SimpleCache), Coil-Konfiguration mit gemeinsamem OkHttp.
 **Abnahme:** Messwerte in PROJECT_STATUS_REPORT.md.
 
-### ☐ 12 – Sicherheits-Audit & Abschluss → v2.0.0
+### ☑ 12 – Sicherheits-Audit & Abschluss → v2.0.0 (PR #17, CI grün)
 Audit (`security-audit`/`security-verify`), `network_security_config` (Klartext begründet), Abhängigkeits-CVE-Prüfung, Gesamtprüfung gegen Abschlusskriterien, README/Docs final.
+**Abnahme:** Audit ohne kritische/hohe Befunde, CVE-Prüfung dokumentiert, Docs final (Abschlussprüfung in PROJECT_STATUS_REPORT.md).
 
 ## Externe Grenzen
 Nicht in CI prüfbar (Gerätetest durch Nutzer): Hardware-Decoder, HDR/Dolby Vision, Audio-Passthrough, Bildwiederholraten, reale Provider, reale TV-Geräte, Akkuverbrauch. Kostenpflichtige Dienste oder neue Signaturschlüssel nur nach Rückfrage.

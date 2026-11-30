@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+        Klartext (HTTP) bleibt erlaubt: Viele IPTV-/Medienserver (M3U, Xtream, Plex, Jellyfin, Emby)
+        im Heimnetz oder bei Providern sind ausschliesslich per http:// erreichbar; ein HTTPS-Zwang
+        wuerde die Kernfunktion (BYOC) brechen. Die Einstellungen warnen bei http://-Quellen.
+        Vertrauensanker: nur System-CAs, keine vom Nutzer installierten CAs.
+    -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <!-- Nur Debug-Builds: nutzerinstallierte CAs (z. B. fuer Proxy-Analyse) erlaubt. -->
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

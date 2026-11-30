@@ -39,7 +39,7 @@ class TraktClient(
 
     private val api: TraktApi = Retrofit.Builder()
         .baseUrl(if (baseUrl.endsWith('/')) baseUrl else "$baseUrl/")
-        .client(okHttpClient)
+        .client(com.c0replayer.core.network.http.ApiHttpClient.derive(okHttpClient))
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
         .create(TraktApi::class.java)

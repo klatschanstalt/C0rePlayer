@@ -10,8 +10,10 @@ Sicherheitskorrekturen erhält jeweils das neueste Release auf der [Releases-Sei
 - **Keine Inhalte, kein Tracking:** Die App enthält keine Werbung, keine Analyse-/Telemetrie-SDKs und überträgt keine personenbezogenen Daten an eigene Server. Netzwerkverbindungen entstehen nur zu vom Nutzer eingetragenen Quellen und optional zu Trakt/OpenSubtitles mit eigenen Schlüsseln.
 - **Zugangsdaten:** lokal mit AES-256-GCM verschlüsselt; Schlüssel im Android Keystore (nicht exportierbar). Kindersicherungs-PIN als PBKDF2-SHA256-Hash mit Salt.
 - **Protokolle/Absturzberichte:** URLs, Xtream-Pfade, Query-Parameter mit Zugangsdaten und Auth-Header werden geschwärzt. Absturzberichte verlassen das Gerät nur, wenn der Nutzer sie selbst teilt.
-- **Klartext-HTTP:** viele IPTV-Quellen bieten nur HTTP an; Klartext ist daher erlaubt. Zugangsdaten über HTTP sind für Dritte im Netzwerk lesbar – HTTPS-Quellen werden empfohlen.
+- **Klartext-HTTP:** viele IPTV-Quellen bieten nur HTTP an; ein HTTPS-Zwang würde die Kernfunktion brechen. Daher `network_security_config.xml` mit `cleartextTrafficPermitted="true"`, aber nur System-CAs als Vertrauensanker (User-CAs nur in Debug-Builds). Beim Anlegen/Bearbeiten einer `http://`-Quelle zeigt die App einen Warnhinweis. HTTPS→HTTP-Redirects werden bei API-Aufrufen abgebrochen (nicht bei Streams).
+- **Netzwerk-Limits:** API-Aufrufe haben ein `callTimeout` von 180 s (abgeleiteter Client); Streaming-Datenquellen (Media3) nutzen den Basis-Client ohne Gesamt-Timeout. Entpackte gzip/xz-Playlists/EPG sind auf 2 GiB begrenzt, der XZ-Decoder auf 256 MiB Speicher.
+- **CI-Lieferkette:** Workflows laufen mit `contents: read`; `contents: write` nur im Release-/FFmpeg-Job. Drittanbieter-Actions sind auf Commit-SHAs gepinnt (Kommentar mit Version); Dependabot aktualisiert Actions und Gradle wöchentlich. Die Integrität der FFmpeg-Erweiterung sichert eine SHA256-Prüfsumme in `ci.yml`.
 - **Updates:** Releases werden in GitHub Actions gebaut und signiert; der Workflow bricht ab, wenn das Signaturzertifikat vom vorherigen Release abweicht.
 
 ## Bekannte offene Punkte
-Werden im Rahmen von `MASTERPLAN.md` (Pakete 1 und 12) behoben und hier nach Abschluss entfernt.
+Keine offenen Sicherheitsbefunde (Stand v2.0.0, Details in `PROJECT_STATUS_REPORT.md`, Abschlussprüfung). Funktionale Grenzen siehe `CHANGELOG.md`.

@@ -1,0 +1,28 @@
+# Changelog
+
+## 2.0.0 (versionCode 3)
+
+Update über v1.0.x ohne Neuinstallation (gleiche Paket-ID und Signatur; Room-Migrationen bis v4).
+
+### Neu
+- Android TV in derselben APK: Leanback-Launcher, D-Pad-Fokus, 10-Fuß-Layouts; adaptive Layouts für Phone, Tablet, Foldable.
+- Designsystem „C0re Glass“ (Light/Dark/OLED, Dynamic Color optional), App-Icon, Splash, Onboarding; UI vollständig DE + EN.
+- Player: FFmpeg-Audio (AC3/EAC3/DTS/MP2, LGPL), Qualitätsauswahl, Geschwindigkeit, Sleep-Timer, Pinch-Zoom, Smart-Zapping, PiP-Aktionen, Statistik-Overlay, HDR/Dolby-Vision-Erkennung, Bildwiederholraten-Anpassung, Nachtmodus, Stream-Failover, UDP/RTP-Multicast.
+- Aufnahme ungeschützter TS/HLS-Live-Streams (keine DRM-Umgehung).
+- Quellen: Encoding-Erkennung (BOM/Windows-1252), XMLTV `.xz`, Importbericht, Duplikaterkennung, Profile inkl. Kinderprofil, verschlüsseltes Backup, QR-Übertragung von Quellen.
+- Deep Links `c0replayer://`, App-Shortcuts, Glance-Widget „Favoriten“, lokales Carousel „Für dich“.
+
+### Verbessert
+- Sync verliert bei Teilausfällen keine Daten mehr; defekte JSON-Elemente werden übersprungen; Foreground-Worker für lange Importe.
+- Cast mit MIME-Typ, MediaSession nach Player-Neubau korrekt gebunden, Audio-Delay übersteht Sink-Reset, kein Retry bei 401/403/404.
+- Paging3 für große Bibliotheken; EPG-Jetzt-Linie tickt; Toolchain modernisiert (Gradle 9, AGP 9, Kotlin 2.4, Media3 1.11, targetSdk 36).
+- Performance: Baseline-Profil-Infrastruktur, Compose-Stabilitätskonfiguration, Coil mit gemeinsamem OkHttp; Messung per `perf.yml`.
+
+### Sicherheit
+- Security-Audit ohne kritische/hohe Befunde; `network_security_config` (Klartext begründet, nur System-CAs), Warnung bei `http://`-Quellen, Redirect-Schutz HTTPS→HTTP, API-`callTimeout` 180 s, Entpack-Limits, Action-Pinning und Dependabot.
+- Schwärzung von URLs/Zugangsdaten in Fehlern und Absturzberichten, Session-Controller nur eigene App/System, Backup-Regeln schließen verschlüsselte DataStores aus, PIN-Sperre unabhängig von der Wanduhr.
+
+### Bekannte Grenzen
+- Gerätetests ausstehend: echte TV-Hardware/D-Pad, HDR/Dolby Vision, Multicast-Netz, Display-Moduswechsel, Aufnahme bei Verbindungslimit, FFmpeg ohne Hardware-AC-3/DTS, Widget/Scanner/Shortcuts, Zoom auf SurfaceView.
+- Favoriten global statt pro Profil; Widget aktualisiert nur bei geöffneter App; Backup ohne PIN/OpenSubtitles/Trakt-Zugänge/Fortschritt.
+- Baseline-Profil handgeschrieben, auf dem Emulator ohne messbaren Gewinn; kein SSM-Multicast; DASH/RTSP nicht aufnehmbar; Android 15 begrenzt `dataSync`-Dienste auf 6 h/Tag.
