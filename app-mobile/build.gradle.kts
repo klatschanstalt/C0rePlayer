@@ -37,6 +37,15 @@ android {
         versionName = "1.0.1"
     }
 
+    lint {
+        // Prüft auch alle Bibliotheksmodule; Altlasten stehen in der Baseline, neue Funde brechen den Build.
+        checkDependencies = true
+        baseline = file("lint-baseline.xml")
+        abortOnError = true
+        warningsAsErrors = false
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         // Eigene Paket-ID: Die Debug-Variante lässt sich parallel zur installierten Release-Version testen.
         debug {
@@ -78,7 +87,7 @@ dependencies {
     implementation(libs.androidx.compose.material3.adaptive)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
     implementation(libs.coil.compose)

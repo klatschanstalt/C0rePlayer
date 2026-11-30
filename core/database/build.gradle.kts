@@ -7,7 +7,7 @@ android {
     namespace = "com.c0replayer.core.database"
     sourceSets {
         // Exportierte Schemata für MigrationTestHelper verfügbar machen.
-        getByName("test").assets.srcDir("$projectDir/schemas")
+        getByName("test").assets.directories.add("$projectDir/schemas")
     }
 }
 

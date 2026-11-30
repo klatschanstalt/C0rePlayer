@@ -1,37 +1,30 @@
-import com.android.build.gradle.LibraryExtension
-import org.gradle.api.JavaVersion
+import com.android.build.api.dsl.LibraryExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
-import org.gradle.kotlin.dsl.withType
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
+/** Bibliotheksmodul. Kotlin ist seit AGP 9 eingebaut – `org.jetbrains.kotlin.android` wird nicht mehr angewendet. */
 class AndroidLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             pluginManager.apply("com.android.library")
-            pluginManager.apply("org.jetbrains.kotlin.android")
 
             extensions.configure<LibraryExtension> {
-                compileSdk = 35
+                compileSdk = AndroidSdk.COMPILE
+                compileSdkMinor = AndroidSdk.COMPILE_MINOR
                 defaultConfig {
-                    minSdk = 29
+                    minSdk = AndroidSdk.MIN
                     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
                 }
                 compileOptions {
-                    sourceCompatibility = JavaVersion.VERSION_17
-                    targetCompatibility = JavaVersion.VERSION_17
+                    sourceCompatibility = AndroidSdk.JAVA
+                    targetCompatibility = AndroidSdk.JAVA
                 }
                 testOptions {
                     unitTests.isIncludeAndroidResources = true
                 }
             }
-            tasks.withType<KotlinCompile>().configureEach {
-                compilerOptions {
-                    jvmTarget.set(JvmTarget.JVM_17)
-                }
-            }
+            configureKotlinJvmTarget()
         }
     }
 }
