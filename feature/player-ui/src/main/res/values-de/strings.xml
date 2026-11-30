@@ -146,4 +146,5 @@
     <string name="playerui_last_channel">Letzter Sender</string>
     <string name="playerui_expert_section">Experte</string>
     <string name="playerui_stats_toggle">Statistik anzeigen</string>
+    <string name="playerui_error_kids_blocked">Dieser Sender ist im Kinderprofil nicht verfügbar.</string>
 </resources>

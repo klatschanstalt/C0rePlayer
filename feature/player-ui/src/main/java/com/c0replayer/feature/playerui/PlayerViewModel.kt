@@ -6,7 +6,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.c0replayer.core.common.AppResult
 import com.c0replayer.core.common.time.Clock
+import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.database.dao.WatchProgressDao
+import com.c0replayer.feature.playerui.gesture.KidsChannelGuard
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.VodRepository
 import com.c0replayer.core.datastore.SecureStorage
@@ -110,6 +112,7 @@ class PlayerViewModel @Inject constructor(
     private val recordingController: RecordingController,
     private val recordingStore: RecordingStore,
     parentalSession: ParentalSession,
+    private val profileRepository: ProfileRepository,
     val pipState: PictureInPictureState,
     /** Nur für Texte der MediaSession-Metadaten (Benachrichtigung/Sperrbildschirm), die als fertige Strings benötigt werden. */
     @ApplicationContext private val appContext: Context,
@@ -120,8 +123,10 @@ class PlayerViewModel @Inject constructor(
         liveRepository.visibleChannels(),
         liveRepository.lockedCategoryIds(),
         parentalSession.unlocked,
-    ) { channels, locked, unlocked ->
-        if (unlocked || locked.isEmpty()) channels else channels.filter { it.categoryId !in locked }
+        profileRepository.activeProfile,
+    ) { channels, locked, unlocked, profile ->
+        val byPin = if (unlocked || locked.isEmpty()) channels else channels.filter { it.categoryId !in locked }
+        KidsChannelGuard.filter(byPin, locked, profile)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val playback: StateFlow<PlayerUiState> = manager.state
@@ -291,6 +296,9 @@ class PlayerViewModel @Inject constructor(
 
     private suspend fun resolveLive(channelId: Long): Resolution {
         val channel = liveRepository.getChannel(channelId) ?: return Resolution.Failure(UiText.of(R.string.playerui_error_channel_not_found))
+        if (KidsChannelGuard.isBlocked(channel, liveRepository.lockedCategoryIds().first(), profileRepository.activeProfile.first())) {
+            return Resolution.Failure(UiText.of(R.string.playerui_error_kids_blocked))
+        }
         val stream = contentResolver.resolvePlayback(channel.sourceId, channel.streamUrl) ?: return unresolvable()
         val request = PlaybackRequest(
             url = stream.url,

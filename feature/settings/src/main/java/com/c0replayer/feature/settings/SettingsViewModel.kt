@@ -29,6 +29,7 @@ import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.data.profile.ProfileResult
 import com.c0replayer.core.model.Profile
 import com.c0replayer.core.data.sync.SourceConnectionTester
+import com.c0replayer.core.data.transfer.SourceTransfer
 import com.c0replayer.core.data.sync.SourceSessions
 import com.c0replayer.core.data.sync.SyncScheduler
 import com.c0replayer.core.data.trakt.TraktLoginState
@@ -38,6 +39,7 @@ import com.c0replayer.core.data.sync.SyncStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -215,6 +217,56 @@ class SettingsViewModel @Inject constructor(
             }
             sync(id)
         }
+    }
+
+    /** QR-Inhalt einer Quelle; [code] ist nur bei eingeschlossenen Zugangsdaten gesetzt (Einmal-Code zur Anzeige). */
+    data class QrShare(val payload: String, val code: String?)
+
+    suspend fun createQrShare(source: SourceConfig, includeCredentials: Boolean): QrShare? = try {
+        val creds = if (includeCredentials) secureStorage.credentials(source.id) else null
+        val code = if (includeCredentials) SourceTransfer.newCode() else null
+        val payload = withContext(Dispatchers.Default) {
+            SourceTransfer.encode(source, creds, includeCredentials, code?.toCharArray())
+        }
+        QrShare(payload, code)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        _message.value = UiText.of(R.string.settings_qr_error)
+        null
+    }
+
+    fun qrKind(text: String): SourceTransfer.Kind = SourceTransfer.kindOf(text)
+
+    fun reportQrMessage(resId: Int) {
+        _message.value = UiText.of(resId)
+    }
+
+    /** Legt die gescannte Quelle an. Liefert das Ergebnis, damit die UI bei falschem Code erneut fragen kann. */
+    suspend fun importQr(text: String, code: String?): SourceTransfer.DecodeResult {
+        val result = withContext(Dispatchers.Default) {
+            SourceTransfer.decode(text, code?.let { SourceTransfer.normalizeCode(it).toCharArray() })
+        }
+        when (result) {
+            is SourceTransfer.DecodeResult.Success -> {
+                val t = result.transferred
+                val config = t.source.copy(sortOrder = uiState.value.sources.size, createdAt = clock.nowMs())
+                val id = sources.add(config)
+                t.credentials?.let { creds ->
+                    val fixed = if (config.type == SourceType.PLEX) {
+                        creds.copy(userId = SourceSessions.deviceId(config.copy(id = id)))
+                    } else {
+                        creds
+                    }
+                    secureStorage.setCredentials(id, fixed)
+                }
+                _message.value = UiText.of(R.string.settings_qr_imported, config.name)
+                sync(id)
+            }
+            SourceTransfer.DecodeResult.WrongCode -> _message.value = UiText.of(R.string.settings_qr_wrong_code)
+            SourceTransfer.DecodeResult.Invalid -> _message.value = UiText.of(R.string.settings_qr_invalid)
+        }
+        return result
     }
 
     fun deleteSource(source: SourceConfig) {

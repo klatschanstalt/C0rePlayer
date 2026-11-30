@@ -277,4 +277,26 @@
 
     <!-- Importbericht -->
     <string name="settings_import_report">Importiert %1$d · übersprungen %2$d · fehlerhaft %3$d · Duplikate %4$d</string>
+    <string name="settings_qr_scan">Per QR hinzufügen</string>
+    <string name="settings_qr_scan_summary">Eine auf einem anderen Gerät geteilte Quelle scannen</string>
+    <string name="settings_qr_share">Per QR teilen</string>
+    <string name="settings_qr_share_title">„%1$s“ per QR teilen</string>
+    <string name="settings_qr_share_intro">Der QR-Code wird nur auf diesem Gerät erzeugt und nie hochgeladen. Scanne ihn mit C0rePlayer auf dem anderen Gerät.</string>
+    <string name="settings_qr_include_credentials">Zugangsdaten einschließen</string>
+    <string name="settings_qr_no_credentials_hint">Ohne Zugangsdaten entfallen Benutzername, Passwort und URL-Parameter; du gibst sie auf dem anderen Gerät ein.</string>
+    <string name="settings_qr_credentials_warning">Benutzername, Passwort und die vollständige URL werden mitgesendet, verschlüsselt mit einem Einmal-Code. Gib den Code nur an die Person weiter, die scannt.</string>
+    <string name="settings_qr_create">QR-Code erzeugen</string>
+    <string name="settings_qr_done">Fertig</string>
+    <string name="settings_qr_image_description">QR-Code der Quelle</string>
+    <string name="settings_qr_code_label">Einmal-Code</string>
+    <string name="settings_qr_code_hint">Gib diesen Code nach dem Scannen auf dem anderen Gerät ein.</string>
+    <string name="settings_qr_code_dialog_title">Einmal-Code eingeben</string>
+    <string name="settings_qr_code_dialog_message">Dieser QR-Code enthält Zugangsdaten. Gib den Einmal-Code ein, der auf dem sendenden Gerät angezeigt wird.</string>
+    <string name="settings_qr_import">Quelle hinzufügen</string>
+    <string name="settings_qr_invalid">Dieser QR-Code ist keine C0rePlayer-Quelle.</string>
+    <string name="settings_qr_wrong_code">Falscher Code oder beschädigter QR-Code.</string>
+    <string name="settings_qr_error">Der QR-Code konnte nicht erzeugt werden.</string>
+    <string name="settings_qr_imported">„%1$s“ wurde hinzugefügt</string>
+    <string name="settings_qr_camera_denied">Zum Scannen wird die Kamera-Berechtigung benötigt.</string>
+    <string name="settings_qr_no_camera">Dieses Gerät hat keine Kamera.</string>
 </resources>

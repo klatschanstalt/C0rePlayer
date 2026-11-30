@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.data.profile.ProfileRepository
+import com.c0replayer.core.data.recommendation.Recommender
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.SourceRepository
 import com.c0replayer.core.database.repository.VodRepository
@@ -42,6 +43,8 @@ data class HomeUiState(
     val favorites: List<Channel> = emptyList(),
     val newMovies: List<VodItem> = emptyList(),
     val newSeries: List<VodItem> = emptyList(),
+    /** „Für dich“: lokale Empfehlungen; leer, solange es weniger als [Recommender.MIN_RESULTS] Treffer gibt. */
+    val recommendations: List<VodItem> = emptyList(),
     val nowMs: Long = 0,
     /** Laden ist fehlgeschlagen (z. B. Datenbankfehler); „Erneut versuchen“ startet die Abfragen neu. */
     val isError: Boolean = false,
@@ -108,6 +111,7 @@ class HomeViewModel @Inject constructor(
                 favorites = HomeProfileFilter.channels(m.favorites, hiddenIds),
                 movies = HomeProfileFilter.vod(m.movies, hiddenIds),
                 series = HomeProfileFilter.vod(m.series, hiddenIds),
+                recommendations = recommendationsFor(m, hiddenIds),
             )
         }
 
@@ -138,6 +142,21 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /** Rein lokal: Genres/Kategorien der begonnenen Titel gewichten, ungesehene Titel derselben Genres vorschlagen. */
+    private suspend fun recommendationsFor(m: Media, hiddenIds: Set<Long>): List<VodItem> {
+        val watched = m.progress.mapNotNull { p ->
+            when (p.type) {
+                ProgressType.MOVIE -> vodRepository.getItem(p.itemId)
+                ProgressType.EPISODE -> vodRepository.getEpisode(p.itemId)?.let { vodRepository.getItem(it.seriesId) }
+                else -> null
+            }
+        }.distinctBy { it.id }
+        if (watched.isEmpty()) return emptyList()
+        val extra = Recommender.topCategories(watched).flatMap { vodRepository.byCategory(it).first() }
+        val result = Recommender.recommend(watched, extra + m.movies + m.series, hiddenIds)
+        return if (result.size >= Recommender.MIN_RESULTS) result else emptyList()
+    }
+
     private suspend fun categoryOf(progress: WatchProgress): Long? = when (progress.type) {
         ProgressType.LIVE -> liveRepository.getChannel(progress.itemId)?.categoryId
         ProgressType.MOVIE -> vodRepository.getItem(progress.itemId)?.categoryId
@@ -158,6 +177,7 @@ class HomeViewModel @Inject constructor(
             favorites = m.favorites,
             newMovies = m.movies,
             newSeries = m.series,
+            recommendations = m.recommendations,
             nowMs = now,
         )
     }
@@ -167,6 +187,7 @@ class HomeViewModel @Inject constructor(
         val favorites: List<Channel>,
         val movies: List<VodItem>,
         val series: List<VodItem>,
+        val recommendations: List<VodItem> = emptyList(),
     )
 
     private companion object {

@@ -17,4 +17,13 @@
     <string name="pip_action_pause">Pause</string>
     <string name="pip_action_rewind">10 Sekunden zurück</string>
     <string name="pip_action_forward">10 Sekunden vor</string>
+    <!-- Shortcuts und Widget -->
+    <string name="shortcut_livetv_short">Live-TV</string>
+    <string name="shortcut_livetv_long">Live-TV öffnen</string>
+    <string name="shortcut_search_short">Suche</string>
+    <string name="shortcut_search_long">Sender, Filme und Serien suchen</string>
+    <string name="widget_title">Favoriten-Sender</string>
+    <string name="widget_description">Schnellstart für deine Favoriten-Sender</string>
+    <string name="widget_empty">Noch keine Favoriten. Markiere Sender im Live-TV als Favoriten.</string>
+    <string name="widget_preview_item">Favoriten-Sender</string>
 </resources>

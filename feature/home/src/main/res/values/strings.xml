@@ -3,6 +3,7 @@
     <string name="home_app_title" translatable="false">C0rePlayer</string>
     <string name="home_empty">No content yet. As soon as your sources are synced, live events, favorites and new movies will appear here.</string>
     <string name="home_section_continue_watching">Continue watching</string>
+    <string name="home_section_for_you">For you</string>
     <string name="home_section_live_now">Live now</string>
     <string name="home_section_upcoming">Coming up</string>
     <string name="home_section_favorites">Favorites</string>

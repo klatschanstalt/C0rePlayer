@@ -20,11 +20,15 @@ Gradle 9.9.3 · AGP 9.5.3 · Kotlin 2.4.21 · KSP 2.3.14 · Compose BOM 2026.11.
 Auf `main` (v1.0.1): AGP 8.7.3 · Kotlin 2.1.0 · Media3 1.5.1 · compileSdk/targetSdk 35.
 
 ## PRs
-#4–#11 (Pakete 0–8) am 2026-11-30 nach `main` gemergt (CI auf main grün). Paket 9: #12.
+#4–#11 (Pakete 0–8) am 2026-11-30 nach `main` gemergt (CI auf main grün). Paket 9: #12, #13. Paket 10: #14.
 
 ## Paket 7 – Multimedia-Engine (Branch `feat/player-engine`, CI-Lauf 46343446670 grün: Unit-Tests, Debug-APK, Screenshots, Lint)
 FFmpeg-Audio (LGPL, eigener Build), MIME-Erkennung, Reconnect VOD, Stream-Failover (gleiche `tvg-id`), UDP/RTP + MulticastLock, Statistik-Overlay (Experte), HDR/DV-Erkennung, Bildwiederholraten-Anpassung, Nachtmodus (DRC), Aufnahme ungeschützter TS/HLS-Streams.
 Nicht verifiziert (Gerätetest ausstehend): Multicast im echten Netz, HDR/DV-Displays, Display-Moduswechsel auf TV, Aufnahme bei Anbietern mit Verbindungslimit, FFmpeg-Decoder auf Geräten ohne Hardware-AC-3/DTS.
+
+## Paket 10 – Zusatzfunktionen (Branch `feat/extras`, CI-Lauf 46359114234 grün)
+Deep Links (`c0replayer://channel|vod|search|livetv`), App-Shortcuts (statisch + zuletzt gesehene Kanäle), Glance-Widget „Favoriten“, lokales Carousel „Für dich“, QR-Übertragung von Quellen (ZXing, optional verschlüsselte Zugangsdaten, FLAG_SECURE), Kinderprofil-Sperre im Player.
+Offen: Favoriten global statt pro Profil; Widget aktualisiert nur bei geöffneter App; Gerätetests (Widget, Scanner, Shortcuts) ausstehend.
 
 ## Paket 9 – Quellen & Datenpflege (Branch `feat/data-sources`, CI-Läufe 46351733395 und 46353015382 grün)
 M3U-Encoding-Erkennung (BOM UTF-8/16, Fallback Windows-1252), XMLTV `encoding=` + `.xz`, Importbericht (übersprungen/Duplikate), Duplikaterkennung pro Import, Profile inkl. Kinderprofil (DB v3, Migrationstest v2→v3; Filter in Live-TV, VOD, Home, Suche), verschlüsseltes Backup (PBKDF2 210k + AES-256-GCM) mit Export/Import über SAF.
