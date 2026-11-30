@@ -20,7 +20,7 @@ Gradle 9.9.3 · AGP 9.5.3 · Kotlin 2.4.21 · KSP 2.3.14 · Compose BOM 2026.11.
 Auf `main` (v1.0.1): AGP 8.7.3 · Kotlin 2.1.0 · Media3 1.5.1 · compileSdk/targetSdk 35.
 
 ## Offene PRs (Merge durch Nutzer)
-#4 Doku-Basis → #5 kritische Fixes (v1.0.2) → #6 Toolchain → #7 Designsystem + Strings → #8 Frontend + TV → #9 Multimedia-Engine – gestapelt, jeweils CI grün.
+#4 Doku-Basis → #5 kritische Fixes (v1.0.2) → #6 Toolchain → #7 Designsystem + Strings → #8 Frontend + TV → #10 Multimedia-Engine – gestapelt, jeweils CI grün.
 
 ## Paket 7 – Multimedia-Engine (Branch `feat/player-engine`, CI-Lauf 46343446670 grün: Unit-Tests, Debug-APK, Screenshots, Lint)
 FFmpeg-Audio (LGPL, eigener Build), MIME-Erkennung, Reconnect VOD, Stream-Failover (gleiche `tvg-id`), UDP/RTP + MulticastLock, Statistik-Overlay (Experte), HDR/DV-Erkennung, Bildwiederholraten-Anpassung, Nachtmodus (DRC), Aufnahme ungeschützter TS/HLS-Streams.
