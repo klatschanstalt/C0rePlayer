@@ -17,6 +17,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import com.c0replayer.core.database.entity.FavoriteEntity
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -88,11 +89,20 @@ class BackupManagerTest {
                 ),
             ),
         )
-        db.channelDao().setFavorite(88, true, 3)
         db.profileDao().insert(ProfileEntity(name = "Kind", isKids = true))
+        db.favoriteDao().insert(FavoriteEntity(profileId = 1, channelId = 88, sortOrder = 3))
+        db.favoriteDao().insert(FavoriteEntity(profileId = 2, channelId = 88, sortOrder = 7))
         env.prefs.update { it.copy(themeMode = ThemeMode.DARK, expertMode = true) }
         env.prefs.updatePlayer { it.copy(audioDelayMs = 250) }
         return id
+    }
+
+    @Test
+    fun legacyPayload_favoritesBelongToDefaultProfile() {
+        val legacy = BackupPayload(channels = listOf(BackupChannel(1, "a", isFavorite = true, favoriteOrder = 2), BackupChannel(1, "b", isHidden = true)))
+        assertThat(legacy.effectiveFavorites()).containsExactly(BackupFavorite(1, "a", 1, 2))
+        val current = legacy.copy(favorites = listOf(BackupFavorite(1, "b", 2, 0)))
+        assertThat(current.effectiveFavorites()).containsExactly(BackupFavorite(1, "b", 2, 0))
     }
 
     @Test
@@ -123,8 +133,11 @@ class BackupManagerTest {
         assertThat(category.customName).isEqualTo("Nachrichten")
         assertThat(category.isLocked).isTrue()
         val channel = db.channelDao().getById(restored.id * 1000)!!
-        assertThat(channel.isFavorite).isTrue()
-        assertThat(channel.favoriteOrder).isEqualTo(3)
+        assertThat(channel.name).isEqualTo("Eins")
+        val kindId = db.profileDao().getAll().first { it.name == "Kind" }.id
+        val fav1 = db.favoriteDao().observeIds(1).first()
+        assertThat(fav1).containsExactly(restored.id * 1000)
+        assertThat(db.favoriteDao().observeIds(kindId).first()).containsExactly(restored.id * 1000)
 
         assertThat(db.profileDao().getAll().map { it.name }).containsExactly("Default", "Kind")
         val prefs = env.prefs.preferences.first()

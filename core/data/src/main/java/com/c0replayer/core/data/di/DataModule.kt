@@ -1,6 +1,8 @@
 package com.c0replayer.core.data.di
 
+import com.c0replayer.core.data.profile.ProfileRepositoryActiveIdSource
 import com.c0replayer.core.data.sync.SourceContentResolver
+import com.c0replayer.core.database.repository.ActiveProfileIdSource
 import com.c0replayer.core.data.trakt.TraktScrobbler
 import com.c0replayer.core.model.ContentResolver
 import com.c0replayer.core.model.PlaybackTracker
@@ -17,4 +19,7 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindPlaybackTracker(impl: TraktScrobbler): PlaybackTracker
+
+    @Binds
+    abstract fun bindActiveProfileIdSource(impl: ProfileRepositoryActiveIdSource): ActiveProfileIdSource
 }

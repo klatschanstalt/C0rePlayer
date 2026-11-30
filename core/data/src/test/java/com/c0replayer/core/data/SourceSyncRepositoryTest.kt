@@ -168,14 +168,14 @@ class SourceSyncRepositoryTest {
         val id = sources.add(SourceConfig(name = "Playlist", type = SourceType.M3U, url = server.url("/list.m3u").toString()))
         repo.sync(id)
         val first = db.channelDao().observeVisible().first().first { it.name == "Sender 0" }
-        db.channelDao().toggleFavorite(first.id)
+        db.favoriteDao().toggle(1, first.id)
 
         playlistChannels = 1
         now += 60_000
         assertThat(repo.sync(id)).isTrue()
 
         assertThat(db.channelDao().countBySource(id)).isEqualTo(1)
-        assertThat(db.channelDao().getById(first.id)!!.isFavorite).isTrue()
+        assertThat(db.favoriteDao().observeIds(1).first()).containsExactly(first.id)
         // EPG der entfernten Sender ist ebenfalls weg (neuer syncToken).
         assertThat(db.epgDao().getInWindow(listOf("ch1"), 0, Long.MAX_VALUE)).isEmpty()
     }

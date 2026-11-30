@@ -27,4 +27,5 @@ object DatabaseModule {
     @Provides fun searchDao(db: C0reDatabase) = db.searchDao()
     @Provides fun profileDao(db: C0reDatabase) = db.profileDao()
     @Provides fun backupDao(db: C0reDatabase) = db.backupDao()
+    @Provides fun favoriteDao(db: C0reDatabase) = db.favoriteDao()
 }

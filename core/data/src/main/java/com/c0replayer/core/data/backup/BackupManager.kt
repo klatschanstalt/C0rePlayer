@@ -3,6 +3,7 @@ package com.c0replayer.core.data.backup
 import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.data.sync.SourceSessions
 import com.c0replayer.core.database.dao.BackupDao
+import com.c0replayer.core.database.entity.FavoriteEntity
 import com.c0replayer.core.database.entity.ProfileEntity
 import com.c0replayer.core.database.entity.asEntity
 import com.c0replayer.core.database.entity.asModel
@@ -59,8 +60,9 @@ class BackupManager @Inject constructor(
                 BackupCategory(it.sourceId, it.kind.name, it.remoteId, it.customName, it.customSortOrder, it.isHidden, it.isLocked)
             },
             channels = dao.flaggedChannels().map {
-                BackupChannel(it.sourceId, it.remoteId, it.isFavorite, it.favoriteOrder, it.isHidden)
+                BackupChannel(it.sourceId, it.remoteId, isFavorite = false, favoriteOrder = 0, isHidden = it.isHidden)
             },
+            favorites = dao.allFavorites().map { BackupFavorite(it.sourceId, it.remoteId, it.profileId, it.sortOrder) },
             profiles = dao.allProfiles().map { it.asModel() },
             preferences = preferences.preferences.first(),
         )
@@ -85,7 +87,7 @@ class BackupManager @Inject constructor(
         sources = payload.sources.size,
         profiles = payload.profiles.size,
         categories = payload.categories.size,
-        favorites = payload.channels.count { it.isFavorite },
+        favorites = payload.effectiveFavorites().size,
     )
 
     /** Ersetzt Quellen, Profile und Präferenzen durch den Inhalt von [payload] (nach Bestätigung durch den Nutzer). */
@@ -121,7 +123,12 @@ class BackupManager @Inject constructor(
             dao.applyCategoryFlags(newId, kind, c.remoteId, c.customName, c.customSortOrder, c.isHidden, c.isLocked)
         }
         payload.channels.filter { it.sourceRef == ref }.forEach { c ->
-            dao.applyChannelFlags(newId, c.remoteId, c.isFavorite, c.favoriteOrder, c.isHidden)
+            dao.applyChannelFlags(newId, c.remoteId, c.isHidden)
+        }
+        payload.effectiveFavorites().filter { it.sourceRef == ref }.forEach { f ->
+            if (dao.profileCount(f.profileId) == 0) return@forEach
+            val channelId = dao.channelId(newId, f.remoteId) ?: return@forEach
+            dao.insertFavorite(FavoriteEntity(f.profileId, channelId, f.sortOrder))
         }
     }
 

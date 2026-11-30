@@ -63,11 +63,12 @@ interface EpgDao {
         INNER JOIN channels c ON c.epgChannelId = p.epgChannelId
         WHERE p.isSportEvent = 1 AND p.endMs > :now AND p.startMs < :until AND c.isHidden = 0
         GROUP BY p.id
-        ORDER BY p.startMs, c.isFavorite DESC, c.sortOrder
+        ORDER BY p.startMs,
+            EXISTS(SELECT 1 FROM favorites fav WHERE fav.channelId = c.id AND fav.profileId = :profileId) DESC, c.sortOrder
         LIMIT :limit
         """,
     )
-    fun observeSportEvents(now: Long, until: Long, limit: Int = 30): Flow<List<ChannelProgramRow>>
+    fun observeSportEvents(now: Long, until: Long, limit: Int = 30, profileId: Long = 1): Flow<List<ChannelProgramRow>>
 
     @Query("DELETE FROM epg_programs WHERE endMs < :before")
     suspend fun deleteEndedBefore(before: Long): Int

@@ -92,12 +92,18 @@ class C0reDatabaseTest {
         val dao = db.channelDao()
         dao.upsertImports(listOf(channel(1)))
         val id = StableId.of(sourceId, "live", 1)
-        assertThat(dao.toggleFavorite(id)).isTrue()
+        db.profileDao().insert(com.c0replayer.core.database.entity.ProfileEntity(name = "Zweit"))
+        assertThat(db.favoriteDao().toggle(1, id)).isTrue()
         dao.upsertImports(listOf(channel(1, "Renamed", token = 2)))
         val reloaded = dao.getById(id)!!
-        assertThat(reloaded.isFavorite).isTrue()
         assertThat(reloaded.name).isEqualTo("Renamed")
-        assertThat(dao.observeFavorites().first()).hasSize(1)
+        assertThat(db.favoriteDao().observeChannels(1).first().map { it.name }).containsExactly("Renamed")
+        assertThat(db.favoriteDao().observeChannels(2).first()).isEmpty()
+        // Profil loeschen entfernt dessen Favoriten (Kaskade).
+        db.favoriteDao().toggle(2, id)
+        db.profileDao().delete(2)
+        assertThat(db.favoriteDao().observeIds(2).first()).isEmpty()
+        assertThat(db.favoriteDao().observeIds(1).first()).containsExactly(id)
     }
 
     @Test

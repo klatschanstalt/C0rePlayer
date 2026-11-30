@@ -46,7 +46,7 @@ class ProfileRepositoryTest {
                 override fun bootCount(): Int = 7
             },
         )
-        return Fixture(ProfileRepository(db.profileDao(), prefs, parental), parental, prefs)
+        return Fixture(ProfileRepository(db.profileDao(), db.favoriteDao(), prefs, parental), parental, prefs)
     }
 
     @Test

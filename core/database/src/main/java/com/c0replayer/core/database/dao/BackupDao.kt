@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.c0replayer.core.database.entity.CategoryEntity
 import com.c0replayer.core.database.entity.ChannelEntity
+import com.c0replayer.core.database.entity.FavoriteEntity
 import com.c0replayer.core.database.entity.ProfileEntity
 import com.c0replayer.core.database.entity.SourceEntity
 import com.c0replayer.core.model.ContentKind
@@ -24,8 +25,8 @@ interface BackupDao {
     @Query("SELECT * FROM categories WHERE customName IS NOT NULL OR customSortOrder IS NOT NULL OR isHidden = 1 OR isLocked = 1")
     suspend fun customizedCategories(): List<CategoryEntity>
 
-    /** Nur Favoriten und ausgeblendete Sender. */
-    @Query("SELECT * FROM channels WHERE isFavorite = 1 OR isHidden = 1")
+    /** Nur ausgeblendete Sender (Favoriten: [allFavorites]). */
+    @Query("SELECT * FROM channels WHERE isHidden = 1")
     suspend fun flaggedChannels(): List<ChannelEntity>
 
     @Query("DELETE FROM sources")
@@ -75,8 +76,26 @@ interface BackupDao {
     ): Int
 
     @Query(
-        "UPDATE channels SET isFavorite = :favorite, favoriteOrder = :order, isHidden = :hidden " +
+        "UPDATE channels SET isHidden = :hidden " +
             "WHERE sourceId = :sourceId AND remoteId = :remoteId",
     )
-    suspend fun applyChannelFlags(sourceId: Long, remoteId: String, favorite: Boolean, order: Int, hidden: Boolean): Int
+    suspend fun applyChannelFlags(sourceId: Long, remoteId: String, hidden: Boolean): Int
+
+    /** Favoriten aller Profile mit Quell-Schlüssel des Senders. */
+    @Query(
+        "SELECT f.profileId AS profileId, c.sourceId AS sourceId, c.remoteId AS remoteId, f.sortOrder AS sortOrder " +
+            "FROM favorites f INNER JOIN channels c ON c.id = f.channelId ORDER BY f.profileId, f.sortOrder",
+    )
+    suspend fun allFavorites(): List<FavoriteRow>
+
+    @Query("SELECT id FROM channels WHERE sourceId = :sourceId AND remoteId = :remoteId LIMIT 1")
+    suspend fun channelId(sourceId: Long, remoteId: String): Long?
+
+    @Query("SELECT COUNT(*) FROM profiles WHERE id = :profileId")
+    suspend fun profileCount(profileId: Long): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertFavorite(favorite: FavoriteEntity)
 }
+
+data class FavoriteRow(val profileId: Long, val sourceId: Long, val remoteId: String, val sortOrder: Int)
