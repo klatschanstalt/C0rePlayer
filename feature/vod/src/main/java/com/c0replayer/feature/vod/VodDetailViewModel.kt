@@ -10,6 +10,7 @@ import com.c0replayer.core.model.ContentResolver
 import com.c0replayer.core.model.Episode
 import com.c0replayer.core.model.OfflineDownload
 import com.c0replayer.core.model.ProgressType
+import com.c0replayer.core.model.ResolvedStream
 import com.c0replayer.core.model.VodItem
 import com.c0replayer.core.model.WatchProgress
 import com.c0replayer.core.player.download.DownloadTarget
@@ -150,27 +151,45 @@ class VodDetailViewModel @Inject constructor(
     fun downloadMovie() {
         val item = uiState.value.item ?: return
         val url = item.streamUrl ?: return
-        downloadManager.enqueue(
+        enqueueResolved(item.sourceId, url) { resolved ->
             DownloadTarget(
                 contentKey = WatchProgress.keyFor(ProgressType.MOVIE, item.id),
                 title = item.title,
-                url = url,
+                url = resolved.url,
                 posterUrl = item.posterUrl,
-            ),
-        )
+                userAgent = resolved.userAgent,
+                referrer = resolved.referrer,
+            )
+        }
     }
 
     fun downloadEpisode(episode: Episode) {
         val series = uiState.value.item
         val title = listOfNotNull(series?.title, EpisodeMatrix.code(episode), episode.title.takeIf { it.isNotBlank() })
             .joinToString(" · ")
-        downloadManager.enqueue(
+        enqueueResolved(episode.sourceId, episode.streamUrl) { resolved ->
             DownloadTarget(
                 contentKey = EpisodeMatrix.progressKey(episode),
                 title = title,
-                url = episode.streamUrl,
+                url = resolved.url,
                 posterUrl = episode.thumbnailUrl ?: series?.posterUrl,
-            ),
-        )
+                userAgent = resolved.userAgent,
+                referrer = resolved.referrer,
+            )
+        }
+    }
+
+    /** Löst URL und Quellen-Header (User-Agent/Referrer) auf, damit Downloads wie die Wiedergabe funktionieren. */
+    private fun enqueueResolved(sourceId: Long, url: String, target: (ResolvedStream) -> DownloadTarget) {
+        viewModelScope.launch {
+            val resolved = try {
+                contentResolver.resolvePlayback(sourceId, url)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            } ?: ResolvedStream(url)
+            downloadManager.enqueue(target(resolved))
+        }
     }
 }

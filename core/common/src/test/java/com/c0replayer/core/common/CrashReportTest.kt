@@ -27,6 +27,38 @@ class CrashReportTest {
     }
 
     @Test
+    fun redactsXtreamShortFormWithExactlyThreeSegments() {
+        assertThat(SensitiveDataRedactor.redact("Fehler: http://host.example.invalid:8080/meinuser/geheim123/4711.ts (Quelle)"))
+            .isEqualTo("Fehler: http://host.example.invalid:8080/***/***/4711.ts (Quelle)")
+        assertThat(SensitiveDataRedactor.redact("https://host.example.invalid/meinuser/geheim123/12"))
+            .isEqualTo("https://host.example.invalid/***/***/12")
+        assertThat(SensitiveDataRedactor.redact("https://host.example.invalid/meinuser/geheim123/12.m3u8?x=1"))
+            .isEqualTo("https://host.example.invalid/***/***/12.m3u8?x=1")
+        listOf(
+            "https://host.example.invalid/a/b/c/12",
+            "https://host.example.invalid/a/12.ts",
+            "https://host.example.invalid/a/b/name.ts",
+            "https://host.example.invalid/a/b/12/extra",
+        ).forEach { assertThat(SensitiveDataRedactor.redact(it)).isEqualTo(it) }
+    }
+
+    @Test
+    fun appErrorFrom_redactsExceptionMessages() {
+        val network = AppError.from(java.io.IOException("Fehler bei http://host.example.invalid/meinuser/geheim123/4711.ts"))
+        val unknown = AppError.from(IllegalStateException("GET https://host.example.invalid/get.php?username=meinuser&password=geheim123"))
+        val validation = AppError.from(IllegalArgumentException("http://meinuser:geheim123@host.example.invalid/list.m3u"))
+        val timeout = AppError.from(java.net.SocketTimeoutException("timeout http://host.example.invalid/live/meinuser/geheim123/1.ts"))
+        listOf(network, unknown, validation, timeout).forEach { error ->
+            assertThat(error.message).doesNotContain("meinuser")
+            assertThat(error.message).doesNotContain("geheim123")
+        }
+        assertThat(network).isInstanceOf(AppError.Network::class.java)
+        assertThat(timeout).isInstanceOf(AppError.Timeout::class.java)
+        assertThat(validation).isInstanceOf(AppError.Validation::class.java)
+        assertThat(AppError.from(RuntimeException()).message).isEqualTo("RuntimeException")
+    }
+
+    @Test
     fun leavesHarmlessTextUntouched() {
         val text = "java.lang.IllegalStateException: Player released\n\tat a.b.C.play(C.kt:42)"
         assertThat(SensitiveDataRedactor.redact(text)).isEqualTo(text)

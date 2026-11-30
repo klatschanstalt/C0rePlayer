@@ -21,6 +21,7 @@ import com.c0replayer.core.model.WatchProgress
 import com.c0replayer.core.network.opensubtitles.OpenSubtitlesClient
 import com.c0replayer.core.network.opensubtitles.SubtitleResult
 import com.c0replayer.core.parsers.catchup.CatchupUrlBuilder
+import com.c0replayer.core.player.cast.CastError
 import com.c0replayer.core.player.cast.CastManager
 import com.c0replayer.core.player.engine.C0rePlayerManager
 import com.c0replayer.core.player.engine.ExternalSubtitle
@@ -116,6 +117,9 @@ class PlayerViewModel @Inject constructor(
 
     val castAvailable: StateFlow<Boolean> = castManager.isAvailable
     val isCasting: StateFlow<Boolean> = castManager.isCasting
+    val castError: StateFlow<CastError?> = castManager.lastError
+
+    fun clearCastError() = castManager.clearError()
 
     private val _screen = MutableStateFlow(PlayerScreenState())
     val screen: StateFlow<PlayerScreenState> = _screen.asStateFlow()

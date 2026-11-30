@@ -1,9 +1,11 @@
 package com.c0replayer.core.player.cast
 
 import android.content.Context
+import android.util.Log
 import androidx.media3.cast.CastPlayer
 import androidx.media3.cast.SessionAvailabilityListener
 import androidx.media3.common.C
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import com.c0replayer.core.player.engine.C0rePlayerManager
 import com.google.android.gms.cast.framework.CastContext
@@ -14,10 +16,28 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/** Gründe, warum ein Inhalt nicht auf das Cast-Gerät übertragen werden konnte (Lokalisierung in der UI). */
+enum class CastError {
+    /** MPEG-TS bzw. Live-Stream ohne erkennbares Format – vom Default Media Receiver nicht abspielbar. */
+    UNSUPPORTED_FORMAT,
+
+    /** Übergabe an das Cast-Gerät ist fehlgeschlagen (z. B. Sitzung während der Übergabe getrennt). */
+    TRANSFER_FAILED,
+}
+
+/** Ergebnis der Formatprüfung für Cast. */
+sealed interface CastMimeResult {
+    data class Supported(val mimeType: String) : CastMimeResult
+    data object Unsupported : CastMimeResult
+}
+
 /**
  * Google Cast über Media3 [CastPlayer]. Beim Verbinden wird der aktuelle Inhalt samt Position auf das
  * Cast-Gerät übertragen und lokal pausiert; beim Trennen wird lokal an der Cast-Position fortgesetzt.
  * Geräte ohne Google Play-Dienste werden toleriert (Cast ist dann einfach nicht verfügbar).
+ *
+ * Formate, die der Default Media Receiver nicht abspielen kann (MPEG-TS), werden nicht übertragen: Die
+ * lokale Wiedergabe läuft weiter, die Cast-Sitzung wird beendet und [lastError] gesetzt.
  */
 @UnstableApi
 @Singleton
@@ -27,23 +47,37 @@ class CastManager @Inject constructor(
 ) {
     private var castPlayer: CastPlayer? = null
 
+    /** `true`, solange tatsächlich ein Inhalt an das Cast-Gerät übergeben wurde. */
+    private var transferred = false
+
     private val _available = MutableStateFlow(false)
     val isAvailable: StateFlow<Boolean> = _available.asStateFlow()
 
     private val _casting = MutableStateFlow(false)
     val isCasting: StateFlow<Boolean> = _casting.asStateFlow()
 
+    private val _lastError = MutableStateFlow<CastError?>(null)
+
+    /** Letzter Cast-Fehler; die UI zeigt ihn an und quittiert ihn mit [clearError]. */
+    val lastError: StateFlow<CastError?> = _lastError.asStateFlow()
+
+    fun clearError() {
+        _lastError.value = null
+    }
+
     /** Muss auf dem Main-Thread aufgerufen werden (z. B. in Activity.onCreate). */
     @Suppress("DEPRECATION")
     fun initialize() {
         if (castPlayer != null) return
         val castContext = runCatching { CastContext.getSharedInstance(context) }.getOrNull() ?: return
-        castPlayer = CastPlayer(castContext).apply {
-            setSessionAvailabilityListener(object : SessionAvailabilityListener {
-                override fun onCastSessionAvailable() = transferToCast()
-                override fun onCastSessionUnavailable() = transferToLocal()
-            })
-        }
+        castPlayer = runCatching {
+            CastPlayer(castContext).apply {
+                setSessionAvailabilityListener(object : SessionAvailabilityListener {
+                    override fun onCastSessionAvailable() = transferToCast()
+                    override fun onCastSessionUnavailable() = transferToLocal()
+                })
+            }
+        }.getOrNull() ?: return
         _available.value = true
     }
 
@@ -53,31 +87,101 @@ class CastManager @Inject constructor(
             _casting.value = true
             return
         }
+        val mimeType = when (val result = castMimeTypeFor(request.url, request.mimeType, request.isLive)) {
+            is CastMimeResult.Supported -> result.mimeType
+            CastMimeResult.Unsupported -> {
+                // Lokal weiterspielen statt einen nicht abspielbaren Stream zu übergeben.
+                _lastError.value = CastError.UNSUPPORTED_FORMAT
+                endCastSession()
+                return
+            }
+        }
         val local = playerManager.player
         val position = if (request.isLive) C.TIME_UNSET else local?.currentPosition ?: 0L
+        val item = playerManager.buildMediaItem(request.copy(externalSubtitles = emptyList()))
+            .buildUpon()
+            .setMimeType(mimeType)
+            .build()
+        try {
+            cast.setMediaItem(item, position)
+            cast.prepare()
+            cast.playWhenReady = true
+        } catch (e: Exception) {
+            // Keine Exception nach außen: lokale Wiedergabe bleibt unverändert.
+            Log.w(TAG, "Übergabe an Cast fehlgeschlagen", e)
+            _lastError.value = CastError.TRANSFER_FAILED
+            endCastSession()
+            return
+        }
         local?.pause()
-        cast.setMediaItem(playerManager.buildMediaItem(request.copy(externalSubtitles = emptyList())), position)
-        cast.prepare()
-        cast.playWhenReady = true
+        transferred = true
+        _lastError.value = null
         _casting.value = true
         playerManager.setCasting(true)
     }
 
     private fun transferToLocal() {
         val cast = castPlayer
-        val position = cast?.currentPosition ?: 0L
-        cast?.stop()
+        val wasTransferred = transferred
+        transferred = false
+        val position = runCatching { cast?.currentPosition }.getOrNull() ?: 0L
+        runCatching { cast?.stop() }
         _casting.value = false
         playerManager.setCasting(false)
+        // Wurde nichts übertragen (z. B. nicht unterstütztes Format), läuft die lokale Wiedergabe unverändert.
+        if (!wasTransferred) return
         val request = playerManager.state.value.request ?: return
         if (!request.isLive) playerManager.seekTo(position)
         playerManager.resume()
+    }
+
+    private fun endCastSession() {
+        runCatching { CastContext.getSharedInstance(context).sessionManager.endCurrentSession(true) }
+            .onFailure { Log.w(TAG, "Cast-Sitzung konnte nicht beendet werden", it) }
     }
 
     fun release() {
         castPlayer?.setSessionAvailabilityListener(null)
         castPlayer?.release()
         castPlayer = null
+        transferred = false
         _available.value = false
+    }
+
+    companion object {
+        private const val TAG = "CastManager"
+
+        /**
+         * Bestimmt den MIME-Typ für den Media3-`DefaultMediaItemConverter` (der einen MIME-Typ verlangt).
+         * Reihenfolge: expliziter MIME-Typ der Anfrage, dann Dateiendung, sonst MP4 als Standard.
+         * MPEG-TS (`.ts`, `video/mp2t`) und Live-Streams ohne erkennbares Format (typisch Xtream-Live)
+         * kann der Default Media Receiver nicht abspielen → [CastMimeResult.Unsupported].
+         */
+        fun castMimeTypeFor(url: String, requestMimeType: String?, isLive: Boolean): CastMimeResult {
+            val explicit = requestMimeType?.trim().orEmpty()
+            if (explicit.isNotEmpty()) {
+                return when (explicit.lowercase()) {
+                    MimeTypes.VIDEO_MP2T.lowercase() -> CastMimeResult.Unsupported
+                    MimeTypes.APPLICATION_M3U8.lowercase(), "application/vnd.apple.mpegurl" ->
+                        CastMimeResult.Supported(MimeTypes.APPLICATION_M3U8)
+                    MimeTypes.APPLICATION_MPD.lowercase() -> CastMimeResult.Supported(MimeTypes.APPLICATION_MPD)
+                    else -> CastMimeResult.Supported(explicit)
+                }
+            }
+            val path = url.substringBefore('#').substringBefore('?').lowercase()
+            val lastSegment = path.substringAfterLast('/')
+            val extension = lastSegment.substringAfterLast('.', missingDelimiterValue = "")
+            return when (extension) {
+                "m3u8", "m3u" -> CastMimeResult.Supported(MimeTypes.APPLICATION_M3U8)
+                "mpd" -> CastMimeResult.Supported(MimeTypes.APPLICATION_MPD)
+                "ts", "m2ts", "mts" -> CastMimeResult.Unsupported
+                "mp4", "m4v", "mov" -> CastMimeResult.Supported(MimeTypes.VIDEO_MP4)
+                "mkv" -> CastMimeResult.Supported(MimeTypes.VIDEO_MATROSKA)
+                "webm" -> CastMimeResult.Supported(MimeTypes.VIDEO_WEBM)
+                "mp3" -> CastMimeResult.Supported(MimeTypes.AUDIO_MPEG)
+                "aac" -> CastMimeResult.Supported(MimeTypes.AUDIO_AAC)
+                else -> if (isLive) CastMimeResult.Unsupported else CastMimeResult.Supported(MimeTypes.VIDEO_MP4)
+            }
+        }
     }
 }

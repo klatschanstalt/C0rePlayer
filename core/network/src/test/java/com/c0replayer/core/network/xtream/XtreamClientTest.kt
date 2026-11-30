@@ -172,11 +172,44 @@ class XtreamClientTest {
     }
 
     @Test
-    fun `leere Antwort oder Objekt statt Array liefert 0 Eintraege`() = runBlocking {
+    fun `leere Antwort oder Objekt statt Array ist ein Formatfehler, leeres Array ist echt leer`() = runBlocking {
         server.enqueue(jsonResponse(""))
         server.enqueue(jsonResponse("{}"))
+        server.enqueue(jsonResponse("null"))
+        server.enqueue(jsonResponse(" [ ] "))
+        val empty = client.streamLiveStreams(credentials) {}.requireError()
+        val obj = client.getVodStreams(credentials).requireError()
+        val nul = client.streamSeries(credentials) {}.requireError()
+        assertThat(XtreamClient.isUnexpectedFormat(empty)).isTrue()
+        assertThat(XtreamClient.isUnexpectedFormat(obj)).isTrue()
+        assertThat(XtreamClient.isUnexpectedFormat(nul)).isTrue()
+        assertThat(obj.message).doesNotContain("s3cret")
         assertThat(client.streamLiveStreams(credentials) {}.requireSuccess()).isEqualTo(0)
-        assertThat(client.getVodStreams(credentials).requireSuccess()).isEmpty()
+        assertThat(XtreamClient.isUnexpectedFormat(AppError.Parse("andere Ursache"))).isFalse()
+    }
+
+    @Test
+    fun `defekte Elemente werden uebersprungen und gezaehlt`() = runBlocking {
+        server.enqueue(
+            jsonResponse(
+                """[{"stream_id":1,"name":"Eins"}, 42, "kaputt", null, [1,2], {"stream_id":"2","name":"Zwei"}]""",
+            ),
+        )
+        val names = mutableListOf<String?>()
+        var skipped = 0
+        val count = client.streamLiveStreams(credentials, onSkipped = { skipped = it }) { names += it.name }.requireSuccess()
+
+        assertThat(count).isEqualTo(2)
+        assertThat(skipped).isEqualTo(4)
+        assertThat(names).containsExactly("Eins", "Zwei").inOrder()
+    }
+
+    @Test
+    fun `ohne defekte Elemente wird onSkipped nicht aufgerufen`() = runBlocking {
+        server.enqueue(jsonResponse("""[{"stream_id":1,"name":"Eins"}]"""))
+        var called = false
+        client.streamVodStreams(credentials, onSkipped = { called = true }) {}.requireSuccess()
+        assertThat(called).isFalse()
     }
 
     @Test

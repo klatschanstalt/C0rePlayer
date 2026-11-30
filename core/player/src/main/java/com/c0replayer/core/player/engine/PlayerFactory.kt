@@ -39,16 +39,16 @@ class PlayerFactory @Inject constructor(
         val player: ExoPlayer,
         val trackSelector: DefaultTrackSelector,
         val audioDelay: AudioDelayProcessor,
+        /** HTTP-Header (User-Agent/Referrer) des Players; lassen sich ohne Neubau des Players austauschen. */
+        val httpHeaders: SwitchableHttpDataSourceFactory,
     )
 
-    fun dataSourceFactory(userAgent: String? = null, referrer: String? = null): DataSource.Factory {
-        val http = OkHttpDataSource.Factory(okHttpClient).apply {
-            userAgent?.let(::setUserAgent)
-            referrer?.let { setDefaultRequestProperties(mapOf("Referer" to it)) }
-        }
+    fun dataSourceFactory(userAgent: String? = null, referrer: String? = null): DataSource.Factory =
+        cachingDataSourceFactory(SwitchableHttpDataSourceFactory(okHttpClient, userAgent, referrer))
+
+    private fun cachingDataSourceFactory(http: DataSource.Factory): DataSource.Factory =
         // Offline-Downloads werden bevorzugt aus dem Cache gelesen, sonst über das Netz.
-        return downloads.cacheReadingFactory(DefaultDataSource.Factory(context, http))
-    }
+        downloads.cacheReadingFactory(DefaultDataSource.Factory(context, http))
 
     fun build(
         settings: PlayerSettings,
@@ -98,7 +98,8 @@ class PlayerFactory @Inject constructor(
             )
             .build()
 
-        val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory(userAgent, referrer))
+        val httpHeaders = SwitchableHttpDataSourceFactory(okHttpClient, userAgent, referrer)
+        val mediaSourceFactory = DefaultMediaSourceFactory(cachingDataSourceFactory(httpHeaders))
             .setLoadErrorHandlingPolicy(
                 SmartReconnectLoadErrorPolicy(isLive = isLive, maxLiveRetries = settings.maxReconnectAttempts.coerceAtLeast(1) * 2),
             )
@@ -117,7 +118,7 @@ class PlayerFactory @Inject constructor(
             .setSeekForwardIncrementMs(settings.seekIncrementMs.toLong())
             .build()
 
-        return Built(player, trackSelector, audioDelay)
+        return Built(player, trackSelector, audioDelay, httpHeaders)
     }
 
     private fun codecSelector(preferSoftware: Boolean, hardwareOnly: Boolean): MediaCodecSelector =
@@ -131,4 +132,33 @@ class PlayerFactory @Inject constructor(
                 else -> all
             }
         }
+}
+
+/**
+ * HTTP-[DataSource.Factory], deren User-Agent/Referrer zur Laufzeit ausgetauscht werden können. Jede neue
+ * [DataSource] übernimmt die zum Erstellungszeitpunkt gültigen Header – so kann der Haupt-Player beim
+ * Wechsel auf eine Quelle mit anderen Headern weiterverwendet werden (MediaSession/PlayerView behalten
+ * dieselbe Instanz).
+ */
+@UnstableApi
+class SwitchableHttpDataSourceFactory(
+    private val okHttpClient: OkHttpClient,
+    userAgent: String? = null,
+    referrer: String? = null,
+) : DataSource.Factory {
+    @Volatile
+    var headers: Pair<String?, String?> = userAgent to referrer
+        private set
+
+    fun update(userAgent: String?, referrer: String?) {
+        headers = userAgent to referrer
+    }
+
+    override fun createDataSource(): DataSource {
+        val (userAgent, referrer) = headers
+        return OkHttpDataSource.Factory(okHttpClient).apply {
+            userAgent?.let(::setUserAgent)
+            referrer?.let { setDefaultRequestProperties(mapOf("Referer" to it)) }
+        }.createDataSource()
+    }
 }

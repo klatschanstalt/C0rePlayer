@@ -104,6 +104,21 @@ class NetworkErrorMapperTest {
         assertThat(redacted).contains("/movie/***/***/9.mp4")
     }
 
+    @Test
+    fun `redactor schwaerzt Xtream-Kurzform mit genau drei Pfadsegmenten`() {
+        assertThat(UrlRedactor.redact("Fehler bei http://h.example.invalid:8080/bob/pw123/4711.ts beim Laden"))
+            .isEqualTo("Fehler bei http://h.example.invalid:8080/***/***/4711.ts beim Laden")
+        assertThat(UrlRedactor.redact("https://h.example.invalid/bob/pw123/42")).isEqualTo("https://h.example.invalid/***/***/42")
+        assertThat(UrlRedactor.redact("https://h.example.invalid/bob/pw123/42.m3u8?x=1")).isEqualTo("https://h.example.invalid/***/***/42.m3u8?x=1")
+        // Mehr oder weniger Segmente bzw. nicht-numerisches Ende bleiben unverändert.
+        listOf(
+            "https://h.example.invalid/a/b/c/42",
+            "https://h.example.invalid/a/42.ts",
+            "https://h.example.invalid/a/b/name.ts",
+            "https://h.example.invalid/a/b/42/extra",
+        ).forEach { assertThat(UrlRedactor.redact(it)).isEqualTo(it) }
+    }
+
     @Serializable
     private data class Flex(
         @Serializable(FlexibleIntSerializer::class) val a: Int? = null,

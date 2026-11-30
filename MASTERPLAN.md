@@ -16,7 +16,7 @@ Ausgangsstand: **v1.0.1** (2026-11-29). Ziel: moderne Premium-IPTV-App für Smar
 CLAUDE.md (TV erlaubt, CI-only, PR-Workflow), AGENTS.md, ARCHITECTURE.md, DECISIONS.md, SECURITY.md, PROJECT_STATUS_REPORT.md.
 **Abnahme:** Dokumente vorhanden, widerspruchsfrei zu CLAUDE.md.
 
-### ☐ 1 – Kritische Fixes → v1.0.2
+### ☑ 1 – Kritische Fixes → v1.0.2 (PR #5, CI grün)
 | Bereich | Fix | Fundstelle |
 |---|---|---|
 | Sync | `removeStale` nur für erfolgreich geladene Inhaltsarten (Xtream VOD/Serien, Jellyfin-Live, Stremio) – kein Datenverlust bei Teilausfall/`{}`-Antwort | `core/data/.../SourceSyncRepository.kt` |

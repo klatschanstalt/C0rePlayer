@@ -92,6 +92,29 @@ class AudioDelayProcessorTest {
     }
 
     @Test
+    fun reset_keepsUserDelayAndReappliesIt() {
+        val p = processor(100) // 4800 Frames
+        p.process(frames(10))
+        p.reset() // z. B. Sink-Reset bei Format-/Tonspurwechsel
+        assertThat(p.delayMs).isEqualTo(100)
+
+        p.configure(format)
+        p.flush()
+        val out = p.process(frames(10))
+        assertThat(out.size).isEqualTo((4800 + 10) * 2)
+        assertThat(out.take(4800 * 2).all { it == 0.toShort() }).isTrue()
+    }
+
+    @Test
+    fun largeDelay_writesSilenceInBlocks() {
+        val p = processor(2000) // 96000 Frames = 384000 Bytes Stille, deutlich mehr als ein Block
+        val out = p.process(frames(3, value = 7))
+        assertThat(out.size).isEqualTo((96_000 + 3) * 2)
+        assertThat(out.take(96_000 * 2).all { it == 0.toShort() }).isTrue()
+        assertThat(out.drop(96_000 * 2).all { it == 7.toShort() }).isTrue()
+    }
+
+    @Test
     fun unsupportedEncoding_makesProcessorInactive() {
         val p = AudioDelayProcessor()
         p.configure(AudioProcessor.AudioFormat(48_000, 6, C.ENCODING_E_AC3))

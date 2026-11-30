@@ -98,6 +98,7 @@ fun LiveTvRoute(
                     val channels by epgViewModel.channels.collectAsStateWithLifecycle()
                     val programs by epgViewModel.programs.collectAsStateWithLifecycle()
                     val reminders by epgViewModel.reminders.collectAsStateWithLifecycle()
+                    val nowMs by epgViewModel.now.collectAsStateWithLifecycle()
                     if (channels.isEmpty()) {
                         EmptyHint("Keine Sender vorhanden. Füge in den Einstellungen eine Quelle hinzu.")
                     } else {
@@ -107,10 +108,10 @@ fun LiveTvRoute(
                             reminders = reminders,
                             timelineStartMs = epgViewModel.timelineStartMs,
                             timelineEndMs = epgViewModel.timelineEndMs,
-                            nowMs = epgViewModel.nowMs,
+                            nowMs = nowMs,
                             onViewportChanged = epgViewModel::onViewportChanged,
                             onProgramClick = { channel, program ->
-                                val now = epgViewModel.nowMs
+                                val now = epgViewModel.currentTimeMs()
                                 when {
                                     program.isAiringAt(now) -> onPlayChannel(channel.id)
                                     else -> details = channel to program
@@ -127,10 +128,11 @@ fun LiveTvRoute(
 
     details?.let { (channel, program) ->
         val reminders by epgViewModel.reminders.collectAsStateWithLifecycle()
+        val nowMs by epgViewModel.now.collectAsStateWithLifecycle()
         ProgramDetailSheet(
             channel = channel,
             program = program,
-            nowMs = epgViewModel.nowMs,
+            nowMs = nowMs,
             hasReminder = program.id in reminders,
             onWatch = { onPlayChannel(channel.id); details = null },
             onCatchup = { onPlayCatchup(channel.id, program.id); details = null },
