@@ -41,6 +41,17 @@ data class TrackOption(
     val isSupported: Boolean,
 )
 
+/** Auswählbare Videoqualität (Auflösungsstufe) des laufenden Streams. */
+data class VideoQualityOption(
+    val groupIndex: Int,
+    val trackIndex: Int,
+    val width: Int,
+    val height: Int,
+    val bitrate: Int,
+    val label: String,
+    val isSelected: Boolean,
+)
+
 data class PlayerUiState(
     val request: PlaybackRequest? = null,
     val isPlaying: Boolean = false,
@@ -61,6 +72,14 @@ data class PlayerUiState(
     val nightMode: Boolean = false,
     val isCasting: Boolean = false,
     val failover: FailoverStatus? = null,
+    val videoQualities: List<VideoQualityOption> = emptyList(),
+    /** `true`, solange keine feste Videoqualität gewählt ist (adaptiv). */
+    val qualityAuto: Boolean = true,
+    val playbackSpeed: Float = 1f,
+    /** Absoluter Ablaufzeitpunkt (Clock-ms) des Sleep-Timers, `null` = kein Zeit-Timer. */
+    val sleepTimerEndsAtMs: Long? = null,
+    /** Pausieren am Ende der Folge/des Films. */
+    val sleepAtEndOfItem: Boolean = false,
 ) {
     val isLive: Boolean get() = request?.isLive == true
     val isReconnecting: Boolean get() = reconnectAttempt > 0

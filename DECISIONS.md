@@ -62,3 +62,9 @@ Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenst
 - **Ablage ohne Datenbank:** app-eigener Ordner `Movies/recordings` (keine Speicherberechtigung, wird bei Deinstallation entfernt), je Aufnahme Mediendatei + JSON-Metadaten. Kein Room-Schemawechsel; unterbrochene Aufnahmen (App beendet) werden beim nächsten Öffnen der Liste abgeschlossen und bleiben abspielbar.
 - **Wiedergabe:** über die bestehende Player-Route mit `progressKey = "recording:<id>"` (keine neue Navigationsroute).
 - **Bekannte Grenze:** Die Aufnahme öffnet eine eigene Verbindung zum Anbieter. Anbieter mit Limit von 1 Verbindung können parallel Ansehen und Aufnehmen verhindern. Android 15 begrenzt `dataSync`-Dienste auf 6 h je Tag. Gerätetest ausstehend.
+
+## 2026-11-30 · Premium-Player (Paket 8)
+- **Qualitätslabel:** Formatierung mit `Locale.ROOT` (sprachneutrale Zahlen, z. B. „1080p“, Dezimalpunkt).
+- **Hintergrundwiedergabe:** standardmäßig aus; nur per ausdrücklicher Einstellung aktivierbar.
+- **PiP-Receiver:** für RemoteActions mit `RECEIVER_NOT_EXPORTED` registriert, damit keine fremden Apps Aktionen auslösen können.
+- **Zoom:** per Compose-`graphicsLayer` (Skalierung/Verschiebung) statt Eingriff in die Surface; Verhalten auf `SurfaceView` am Gerät noch zu prüfen.

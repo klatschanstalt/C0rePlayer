@@ -13,4 +13,8 @@
     <string name="onboarding_later">Später</string>
     <string name="onboarding_add_source">Quelle hinzufügen</string>
     <string name="onboarding_page_indicator">Seite %1$d von %2$d</string>
+    <string name="pip_action_play">Wiedergabe</string>
+    <string name="pip_action_pause">Pause</string>
+    <string name="pip_action_rewind">10 Sekunden zurück</string>
+    <string name="pip_action_forward">10 Sekunden vor</string>
 </resources>

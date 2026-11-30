@@ -29,6 +29,7 @@ enum class SettingKey {
 
     // Wiedergabe – PlayerFactory / C0rePlayerManager / PipController / Player-UI
     AUTO_PIP,
+    BACKGROUND_PLAYBACK,
     SEEK_STEP,
     PREFERRED_AUDIO,
     SMART_RECONNECT,
@@ -105,6 +106,7 @@ fun visibleSettings(
         }
         SettingsSection.PLAYBACK -> {
             add(SettingKey.AUTO_PIP)
+            add(SettingKey.BACKGROUND_PLAYBACK)
             add(SettingKey.SEEK_STEP)
             add(SettingKey.PREFERRED_AUDIO)
             add(SettingKey.SMART_RECONNECT)

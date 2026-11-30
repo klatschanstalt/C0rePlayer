@@ -130,4 +130,20 @@
     <string name="playerui_record_start">Aufnehmen</string>
     <string name="playerui_record_stop">Aufnahme beenden</string>
     <string name="playerui_recording_started">Aufnahme läuft bis %1$s</string>
+    <string name="playerui_playback_menu">Wiedergabe</string>
+    <string name="playerui_quality">Qualität</string>
+    <string name="playerui_quality_auto">Auto</string>
+    <string name="playerui_speed">Geschwindigkeit</string>
+    <string name="playerui_speed_value">%1$s×</string>
+    <string name="playerui_sleep_timer">Sleep-Timer</string>
+    <string name="playerui_sleep_off">Aus</string>
+    <string name="playerui_sleep_minutes">%1$d Min.</string>
+    <string name="playerui_sleep_end_of_item">Ende der Folge/des Films</string>
+    <string name="playerui_sleep_remaining">Stoppt in %1$s</string>
+    <string name="playerui_sleep_at_end_active">Stoppt am Ende der Folge/des Films</string>
+    <string name="playerui_zoom_reset">Zoom zurücksetzen</string>
+    <string name="playerui_zoom_factor">%1$.1f×</string>
+    <string name="playerui_last_channel">Letzter Sender</string>
+    <string name="playerui_expert_section">Experte</string>
+    <string name="playerui_stats_toggle">Statistik anzeigen</string>
 </resources>

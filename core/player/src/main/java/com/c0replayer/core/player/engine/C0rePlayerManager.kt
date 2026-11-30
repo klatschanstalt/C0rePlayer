@@ -5,6 +5,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
@@ -32,7 +33,11 @@ import com.c0replayer.core.player.network.MulticastLockHolder
 import com.c0replayer.core.player.reconnect.ReconnectBackoff
 import com.c0replayer.core.player.reconnect.RecoveryAction
 import com.c0replayer.core.player.reconnect.RecoveryPolicy
+import com.c0replayer.core.player.quality.PlaybackSpeed
+import com.c0replayer.core.player.quality.VideoQualities
+import com.c0replayer.core.player.quality.VideoTrackInfo
 import com.c0replayer.core.player.reconnect.SmartReconnectLoadErrorPolicy
+import com.c0replayer.core.player.sleep.SleepTimer
 import com.c0replayer.core.player.stats.DeviceCapabilities
 import com.c0replayer.core.player.stats.DeviceCapabilitiesProvider
 import com.c0replayer.core.player.stats.PlaybackStats
@@ -81,6 +86,11 @@ class C0rePlayerManager @Inject constructor(
     private var settings = PlayerSettings()
     private var reconnectJob: Job? = null
     private var tickerJob: Job? = null
+    private var sleepJob: Job? = null
+    private val sleepTimer = SleepTimer()
+
+    /** Nutzerlautstaerke vor dem Ausblenden des Sleep-Timers (`null` = kein Ausblenden aktiv). */
+    private var volumeBeforeFade: Float? = null
 
     /** Index der nächsten noch nicht versuchten Alternative in [PlaybackRequest.alternatives]. */
     private var nextAlternative = 0
@@ -132,6 +142,7 @@ class C0rePlayerManager @Inject constructor(
             if (playbackState == Player.STATE_ENDED) {
                 saveProgress(completed = true)
                 track(PlaybackAction.STOP, completed = true)
+                if (sleepTimer.atEndOfItem && !_state.value.isLive) finishSleepTimer()
             }
         }
 
@@ -170,8 +181,12 @@ class C0rePlayerManager @Inject constructor(
                 C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
             },
         )
+        current.player.setPlaybackParameters(PlaybackParameters.DEFAULT)
+        val previous = _state.value
         _state.value = PlayerUiState(
             request = request,
+            sleepTimerEndsAtMs = previous.sleepTimerEndsAtMs, // Sleep-Timer bleibt beim Zappen aktiv
+            sleepAtEndOfItem = previous.sleepAtEndOfItem && !request.isLive,
             isBuffering = true, // Spinner auch während der Typ-Erkennung
             audioDelayMs = settings.audioDelayMs,
             subtitlesEnabled = settings.subtitlesEnabled,
@@ -401,6 +416,85 @@ class C0rePlayerManager @Inject constructor(
         if (trackType == C.TRACK_TYPE_TEXT) _state.update { it.copy(subtitlesEnabled = true) }
     }
 
+    /** `null` = Auto (adaptiv), sonst feste Videospur per [TrackSelectionOverride]. */
+    fun selectVideoQuality(option: VideoQualityOption?) {
+        val current = built ?: return
+        if (option == null) {
+            current.trackSelector.parameters = current.trackSelector.buildUponParameters()
+                .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+                .build()
+            _state.update { it.copy(qualityAuto = true) }
+            return
+        }
+        val group = current.player.currentTracks.groups.getOrNull(option.groupIndex) ?: return
+        if (group.type != C.TRACK_TYPE_VIDEO) return
+        current.trackSelector.parameters = current.trackSelector.buildUponParameters()
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
+            .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, option.trackIndex))
+            .build()
+        _state.update { it.copy(qualityAuto = false) }
+    }
+
+    /** Wiedergabegeschwindigkeit 0,25x..3x; bei Live wirkungslos (1x). */
+    fun setPlaybackSpeed(speed: Float) {
+        val p = player ?: return
+        val applied = PlaybackSpeed.clamp(speed, _state.value.isLive)
+        p.setPlaybackSpeed(applied)
+        _state.update { it.copy(playbackSpeed = applied) }
+    }
+
+    fun startSleepTimer(minutes: Int) {
+        sleepTimer.startIn(minutes, clock.nowMs())
+        restoreFadeVolume()
+        _state.update { it.copy(sleepTimerEndsAtMs = sleepTimer.endsAtMs, sleepAtEndOfItem = false) }
+        sleepJob?.cancel()
+        sleepJob = scope.launch {
+            while (isActive) {
+                val now = clock.nowMs()
+                val p = built?.player
+                if (p != null && sleepTimer.isFading(now)) {
+                    val base = volumeBeforeFade ?: p.volume.also { volumeBeforeFade = it }
+                    p.volume = base * sleepTimer.fadeVolumeFactor(now)
+                }
+                if (sleepTimer.isExpired(now)) {
+                    finishSleepTimer()
+                    break
+                }
+                delay(250)
+            }
+        }
+    }
+
+    /** Pausiert am Ende der Folge/des Films (nur VOD; bei Live wirkungslos). */
+    fun sleepAtEndOfItem() {
+        if (_state.value.isLive) return
+        cancelSleepTimer()
+        sleepTimer.startAtEndOfItem()
+        _state.update { it.copy(sleepAtEndOfItem = true) }
+    }
+
+    fun cancelSleepTimer() {
+        sleepJob?.cancel()
+        sleepJob = null
+        sleepTimer.cancel()
+        restoreFadeVolume()
+        _state.update { it.copy(sleepTimerEndsAtMs = null, sleepAtEndOfItem = false) }
+    }
+
+    private fun finishSleepTimer() {
+        sleepJob?.cancel()
+        sleepJob = null
+        built?.player?.pause()
+        restoreFadeVolume()
+        sleepTimer.cancel()
+        _state.update { it.copy(sleepTimerEndsAtMs = null, sleepAtEndOfItem = false) }
+    }
+
+    private fun restoreFadeVolume() {
+        volumeBeforeFade?.let { built?.player?.volume = it }
+        volumeBeforeFade = null
+    }
+
     fun setSubtitlesEnabled(enabled: Boolean) {
         val selector: DefaultTrackSelector = built?.trackSelector ?: return
         selector.parameters = selector.buildUponParameters()
@@ -453,7 +547,20 @@ class C0rePlayerManager @Inject constructor(
                 if (kind == TrackKind.AUDIO) audio += option else text += option
             }
         }
-        _state.update { it.copy(audioTracks = audio, textTracks = text) }
+        val videoInfos = mutableListOf<VideoTrackInfo>()
+        tracks.groups.forEachIndexed { groupIndex, group ->
+            if (group.type != C.TRACK_TYPE_VIDEO) return@forEachIndexed
+            for (i in 0 until group.length) {
+                val format = group.getTrackFormat(i)
+                videoInfos += VideoTrackInfo(
+                    groupIndex = groupIndex, trackIndex = i, width = format.width, height = format.height,
+                    bitrate = format.bitrate.coerceAtLeast(0), isSupported = group.isTrackSupported(i),
+                    isSelected = group.isTrackSelected(i),
+                )
+            }
+        }
+        val qualities = VideoQualities.options(videoInfos)
+        _state.update { it.copy(audioTracks = audio, textTracks = text, videoQualities = qualities) }
     }
 
     private fun channelLabel(channels: Int) = when (channels) {
@@ -524,6 +631,7 @@ class C0rePlayerManager @Inject constructor(
     }
 
     fun stop() {
+        cancelSleepTimer()
         saveProgress()
         track(PlaybackAction.STOP)
         reconnectJob?.cancel()
