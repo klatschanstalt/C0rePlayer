@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Pause
@@ -37,6 +38,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -101,6 +103,8 @@ data class OverlayActions(
     val onZap: ((Int) -> Unit)? = null,
     /** Statistik-Overlay ein/aus; `null` blendet den Button aus (nur im Expertenmodus vorhanden). */
     val onToggleStats: (() -> Unit)? = null,
+    /** Aufnahme starten/stoppen (nur Live-Sender); `null` blendet den Button aus. */
+    val onToggleRecording: (() -> Unit)? = null,
 )
 
 /** Inhaltsfarben des Overlays: liegt immer auf Video bzw. Schwarz, daher themenunabhängig hell. */
@@ -108,6 +112,9 @@ private val OnVideo = Color.White
 private val OnVideoMuted = Color.White.copy(alpha = 0.75f)
 private val ControlContainer = Color.White.copy(alpha = 0.14f)
 private val ControlContainerEmphasized = Color.White.copy(alpha = 0.22f)
+
+/** Aufnahme läuft: Live-Rot des Designsystems (Badge-Fläche, AA-Kontrast mit Weiß). */
+private val RecordingContainer = Color(0xFFD3203A)
 
 /**
  * Zustandsloses Player-Overlay. Bewusst ohne Blur: Haze kann den Inhalt einer SurfaceView (Video) nicht unscharf
@@ -132,6 +139,7 @@ fun PlayerOverlay(
     modifier: Modifier = Modifier,
     playPauseFocusRequester: FocusRequester = remember { FocusRequester() },
     animated: Boolean = true,
+    isRecording: Boolean = false,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         Box(
@@ -173,7 +181,7 @@ fun PlayerOverlay(
             } else {
                 SeekBar(playback, seekIncrementMs, actions)
             }
-            ActionRow(aspectLabel, castAvailable, isCasting, actions)
+            ActionRow(aspectLabel, castAvailable, isCasting, actions, isRecording)
         }
     }
 }
@@ -382,7 +390,7 @@ private fun LiveInfo(now: EpgProgram?, next: EpgProgram?, nowMs: Long) {
 }
 
 @Composable
-private fun ActionRow(aspectLabel: String, castAvailable: Boolean, isCasting: Boolean, actions: OverlayActions) {
+private fun ActionRow(aspectLabel: String, castAvailable: Boolean, isCasting: Boolean, actions: OverlayActions, isRecording: Boolean) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -390,6 +398,16 @@ private fun ActionRow(aspectLabel: String, castAvailable: Boolean, isCasting: Bo
         horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        actions.onToggleRecording?.let { toggle ->
+            OverlayIconButton(
+                icon = if (isRecording) Icons.Filled.Stop else Icons.Filled.FiberManualRecord,
+                description = stringResource(if (isRecording) R.string.playerui_record_stop else R.string.playerui_record_start),
+                onClick = toggle,
+                size = 48.dp,
+                iconSize = 24.dp,
+                container = if (isRecording) RecordingContainer else ControlContainer,
+            )
+        }
         ActionIcon(Icons.Filled.Subtitles, stringResource(R.string.playerui_tracks), actions.onOpenTracks)
         ActionIcon(Icons.Filled.GraphicEq, stringResource(R.string.playerui_audio_delay), actions.onOpenAudioDelay)
         ActionIcon(Icons.Filled.AspectRatio, stringResource(R.string.playerui_aspect_ratio, aspectLabel), actions.onCycleAspect)

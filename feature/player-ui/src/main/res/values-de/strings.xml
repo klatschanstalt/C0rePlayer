@@ -127,4 +127,7 @@
     <string name="playerui_stats_display">Display-HDR</string>
     <string name="playerui_night_mode">Nachtmodus</string>
     <string name="playerui_night_mode_summary">Leise Dialoge lauter, laute Szenen leiser</string>
+    <string name="playerui_record_start">Aufnehmen</string>
+    <string name="playerui_record_stop">Aufnahme beenden</string>
+    <string name="playerui_recording_started">Aufnahme läuft bis %1$s</string>
 </resources>

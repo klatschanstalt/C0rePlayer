@@ -113,6 +113,14 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
     val inPip by viewModel.pipState.inPictureInPicture.collectAsStateWithLifecycle()
     val expertMode by viewModel.expertMode.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
+    val isRecording by viewModel.isRecording.collectAsStateWithLifecycle()
+    val recordingNotice by viewModel.recordingNotice.collectAsStateWithLifecycle()
+    LaunchedEffect(recordingNotice) {
+        val endAt = recordingNotice ?: return@LaunchedEffect
+        val time = android.text.format.DateFormat.getTimeFormat(castContext).format(java.util.Date(endAt))
+        android.widget.Toast.makeText(castContext, castContext.getString(R.string.playerui_recording_started, time), android.widget.Toast.LENGTH_LONG).show()
+        viewModel.consumeRecordingNotice()
+    }
     var statsVisible by rememberSaveable { mutableStateOf(false) }
     // Erfassung nur, solange das Overlay sichtbar ist; beim Verlassen des Players wieder aus.
     DisposableEffect(statsVisible, expertMode) {
@@ -235,6 +243,15 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
         onEnterPip = { viewModel.pipState.requestEnter() },
         onOpenMultiView = onOpenMultiView,
         onInteraction = { interactions++ },
+        onToggleRecording = if (canZap && !isCasting) {
+            {
+                interactions++
+                haptics.confirm()
+                viewModel.toggleRecording()
+            }
+        } else {
+            null
+        },
         onToggleStats = if (expertMode) {
             {
                 interactions++
@@ -371,6 +388,7 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                     actions = actions,
                     playPauseFocusRequester = playPauseFocus,
                     modifier = Modifier.onFocusChanged { overlayFocused = it.hasFocus },
+                    isRecording = isRecording,
                 )
             }
 

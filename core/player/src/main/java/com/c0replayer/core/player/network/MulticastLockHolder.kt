@@ -43,6 +43,6 @@ class MulticastLockHolder @Inject constructor(@ApplicationContext context: Conte
         private const val TAG = "C0rePlayer:multicast"
 
         fun needsLock(url: String?): Boolean =
-            UdpStreamDataSource.handles(url?.trim()?.substringBefore("://", missingDelimiterValue = ""))
+            isUdpScheme(url?.trim()?.substringBefore("://", missingDelimiterValue = ""))
     }
 }

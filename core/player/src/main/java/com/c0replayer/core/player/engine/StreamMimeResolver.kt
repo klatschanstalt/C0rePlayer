@@ -1,5 +1,6 @@
 package com.c0replayer.core.player.engine
 
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.MimeTypes
 
 /**
@@ -10,6 +11,7 @@ import androidx.media3.common.MimeTypes
  * `udp://`/`rtp://`/`rtsp://`. Reihenfolge: expliziter MIME-Typ → Schema → Query-Hinweis → Endung →
  * Xtream-Muster. `null` heißt „unbekannt“ – dann entscheidet ein Content-Type-Abruf oder ExoPlayer selbst.
  */
+@androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 object StreamMimeResolver {
 
     fun resolve(url: String, explicitMimeType: String? = null, isLive: Boolean = false): String? {
@@ -52,7 +54,7 @@ object StreamMimeResolver {
 
     /** Erkennt eine HLS-Playlist an den ersten Bytes (manche Server liefern sie als `text/plain`). */
     fun sniff(head: ByteArray): String? {
-        val text = String(head, Charsets.ISO_8859_1).trimStart('﻿', 'ï', '»', '¿', ' ', '\r', '\n', '\t')
+        val text = String(head, Charsets.ISO_8859_1).trimStart('\uFEFF', '\u00EF', '\u00BB', '\u00BF', ' ', '\r', '\n', '\t')
         return when {
             text.startsWith("#EXTM3U") -> MimeTypes.APPLICATION_M3U8
             head.isNotEmpty() && head[0] == TS_SYNC_BYTE -> MimeTypes.VIDEO_MP2T

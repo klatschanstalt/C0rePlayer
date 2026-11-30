@@ -1,5 +1,6 @@
 package com.c0replayer.core.player.stats
 
+import androidx.media3.common.util.UnstableApi
 import android.content.Context
 import android.hardware.display.DisplayManager
 import android.media.MediaCodecList
@@ -22,6 +23,7 @@ data class DeviceCapabilities(val displayHdr: Set<HdrFormat>, val dolbyVisionDec
  * hält das Ergebnis. Ein externer Monitor (z. B. TV-Box an anderem Fernseher) wird beim nächsten
  * App-Start neu erkannt.
  */
+@androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 @Singleton
 class DeviceCapabilitiesProvider @Inject constructor(
     @ApplicationContext private val context: Context,

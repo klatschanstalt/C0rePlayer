@@ -19,6 +19,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DownloadForOffline
+import androidx.compose.material.icons.filled.FiberManualRecord
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
@@ -40,6 +43,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import android.text.format.DateUtils
+import android.text.format.Formatter
+import com.c0replayer.core.player.recording.Recording
+import com.c0replayer.core.player.recording.RecordingStatus
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,6 +74,8 @@ fun DownloadsRoute(onBack: () -> Unit, onPlay: (contentKey: String) -> Unit) {
         onRemove = viewModel::remove,
         onPauseAll = viewModel::pauseAll,
         onResumeAll = viewModel::resumeAll,
+        onDeleteRecording = viewModel::deleteRecording,
+        onStopRecording = viewModel::stopRecording,
     )
 }
 
@@ -78,8 +88,11 @@ internal fun DownloadsContent(
     onRemove: (OfflineDownload) -> Unit,
     onPauseAll: () -> Unit,
     onResumeAll: () -> Unit,
+    onDeleteRecording: (Recording) -> Unit = {},
+    onStopRecording: (Recording) -> Unit = {},
 ) {
     var pendingRemoval by remember { mutableStateOf<OfflineDownload?>(null) }
+    var pendingRecordingRemoval by remember { mutableStateOf<Recording?>(null) }
 
     Scaffold(
         topBar = {
@@ -107,7 +120,7 @@ internal fun DownloadsContent(
                     label = stringResource(R.string.vod_downloads_loading),
                     modifier = Modifier.align(Alignment.Center),
                 )
-                state.downloads.isEmpty() -> StateContainer {
+                state.isEmpty -> StateContainer {
                     EmptyState(
                         icon = Icons.Filled.DownloadForOffline,
                         title = stringResource(R.string.vod_downloads_empty_title),
@@ -115,6 +128,21 @@ internal fun DownloadsContent(
                     )
                 }
                 else -> LazyColumn(contentPadding = PaddingValues(vertical = C0reTheme.spacing.s)) {
+                    if (state.recordings.isNotEmpty()) {
+                        item(key = "recordings-header") { SectionHeader(stringResource(R.string.vod_recordings)) }
+                        items(state.recordings, key = { "rec-" + it.id }) { recording ->
+                            RecordingRow(
+                                recording = recording,
+                                onPlay = { onPlay(Recording.playerKey(recording.id)) },
+                                onStop = { onStopRecording(recording) },
+                                onDelete = { pendingRecordingRemoval = recording },
+                            )
+                            HorizontalDivider()
+                        }
+                        if (state.downloads.isNotEmpty()) {
+                            item(key = "downloads-header") { SectionHeader(stringResource(R.string.vod_downloads)) }
+                        }
+                    }
                     items(state.downloads, key = { it.id }) { download ->
                         DownloadRow(
                             download = download,
@@ -126,6 +154,23 @@ internal fun DownloadsContent(
                 }
             }
         }
+    }
+
+    pendingRecordingRemoval?.let { recording ->
+        AlertDialog(
+            onDismissRequest = { pendingRecordingRemoval = null },
+            title = { Text(stringResource(R.string.vod_recording_delete_title)) },
+            text = { Text(stringResource(R.string.vod_downloads_delete_message, recording.title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeleteRecording(recording)
+                    pendingRecordingRemoval = null
+                }) { Text(stringResource(R.string.vod_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRecordingRemoval = null }) { Text(stringResource(R.string.vod_cancel)) }
+            },
+        )
     }
 
     pendingRemoval?.let { download ->
@@ -218,3 +263,90 @@ private fun DownloadRow(download: OfflineDownload, onClick: () -> Unit, onRemove
         }
     }
 }
+
+@Composable
+private fun SectionHeader(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s),
+    )
+}
+
+@Composable
+private fun RecordingRow(recording: Recording, onPlay: () -> Unit, onStop: () -> Unit, onDelete: () -> Unit) {
+    val spacing = C0reTheme.spacing
+    val shape = MaterialTheme.shapes.medium
+    val context = LocalContext.current
+    val running = recording.status == RecordingStatus.RECORDING
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.s, vertical = spacing.xxs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 64.dp)
+                .then(
+                    if (recording.isPlayable) {
+                        Modifier
+                            .c0reFocusIndication(shape = shape, focusedScale = 1f)
+                            .clip(shape)
+                            .clickable(onClick = onPlay)
+                    } else {
+                        Modifier
+                    },
+                )
+                .semantics(mergeDescendants = true) {}
+                .padding(spacing.s),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.m),
+        ) {
+            Icon(
+                if (running) Icons.Filled.FiberManualRecord else Icons.Filled.VideoFile,
+                contentDescription = null,
+                tint = if (running) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                Text(recording.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val date = DateUtils.formatDateTime(context, recording.startedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
+                val size = Formatter.formatShortFileSize(context, recording.sizeBytes)
+                Text(
+                    "${recordingStatusLabel(recording.status)} · $date · $size",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (recording.status == RecordingStatus.FAILED || recording.status == RecordingStatus.PROTECTED) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+                if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            if (recording.isPlayable) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.vod_downloads_play), tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+        if (running) {
+            IconButton(onClick = onStop, modifier = Modifier.c0reFocusIndication(shape = CircleShape)) {
+                Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.vod_recording_stop))
+            }
+        } else {
+            IconButton(onClick = onDelete, modifier = Modifier.c0reFocusIndication(shape = CircleShape)) {
+                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.vod_delete))
+            }
+        }
+    }
+}
+
+@Composable
+private fun recordingStatusLabel(status: RecordingStatus): String = stringResource(
+    when (status) {
+        RecordingStatus.RECORDING -> R.string.vod_recording_running
+        RecordingStatus.COMPLETED -> R.string.vod_recording_completed
+        RecordingStatus.FAILED -> R.string.vod_recording_failed
+        RecordingStatus.PROTECTED -> R.string.vod_recording_protected
+    },
+)

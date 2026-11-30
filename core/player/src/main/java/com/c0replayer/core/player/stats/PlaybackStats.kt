@@ -1,5 +1,6 @@
 package com.c0replayer.core.player.stats
 
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
 import java.util.Locale
@@ -38,6 +39,7 @@ data class PlaybackStats(
 )
 
 /** Ermittelt das HDR-Format eines Video-Formats aus MIME-Typ, Codec-String und Transferfunktion. */
+@androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 object HdrClassifier {
     fun classify(sampleMimeType: String?, codecs: String?, colorTransfer: Int?): HdrFormat {
         val codec = codecs?.substringBefore(',')?.substringBefore('.')?.lowercase()
@@ -53,6 +55,7 @@ object HdrClassifier {
 }
 
 /** Sprachneutrale Formatierung der Messwerte (technische Anzeige, Dezimalpunkt bewusst fest). */
+@androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 object StatsFormat {
     const val UNKNOWN = "–"
 

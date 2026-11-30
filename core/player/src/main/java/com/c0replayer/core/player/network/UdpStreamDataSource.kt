@@ -16,6 +16,9 @@ import java.net.MulticastSocket
 import java.net.SocketAddress
 import java.net.SocketTimeoutException
 
+/** `udp://` bzw. `rtp://` – außerhalb der `@UnstableApi`-Klasse, damit Aufrufer kein Opt-in brauchen. */
+fun isUdpScheme(scheme: String?): Boolean = scheme?.lowercase() in setOf("udp", "rtp")
+
 /**
  * Empfängt IPTV über `udp://` und `rtp://` (Unicast oder Multicast, z. B. `udp://@239.0.0.1:1234`).
  * RTP-Header werden pro Paket entfernt ([RtpPacket]), sodass ExoPlayer reines MPEG-TS sieht.
@@ -121,6 +124,6 @@ class UdpStreamDataSource(
         const val DEFAULT_SOCKET_TIMEOUT_MS = 8_000
         private const val MAX_PACKET_SIZE = 65_507
 
-        fun handles(scheme: String?): Boolean = scheme?.lowercase() in setOf("udp", "rtp")
+        fun handles(scheme: String?): Boolean = isUdpScheme(scheme)
     }
 }

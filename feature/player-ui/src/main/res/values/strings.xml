@@ -134,4 +134,7 @@
     <string name="playerui_stats_display">Display HDR</string>
     <string name="playerui_night_mode">Night mode</string>
     <string name="playerui_night_mode_summary">Quiet dialogue louder, loud scenes softer</string>
+    <string name="playerui_record_start">Record</string>
+    <string name="playerui_record_stop">Stop recording</string>
+    <string name="playerui_recording_started">Recording until %1$s</string>
 </resources>

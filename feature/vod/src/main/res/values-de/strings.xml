@@ -75,4 +75,11 @@
     <string name="vod_load_failed">Die Titel konnten nicht geladen werden.</string>
     <string name="vod_load_more_failed">Weitere Titel konnten nicht geladen werden.</string>
     <string name="vod_downloads_loading">Downloads werden geladen</string>
+    <string name="vod_recordings">Aufnahmen</string>
+    <string name="vod_recording_running">Aufnahme läuft</string>
+    <string name="vod_recording_completed">Aufgenommen</string>
+    <string name="vod_recording_failed">Aufnahme fehlgeschlagen</string>
+    <string name="vod_recording_protected">Geschützter Stream – nicht aufgenommen</string>
+    <string name="vod_recording_stop">Aufnahme beenden</string>
+    <string name="vod_recording_delete_title">Aufnahme löschen?</string>
 </resources>

@@ -28,6 +28,10 @@ import com.c0replayer.core.player.engine.ExternalSubtitle
 import com.c0replayer.core.player.engine.PlaybackRequest
 import com.c0replayer.core.player.engine.PlayerUiState
 import com.c0replayer.core.player.engine.StreamAlternative
+import com.c0replayer.core.player.recording.Recording
+import com.c0replayer.core.player.recording.RecordingController
+import com.c0replayer.core.player.recording.RecordingRequest
+import com.c0replayer.core.player.recording.RecordingStore
 import com.c0replayer.core.player.engine.TrackOption
 import com.c0replayer.core.player.pip.PictureInPictureState
 import com.c0replayer.core.datastore.ParentalSession
@@ -99,6 +103,8 @@ class PlayerViewModel @Inject constructor(
     private val openSubtitles: OpenSubtitlesClient,
     private val clock: Clock,
     private val crashReports: CrashReportStore,
+    private val recordingController: RecordingController,
+    private val recordingStore: RecordingStore,
     parentalSession: ParentalSession,
     val pipState: PictureInPictureState,
     /** Nur für Texte der MediaSession-Metadaten (Benachrichtigung/Sperrbildschirm), die als fertige Strings benötigt werden. */
@@ -221,6 +227,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     private suspend fun resolve(args: PlayerArgs): Resolution = when {
+        Recording.idFromPlayerKey(args.progressKey) != null -> resolveRecording(Recording.idFromPlayerKey(args.progressKey)!!)
         args.channelId != 0L && args.programId == 0L -> resolveLive(args.channelId)
         args.channelId != 0L -> resolveCatchup(args.channelId, args.programId)
         args.vodId != 0L -> resolveMovie(args.vodId)
@@ -352,6 +359,62 @@ class PlayerViewModel @Inject constructor(
 
     private fun unresolvable() = Resolution.Failure(UiText.of(R.string.playerui_error_unresolvable))
 
+    /** Lokale Aufnahme abspielen (Datei im App-Ordner); ohne Fortschrittsspeicherung und Trakt. */
+    private suspend fun resolveRecording(id: String): Resolution {
+        val recording = recordingStore.get(id)?.takeIf { it.isPlayable } ?: return Resolution.Failure(UiText.of(R.string.playerui_error_entry_gone))
+        val file = recordingStore.mediaFile(recording).takeIf { it.exists() } ?: return Resolution.Failure(UiText.of(R.string.playerui_error_entry_gone))
+        return Resolution.Ready(
+            PlaybackRequest(
+                url = android.net.Uri.fromFile(file).toString(),
+                title = recording.title,
+                subtitle = formatAiring(recording.startedAt),
+                isLive = false,
+            ),
+        )
+    }
+
+    /** Läuft für den aktuellen Live-Sender eine Aufnahme? */
+    val isRecording: StateFlow<Boolean> = combine(recordingController.active, _screen) { active, screen ->
+        screen.channel?.id?.let { it in active } == true
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    private val _recordingNotice = MutableStateFlow<Long?>(null)
+
+    /** Geplantes Ende einer gerade gestarteten Aufnahme (für einen kurzen Hinweis); danach [consumeRecordingNotice]. */
+    val recordingNotice: StateFlow<Long?> = _recordingNotice.asStateFlow()
+
+    fun consumeRecordingNotice() {
+        _recordingNotice.value = null
+    }
+
+    /**
+     * Startet bzw. stoppt die Aufnahme des laufenden Live-Senders. Ende: Sendungsende laut EPG plus
+     * Nachlauf, ohne EPG eine feste Höchstdauer. Aufgenommen wird die aktuell genutzte Stream-URL
+     * (nach einem Failover also die Alternative).
+     */
+    fun toggleRecording() {
+        val channel = _screen.value.channel ?: return
+        if (recordingController.active.value.containsKey(channel.id)) {
+            recordingController.stopChannel(channel.id)
+            return
+        }
+        val request = manager.state.value.request?.takeIf { it.isLive } ?: return
+        val now = clock.nowMs()
+        val program = _screen.value.nowProgram?.takeIf { it.endMs > now }
+        val endAt = program?.let { it.endMs + RECORDING_POST_ROLL_MS } ?: (now + RECORDING_DEFAULT_MS)
+        recordingController.start(
+            RecordingRequest(
+                channelId = channel.id,
+                title = program?.let { "${it.title} · ${channel.name}" } ?: channel.name,
+                url = request.url,
+                userAgent = request.userAgent,
+                referrer = request.referrer,
+                endAtMs = endAt,
+            ),
+        )
+        _recordingNotice.value = endAt
+    }
+
     private fun formatAiring(startMs: Long): String {
         val locale = appContext.resources.configuration.locales[0]
         return LocalizedTimeFormat.format(LocalizedTimeFormat.dateTime(locale), startMs)
@@ -470,5 +533,11 @@ class PlayerViewModel @Inject constructor(
 
     private companion object {
         const val EPG_REFRESH_MS = 60_000L
+
+        /** Nachlauf nach Sendungsende (EPG-Zeiten sind oft ungenau). */
+        const val RECORDING_POST_ROLL_MS = 5 * 60_000L
+
+        /** Höchstdauer ohne EPG-Angabe. */
+        const val RECORDING_DEFAULT_MS = 3 * 60 * 60_000L
     }
 }
