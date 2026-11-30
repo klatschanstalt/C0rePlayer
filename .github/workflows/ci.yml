@@ -57,7 +57,7 @@ jobs:
 
       - name: Upload Design-Screenshots
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: design-screenshots
           path: '**/build/outputs/roborazzi/*.png'
@@ -71,7 +71,7 @@ jobs:
 
       - name: Upload Lint-Bericht
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: lint-report
           path: |
@@ -82,7 +82,7 @@ jobs:
 
       # Debug-APK (ohne R8, Paket-ID *.debug) zum Testen parallel zur Release-Version.
       - name: Upload Debug-APK
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: C0rePlayer-debug-apk
           path: app-mobile/build/outputs/apk/debug/*.apk
@@ -90,7 +90,7 @@ jobs:
 
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: '**/build/reports/tests/'

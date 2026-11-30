@@ -80,7 +80,7 @@ jobs:
 
       # Auch bei Probeläufen ohne Tag installierbar (gleiches Zertifikat → Update über das letzte Release).
       - name: Upload signierte Release-APK
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: C0rePlayer-release-apk
           path: app-mobile/build/outputs/apk/release/C0rePlayer-android.apk
