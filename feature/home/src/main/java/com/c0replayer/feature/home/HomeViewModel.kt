@@ -13,14 +13,20 @@ import com.c0replayer.core.model.VodItem
 import com.c0replayer.core.model.WatchProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class HomeUiState(
     val isLoading: Boolean = true,
@@ -32,17 +38,31 @@ data class HomeUiState(
     val newMovies: List<VodItem> = emptyList(),
     val newSeries: List<VodItem> = emptyList(),
     val nowMs: Long = 0,
+    /** Laden ist fehlgeschlagen (z. B. Datenbankfehler); „Erneut versuchen“ startet die Abfragen neu. */
+    val isError: Boolean = false,
 ) {
     val isEmpty: Boolean
         get() = continueWatching.isEmpty() && liveEvents.isEmpty() && upcomingEvents.isEmpty() &&
             favorites.isEmpty() && newMovies.isEmpty() && newSeries.isEmpty()
+
+    val status: HomeStatus
+        get() = when {
+            isError -> HomeStatus.ERROR
+            isLoading -> HomeStatus.LOADING
+            !hasSources -> HomeStatus.NO_SOURCES
+            isEmpty -> HomeStatus.EMPTY
+            else -> HomeStatus.CONTENT
+        }
 }
+
+/** Was der Startbildschirm zeigt; reine Ableitung aus [HomeUiState]. */
+enum class HomeStatus { LOADING, ERROR, NO_SOURCES, EMPTY, CONTENT }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     liveRepository: LiveRepository,
-    vodRepository: VodRepository,
+    private val vodRepository: VodRepository,
     sourceRepository: SourceRepository,
     private val clock: Clock,
 ) : ViewModel() {
@@ -66,16 +86,37 @@ class HomeViewModel @Inject constructor(
         vodRepository.recentlyAdded(ContentKind.SERIES),
     ) { progress, favorites, movies, series -> Media(progress, favorites, movies, series) }
 
-    val uiState: StateFlow<HomeUiState> = combine(
-        sourceRepository.sources(),
-        events,
-        media,
-    ) { sources, eventList, m ->
+    private val retryTrigger = MutableStateFlow(0)
+
+    val uiState: StateFlow<HomeUiState> = retryTrigger.flatMapLatest {
+        combine(
+            sourceRepository.sources(),
+            events,
+            media,
+        ) { sources, eventList, m -> buildState(sources.isNotEmpty(), eventList, m) }
+            .onStart { emit(HomeUiState()) }
+            .catch { error ->
+                if (error is CancellationException) throw error
+                emit(HomeUiState(isLoading = false, isError = true))
+            }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    /** Startet alle Abfragen nach einem Fehler neu. */
+    fun retry() {
+        retryTrigger.update { it + 1 }
+    }
+
+    /** Entfernt einen Eintrag aus „Weiterschauen“ (Kontextmenü / langes Drücken). */
+    fun removeFromContinueWatching(progress: WatchProgress) {
+        viewModelScope.launch { vodRepository.removeProgress(progress.contentKey) }
+    }
+
+    private fun buildState(hasSources: Boolean, eventList: List<ChannelProgram>, m: Media): HomeUiState {
         val now = clock.nowMs()
         val (live, upcoming) = eventList.partition { it.program.isAiringAt(now) }
-        HomeUiState(
+        return HomeUiState(
             isLoading = false,
-            hasSources = sources.isNotEmpty(),
+            hasSources = hasSources,
             continueWatching = m.progress,
             liveEvents = live,
             upcomingEvents = upcoming,
@@ -84,7 +125,7 @@ class HomeViewModel @Inject constructor(
             newSeries = m.series,
             nowMs = now,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+    }
 
     private data class Media(
         val progress: List<WatchProgress>,

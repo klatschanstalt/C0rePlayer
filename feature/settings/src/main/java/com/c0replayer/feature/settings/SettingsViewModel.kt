@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil3.SingletonImageLoader
 import com.c0replayer.core.common.AppResult
+import com.c0replayer.core.common.crash.CrashReportStore
 import com.c0replayer.core.common.text.UiText
 import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.database.C0reDatabase
@@ -81,7 +82,24 @@ class SettingsViewModel @Inject constructor(
     private val traktRepository: TraktRepository,
     private val syncScheduler: SyncScheduler,
     private val clock: Clock,
+    private val crashReports: CrashReportStore,
 ) : ViewModel() {
+
+    /** Letzter lokal gespeicherter Absturz-/Fehlerbericht (nur Anzeige/Teilen, kein Upload). */
+    private val _crashReport = MutableStateFlow<String?>(null)
+    val crashReport: StateFlow<String?> = _crashReport.asStateFlow()
+
+    init {
+        viewModelScope.launch { _crashReport.value = withContext(Dispatchers.IO) { crashReports.read() } }
+    }
+
+    fun clearCrashReport() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { crashReports.clear() }
+            _crashReport.value = null
+            _message.value = UiText.of(R.string.settings_msg_crash_report_deleted)
+        }
+    }
 
     val uiState: StateFlow<SettingsUiState> = combine(
         combine(sources.sources(), syncRepository.status, preferencesRepository.preferences) { s, st, p -> Triple(s, st, p) },

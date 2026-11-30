@@ -2,27 +2,28 @@ package com.c0replayer.feature.vod
 
 import android.text.format.Formatter
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.c0replayer.core.model.DownloadState
@@ -30,7 +31,10 @@ import com.c0replayer.core.model.OfflineDownload
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** Bild mit neutralem Platzhalter, falls keine URL vorhanden ist oder das Laden fehlschlägt. */
+/**
+ * Bild (Backdrop, Episoden-Vorschau, Download-Poster) mit ruhigem Verlaufs-Platzhalter wie die Poster des
+ * Designsystems, falls keine URL vorhanden ist oder das Laden fehlschlägt. Poster im Raster nutzen `PosterCard`.
+ */
 @Composable
 internal fun ArtworkImage(
     url: String?,
@@ -38,8 +42,9 @@ internal fun ArtworkImage(
     modifier: Modifier = Modifier,
     placeholderIcon: ImageVector = Icons.Filled.Movie,
 ) {
+    val colors = MaterialTheme.colorScheme
     Box(
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier = modifier.background(Brush.linearGradient(listOf(colors.surfaceContainerHigh, colors.surfaceContainerHighest))),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -56,29 +61,6 @@ internal fun ArtworkImage(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-    }
-}
-
-@Composable
-internal fun EmptyState(
-    icon: ImageVector,
-    title: String,
-    message: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
-        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        Text(
-            message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 
@@ -111,6 +93,12 @@ internal fun formatRating(rating: Double, locale: Locale): String = String.forma
 @ReadOnlyComposable
 internal fun ratingLabel(rating: Double): String = formatRating(rating, LocalConfiguration.current.locales[0])
 
+/** Kurzes Bewertungs-Badge für Poster, z. B. „★ 7,5“; `null` ohne (positive) Bewertung. */
+@Composable
+@ReadOnlyComposable
+internal fun ratingBadge(rating: Double?): String? =
+    rating?.takeIf { it > 0 }?.let { stringResource(R.string.vod_rating_badge, ratingLabel(it)) }
+
 @Composable
 @ReadOnlyComposable
 internal fun OfflineDownload.statusLabel(): String = when (state) {
@@ -136,3 +124,20 @@ internal fun OfflineDownload.sizeLabel(): String {
 
 /** Ein fehlgeschlagener Download darf erneut angestoßen werden, alle anderen Zustände nicht. */
 internal val OfflineDownload?.canEnqueue: Boolean get() = this == null || state == DownloadState.FAILED
+
+/**
+ * Zentriert einen Zustands-Hinweis (Leer/Fehler/Gesperrt) und macht ihn scrollbar, damit bei großer Schrift
+ * oder niedrigen TV-Fenstern nichts abgeschnitten wird.
+ */
+@Composable
+internal fun StateContainer(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight),
+            contentAlignment = Alignment.Center,
+        ) { content() }
+    }
+}

@@ -98,12 +98,18 @@ class CategoryEditorViewModel @Inject constructor(
         pendingLock = null
     }
 
+    /** Schrittweises Verschieben (Hoch/Runter-Tasten, D-Pad, Screenreader-Aktionen). */
     fun move(category: Category, delta: Int) {
-        val list = state.value.categories.toMutableList()
+        val list = state.value.categories
         val index = list.indexOfFirst { it.id == category.id }
-        val target = index + delta
-        if (index < 0 || target !in list.indices) return
-        list.add(target, list.removeAt(index))
-        viewModelScope.launch { repository.reorderCategories(list.map { it.id }) }
+        if (index < 0) return
+        val moved = list.moved(index, index + delta)
+        if (moved !== list) reorder(moved.map { it.id })
+    }
+
+    /** Übernimmt eine komplette neue Reihenfolge (Ende eines Drag & Drop). */
+    fun reorder(orderedIds: List<Long>) {
+        if (orderedIds == state.value.categories.map { it.id }) return
+        viewModelScope.launch { repository.reorderCategories(orderedIds) }
     }
 }

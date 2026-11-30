@@ -14,7 +14,20 @@ import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.c0replayer.core.common.time.LocalizedTimeFormat
+import com.c0replayer.core.datastore.UserPreferencesRepository
 import com.c0replayer.feature.livetv.R
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.first
+
+/** Zugriff auf Präferenzen ohne eigene Worker-Factory (der Worker wird per Reflexion erzeugt). */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface ReminderEntryPoint {
+    fun preferences(): UserPreferencesRepository
+}
 
 /** Zeigt die Erinnerung als Benachrichtigung; Tippen startet direkt den Sender. */
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -25,6 +38,13 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val title = inputData.getString(KEY_TITLE) ?: return Result.failure()
         val channelName = inputData.getString(KEY_CHANNEL_NAME).orEmpty()
         val start = inputData.getLong(KEY_START, 0)
+
+        // Einstellung „Sendungs-Erinnerungen“ aus: geplante Erinnerungen laufen still ab (keine Benachrichtigung).
+        val enabled = runCatching {
+            EntryPointAccessors.fromApplication(applicationContext, ReminderEntryPoint::class.java)
+                .preferences().preferences.first().remindersEnabled
+        }.getOrDefault(true)
+        if (!enabled) return Result.success()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED

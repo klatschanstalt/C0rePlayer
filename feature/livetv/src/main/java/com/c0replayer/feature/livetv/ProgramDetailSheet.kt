@@ -2,7 +2,8 @@ package com.c0replayer.feature.livetv
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,11 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.c0replayer.core.designsystem.focus.c0reFocusIndication
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.EpgProgram
 import com.c0replayer.core.common.time.LocalizedTimeFormat
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProgramDetailSheet(
     channel: Channel,
@@ -68,23 +70,23 @@ fun ProgramDetailSheet(
                 Text(it, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.height(20.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (airing) {
-                    Button(onClick = onWatch) {
+                    Button(onClick = onWatch, modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.extraLarge)) {
                         Icon(Icons.Filled.PlayArrow, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.livetv_watch_live))
                     }
                 }
                 if (catchupAvailable) {
-                    Button(onClick = onCatchup) {
+                    Button(onClick = onCatchup, modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.extraLarge)) {
                         Icon(Icons.Filled.History, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.livetv_watch_catchup))
                     }
                 }
                 if (future) {
-                    OutlinedButton(onClick = onToggleReminder) {
+                    OutlinedButton(onClick = onToggleReminder, modifier = Modifier.c0reFocusIndication(shape = MaterialTheme.shapes.extraLarge)) {
                         Icon(if (hasReminder) Icons.Filled.NotificationsOff else Icons.Filled.Notifications, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(if (hasReminder) R.string.livetv_reminder_remove else R.string.livetv_reminder_add))

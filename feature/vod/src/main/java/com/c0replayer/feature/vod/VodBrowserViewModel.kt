@@ -2,6 +2,12 @@ package com.c0replayer.feature.vod
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import androidx.paging.map
+import com.c0replayer.core.database.entity.asModel
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.VodRepository
 import com.c0replayer.core.datastore.ParentalSession
@@ -23,7 +29,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 
 data class VodBrowserUiState(
@@ -34,14 +39,11 @@ data class VodBrowserUiState(
     /** PIN-Tresor in dieser Sitzung entsperrt (gemeinsam mit Live-TV). */
     val unlocked: Boolean = false,
     val selection: VodSelection = VodSelection.New,
-    val items: List<VodItem> = emptyList(),
+    /** Kategorien/Sperren sind noch nicht geladen. Die Titel selbst kommen seitenweise über [VodBrowserViewModel.items]. */
     val isLoading: Boolean = true,
 ) {
     val selectionLocked: Boolean
         get() = VodBrowserFilter.isLocked(selection, VodBrowserFilter.effectiveLocked(lockedCategoryIds, unlocked))
-
-    /** Keine einzige Kategorie und keine Titel: Es wurde noch keine Quelle mit VOD-Inhalten eingerichtet. */
-    val hasNoContent: Boolean get() = !isLoading && categories.isEmpty() && items.isEmpty()
 }
 
 private data class BrowserContent(
@@ -85,24 +87,30 @@ class VodBrowserViewModel @Inject constructor(
         VodBrowserFilter.sanitize(map[k] ?: VodSelection.New, c.visible)
     }.distinctUntilChanged()
 
-    private val items: Flow<List<VodItem>?> = combine(kind, selection, content) { k, sel, c -> Triple(k, sel, c) }
-        .flatMapLatest { (k, sel, c) ->
-            when {
-                VodBrowserFilter.isLocked(sel, c.lockedIds) -> flowOf(emptyList())
-                sel is VodSelection.InCategory -> vodRepository.byCategory(sel.categoryId)
-                else -> vodRepository.recentlyAdded(k, NEW_LIMIT).map { VodBrowserFilter.visibleItems(it, c.restrictedIds) }
-            }.map<List<VodItem>, List<VodItem>?> { it }.onStart { emit(null) }
+    /** Titel des Rasters seitenweise (Room-PagingSource), überlebt Konfigurationswechsel über [cachedIn]. */
+    val items: Flow<PagingData<VodItem>> = combine(kind, selection, content) { k, sel, c ->
+        VodBrowserFilter.pageQuery(k, sel, c.restrictedIds, c.lockedIds)
+    }
+        .distinctUntilChanged()
+        .flatMapLatest { query ->
+            if (query == null) {
+                flowOf(PagingData.empty<VodItem>())
+            } else {
+                Pager(PagingConfig(pageSize = PAGE_SIZE, prefetchDistance = PAGE_SIZE / 2, enablePlaceholders = false)) {
+                    vodRepository.pagingSource(query)
+                }.flow.map { page -> page.map { it.asModel() } }
+            }
         }
+        .cachedIn(viewModelScope)
 
-    val uiState: StateFlow<VodBrowserUiState> = combine(kind, content, selection, items) { k, c, sel, list ->
+    val uiState: StateFlow<VodBrowserUiState> = combine(kind, content, selection) { k, c, sel ->
         VodBrowserUiState(
             kind = k,
             categories = c.visible,
             lockedCategoryIds = c.allLockedIds,
             unlocked = c.unlocked,
             selection = sel,
-            items = list.orEmpty(),
-            isLoading = list == null,
+            isLoading = false,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VodBrowserUiState())
 
@@ -141,6 +149,6 @@ class VodBrowserViewModel @Inject constructor(
     fun lockAgain() = parentalSession.lock()
 
     private companion object {
-        const val NEW_LIMIT = 200
+        const val PAGE_SIZE = 60
     }
 }

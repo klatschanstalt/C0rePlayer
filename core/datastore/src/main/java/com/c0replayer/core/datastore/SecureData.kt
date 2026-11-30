@@ -61,4 +61,6 @@ data class UserPreferences(
     val backgroundSync: SyncInterval = SyncInterval.H12,
     val syncWifiOnly: Boolean = false,
     val lastSearchQueries: List<String> = emptyList(),
+    /** Blendet fortgeschrittene Einstellungen (Puffer, Decoder, Tunneling, User-Agent …) ein. Neu, daher mit Default. */
+    val expertMode: Boolean = false,
 )

@@ -1,5 +1,6 @@
 package com.c0replayer.core.database.dao
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
@@ -21,6 +22,21 @@ interface VodDao {
 
     @Query("SELECT * FROM vod_items WHERE kind = :kind ORDER BY title COLLATE NOCASE LIMIT :limit OFFSET :offset")
     suspend fun getPage(kind: ContentKind, limit: Int, offset: Int): List<VodItemEntity>
+
+    /** Paging: alle Titel einer Art, neueste zuerst (Index kind+addedAt); `id` macht die Reihenfolge stabil. */
+    @Query("SELECT * FROM vod_items WHERE kind = :kind ORDER BY addedAt DESC, id DESC")
+    fun pagingRecentlyAdded(kind: ContentKind): PagingSource<Int, VodItemEntity>
+
+    /** Wie [pagingRecentlyAdded], aber ohne Titel aus [excludedCategoryIds] (gesperrt/ausgeblendet). */
+    @Query(
+        "SELECT * FROM vod_items WHERE kind = :kind AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds)) " +
+            "ORDER BY addedAt DESC, id DESC",
+    )
+    fun pagingRecentlyAddedExcluding(kind: ContentKind, excludedCategoryIds: List<Long>): PagingSource<Int, VodItemEntity>
+
+    /** Paging: Titel einer Kategorie alphabetisch (Index categoryId+title). */
+    @Query("SELECT * FROM vod_items WHERE categoryId = :categoryId ORDER BY title COLLATE NOCASE, id")
+    fun pagingByCategory(categoryId: Long): PagingSource<Int, VodItemEntity>
 
     @Query("SELECT * FROM vod_items WHERE id = :id")
     suspend fun getById(id: Long): VodItemEntity?

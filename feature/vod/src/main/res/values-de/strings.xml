@@ -67,4 +67,12 @@
     </plurals>
     <string name="vod_pin_locked_out">Zu viele Fehlversuche. Gesperrt bis %1$s</string>
     <string name="vod_pin_unlock">Entsperren</string>
+
+    <!-- Paket 5: Paging, Zweispalten-Layout, Zustände -->
+    <string name="vod_rating_badge">★ %1$s</string>
+    <string name="vod_select_title_title">Titel auswählen</string>
+    <string name="vod_select_title_message">Hier erscheinen Details, Wiedergabe und Downloads des gewählten Titels.</string>
+    <string name="vod_load_failed">Die Titel konnten nicht geladen werden.</string>
+    <string name="vod_load_more_failed">Weitere Titel konnten nicht geladen werden.</string>
+    <string name="vod_downloads_loading">Downloads werden geladen</string>
 </resources>

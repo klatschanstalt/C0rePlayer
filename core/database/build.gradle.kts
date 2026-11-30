@@ -21,6 +21,9 @@ dependencies {
     implementation(project(":core:common"))
     api(libs.room.runtime)
     implementation(libs.room.ktx)
+    // Paging 3: PagingSource-Abfragen für die VOD-Raster (PagingSource/PagingData erscheinen in der öffentlichen API).
+    api(libs.androidx.paging.common)
+    implementation(libs.room.paging)
     implementation(libs.kotlinx.coroutines.android)
     ksp(libs.room.compiler)
     testImplementation(libs.junit)

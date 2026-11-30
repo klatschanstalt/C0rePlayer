@@ -20,4 +20,10 @@
     <string name="search_program_gone">This programme is no longer in the EPG.</string>
     <string name="search_program_no_channel">No matching channel was found for this programme.</string>
     <string name="search_program_no_catchup">Catch-up playback of “%1$s” is not available on “%2$s”.</string>
+
+    <!-- Paket 5: Zustände -->
+    <string name="search_intro_title">Search everything</string>
+    <string name="search_no_results_title">No results</string>
+    <string name="search_loading">Searching</string>
+    <string name="search_history_entry">Search again for “%1$s”</string>
 </resources>

@@ -13,7 +13,7 @@
     <string name="livetv_favorites">Favoriten</string>
     <string name="livetv_locked">Gesperrt</string>
     <string name="livetv_category_locked_hint">Diese Kategorie ist per PIN gesperrt.</string>
-    <string name="livetv_no_favorites">Noch keine Favoriten. Tippe auf den Stern neben einem Sender.</string>
+    <string name="livetv_no_favorites">Tippe auf den Stern neben einem Sender oder drücke ihn lange.</string>
     <string name="livetv_category_empty">Keine Sender in dieser Kategorie.</string>
     <string name="livetv_favorite_remove">Favorit entfernen</string>
     <string name="livetv_favorite_add">Als Favorit markieren</string>
@@ -58,4 +58,16 @@
 
     <string name="livetv_reminder_channel_name">Sendungs-Erinnerungen</string>
     <string name="livetv_reminder_channel_description">Benachrichtigt vor dem Start vorgemerkter Sendungen</string>
+    <string name="livetv_pin_hint">4 bis 8 Ziffern</string>
+    <string name="livetv_load_error">Die Sender konnten nicht geladen werden.</string>
+    <string name="livetv_empty_title">Noch keine Sender</string>
+    <string name="livetv_no_favorites_title">Noch keine Favoriten</string>
+    <string name="livetv_category_empty_title">Hier ist nichts</string>
+    <string name="livetv_live_badge">LIVE</string>
+    <string name="livetv_epg_yesterday">Gestern</string>
+    <string name="livetv_epg_today">Heute</string>
+    <string name="livetv_epg_tomorrow">Morgen</string>
+    <string name="livetv_editor_empty_title">Keine Kategorien</string>
+    <string name="livetv_editor_empty">Kategorien erscheinen hier, sobald eine Quelle abgeglichen wurde.</string>
+    <string name="livetv_editor_drag_hint">Zeile lange drücken und ziehen, um die Reihenfolge zu ändern – oder die Pfeiltasten nutzen.</string>
 </resources>

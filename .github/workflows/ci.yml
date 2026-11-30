@@ -42,15 +42,16 @@ jobs:
         run: ./gradlew testDebugUnitTest :app-mobile:assembleDebug --no-daemon
 
       # Designsystem-Galerie (LIGHT/DARK/OLED) als PNGs aufnehmen; reiner Render-Lauf ohne Vergleich.
+      # Alle Module mit Roborazzi-Plugin (Designsystem, Feature-Screens, App-Shell).
       - name: Design-Screenshots (Roborazzi)
-        run: ./gradlew :core:designsystem:recordRoborazziDebug --no-daemon
+        run: ./gradlew recordRoborazziDebug --no-daemon
 
       - name: Upload Design-Screenshots
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: design-screenshots
-          path: core/designsystem/build/outputs/roborazzi
+          path: '**/build/outputs/roborazzi/*.png'
           retention-days: 14
           if-no-files-found: warn
 
