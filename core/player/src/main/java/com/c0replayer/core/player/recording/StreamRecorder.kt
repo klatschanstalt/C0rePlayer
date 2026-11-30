@@ -1,6 +1,6 @@
 package com.c0replayer.core.player.recording
 
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
@@ -84,7 +84,7 @@ class StreamRecorder @Inject constructor(
         while (currentCoroutineContext().isActive && now() < request.endAtMs) {
             val source = factory.createDataSource()
             try {
-                source.open(DataSpec(Uri.parse(request.url)))
+                source.open(DataSpec(request.url.toUri()))
                 failures = 0
                 while (currentCoroutineContext().isActive && now() < request.endAtMs) {
                     val read = source.read(buffer, 0, buffer.size)

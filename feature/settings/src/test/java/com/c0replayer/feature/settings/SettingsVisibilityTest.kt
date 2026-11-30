@@ -9,7 +9,7 @@ import org.junit.Test
 
 class SettingsVisibilityTest {
 
-    private val expertKeys = listOf(SettingKey.DECODER, SettingKey.BUFFER, SettingKey.TUNNELING, SettingKey.MAX_RECONNECTS)
+    private val expertKeys = listOf(SettingKey.DECODER, SettingKey.BUFFER, SettingKey.TUNNELING, SettingKey.FRAME_RATE, SettingKey.MAX_RECONNECTS)
 
     private fun all(prefs: UserPreferences, sdk: Int = 35, sources: Int = 1): List<SettingKey> =
         SettingsSection.entries.flatMap { visibleSettings(it, prefs, sources, sdk) }
