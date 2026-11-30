@@ -1,0 +1,12 @@
+<resources>
+    <!-- Absturzbericht-Dialog in :app-mobile (der Bericht selbst bleibt unübersetzt). -->
+    <string name="crash_dialog_title_fatal">C0rePlayer closed unexpectedly</string>
+    <string name="crash_dialog_title_error">Playback error logged</string>
+    <string name="crash_dialog_message">The following report contains no passwords or credentials. Copy it to report the error.</string>
+    <string name="crash_dialog_copy">Copy</string>
+    <string name="crash_dialog_share">Share</string>
+    <string name="crash_dialog_discard">Discard</string>
+    <string name="crash_dialog_clip_label">C0rePlayer crash report</string>
+    <string name="crash_dialog_copied">Report copied</string>
+    <string name="crash_dialog_share_title">Share report</string>
+</resources>

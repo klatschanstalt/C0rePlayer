@@ -16,6 +16,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import com.c0replayer.feature.home.HomeRoute as HomeScreenRoute
 import com.c0replayer.feature.playerui.multiview.MultiViewRoute as MultiViewScreen
 import com.c0replayer.feature.playerui.PlayerArgs
@@ -49,8 +50,9 @@ fun C0reApp(navController: NavHostController = rememberNavController()) {
                 item(
                     selected = selected,
                     onClick = { navController.navigateTopLevel(top) },
-                    icon = { Icon(top.icon, contentDescription = top.label) },
-                    label = { Text(top.label) },
+                    // Die sichtbare Beschriftung benennt das Ziel bereits – das Icon ist rein dekorativ.
+                    icon = { Icon(top.icon, contentDescription = null) },
+                    label = { Text(stringResource(top.labelRes)) },
                 )
             }
         },

@@ -38,7 +38,8 @@ class SearchLogicTest {
     fun `sections keep fixed order and drop empty ones`() {
         val sections = SearchSections.build(results, SearchFilter.ALL)
 
-        assertThat(sections.map { it.title }).containsExactly("Sender", "Filme", "Serien").inOrder()
+        assertThat(sections.map { it.type })
+            .containsExactly(SearchResultType.CHANNEL, SearchResultType.MOVIE, SearchResultType.SERIES).inOrder()
     }
 
     @Test

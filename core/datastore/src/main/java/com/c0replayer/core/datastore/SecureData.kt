@@ -48,7 +48,12 @@ enum class SyncInterval(val hours: Long) { OFF(0), H6(6), H12(12), H24(24) }
 data class UserPreferences(
     val player: PlayerSettings = PlayerSettings(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
+    /** Standard: Markenpalette „C0re Glass“; Dynamic Color (Android 12+) ist optional. */
+    val dynamicColor: Boolean = false,
+    /** Reines Schwarz für OLED-Displays im Dark Mode. */
+    val oledBlack: Boolean = false,
+    /** Glaseffekte (Hintergrundunschärfe); auf schwachen Geräten greift unabhängig davon der Fallback. */
+    val glassEffects: Boolean = true,
     val remindersEnabled: Boolean = true,
     val reminderLeadMinutes: Int = 5,
     val hideLockedCategories: Boolean = false,

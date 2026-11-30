@@ -22,26 +22,27 @@ object SearchQuery {
     }
 }
 
-enum class SearchFilter(val label: String) {
-    ALL("Alle"),
-    CHANNELS("Sender"),
-    PROGRAMS("Sendungen"),
-    MOVIES("Filme"),
-    SERIES("Serien"),
+/** Filter-Chips der Suche. Beschriftungen liefert die UI über String-Ressourcen (siehe SearchScreen). */
+enum class SearchFilter {
+    ALL,
+    CHANNELS,
+    PROGRAMS,
+    MOVIES,
+    SERIES,
 }
 
+/** Eine Trefferliste je Typ; die Überschrift wird in der UI aus [type] abgeleitet (sprachneutral). */
 data class SearchSection(
     val type: SearchResultType,
-    val title: String,
     val results: List<SearchResult>,
 )
 
 object SearchSections {
     private fun sectionsOf(results: SearchResults): List<SearchSection> = listOf(
-        SearchSection(SearchResultType.CHANNEL, "Sender", results.channels),
-        SearchSection(SearchResultType.PROGRAM, "Sendungen", results.programs),
-        SearchSection(SearchResultType.MOVIE, "Filme", results.movies),
-        SearchSection(SearchResultType.SERIES, "Serien", results.series),
+        SearchSection(SearchResultType.CHANNEL, results.channels),
+        SearchSection(SearchResultType.PROGRAM, results.programs),
+        SearchSection(SearchResultType.MOVIE, results.movies),
+        SearchSection(SearchResultType.SERIES, results.series),
     )
 
     private fun SearchFilter.matches(type: SearchResultType): Boolean = when (this) {

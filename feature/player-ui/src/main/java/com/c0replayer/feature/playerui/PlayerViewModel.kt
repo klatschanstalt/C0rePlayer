@@ -33,12 +33,13 @@ import com.c0replayer.core.datastore.ParentalSession
 import com.c0replayer.feature.playerui.gesture.ChannelZap
 import kotlinx.coroutines.flow.combine
 import com.c0replayer.core.common.crash.CrashReportStore
+import android.content.Context
 import com.c0replayer.core.common.crash.SensitiveDataRedactor
+import com.c0replayer.core.common.text.UiText
+import com.c0replayer.core.common.time.LocalizedTimeFormat
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.text.DateFormat
-import java.util.Date
-import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -64,7 +65,7 @@ data class PlayerArgs(
 /** Zustand außerhalb der Engine: Auflösung der Argumente und EPG-Infos für Live-Sender. */
 data class PlayerScreenState(
     val isResolving: Boolean = false,
-    val resolveError: String? = null,
+    val resolveError: UiText? = null,
     val channel: Channel? = null,
     val nowProgram: EpgProgram? = null,
     val nextProgram: EpgProgram? = null,
@@ -75,7 +76,7 @@ data class SubtitleSearchState(
     val isSearching: Boolean = false,
     val results: List<SubtitleResult> = emptyList(),
     val downloadingFileId: Long? = null,
-    val message: String? = null,
+    val message: UiText? = null,
     val hasSearched: Boolean = false,
 )
 
@@ -96,6 +97,8 @@ class PlayerViewModel @Inject constructor(
     private val crashReports: CrashReportStore,
     parentalSession: ParentalSession,
     val pipState: PictureInPictureState,
+    /** Nur für Texte der MediaSession-Metadaten (Benachrichtigung/Sperrbildschirm), die als fertige Strings benötigt werden. */
+    @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
 
     /** Senderliste für den schnellen Senderwechsel (ohne gesperrte Kategorien, solange der PIN-Tresor zu ist). */
@@ -169,7 +172,7 @@ class PlayerViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 crashReports.record(e, fatal = false)
-                Resolution.Failure("Wiedergabe konnte nicht vorbereitet werden (${e::class.java.simpleName})")
+                Resolution.Failure(UiText.of(R.string.playerui_error_prepare, e::class.java.simpleName))
             }
             when (result) {
                 is Resolution.Failure -> _screen.update { it.copy(isResolving = false, resolveError = result.message) }
@@ -183,7 +186,13 @@ class PlayerViewModel @Inject constructor(
                         // Statt die App zu beenden: Fehler anzeigen und Bericht für "Kopieren" speichern.
                         crashReports.record(e, fatal = false)
                         _screen.update {
-                            it.copy(resolveError = "Wiedergabe konnte nicht gestartet werden (${e::class.java.simpleName}: ${SensitiveDataRedactor.redact(e.message.orEmpty()).take(120)})")
+                            it.copy(
+                                resolveError = UiText.of(
+                                    R.string.playerui_error_start,
+                                    e::class.java.simpleName,
+                                    SensitiveDataRedactor.redact(e.message.orEmpty()).take(120),
+                                ),
+                            )
                         }
                         return@launch
                     }
@@ -195,7 +204,7 @@ class PlayerViewModel @Inject constructor(
 
     private sealed interface Resolution {
         data class Ready(val request: PlaybackRequest, val liveChannel: Channel? = null) : Resolution
-        data class Failure(val message: String) : Resolution
+        data class Failure(val message: UiText) : Resolution
     }
 
     private suspend fun resolve(args: PlayerArgs): Resolution = when {
@@ -204,16 +213,16 @@ class PlayerViewModel @Inject constructor(
         args.vodId != 0L -> resolveMovie(args.vodId)
         args.episodeId != 0L -> resolveEpisode(args.episodeId)
         !args.progressKey.isNullOrBlank() -> resolveProgress(args.progressKey)
-        else -> Resolution.Failure("Kein Inhalt ausgewählt")
+        else -> Resolution.Failure(UiText.of(R.string.playerui_error_no_content))
     }
 
     private suspend fun resolveLive(channelId: Long): Resolution {
-        val channel = liveRepository.getChannel(channelId) ?: return Resolution.Failure("Sender nicht gefunden")
+        val channel = liveRepository.getChannel(channelId) ?: return Resolution.Failure(UiText.of(R.string.playerui_error_channel_not_found))
         val stream = contentResolver.resolvePlayback(channel.sourceId, channel.streamUrl) ?: return unresolvable()
         val request = PlaybackRequest(
             url = stream.url,
             title = channel.name,
-            subtitle = channel.number?.let { "Kanal $it" },
+            subtitle = channel.number?.let { appContext.getString(R.string.playerui_channel_number, it) },
             artworkUrl = channel.logoUrl,
             isLive = true,
             contentKey = WatchProgress.keyFor(ProgressType.LIVE, channel.id),
@@ -226,10 +235,10 @@ class PlayerViewModel @Inject constructor(
     }
 
     private suspend fun resolveCatchup(channelId: Long, programId: Long): Resolution {
-        val channel = liveRepository.getChannel(channelId) ?: return Resolution.Failure("Sender nicht gefunden")
-        val program = liveRepository.program(programId) ?: return Resolution.Failure("Sendung nicht gefunden")
+        val channel = liveRepository.getChannel(channelId) ?: return Resolution.Failure(UiText.of(R.string.playerui_error_channel_not_found))
+        val program = liveRepository.program(programId) ?: return Resolution.Failure(UiText.of(R.string.playerui_error_program_not_found))
         val url = catchupUrlBuilder.build(channel, program.startMs, program.endMs, clock.nowMs())
-            ?: return Resolution.Failure("Für diese Sendung ist kein Catch-up verfügbar")
+            ?: return Resolution.Failure(UiText.of(R.string.playerui_error_no_catchup))
         val stream = contentResolver.resolvePlayback(channel.sourceId, url) ?: return unresolvable()
         val request = PlaybackRequest(
             url = stream.url,
@@ -247,8 +256,8 @@ class PlayerViewModel @Inject constructor(
     }
 
     private suspend fun resolveMovie(vodId: Long): Resolution {
-        val item = vodRepository.getItem(vodId) ?: return Resolution.Failure("Film nicht gefunden")
-        val url = item.streamUrl?.takeIf { it.isNotBlank() } ?: return Resolution.Failure("Für diesen Titel ist kein Stream hinterlegt")
+        val item = vodRepository.getItem(vodId) ?: return Resolution.Failure(UiText.of(R.string.playerui_error_movie_not_found))
+        val url = item.streamUrl?.takeIf { it.isNotBlank() } ?: return Resolution.Failure(UiText.of(R.string.playerui_error_no_stream))
         val stream = contentResolver.resolvePlayback(item.sourceId, url) ?: return unresolvable()
         val request = PlaybackRequest(
             url = stream.url,
@@ -266,7 +275,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     private suspend fun resolveEpisode(episodeId: Long): Resolution {
-        val episode = vodRepository.getEpisode(episodeId) ?: return Resolution.Failure("Episode nicht gefunden")
+        val episode = vodRepository.getEpisode(episodeId) ?: return Resolution.Failure(UiText.of(R.string.playerui_error_episode_not_found))
         val series = vodRepository.getItem(episode.seriesId)
         val stream = contentResolver.resolvePlayback(episode.sourceId, episode.streamUrl) ?: return unresolvable()
         val request = PlaybackRequest(
@@ -313,24 +322,26 @@ class PlayerViewModel @Inject constructor(
 
     /** Ohne gespeicherten Fortschritt (z. B. aus der Download-Liste): Schlüssel `"{type}:{id}"` selbst auswerten. */
     private suspend fun resolveFromKey(key: String): Resolution {
-        val (type, id) = PlayerText.parseProgressKey(key) ?: return Resolution.Failure("Eintrag nicht mehr vorhanden")
+        val (type, id) = PlayerText.parseProgressKey(key) ?: return Resolution.Failure(UiText.of(R.string.playerui_error_entry_gone))
         return when (type) {
             ProgressType.MOVIE -> resolveMovie(id)
             ProgressType.EPISODE -> resolveEpisode(id)
             ProgressType.LIVE -> resolveLive(id)
             ProgressType.CATCHUP -> {
-                val program = liveRepository.program(id) ?: return Resolution.Failure("Sendung nicht gefunden")
+                val program = liveRepository.program(id) ?: return Resolution.Failure(UiText.of(R.string.playerui_error_program_not_found))
                 val channel = liveRepository.channelForEpgId(program.epgChannelId)
-                    ?: return Resolution.Failure("Sender nicht gefunden")
+                    ?: return Resolution.Failure(UiText.of(R.string.playerui_error_channel_not_found))
                 resolveCatchup(channel.id, program.id)
             }
         }
     }
 
-    private fun unresolvable() = Resolution.Failure("Stream konnte nicht aufgelöst werden")
+    private fun unresolvable() = Resolution.Failure(UiText.of(R.string.playerui_error_unresolvable))
 
-    private fun formatAiring(startMs: Long): String =
-        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault()).format(Date(startMs))
+    private fun formatAiring(startMs: Long): String {
+        val locale = appContext.resources.configuration.locales[0]
+        return LocalizedTimeFormat.format(LocalizedTimeFormat.dateTime(locale), startMs)
+    }
 
     /** Aktualisiert „Jetzt läuft“/„Danach“ für den Live-Sender, sobald eine Sendung endet (spätestens jede Minute). */
     private fun observeEpg(epgChannelId: String) {
@@ -384,7 +395,7 @@ class PlayerViewModel @Inject constructor(
     fun searchSubtitles(query: String, language: String) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
-            _subtitleSearch.update { it.copy(message = "Bitte einen Suchbegriff eingeben") }
+            _subtitleSearch.update { it.copy(message = UiText.of(R.string.playerui_subtitles_enter_query)) }
             return
         }
         viewModelScope.launch {
@@ -397,11 +408,11 @@ class PlayerViewModel @Inject constructor(
                         isSearching = false,
                         hasSearched = true,
                         results = result.data.sortedByDescending { r -> r.downloadCount },
-                        message = if (result.data.isEmpty()) "Keine Untertitel gefunden" else null,
+                        message = if (result.data.isEmpty()) UiText.of(R.string.playerui_subtitles_none_found) else null,
                     )
                 }
                 is AppResult.Error -> _subtitleSearch.update {
-                    it.copy(isSearching = false, hasSearched = true, results = emptyList(), message = result.message)
+                    it.copy(isSearching = false, hasSearched = true, results = emptyList(), message = UiText.Raw(result.message))
                 }
             }
         }
@@ -427,10 +438,11 @@ class PlayerViewModel @Inject constructor(
                             label = "OpenSubtitles · ${name.ifBlank { result.language }}",
                         ),
                     )
-                    val remaining = file.remaining?.let { " (noch $it Downloads heute)" }.orEmpty()
-                    _subtitleSearch.update { it.copy(downloadingFileId = null, message = "Untertitel geladen$remaining") }
+                    val loaded = file.remaining?.let { UiText.Plural(R.plurals.playerui_subtitles_loaded_remaining, it) }
+                        ?: UiText.of(R.string.playerui_subtitles_loaded)
+                    _subtitleSearch.update { it.copy(downloadingFileId = null, message = loaded) }
                 }
-                is AppResult.Error -> _subtitleSearch.update { it.copy(downloadingFileId = null, message = download.message) }
+                is AppResult.Error -> _subtitleSearch.update { it.copy(downloadingFileId = null, message = UiText.Raw(download.message)) }
             }
         }
     }

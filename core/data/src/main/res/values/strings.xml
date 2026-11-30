@@ -1,5 +1,5 @@
 <resources>
-    <string name="sync_channel_name">Synchronisierung</string>
-    <string name="sync_channel_description">Fortschritt beim Abgleich der Quellen</string>
-    <string name="sync_notification_title">Quellen werden synchronisiert …</string>
+    <string name="sync_channel_name">Synchronization</string>
+    <string name="sync_channel_description">Progress while syncing sources</string>
+    <string name="sync_notification_title">Syncing sources …</string>
 </resources>

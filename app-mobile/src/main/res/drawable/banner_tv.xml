@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android-TV-Banner (320×180 dp). Vektor liegt in :core:designsystem (c0re_banner), damit Screenshot-Tests ihn rendern. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="320dp"
+        android:height="180dp"
+        android:drawable="@drawable/c0re_banner" />
+</layer-list>

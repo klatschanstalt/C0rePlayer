@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
@@ -23,12 +24,14 @@ import com.c0replayer.core.player.pip.PictureInPictureState
 import kotlinx.coroutines.flow.first
 import androidx.navigation.compose.rememberNavController
 import com.c0replayer.core.common.crash.CrashReportStore
+import com.c0replayer.core.datastore.ThemeMode
 import com.c0replayer.core.datastore.UserPreferences
 import com.c0replayer.core.datastore.UserPreferencesRepository
+import com.c0replayer.core.designsystem.theme.C0reTheme
+import com.c0replayer.core.designsystem.theme.C0reThemeMode
 import com.c0replayer.feature.livetv.reminder.ReminderWorker
 import com.c0replayer.mobile.navigation.C0reApp
 import com.c0replayer.mobile.navigation.PlayerRoute
-import com.c0replayer.mobile.ui.C0reTheme
 import com.c0replayer.mobile.ui.CrashReportDialog
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -51,6 +54,8 @@ class MainActivity : ComponentActivity() {
     private var pendingChannelId by mutableStateOf<Long?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Vor super.onCreate: wechselt von Theme.C0re.Starting auf das App-Theme (Splash auch auf API 29/30).
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleIntent(intent)
@@ -72,7 +77,12 @@ class MainActivity : ComponentActivity() {
                     pendingChannelId = null
                 }
             }
-            C0reTheme(prefs.themeMode, prefs.dynamicColor) {
+            C0reTheme(
+                themeMode = prefs.themeMode.toC0reThemeMode(),
+                dynamicColor = prefs.dynamicColor,
+                oledBlack = prefs.oledBlack,
+                glassEnabled = prefs.glassEffects,
+            ) {
                 C0reApp(navController)
                 pendingCrashReport?.let { report ->
                     CrashReportDialog(report) {
@@ -117,4 +127,11 @@ class MainActivity : ComponentActivity() {
             intent.getLongExtra(ReminderWorker.EXTRA_CHANNEL_ID, 0).takeIf { it > 0 }?.let { pendingChannelId = it }
         }
     }
+}
+
+/** Gespeicherte Präferenz (Schlüssel/Werte unverändert) → Designsystem-Modus. */
+private fun ThemeMode.toC0reThemeMode(): C0reThemeMode = when (this) {
+    ThemeMode.SYSTEM -> C0reThemeMode.SYSTEM
+    ThemeMode.LIGHT -> C0reThemeMode.LIGHT
+    ThemeMode.DARK -> C0reThemeMode.DARK
 }

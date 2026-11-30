@@ -67,8 +67,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.c0replayer.core.model.SearchResult
 import com.c0replayer.core.model.SearchResultType
-import java.text.DateFormat
-import java.util.Date
+import androidx.annotation.StringRes
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import com.c0replayer.core.common.time.LocalizedTimeFormat
 
 @Composable
 fun SearchRoute(onPlayChannel: (channelId: Long) -> Unit, onPlayCatchup: (channelId: Long, programId: Long) -> Unit, onOpenVod: (vodId: Long) -> Unit) {
@@ -76,6 +79,7 @@ fun SearchRoute(onPlayChannel: (channelId: Long) -> Unit, onPlayCatchup: (channe
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val queryText by viewModel.queryText.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalResources.current
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -83,7 +87,7 @@ fun SearchRoute(onPlayChannel: (channelId: Long) -> Unit, onPlayCatchup: (channe
                 is SearchEvent.PlayChannel -> onPlayChannel(event.channelId)
                 is SearchEvent.PlayCatchup -> onPlayCatchup(event.channelId, event.programId)
                 is SearchEvent.OpenVod -> onOpenVod(event.vodId)
-                is SearchEvent.Message -> snackbarHostState.showSnackbar(event.text)
+                is SearchEvent.Message -> snackbarHostState.showSnackbar(event.text.resolve(resources))
             }
         }
     }
@@ -136,11 +140,11 @@ internal fun SearchScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
                     .focusRequester(focusRequester),
-                placeholder = { Text("Sender, Sendungen, Filme, Serien …") },
+                placeholder = { Text(stringResource(R.string.search_placeholder)) },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 trailingIcon = {
                     if (queryText.isNotEmpty()) {
-                        IconButton(onClick = onClear) { Icon(Icons.Filled.Close, contentDescription = "Eingabe löschen") }
+                        IconButton(onClick = onClear) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.search_clear_input)) }
                     }
                 },
                 singleLine = true,
@@ -165,15 +169,15 @@ internal fun SearchScreen(
                     when {
                         state.status == SearchStatus.Error -> CenteredMessage(
                             Icons.Filled.SearchOff,
-                            "Die Suche ist fehlgeschlagen. Bitte versuche es erneut.",
+                            stringResource(R.string.search_failed),
                         )
                         state.lastResults == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                         state.sections.isEmpty() && !loading -> CenteredMessage(
                             Icons.Filled.SearchOff,
                             if (state.counts[SearchFilter.ALL] == 0) {
-                                "Keine Treffer für „${state.lastResults.query}“."
+                                stringResource(R.string.search_no_results_for, state.lastResults.query)
                             } else {
-                                "Keine Treffer in dieser Kategorie."
+                                stringResource(R.string.search_no_results_in_category)
                             },
                         )
                         else -> ResultList(state.sections, onOpen)
@@ -195,7 +199,10 @@ private fun FilterRow(state: SearchUiState, onSelectFilter: (SearchFilter) -> Un
             FilterChip(
                 selected = state.filter == filter,
                 onClick = { onSelectFilter(filter) },
-                label = { Text(if (count != null) "${filter.label} ($count)" else filter.label) },
+                label = {
+                    val label = stringResource(filter.labelRes)
+                    Text(if (count != null) stringResource(R.string.search_label_with_count, label, count) else label)
+                },
             )
         }
     }
@@ -206,7 +213,7 @@ private fun HistoryList(history: List<String>, onEntry: (String) -> Unit, onClea
     if (history.isEmpty()) {
         CenteredMessage(
             Icons.Filled.Search,
-            "Durchsuche Sender, EPG-Sendungen, Filme und Serien aller deiner Quellen gleichzeitig.",
+            stringResource(R.string.search_intro),
         )
         return
     }
@@ -217,11 +224,11 @@ private fun HistoryList(history: List<String>, onEntry: (String) -> Unit, onClea
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Letzte Suchen",
+                    stringResource(R.string.search_recent),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onClear) { Text("Verlauf löschen") }
+                TextButton(onClick = onClear) { Text(stringResource(R.string.search_clear_history)) }
             }
         }
         items(history, key = { "history-$it" }) { entry ->
@@ -240,7 +247,7 @@ private fun ResultList(sections: List<SearchSection>, onOpen: (SearchResult) -> 
         sections.forEach { section ->
             item(key = "section-${section.type}") {
                 Text(
-                    text = "${section.title} (${section.results.size})",
+                    text = stringResource(R.string.search_label_with_count, stringResource(section.type.titleRes), section.results.size),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
@@ -256,8 +263,13 @@ private fun ResultList(sections: List<SearchSection>, onOpen: (SearchResult) -> 
 
 @Composable
 private fun ResultRow(result: SearchResult, onClick: () -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    val startFormat = remember(locale) { LocalizedTimeFormat.dateTime(locale) }
     val supporting = when (result.type) {
-        SearchResultType.PROGRAM -> listOfNotNull(result.startMs?.let(::formatStart), result.subtitle?.takeIf { it.isNotBlank() })
+        SearchResultType.PROGRAM -> listOfNotNull(
+            result.startMs?.let { LocalizedTimeFormat.format(startFormat, it) },
+            result.subtitle?.takeIf { it.isNotBlank() },
+        )
         else -> listOfNotNull(result.subtitle?.takeIf { it.isNotBlank() })
     }.joinToString(" · ")
     ListItem(
@@ -304,8 +316,24 @@ private fun iconFor(type: SearchResultType): ImageVector = when (type) {
     SearchResultType.SERIES -> Icons.Filled.Tv
 }
 
-private fun formatStart(startMs: Long): String =
-    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(startMs))
+@get:StringRes
+private val SearchFilter.labelRes: Int
+    get() = when (this) {
+        SearchFilter.ALL -> R.string.search_filter_all
+        SearchFilter.CHANNELS -> R.string.search_type_channels
+        SearchFilter.PROGRAMS -> R.string.search_type_programs
+        SearchFilter.MOVIES -> R.string.search_type_movies
+        SearchFilter.SERIES -> R.string.search_type_series
+    }
+
+@get:StringRes
+private val SearchResultType.titleRes: Int
+    get() = when (this) {
+        SearchResultType.CHANNEL -> R.string.search_type_channels
+        SearchResultType.PROGRAM -> R.string.search_type_programs
+        SearchResultType.MOVIE -> R.string.search_type_movies
+        SearchResultType.SERIES -> R.string.search_type_series
+    }
 
 @Composable
 private fun CenteredMessage(icon: ImageVector, text: String) {

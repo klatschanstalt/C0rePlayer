@@ -13,8 +13,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import java.text.DateFormat
-import java.util.Date
+import com.c0replayer.core.common.time.LocalizedTimeFormat
+import com.c0replayer.feature.livetv.R
 
 /** Zeigt die Erinnerung als Benachrichtigung; Tippen startet direkt den Sender. */
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -41,7 +41,8 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val pending = launch?.let {
             PendingIntent.getActivity(applicationContext, programId.toInt(), it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
-        val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(start))
+        val locale = applicationContext.resources.configuration.locales[0]
+        val time = LocalizedTimeFormat.format(LocalizedTimeFormat.time(locale), start)
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(title)
@@ -66,15 +67,17 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         const val ACTION_PLAY_CHANNEL = "com.c0replayer.action.PLAY_CHANNEL"
         const val EXTRA_CHANNEL_ID = "com.c0replayer.extra.CHANNEL_ID"
 
+        /**
+         * Legt den Benachrichtigungskanal an bzw. aktualisiert Name und Beschreibung in der aktuellen Sprache
+         * (`createNotificationChannel` ändert bei bestehenden Kanälen nur Texte, nicht die vom Nutzer gewählte Wichtigkeit).
+         */
         fun ensureChannel(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java)
-            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
-                manager.createNotificationChannel(
-                    NotificationChannel(CHANNEL_ID, "Sendungs-Erinnerungen", NotificationManager.IMPORTANCE_HIGH).apply {
-                        description = "Benachrichtigt vor dem Start vorgemerkter Sendungen"
-                    },
-                )
-            }
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, context.getString(R.string.livetv_reminder_channel_name), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = context.getString(R.string.livetv_reminder_channel_description)
+                },
+            )
         }
     }
 }

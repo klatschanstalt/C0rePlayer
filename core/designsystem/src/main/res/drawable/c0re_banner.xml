@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TV-Banner 320×180 dp: Marken-Verlauf, Logo links, Schriftzug „C0RE“ als Kontur-Pfade (keine Schriftart). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="320"
+                android:endY="180"
+                android:startColor="#FF6D5EF5"
+                android:endColor="#FF19C3E6" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="70"
+                android:centerY="40"
+                android:gradientRadius="200"
+                android:startColor="#33FFFFFF"
+                android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <group
+        android:scaleX="1.5"
+        android:scaleY="1.5"
+        android:translateX="-11"
+        android:translateY="9">
+        <group android:translateY="1.5">
+            <path
+                android:fillColor="#40150C66"
+                android:fillType="evenOdd"
+                android:pathData="M54,28 A22,26 0 1,1 54,80 A22,26 0 1,1 54,28 Z M54,33.5 A16.5,20.5 0 1,1 54,74.5 A16.5,20.5 0 1,1 54,33.5 Z M54,38 A12,16 0 1,1 54,70 A12,16 0 1,1 54,38 Z M50.5,46.5 L61.5,54 L50.5,61.5 Z" />
+        </group>
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M54,28 A22,26 0 1,1 54,80 A22,26 0 1,1 54,28 Z M54,33.5 A16.5,20.5 0 1,1 54,74.5 A16.5,20.5 0 1,1 54,33.5 Z M54,38 A12,16 0 1,1 54,70 A12,16 0 1,1 54,38 Z M50.5,46.5 L61.5,54 L50.5,61.5 Z" />
+    </group>
+    <path
+        android:pathData="M165.5,73.9 A21,21 0 1,0 165.5,106.1 M202,69 A15,21 0 1,1 202,111 A15,21 0 1,1 202,69 Z M234,111 V69 H243 A11,11 0 0,1 243,91 H234 M243,91 L256,111 M286,69 H269 V111 H286 M269,90 H282"
+        android:strokeWidth="9"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

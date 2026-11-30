@@ -1,0 +1,194 @@
+<resources>
+    <string name="settings_nav_label">Settings</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_close">Close</string>
+    <string name="settings_remove">Remove</string>
+
+    <!-- Bereiche -->
+    <string name="settings_header_sources">Sources</string>
+    <string name="settings_header_auto_sync">Automatic sync</string>
+    <string name="settings_header_playback">Playback</string>
+    <string name="settings_header_tv_guide">TV guide</string>
+    <string name="settings_header_parental">Parental controls</string>
+    <string name="settings_header_services">Services (optional, free)</string>
+    <string name="settings_header_appearance">Appearance</string>
+    <string name="settings_header_storage">Storage</string>
+    <string name="settings_header_about">About</string>
+
+    <!-- Quellen -->
+    <string name="settings_add_source">Add source</string>
+    <string name="settings_add_source_types">M3U, Xtream Codes, Plex, Jellyfin, Emby or Stremio</string>
+    <string name="settings_sync_all">Sync all</string>
+    <string name="settings_manage_categories">Manage categories</string>
+    <string name="settings_manage_categories_summary">Rename, sort, hide, lock</string>
+    <string name="settings_sync">Synchronize</string>
+    <string name="settings_sync_error">Error: %1$s</string>
+    <string name="settings_sync_nothing_found">No content found</string>
+    <string name="settings_last_synced">Last synced: %1$s</string>
+    <string name="settings_never_synced">Not synced yet</string>
+    <plurals name="settings_count_channels">
+        <item quantity="one">%d channel</item>
+        <item quantity="other">%d channels</item>
+    </plurals>
+    <plurals name="settings_count_movies">
+        <item quantity="one">%d movie</item>
+        <item quantity="other">%d movies</item>
+    </plurals>
+    <plurals name="settings_count_series">
+        <item quantity="one">%d series</item>
+        <item quantity="other">%d series</item>
+    </plurals>
+    <plurals name="settings_count_programs">
+        <item quantity="one">%d programme</item>
+        <item quantity="other">%d programmes</item>
+    </plurals>
+    <string name="settings_phase_connecting">Connecting …</string>
+    <string name="settings_phase_channels">Loading channels</string>
+    <string name="settings_phase_movies">Loading movies</string>
+    <string name="settings_phase_series">Loading series</string>
+    <string name="settings_phase_epg">Loading TV guide</string>
+    <string name="settings_phase_cleanup">Cleaning up</string>
+    <string name="settings_delete_source_title">Remove source?</string>
+    <string name="settings_delete_source_message">“%1$s” and all its channels, movies, series and EPG data will be deleted from this device.</string>
+
+    <!-- Automatischer Abgleich -->
+    <string name="settings_background_sync">Update sources &amp; TV guide in the background</string>
+    <string name="settings_sync_off">Off</string>
+    <plurals name="settings_sync_every_hours">
+        <item quantity="one">Every hour</item>
+        <item quantity="other">Every %d hours</item>
+    </plurals>
+    <string name="settings_wifi_only">Wi-Fi only</string>
+    <string name="settings_wifi_only_summary">Sync only over unmetered connections</string>
+
+    <!-- Wiedergabe -->
+    <string name="settings_decoder">Decoder</string>
+    <string name="settings_decoder_hw_preferred">Prefer hardware</string>
+    <string name="settings_decoder_hw_only">Hardware only</string>
+    <string name="settings_decoder_sw_preferred">Prefer software</string>
+    <string name="settings_smart_reconnect">Smart Reconnect</string>
+    <string name="settings_smart_reconnect_summary">Automatically reconnect live streams after connection drops</string>
+    <string name="settings_max_reconnects">Max. reconnect attempts</string>
+    <string name="settings_buffer">Buffer (seconds)</string>
+    <string name="settings_seek_step">Seek step</string>
+    <string name="settings_value_seconds">%1$d s</string>
+    <string name="settings_value_minutes">%1$d min</string>
+    <string name="settings_tunneling">Tunneling (4K HDR / Dolby Vision)</string>
+    <string name="settings_tunneling_summary">May improve picture quality on some devices</string>
+    <string name="settings_auto_pip">Automatic picture-in-picture</string>
+    <string name="settings_auto_pip_summary">Keep watching when leaving the app</string>
+    <string name="settings_preferred_audio">Preferred audio track (e.g. en)</string>
+    <string name="settings_preferred_subtitles">Preferred subtitles (e.g. en)</string>
+
+    <!-- TV-Guide -->
+    <string name="settings_epg_offset">Global EPG time offset</string>
+    <string name="settings_epg_keep">Keep EPG</string>
+    <plurals name="settings_value_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="settings_reminders">Programme reminders</string>
+    <string name="settings_reminders_summary">Notification before bookmarked programmes start</string>
+    <string name="settings_reminder_lead">Lead time</string>
+
+    <!-- Kindersicherung -->
+    <string name="settings_pin_change_or_remove">Change or remove PIN</string>
+    <string name="settings_pin_set">Set PIN</string>
+    <string name="settings_pin_active">Parental controls are active</string>
+    <string name="settings_pin_summary">Locks selected categories</string>
+    <string name="settings_pin_change">Change PIN</string>
+    <string name="settings_pin_current">Current PIN</string>
+    <string name="settings_pin_new">New PIN (4–8 digits)</string>
+    <string name="settings_pin_repeat">Repeat new PIN</string>
+    <string name="settings_pin_disable">Disable parental controls</string>
+
+    <!-- Dienste -->
+    <string name="settings_opensubtitles" translatable="false">OpenSubtitles.com</string>
+    <string name="settings_opensubtitles_configured">Your own API key is stored</string>
+    <string name="settings_opensubtitles_missing">Enter your own free API key</string>
+    <string name="settings_opensubtitles_hint">Create a free account and an API consumer on opensubtitles.com and enter your own key. Username/password are only required for downloads.</string>
+    <string name="settings_opensubtitles_api_key">API key</string>
+    <string name="settings_opensubtitles_username">Username (optional)</string>
+    <string name="settings_opensubtitles_password">Password (optional)</string>
+    <string name="settings_credentials_clear_hint">Saving empty fields removes the stored data.</string>
+    <string name="settings_trakt" translatable="false">Trakt.tv</string>
+    <string name="settings_trakt_connected">Connected – progress is being synced</string>
+    <string name="settings_trakt_configured">App data stored, not connected yet</string>
+    <string name="settings_trakt_missing">Enter your own Trakt app (client ID/secret)</string>
+    <string name="settings_trakt_open_url">Open %1$s on any device and enter this code:</string>
+    <string name="settings_trakt_connected_message">C0rePlayer is connected to your Trakt account.</string>
+    <string name="settings_trakt_setup_hint">Create your own app at trakt.tv/oauth/applications (redirect URI: urn:ietf:wg:oauth:2.0:oob) and enter the client ID and secret.</string>
+    <string name="settings_trakt_client_id">Client ID</string>
+    <string name="settings_trakt_client_secret">Client secret</string>
+    <string name="settings_trakt_save_client">Save app data</string>
+    <string name="settings_trakt_disconnect">Disconnect</string>
+    <string name="settings_trakt_connect">Connect</string>
+
+    <!-- Darstellung -->
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_dynamic_color">Dynamic colors</string>
+    <string name="settings_dynamic_color_summary">Colors from your wallpaper (Android 12+)</string>
+
+    <!-- Speicher -->
+    <string name="settings_offline_downloads">Offline downloads</string>
+    <string name="settings_offline_downloads_summary">Manage downloaded movies and episodes</string>
+    <string name="settings_clear_image_cache">Clear image cache</string>
+    <string name="settings_clear_image_cache_summary">Reload channel logos and posters</string>
+    <string name="settings_clear_epg">Delete EPG data</string>
+    <string name="settings_clear_epg_summary">Programme data will be reloaded on the next sync</string>
+
+    <!-- Über -->
+    <string name="settings_about_version">C0rePlayer %1$s</string>
+    <string name="settings_about_text">Free open-source software (MIT). All features are free – no ads, subscriptions or in-app purchases. C0rePlayer contains no content.</string>
+
+    <!-- Meldungen -->
+    <string name="settings_msg_connection_failed">Connection failed: %1$s</string>
+    <string name="settings_msg_source_removed">“%1$s” was removed</string>
+    <string name="settings_msg_pin_saved">PIN saved</string>
+    <plurals name="settings_msg_pin_current_wrong">
+        <item quantity="one">Current PIN is wrong (%d attempt left)</item>
+        <item quantity="other">Current PIN is wrong (%d attempts left)</item>
+    </plurals>
+    <string name="settings_msg_pin_locked_out">Too many failed attempts – please try again later</string>
+    <string name="settings_msg_pin_invalid">The PIN must consist of 4 to 8 digits</string>
+    <string name="settings_msg_parental_disabled">Parental controls disabled</string>
+    <string name="settings_msg_pin_wrong">PIN is wrong</string>
+    <string name="settings_msg_opensubtitles_removed">OpenSubtitles access removed</string>
+    <string name="settings_msg_opensubtitles_saved">OpenSubtitles access saved</string>
+    <string name="settings_msg_trakt_client_saved">Trakt app data saved</string>
+    <string name="settings_msg_trakt_connected">Connected to Trakt</string>
+    <string name="settings_msg_image_cache_cleared">Image cache cleared</string>
+    <string name="settings_msg_epg_cleared">EPG data deleted – it will be reloaded on the next sync</string>
+
+    <!-- Quellen-Editor -->
+    <string name="settings_source_type_m3u">M3U playlist</string>
+    <string name="settings_source_type_xtream" translatable="false">Xtream Codes</string>
+    <string name="settings_source_type_plex" translatable="false">Plex</string>
+    <string name="settings_source_type_jellyfin" translatable="false">Jellyfin</string>
+    <string name="settings_source_type_emby" translatable="false">Emby</string>
+    <string name="settings_source_type_stremio">Stremio add-on</string>
+    <string name="settings_source_add_title">Add source</string>
+    <string name="settings_source_edit_title">Edit source</string>
+    <string name="settings_source_type">Type</string>
+    <string name="settings_source_name">Name</string>
+    <string name="settings_source_url_m3u">Playlist URL or file</string>
+    <string name="settings_source_url_xtream">Server URL (e.g. http://host:port)</string>
+    <string name="settings_source_url_stremio">Manifest URL (…/manifest.json)</string>
+    <string name="settings_source_url_server">Server URL</string>
+    <string name="settings_source_pick_file">Choose local file</string>
+    <string name="settings_source_username">Username</string>
+    <string name="settings_source_plex_token" translatable="false">X-Plex-Token</string>
+    <string name="settings_source_password">Password</string>
+    <string name="settings_source_keep_unchanged">Leave unchanged</string>
+    <string name="settings_source_epg_url">EPG URL (XMLTV, optional)</string>
+    <string name="settings_source_epg_url_hint">Leave empty to use the EPG address from the playlist or the Xtream server.</string>
+    <string name="settings_source_epg_offset">EPG time offset (minutes)</string>
+    <string name="settings_source_user_agent">User agent (optional)</string>
+    <string name="settings_source_privacy">Credentials are stored only encrypted on this device. C0rePlayer does not provide any content itself.</string>
+    <string name="settings_source_test">Test connection</string>
+    <string name="settings_source_save_and_sync">Save &amp; sync</string>
+</resources>

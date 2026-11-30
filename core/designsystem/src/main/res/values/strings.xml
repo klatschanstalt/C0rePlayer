@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Standardtexte der Designsystem-Bausteine (Englisch; Deutsch in values-de). Bildschirme übergeben eigene Texte. -->
+    <string name="c0re_retry">Try again</string>
+    <string name="c0re_error_title">Something went wrong</string>
+    <string name="c0re_loading">Loading…</string>
+    <string name="c0re_live">LIVE</string>
+    <string name="c0re_show_all">Show all</string>
+    <string name="c0re_progress_watched">%1$d%% watched</string>
+</resources>

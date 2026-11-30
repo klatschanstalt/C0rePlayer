@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,18 +78,18 @@ internal fun DownloadsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Downloads") },
+                title = { Text(stringResource(R.string.vod_downloads)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.vod_back))
                     }
                 },
                 actions = {
                     if (state.hasActive) {
-                        IconButton(onClick = onPauseAll) { Icon(Icons.Filled.Pause, contentDescription = "Alle pausieren") }
+                        IconButton(onClick = onPauseAll) { Icon(Icons.Filled.Pause, contentDescription = stringResource(R.string.vod_downloads_pause_all)) }
                     }
                     if (state.hasPaused) {
-                        IconButton(onClick = onResumeAll) { Icon(Icons.Filled.PlayArrow, contentDescription = "Alle fortsetzen") }
+                        IconButton(onClick = onResumeAll) { Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.vod_downloads_resume_all)) }
                     }
                 },
             )
@@ -99,8 +100,8 @@ internal fun DownloadsScreen(
                 state.isLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 state.downloads.isEmpty() -> EmptyState(
                     icon = Icons.Filled.DownloadForOffline,
-                    title = "Keine Downloads",
-                    message = "Filme und Episoden lassen sich in der Detailansicht für die Offline-Wiedergabe herunterladen.",
+                    title = stringResource(R.string.vod_downloads_empty_title),
+                    message = stringResource(R.string.vod_downloads_empty_message),
                 )
                 else -> LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
                     items(state.downloads, key = { it.id }) { download ->
@@ -119,16 +120,16 @@ internal fun DownloadsScreen(
     pendingRemoval?.let { download ->
         AlertDialog(
             onDismissRequest = { pendingRemoval = null },
-            title = { Text("Download löschen?") },
-            text = { Text("„${download.title}“ wird vom Gerät entfernt und ist offline nicht mehr verfügbar.") },
+            title = { Text(stringResource(R.string.vod_downloads_delete_title)) },
+            text = { Text(stringResource(R.string.vod_downloads_delete_message, download.title)) },
             confirmButton = {
                 TextButton(onClick = {
                     onRemove(download)
                     pendingRemoval = null
-                }) { Text("Löschen") }
+                }) { Text(stringResource(R.string.vod_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingRemoval = null }) { Text("Abbrechen") }
+                TextButton(onClick = { pendingRemoval = null }) { Text(stringResource(R.string.vod_cancel)) }
             },
         )
     }
@@ -176,13 +177,13 @@ private fun DownloadRow(download: OfflineDownload, onClick: () -> Unit, onRemove
         if (playable) {
             Icon(
                 Icons.Filled.PlayArrow,
-                contentDescription = "Abspielen",
+                contentDescription = stringResource(R.string.vod_downloads_play),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
         IconButton(onClick = onRemove, enabled = download.state != DownloadState.REMOVING) {
-            Icon(Icons.Filled.Delete, contentDescription = "Löschen")
+            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.vod_delete))
         }
     }
 }

@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -46,14 +47,17 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.c0replayer.core.model.SourceType
 
-internal fun SourceType.label(): String = when (this) {
-    SourceType.M3U -> "M3U-Playlist"
-    SourceType.XTREAM -> "Xtream Codes"
-    SourceType.PLEX -> "Plex"
-    SourceType.JELLYFIN -> "Jellyfin"
-    SourceType.EMBY -> "Emby"
-    SourceType.STREMIO -> "Stremio-Addon"
-}
+@Composable
+internal fun SourceType.label(): String = stringResource(
+    when (this) {
+        SourceType.M3U -> R.string.settings_source_type_m3u
+        SourceType.XTREAM -> R.string.settings_source_type_xtream
+        SourceType.PLEX -> R.string.settings_source_type_plex
+        SourceType.JELLYFIN -> R.string.settings_source_type_jellyfin
+        SourceType.EMBY -> R.string.settings_source_type_emby
+        SourceType.STREMIO -> R.string.settings_source_type_stremio
+    },
+)
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -78,9 +82,9 @@ fun SourceEditorDialog(
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text(if (initial.id == 0L) "Quelle hinzufügen" else "Quelle bearbeiten") },
-                    navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = "Schließen") } },
-                    actions = { TextButton(onClick = { onSave(draft) }, enabled = draft.isValid) { Text("Speichern") } },
+                    title = { Text(stringResource(if (initial.id == 0L) R.string.settings_source_add_title else R.string.settings_source_edit_title)) },
+                    navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.settings_close)) } },
+                    actions = { TextButton(onClick = { onSave(draft) }, enabled = draft.isValid) { Text(stringResource(R.string.settings_save)) } },
                 )
             },
         ) { padding ->
@@ -89,40 +93,40 @@ fun SourceEditorDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (initial.id == 0L) {
-                    Text("Typ", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.settings_source_type), style = MaterialTheme.typography.labelLarge)
                     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SourceType.entries.forEach { type ->
                             FilterChip(selected = draft.type == type, onClick = { draft = draft.copy(type = type) }, label = { Text(type.label()) })
                         }
                     }
                 }
-                OutlinedTextField(draft.name, { draft = draft.copy(name = it) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(draft.name, { draft = draft.copy(name = it) }, label = { Text(stringResource(R.string.settings_source_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
 
                 val urlLabel = when (draft.type) {
-                    SourceType.M3U -> "Playlist-URL oder Datei"
-                    SourceType.XTREAM -> "Server-URL (z. B. http://host:port)"
-                    SourceType.STREMIO -> "Manifest-URL (…/manifest.json)"
-                    else -> "Server-URL"
+                    SourceType.M3U -> R.string.settings_source_url_m3u
+                    SourceType.XTREAM -> R.string.settings_source_url_xtream
+                    SourceType.STREMIO -> R.string.settings_source_url_stremio
+                    else -> R.string.settings_source_url_server
                 }
                 Row {
                     OutlinedTextField(
-                        draft.url, { draft = draft.copy(url = it) }, label = { Text(urlLabel) }, singleLine = true,
+                        draft.url, { draft = draft.copy(url = it) }, label = { Text(stringResource(urlLabel)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.weight(1f),
                     )
                     if (draft.type == SourceType.M3U) {
                         IconButton(onClick = { filePicker.launch(arrayOf("*/*")) }, modifier = Modifier.padding(top = 8.dp)) {
-                            Icon(Icons.Filled.FolderOpen, contentDescription = "Lokale Datei wählen")
+                            Icon(Icons.Filled.FolderOpen, contentDescription = stringResource(R.string.settings_source_pick_file))
                         }
                     }
                 }
                 if (draft.requiresUsername) {
-                    OutlinedTextField(draft.username, { draft = draft.copy(username = it) }, label = { Text("Benutzername") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(draft.username, { draft = draft.copy(username = it) }, label = { Text(stringResource(R.string.settings_source_username)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 }
                 if (draft.requiresSecret) {
                     OutlinedTextField(
                         draft.secret, { draft = draft.copy(secret = it) },
-                        label = { Text(if (draft.type == SourceType.PLEX) "X-Plex-Token" else "Passwort") },
-                        placeholder = { if (initial.id != 0L) Text("Unverändert lassen") },
+                        label = { Text(stringResource(if (draft.type == SourceType.PLEX) R.string.settings_source_plex_token else R.string.settings_source_password)) },
+                        placeholder = { if (initial.id != 0L) Text(stringResource(R.string.settings_source_keep_unchanged)) },
                         singleLine = true, visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
                     )
@@ -130,8 +134,8 @@ fun SourceEditorDialog(
                 if (draft.type in setOf(SourceType.M3U, SourceType.XTREAM, SourceType.JELLYFIN, SourceType.EMBY)) {
                     OutlinedTextField(
                         draft.epgUrl, { draft = draft.copy(epgUrl = it) },
-                        label = { Text("EPG-URL (XMLTV, optional)") },
-                        supportingText = { Text("Leer lassen, um die EPG-Adresse aus der Playlist bzw. vom Xtream-Server zu nutzen.") },
+                        label = { Text(stringResource(R.string.settings_source_epg_url)) },
+                        supportingText = { Text(stringResource(R.string.settings_source_epg_url_hint)) },
                         singleLine = true, modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
@@ -142,24 +146,24 @@ fun SourceEditorDialog(
                                 draft = draft.copy(epgOffsetMinutes = value.toIntOrNull()?.coerceIn(-720, 720) ?: 0)
                             }
                         },
-                        label = { Text("EPG-Zeitversatz (Minuten)") }, singleLine = true,
+                        label = { Text(stringResource(R.string.settings_source_epg_offset)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 if (draft.type in setOf(SourceType.M3U, SourceType.XTREAM)) {
-                    OutlinedTextField(draft.userAgent, { draft = draft.copy(userAgent = it) }, label = { Text("User-Agent (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(draft.userAgent, { draft = draft.copy(userAgent = it) }, label = { Text(stringResource(R.string.settings_source_user_agent)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 }
                 Text(
-                    "Zugangsdaten werden ausschließlich verschlüsselt auf diesem Gerät gespeichert. C0rePlayer stellt selbst keine Inhalte bereit.",
+                    stringResource(R.string.settings_source_privacy),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(onClick = { onTest(draft) }, enabled = draft.url.isNotBlank() && !testing) {
-                        if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Verbindung testen")
+                        if (testing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(stringResource(R.string.settings_source_test))
                     }
-                    Button(onClick = { onSave(draft) }, enabled = draft.isValid) { Text("Speichern & synchronisieren") }
+                    Button(onClick = { onSave(draft) }, enabled = draft.isValid) { Text(stringResource(R.string.settings_source_save_and_sync)) }
                 }
             }
         }

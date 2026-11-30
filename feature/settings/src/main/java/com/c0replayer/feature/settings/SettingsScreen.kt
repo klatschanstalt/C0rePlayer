@@ -53,8 +53,13 @@ import com.c0replayer.core.model.DecoderMode
 import com.c0replayer.core.model.SourceConfig
 import com.c0replayer.core.data.sync.SyncPhase
 import com.c0replayer.core.data.sync.SyncStatus
-import java.text.DateFormat
-import java.util.Date
+import androidx.annotation.StringRes
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.c0replayer.core.common.time.LocalizedTimeFormat
+import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 
 private enum class DialogKind { PIN, OPEN_SUBTITLES, TRAKT }
@@ -72,25 +77,26 @@ fun SettingsRoute(
     val testing by viewModel.testing.collectAsStateWithLifecycle()
     val traktLogin by viewModel.traktLogin.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
     var editing by remember { mutableStateOf<SourceDraft?>(null) }
     var deleting by remember { mutableStateOf<SourceConfig?>(null) }
     var dialog by remember { mutableStateOf<DialogKind?>(null) }
 
     LaunchedEffect(message) {
         message?.let {
-            snackbar.showSnackbar(it)
+            snackbar.showSnackbar(it.resolve(resources))
             viewModel.consumeMessage()
         }
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Einstellungen") }) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.settings_nav_label)) }) },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         val prefs = state.preferences
         val player = prefs.player
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 32.dp)) {
-            header("Quellen")
+            header(R.string.settings_header_sources)
             items(state.sources, key = { it.id }) { source ->
                 SourceRow(
                     source = source,
@@ -102,8 +108,8 @@ fun SettingsRoute(
             }
             item {
                 ListItem(
-                    headlineContent = { Text("Quelle hinzufügen") },
-                    supportingContent = { Text("M3U, Xtream Codes, Plex, Jellyfin, Emby oder Stremio") },
+                    headlineContent = { Text(stringResource(R.string.settings_add_source)) },
+                    supportingContent = { Text(stringResource(R.string.settings_add_source_types)) },
                     leadingContent = { Icon(Icons.Filled.Add, contentDescription = null) },
                     modifier = Modifier.clickable { editing = SourceDraft() },
                 )
@@ -111,23 +117,23 @@ fun SettingsRoute(
             if (state.sources.size > 1) {
                 item {
                     ListItem(
-                        headlineContent = { Text("Alle synchronisieren") },
+                        headlineContent = { Text(stringResource(R.string.settings_sync_all)) },
                         leadingContent = { Icon(Icons.Filled.Sync, contentDescription = null) },
                         modifier = Modifier.clickable { viewModel.syncAll() },
                     )
                 }
             }
-            item { Clickable("Kategorien verwalten", "Umbenennen, sortieren, ausblenden, sperren", onOpenCategoryEditor) }
+            item { Clickable(stringResource(R.string.settings_manage_categories), stringResource(R.string.settings_manage_categories_summary), onOpenCategoryEditor) }
 
-            header("Automatischer Abgleich")
+            header(R.string.settings_header_auto_sync)
             item {
                 Choice(
-                    title = "Quellen & TV-Guide im Hintergrund aktualisieren",
+                    title = stringResource(R.string.settings_background_sync),
                     options = listOf(
-                        SyncInterval.OFF to "Aus",
-                        SyncInterval.H6 to "Alle 6 Stunden",
-                        SyncInterval.H12 to "Alle 12 Stunden",
-                        SyncInterval.H24 to "Alle 24 Stunden",
+                        SyncInterval.OFF to stringResource(R.string.settings_sync_off),
+                        SyncInterval.H6 to pluralStringResource(R.plurals.settings_sync_every_hours, 6, 6),
+                        SyncInterval.H12 to pluralStringResource(R.plurals.settings_sync_every_hours, 12, 12),
+                        SyncInterval.H24 to pluralStringResource(R.plurals.settings_sync_every_hours, 24, 24),
                     ),
                     selected = prefs.backgroundSync,
                     onSelect = { interval -> viewModel.setBackgroundSync(interval, prefs.syncWifiOnly) },
@@ -135,136 +141,146 @@ fun SettingsRoute(
             }
             if (prefs.backgroundSync != SyncInterval.OFF) {
                 item {
-                    Toggle("Nur im WLAN", "Abgleich nur über nicht getaktete Verbindungen", prefs.syncWifiOnly) { v ->
+                    Toggle(stringResource(R.string.settings_wifi_only), stringResource(R.string.settings_wifi_only_summary), prefs.syncWifiOnly) { v ->
                         viewModel.setBackgroundSync(prefs.backgroundSync, v)
                     }
                 }
             }
 
-            header("Wiedergabe")
+            header(R.string.settings_header_playback)
             item {
                 Choice(
-                    title = "Decoder",
-                    options = listOf(DecoderMode.HARDWARE_PREFERRED to "Hardware bevorzugt", DecoderMode.HARDWARE_ONLY to "Nur Hardware", DecoderMode.SOFTWARE_PREFERRED to "Software bevorzugt"),
+                    title = stringResource(R.string.settings_decoder),
+                    options = listOf(
+                        DecoderMode.HARDWARE_PREFERRED to stringResource(R.string.settings_decoder_hw_preferred),
+                        DecoderMode.HARDWARE_ONLY to stringResource(R.string.settings_decoder_hw_only),
+                        DecoderMode.SOFTWARE_PREFERRED to stringResource(R.string.settings_decoder_sw_preferred),
+                    ),
                     selected = player.decoderMode,
                     onSelect = { mode -> viewModel.updatePlayer { it.copy(decoderMode = mode) } },
                 )
             }
             item {
-                Toggle("Smart Reconnect", "Live-Streams bei Verbindungsabbrüchen automatisch neu verbinden", player.smartReconnect) { v ->
+                Toggle(stringResource(R.string.settings_smart_reconnect), stringResource(R.string.settings_smart_reconnect_summary), player.smartReconnect) { v ->
                     viewModel.updatePlayer { it.copy(smartReconnect = v) }
                 }
             }
             item {
-                SliderSetting("Max. Reconnect-Versuche", player.maxReconnectAttempts.toFloat(), 1f..20f, "${player.maxReconnectAttempts}") { v ->
+                SliderSetting(stringResource(R.string.settings_max_reconnects), player.maxReconnectAttempts.toFloat(), 1f..20f, "${player.maxReconnectAttempts}") { v ->
                     viewModel.updatePlayer { it.copy(maxReconnectAttempts = v.roundToInt()) }
                 }
             }
             item {
-                SliderSetting("Puffer (Sekunden)", player.minBufferMs / 1000f, 5f..60f, "${player.minBufferMs / 1000} s") { v ->
+                SliderSetting(stringResource(R.string.settings_buffer), player.minBufferMs / 1000f, 5f..60f, stringResource(R.string.settings_value_seconds, player.minBufferMs / 1000)) { v ->
                     viewModel.updatePlayer { it.copy(minBufferMs = v.roundToInt() * 1000, maxBufferMs = maxOf(it.maxBufferMs, v.roundToInt() * 1000 + 10_000)) }
                 }
             }
             item {
-                SliderSetting("Spulschritt", player.seekIncrementMs / 1000f, 5f..60f, "${player.seekIncrementMs / 1000} s") { v ->
+                SliderSetting(stringResource(R.string.settings_seek_step), player.seekIncrementMs / 1000f, 5f..60f, stringResource(R.string.settings_value_seconds, player.seekIncrementMs / 1000)) { v ->
                     viewModel.updatePlayer { it.copy(seekIncrementMs = v.roundToInt() * 1000) }
                 }
             }
             item {
-                Toggle("Tunneling (4K HDR / Dolby Vision)", "Kann auf manchen Geräten die Bildqualität verbessern", player.tunneling) { v ->
+                Toggle(stringResource(R.string.settings_tunneling), stringResource(R.string.settings_tunneling_summary), player.tunneling) { v ->
                     viewModel.updatePlayer { it.copy(tunneling = v) }
                 }
             }
             item {
-                Toggle("Bild-in-Bild automatisch", "Beim Verlassen der App weiterschauen", player.autoEnterPip) { v ->
+                Toggle(stringResource(R.string.settings_auto_pip), stringResource(R.string.settings_auto_pip_summary), player.autoEnterPip) { v ->
                     viewModel.updatePlayer { it.copy(autoEnterPip = v) }
                 }
             }
             item {
-                LanguageField("Bevorzugte Tonspur (z. B. de)", player.preferredAudioLanguage) { v ->
+                LanguageField(stringResource(R.string.settings_preferred_audio), player.preferredAudioLanguage) { v ->
                     viewModel.updatePlayer { it.copy(preferredAudioLanguage = v) }
                 }
             }
             item {
-                LanguageField("Bevorzugte Untertitel (z. B. de)", player.preferredSubtitleLanguage) { v ->
+                LanguageField(stringResource(R.string.settings_preferred_subtitles), player.preferredSubtitleLanguage) { v ->
                     viewModel.updatePlayer { it.copy(preferredSubtitleLanguage = v) }
                 }
             }
 
-            header("TV-Guide")
+            header(R.string.settings_header_tv_guide)
             item {
-                SliderSetting("Globaler EPG-Zeitversatz", player.epgGlobalOffsetMinutes.toFloat(), -180f..180f, "${player.epgGlobalOffsetMinutes} min", steps = 23) { v ->
+                SliderSetting(stringResource(R.string.settings_epg_offset), player.epgGlobalOffsetMinutes.toFloat(), -180f..180f, stringResource(R.string.settings_value_minutes, player.epgGlobalOffsetMinutes), steps = 23) { v ->
                     viewModel.updatePlayer { it.copy(epgGlobalOffsetMinutes = (v / 15f).roundToInt() * 15) }
                 }
             }
             item {
-                SliderSetting("EPG aufbewahren", prefs.epgDaysToKeep.toFloat(), 1f..14f, "${prefs.epgDaysToKeep} Tage") { v ->
+                SliderSetting(stringResource(R.string.settings_epg_keep), prefs.epgDaysToKeep.toFloat(), 1f..14f, pluralStringResource(R.plurals.settings_value_days, prefs.epgDaysToKeep, prefs.epgDaysToKeep)) { v ->
                     viewModel.updatePreferences { it.copy(epgDaysToKeep = v.roundToInt()) }
                 }
             }
             item {
-                Toggle("Sendungs-Erinnerungen", "Benachrichtigung vor Beginn vorgemerkter Sendungen", prefs.remindersEnabled) { v ->
+                Toggle(stringResource(R.string.settings_reminders), stringResource(R.string.settings_reminders_summary), prefs.remindersEnabled) { v ->
                     viewModel.updatePreferences { it.copy(remindersEnabled = v) }
                 }
             }
             item {
-                SliderSetting("Vorlaufzeit", prefs.reminderLeadMinutes.toFloat(), 0f..30f, "${prefs.reminderLeadMinutes} min") { v ->
+                SliderSetting(stringResource(R.string.settings_reminder_lead), prefs.reminderLeadMinutes.toFloat(), 0f..30f, stringResource(R.string.settings_value_minutes, prefs.reminderLeadMinutes)) { v ->
                     viewModel.updatePreferences { it.copy(reminderLeadMinutes = v.roundToInt()) }
                 }
             }
 
-            header("Kindersicherung")
+            header(R.string.settings_header_parental)
             item {
                 Clickable(
-                    if (state.isPinSet) "PIN ändern oder entfernen" else "PIN festlegen",
-                    if (state.isPinSet) "Kindersicherung ist aktiv" else "Sperrt ausgewählte Kategorien",
+                    stringResource(if (state.isPinSet) R.string.settings_pin_change_or_remove else R.string.settings_pin_set),
+                    stringResource(if (state.isPinSet) R.string.settings_pin_active else R.string.settings_pin_summary),
                 ) { dialog = DialogKind.PIN }
             }
 
-            header("Dienste (optional, kostenlos)")
+            header(R.string.settings_header_services)
             item {
                 Clickable(
-                    "OpenSubtitles.com",
-                    if (state.openSubtitlesConfigured) "Eigener API-Key hinterlegt" else "Eigenen kostenlosen API-Key eintragen",
+                    stringResource(R.string.settings_opensubtitles),
+                    stringResource(if (state.openSubtitlesConfigured) R.string.settings_opensubtitles_configured else R.string.settings_opensubtitles_missing),
                 ) { dialog = DialogKind.OPEN_SUBTITLES }
             }
             item {
                 Clickable(
-                    "Trakt.tv",
-                    when {
-                        state.traktConnected -> "Verbunden – Fortschritt wird synchronisiert"
-                        state.traktConfigured -> "App-Daten hinterlegt, noch nicht verbunden"
-                        else -> "Eigene Trakt-App (Client-ID/Secret) eintragen"
-                    },
+                    stringResource(R.string.settings_trakt),
+                    stringResource(
+                        when {
+                            state.traktConnected -> R.string.settings_trakt_connected
+                            state.traktConfigured -> R.string.settings_trakt_configured
+                            else -> R.string.settings_trakt_missing
+                        },
+                    ),
                 ) { dialog = DialogKind.TRAKT }
             }
 
-            header("Darstellung")
+            header(R.string.settings_header_appearance)
             item {
                 Choice(
-                    title = "Design",
-                    options = listOf(ThemeMode.SYSTEM to "System", ThemeMode.LIGHT to "Hell", ThemeMode.DARK to "Dunkel"),
+                    title = stringResource(R.string.settings_theme),
+                    options = listOf(
+                        ThemeMode.SYSTEM to stringResource(R.string.settings_theme_system),
+                        ThemeMode.LIGHT to stringResource(R.string.settings_theme_light),
+                        ThemeMode.DARK to stringResource(R.string.settings_theme_dark),
+                    ),
                     selected = prefs.themeMode,
                     onSelect = { mode -> viewModel.updatePreferences { it.copy(themeMode = mode) } },
                 )
             }
             item {
-                Toggle("Dynamische Farben", "Farben aus dem Hintergrundbild (Android 12+)", prefs.dynamicColor) { v ->
+                Toggle(stringResource(R.string.settings_dynamic_color), stringResource(R.string.settings_dynamic_color_summary), prefs.dynamicColor) { v ->
                     viewModel.updatePreferences { it.copy(dynamicColor = v) }
                 }
             }
 
-            header("Speicher")
-            item { Clickable("Offline-Downloads", "Heruntergeladene Filme und Episoden verwalten", onOpenDownloads) }
-            item { Clickable("Bild-Cache leeren", "Senderlogos und Poster neu laden", viewModel::clearImageCache) }
-            item { Clickable("EPG-Daten löschen", "Programmdaten werden beim nächsten Sync neu geladen", viewModel::clearEpg) }
+            header(R.string.settings_header_storage)
+            item { Clickable(stringResource(R.string.settings_offline_downloads), stringResource(R.string.settings_offline_downloads_summary), onOpenDownloads) }
+            item { Clickable(stringResource(R.string.settings_clear_image_cache), stringResource(R.string.settings_clear_image_cache_summary), viewModel::clearImageCache) }
+            item { Clickable(stringResource(R.string.settings_clear_epg), stringResource(R.string.settings_clear_epg_summary), viewModel::clearEpg) }
 
-            header("Über")
+            header(R.string.settings_header_about)
             item {
                 ListItem(
-                    headlineContent = { Text("C0rePlayer $appVersion") },
+                    headlineContent = { Text(stringResource(R.string.settings_about_version, appVersion)) },
                     supportingContent = {
-                        Text("Freie Open-Source-Software (MIT). Alle Funktionen sind kostenlos – ohne Werbung, Abo oder In-App-Käufe. C0rePlayer enthält keine Inhalte.")
+                        Text(stringResource(R.string.settings_about_text))
                     },
                 )
             }
@@ -287,10 +303,10 @@ fun SettingsRoute(
     deleting?.let { source ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Quelle entfernen?") },
-            text = { Text("„${source.name}“ und alle zugehörigen Sender, Filme, Serien und EPG-Daten werden von diesem Gerät gelöscht.") },
-            confirmButton = { TextButton(onClick = { viewModel.deleteSource(source); deleting = null }) { Text("Entfernen") } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Abbrechen") } },
+            title = { Text(stringResource(R.string.settings_delete_source_title)) },
+            text = { Text(stringResource(R.string.settings_delete_source_message, source.name)) },
+            confirmButton = { TextButton(onClick = { viewModel.deleteSource(source); deleting = null }) { Text(stringResource(R.string.settings_remove)) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.settings_cancel)) } },
         )
     }
 
@@ -302,9 +318,13 @@ fun SettingsRoute(
             onDismiss = { dialog = null },
         )
         DialogKind.OPEN_SUBTITLES -> CredentialsDialog(
-            title = "OpenSubtitles.com",
-            hint = "Lege kostenlos einen Account und einen API-Consumer auf opensubtitles.com an und trage deinen eigenen Key ein. Benutzername/Passwort sind nur für Downloads nötig.",
-            fields = listOf("API-Key" to true, "Benutzername (optional)" to false, "Passwort (optional)" to true),
+            title = stringResource(R.string.settings_opensubtitles),
+            hint = stringResource(R.string.settings_opensubtitles_hint),
+            fields = listOf(
+                stringResource(R.string.settings_opensubtitles_api_key) to true,
+                stringResource(R.string.settings_opensubtitles_username) to false,
+                stringResource(R.string.settings_opensubtitles_password) to true,
+            ),
             onSave = { values -> viewModel.saveOpenSubtitles(values[0], values[1], values[2]); dialog = null },
             onDismiss = { dialog = null },
         )
@@ -321,11 +341,11 @@ fun SettingsRoute(
     }
 }
 
-private fun LazyListScope.header(title: String) {
-    item(key = "header-$title") {
+private fun LazyListScope.header(@StringRes titleRes: Int) {
+    item(key = "header-$titleRes") {
         Column {
             HorizontalDivider()
-            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp))
+            Text(stringResource(titleRes), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp))
         }
     }
 }
@@ -334,19 +354,25 @@ private fun LazyListScope.header(title: String) {
 private fun SourceRow(source: SourceConfig, status: SyncStatus, onEdit: () -> Unit, onSync: () -> Unit, onDelete: () -> Unit) {
     val running = status as? SyncStatus.Running
     val isRunning = running?.sourceId == source.id
+    val locale = LocalConfiguration.current.locales[0]
+    val syncedFormat = remember(locale) { LocalizedTimeFormat.dateTime(locale, FormatStyle.SHORT, FormatStyle.SHORT) }
+    val numberFormat = remember(locale) { java.text.NumberFormat.getIntegerInstance(locale) }
+    val lastSyncedAt = source.lastSyncedAt
     val subtitle = when {
-        isRunning -> "${phaseLabel(running!!.phase)}${if (running.processed > 0) " · ${running.processed}" else ""}"
-        status is SyncStatus.Failed && status.sourceId == source.id -> "Fehler: ${status.message}"
+        isRunning -> stringResource(phaseLabel(running!!.phase)) +
+            if (running.processed > 0) " · ${numberFormat.format(running.processed)}" else ""
+        status is SyncStatus.Failed && status.sourceId == source.id -> stringResource(R.string.settings_sync_error, status.message)
         status is SyncStatus.Finished && status.sourceId == source.id -> with(status.report) {
             listOfNotNull(
-                channels.takeIf { it > 0 }?.let { "$it Sender" },
-                movies.takeIf { it > 0 }?.let { "$it Filme" },
-                series.takeIf { it > 0 }?.let { "$it Serien" },
-                programs.takeIf { it > 0 }?.let { "$it Sendungen" },
-            ).joinToString(" · ").ifEmpty { "Keine Inhalte gefunden" } + warnings.firstOrNull()?.let { "\n$it" }.orEmpty()
+                channels.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_channels, it, it) },
+                movies.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_movies, it, it) },
+                series.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_series, it, it) },
+                programs.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_programs, it, it) },
+            ).joinToString(" · ").ifEmpty { stringResource(R.string.settings_sync_nothing_found) } +
+                warnings.firstOrNull()?.let { "\n$it" }.orEmpty()
         }
-        source.lastSyncedAt != null -> "Zuletzt synchronisiert: ${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(source.lastSyncedAt!!))}"
-        else -> "Noch nicht synchronisiert"
+        lastSyncedAt != null -> stringResource(R.string.settings_last_synced, LocalizedTimeFormat.format(syncedFormat, lastSyncedAt))
+        else -> stringResource(R.string.settings_never_synced)
     }
     Column {
         ListItem(
@@ -355,8 +381,8 @@ private fun SourceRow(source: SourceConfig, status: SyncStatus, onEdit: () -> Un
             supportingContent = { Text(subtitle) },
             trailingContent = {
                 Row {
-                    IconButton(onClick = onSync, enabled = !isRunning) { Icon(Icons.Filled.Sync, contentDescription = "Synchronisieren") }
-                    IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = "Entfernen") }
+                    IconButton(onClick = onSync, enabled = !isRunning) { Icon(Icons.Filled.Sync, contentDescription = stringResource(R.string.settings_sync)) }
+                    IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.settings_remove)) }
                 }
             },
             modifier = Modifier.clickable(onClick = onEdit),
@@ -365,13 +391,14 @@ private fun SourceRow(source: SourceConfig, status: SyncStatus, onEdit: () -> Un
     }
 }
 
-private fun phaseLabel(phase: SyncPhase) = when (phase) {
-    SyncPhase.CONNECTING -> "Verbinde …"
-    SyncPhase.CHANNELS -> "Sender werden geladen"
-    SyncPhase.MOVIES -> "Filme werden geladen"
-    SyncPhase.SERIES -> "Serien werden geladen"
-    SyncPhase.EPG -> "TV-Guide wird geladen"
-    SyncPhase.CLEANUP -> "Aufräumen"
+@StringRes
+private fun phaseLabel(phase: SyncPhase): Int = when (phase) {
+    SyncPhase.CONNECTING -> R.string.settings_phase_connecting
+    SyncPhase.CHANNELS -> R.string.settings_phase_channels
+    SyncPhase.MOVIES -> R.string.settings_phase_movies
+    SyncPhase.SERIES -> R.string.settings_phase_series
+    SyncPhase.EPG -> R.string.settings_phase_epg
+    SyncPhase.CLEANUP -> R.string.settings_phase_cleanup
 }
 
 @Composable
@@ -435,19 +462,19 @@ private fun PinSettingsDialog(isPinSet: Boolean, onSave: (String, String?) -> Un
     val valid = newPin.length in 4..8 && newPin == confirm && (!isPinSet || current.length >= 4)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isPinSet) "PIN ändern" else "PIN festlegen") },
+        title = { Text(stringResource(if (isPinSet) R.string.settings_pin_change else R.string.settings_pin_set)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (isPinSet) PinField("Aktueller PIN", current) { current = it }
-                PinField("Neuer PIN (4–8 Ziffern)", newPin) { newPin = it }
-                PinField("Neuen PIN wiederholen", confirm) { confirm = it }
+                if (isPinSet) PinField(stringResource(R.string.settings_pin_current), current) { current = it }
+                PinField(stringResource(R.string.settings_pin_new), newPin) { newPin = it }
+                PinField(stringResource(R.string.settings_pin_repeat), confirm) { confirm = it }
                 if (isPinSet) {
-                    TextButton(onClick = { onClear(current) }, enabled = current.length >= 4) { Text("Kindersicherung deaktivieren") }
+                    TextButton(onClick = { onClear(current) }, enabled = current.length >= 4) { Text(stringResource(R.string.settings_pin_disable)) }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(newPin, current.ifEmpty { null }) }, enabled = valid) { Text("Speichern") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+        confirmButton = { TextButton(onClick = { onSave(newPin, current.ifEmpty { null }) }, enabled = valid) { Text(stringResource(R.string.settings_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
     )
 }
 
@@ -481,11 +508,11 @@ private fun CredentialsDialog(title: String, hint: String, fields: List<Pair<Str
                         visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
                     )
                 }
-                Text("Leer speichern entfernt die hinterlegten Daten.", style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.settings_credentials_clear_hint), style = MaterialTheme.typography.labelSmall)
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(values.value) }) { Text("Speichern") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+        confirmButton = { TextButton(onClick = { onSave(values.value) }) { Text(stringResource(R.string.settings_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
     )
 }
 
@@ -503,24 +530,24 @@ private fun TraktDialog(
     var clientSecret by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Trakt.tv") },
+        title = { Text(stringResource(R.string.settings_trakt)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
                     login is TraktLoginState.AwaitingUser -> {
-                        Text("Öffne ${login.verificationUrl} auf einem beliebigen Gerät und gib diesen Code ein:")
+                        Text(stringResource(R.string.settings_trakt_open_url, login.verificationUrl))
                         Text(login.userCode, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
-                    connected -> Text("C0rePlayer ist mit deinem Trakt-Konto verbunden.")
+                    connected -> Text(stringResource(R.string.settings_trakt_connected_message))
                     else -> {
                         Text(
-                            "Erstelle unter trakt.tv/oauth/applications eine eigene App (Redirect-URI: urn:ietf:wg:oauth:2.0:oob) und trage Client-ID und Secret ein.",
+                            stringResource(R.string.settings_trakt_setup_hint),
                             style = MaterialTheme.typography.bodySmall,
                         )
-                        OutlinedTextField(clientId, { clientId = it }, label = { Text("Client-ID") }, singleLine = true)
-                        OutlinedTextField(clientSecret, { clientSecret = it }, label = { Text("Client-Secret") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-                        TextButton(onClick = { onSaveClient(clientId, clientSecret) }, enabled = clientId.isNotBlank()) { Text("App-Daten speichern") }
+                        OutlinedTextField(clientId, { clientId = it }, label = { Text(stringResource(R.string.settings_trakt_client_id)) }, singleLine = true)
+                        OutlinedTextField(clientSecret, { clientSecret = it }, label = { Text(stringResource(R.string.settings_trakt_client_secret)) }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                        TextButton(onClick = { onSaveClient(clientId, clientSecret) }, enabled = clientId.isNotBlank()) { Text(stringResource(R.string.settings_trakt_save_client)) }
                     }
                 }
                 if (login is TraktLoginState.Failed) Text(login.message, color = MaterialTheme.colorScheme.error)
@@ -528,12 +555,12 @@ private fun TraktDialog(
         },
         confirmButton = {
             when {
-                connected -> TextButton(onClick = onDisconnect) { Text("Trennen") }
-                configured && login !is TraktLoginState.AwaitingUser -> TextButton(onClick = onConnect) { Text("Verbinden") }
+                connected -> TextButton(onClick = onDisconnect) { Text(stringResource(R.string.settings_trakt_disconnect)) }
+                configured && login !is TraktLoginState.AwaitingUser -> TextButton(onClick = onConnect) { Text(stringResource(R.string.settings_trakt_connect)) }
                 else -> Unit
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Schließen") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_close)) } },
     )
 }
 

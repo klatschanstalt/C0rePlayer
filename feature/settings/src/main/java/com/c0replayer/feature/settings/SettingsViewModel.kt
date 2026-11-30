@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil3.SingletonImageLoader
 import com.c0replayer.core.common.AppResult
+import com.c0replayer.core.common.text.UiText
 import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.database.C0reDatabase
 import com.c0replayer.core.database.repository.SourceRepository
@@ -92,8 +93,9 @@ class SettingsViewModel @Inject constructor(
         SettingsUiState(s, st, p, pin, !osKey.isNullOrBlank(), traktCfg, traktConn)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
-    private val _message = MutableStateFlow<String?>(null)
-    val message: StateFlow<String?> = _message.asStateFlow()
+    /** Einmalige Snackbar-Meldung als sprachneutraler [UiText] (Auflösung erst in der UI). */
+    private val _message = MutableStateFlow<UiText?>(null)
+    val message: StateFlow<UiText?> = _message.asStateFlow()
 
     private val _testing = MutableStateFlow(false)
     val testing: StateFlow<Boolean> = _testing.asStateFlow()
@@ -120,8 +122,8 @@ class SettingsViewModel @Inject constructor(
             val secret = draft.secret.ifBlank { if (draft.id != 0L) storedSecret(draft) else "" }
             val result = connectionTester.test(draft.type, draft.url.trim(), draft.username.trim(), secret)
             _message.value = when (result) {
-                is AppResult.Success -> result.data
-                is AppResult.Error -> "Verbindung fehlgeschlagen: ${result.message}"
+                is AppResult.Success -> UiText.Raw(result.data)
+                is AppResult.Error -> UiText.of(R.string.settings_msg_connection_failed, result.message)
             }
             _testing.value = false
         }
@@ -172,7 +174,7 @@ class SettingsViewModel @Inject constructor(
                 database.epgDao().deleteStale(source.id, syncToken = Long.MIN_VALUE)
             }
             secureStorage.setCredentials(source.id, null)
-            _message.value = "„${source.name}“ wurde entfernt"
+            _message.value = UiText.of(R.string.settings_msg_source_removed, source.name)
         }
     }
 
@@ -207,10 +209,10 @@ class SettingsViewModel @Inject constructor(
     fun setPin(newPin: String, currentPin: String?) {
         viewModelScope.launch {
             _message.value = when (val result = runCatching { parentalControl.setPin(newPin, currentPin) }.getOrElse { null }) {
-                PinCheck.Success -> "PIN gespeichert"
-                is PinCheck.Wrong -> "Aktueller PIN ist falsch (noch ${result.remainingAttempts} Versuche)"
-                is PinCheck.LockedOut -> "Zu viele Fehlversuche – bitte später erneut versuchen"
-                else -> "Der PIN muss aus 4 bis 8 Ziffern bestehen"
+                PinCheck.Success -> UiText.of(R.string.settings_msg_pin_saved)
+                is PinCheck.Wrong -> UiText.Plural(R.plurals.settings_msg_pin_current_wrong, result.remainingAttempts)
+                is PinCheck.LockedOut -> UiText.of(R.string.settings_msg_pin_locked_out)
+                else -> UiText.of(R.string.settings_msg_pin_invalid)
             }
         }
     }
@@ -218,9 +220,9 @@ class SettingsViewModel @Inject constructor(
     fun clearPin(currentPin: String) {
         viewModelScope.launch {
             _message.value = when (parentalControl.clearPin(currentPin)) {
-                PinCheck.Success -> "Kindersicherung deaktiviert"
-                is PinCheck.LockedOut -> "Zu viele Fehlversuche – bitte später erneut versuchen"
-                else -> "PIN ist falsch"
+                PinCheck.Success -> UiText.of(R.string.settings_msg_parental_disabled)
+                is PinCheck.LockedOut -> UiText.of(R.string.settings_msg_pin_locked_out)
+                else -> UiText.of(R.string.settings_msg_pin_wrong)
             }
         }
     }
@@ -230,14 +232,16 @@ class SettingsViewModel @Inject constructor(
     fun saveOpenSubtitles(apiKey: String, username: String, password: String) {
         viewModelScope.launch {
             secureStorage.setOpenSubtitles(apiKey, username, password)
-            _message.value = if (apiKey.isBlank()) "OpenSubtitles-Zugang entfernt" else "OpenSubtitles-Zugang gespeichert"
+            _message.value = UiText.of(
+                if (apiKey.isBlank()) R.string.settings_msg_opensubtitles_removed else R.string.settings_msg_opensubtitles_saved,
+            )
         }
     }
 
     fun saveTraktClient(clientId: String, clientSecret: String) {
         viewModelScope.launch {
             traktRepository.saveClient(clientId, clientSecret)
-            _message.value = "Trakt-App-Daten gespeichert"
+            _message.value = UiText.of(R.string.settings_msg_trakt_client_saved)
         }
     }
 
@@ -248,7 +252,7 @@ class SettingsViewModel @Inject constructor(
             traktRepository.login().collect { state ->
                 if (state == TraktLoginState.Connected) {
                     _trakt.value = TraktLoginState.Idle
-                    _message.value = "Mit Trakt verbunden"
+                    _message.value = UiText.of(R.string.settings_msg_trakt_connected)
                 } else {
                     _trakt.value = state
                 }
@@ -271,13 +275,13 @@ class SettingsViewModel @Inject constructor(
         val loader = SingletonImageLoader.get(context)
         loader.memoryCache?.clear()
         loader.diskCache?.clear()
-        _message.value = "Bild-Cache geleert"
+        _message.value = UiText.of(R.string.settings_msg_image_cache_cleared)
     }
 
     fun clearEpg() {
         viewModelScope.launch {
             withContext(Dispatchers.IO) { database.epgDao().deleteEndedBefore(Long.MAX_VALUE) }
-            _message.value = "EPG-Daten gelöscht – sie werden bei der nächsten Synchronisierung neu geladen"
+            _message.value = UiText.of(R.string.settings_msg_epg_cleared)
         }
     }
 }

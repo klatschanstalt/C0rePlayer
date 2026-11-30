@@ -47,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -102,7 +103,7 @@ internal fun VodDetailScreen(
                 title = {},
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.vod_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -116,8 +117,8 @@ internal fun VodDetailScreen(
             }
             item == null -> EmptyState(
                 icon = Icons.Filled.Movie,
-                title = "Titel nicht gefunden",
-                message = "Dieser Inhalt ist nicht mehr verfügbar. Möglicherweise wurde die Quelle aktualisiert oder entfernt.",
+                title = stringResource(R.string.vod_detail_not_found_title),
+                message = stringResource(R.string.vod_detail_not_found_message),
                 modifier = Modifier.padding(padding),
             )
             else -> DetailContent(
@@ -227,11 +228,11 @@ private fun MetaSection(item: VodItem) {
         item.year?.let { Text(it.toString(), style = style, color = color) }
         item.rating?.takeIf { it > 0 }?.let { rating ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Star, contentDescription = "Bewertung", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                Text(formatRating(rating), style = style, color = color)
+                Icon(Icons.Filled.Star, contentDescription = stringResource(R.string.vod_detail_rating), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                Text(ratingLabel(rating), style = style, color = color)
             }
         }
-        item.durationSec?.takeIf { it > 0 }?.let { Text(formatRuntime(it), style = style, color = color) }
+        item.durationSec?.takeIf { it > 0 }?.let { Text(runtimeLabel(it), style = style, color = color) }
         item.genre?.takeIf { it.isNotBlank() }?.let { Text(it, style = style, color = color) }
     }
 }
@@ -247,7 +248,13 @@ private fun MovieActions(state: VodDetailUiState, item: VodItem, onPlayMovie: (L
         Button(onClick = { onPlayMovie(item.id) }) {
             Icon(Icons.Filled.PlayArrow, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text(if (resume != null) "Fortsetzen (${TimeFormat.formatDuration(resume.positionMs)})" else "Abspielen")
+            Text(
+                if (resume != null) {
+                    stringResource(R.string.vod_detail_resume, TimeFormat.formatDuration(resume.positionMs))
+                } else {
+                    stringResource(R.string.vod_detail_play)
+                },
+            )
         }
         if (item.streamUrl != null) {
             val download = state.movieDownload
@@ -256,8 +263,8 @@ private fun MovieActions(state: VodDetailUiState, item: VodItem, onPlayMovie: (L
                 Spacer(Modifier.width(8.dp))
                 Text(
                     when {
-                        download == null -> "Herunterladen"
-                        download.state == DownloadState.FAILED -> "Erneut herunterladen"
+                        download == null -> stringResource(R.string.vod_detail_download)
+                        download.state == DownloadState.FAILED -> stringResource(R.string.vod_detail_download_again)
                         else -> download.statusLabel()
                     },
                 )
@@ -283,7 +290,13 @@ private fun SeriesActions(state: VodDetailUiState, onPlayEpisode: (Long) -> Unit
         Icon(Icons.Filled.PlayArrow, contentDescription = null)
         Spacer(Modifier.width(8.dp))
         val code = EpisodeMatrix.code(next)
-        Text(if (progress != null) "Fortsetzen $code (${TimeFormat.formatDuration(progress.positionMs)})" else "Abspielen $code")
+        Text(
+            if (progress != null) {
+                stringResource(R.string.vod_detail_resume_episode, code, TimeFormat.formatDuration(progress.positionMs))
+            } else {
+                stringResource(R.string.vod_detail_play_episode, code)
+            },
+        )
     }
 }
 
@@ -300,7 +313,7 @@ private fun LazyListScope.seriesSection(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator()
                     Spacer(Modifier.height(12.dp))
-                    Text("Episoden werden geladen …", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.vod_detail_episodes_loading), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -309,7 +322,7 @@ private fun LazyListScope.seriesSection(
         }
         state.seasons.isEmpty() -> item(key = "episodes-empty") {
             Text(
-                "Für diese Serie sind keine Episoden verfügbar.",
+                stringResource(R.string.vod_detail_no_episodes),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(16.dp),
@@ -350,8 +363,13 @@ private fun LazyListScope.seriesSection(
     }
 }
 
+@Composable
 private fun seasonLabel(season: Int): String =
-    if (season == EpisodeMatrix.SPECIALS_SEASON) "Specials" else "Staffel $season"
+    if (season == EpisodeMatrix.SPECIALS_SEASON) {
+        stringResource(R.string.vod_detail_specials)
+    } else {
+        stringResource(R.string.vod_detail_season, season)
+    }
 
 @Composable
 private fun EpisodeLoadError(onRetry: () -> Unit) {
@@ -362,12 +380,12 @@ private fun EpisodeLoadError(onRetry: () -> Unit) {
         Icon(Icons.Filled.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
         Spacer(Modifier.width(8.dp))
         Text(
-            "Episoden konnten nicht von der Quelle geladen werden.",
+            stringResource(R.string.vod_detail_episodes_failed),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onRetry) { Text("Erneut versuchen") }
+        TextButton(onClick = onRetry) { Text(stringResource(R.string.vod_retry)) }
     }
 }
 
@@ -399,19 +417,19 @@ private fun EpisodeRow(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = EpisodeMatrix.code(episode) + if (isNextUp) " · Als Nächstes" else "",
+                text = EpisodeMatrix.code(episode) + if (isNextUp) " · " + stringResource(R.string.vod_detail_next_up) else "",
                 style = MaterialTheme.typography.labelMedium,
                 color = if (isNextUp) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = episode.title.ifBlank { "Episode ${episode.episode}" },
+                text = episode.title.ifBlank { stringResource(R.string.vod_detail_episode_fallback, episode.episode) },
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             val details = listOfNotNull(
-                episode.durationSec?.takeIf { it > 0 }?.let(::formatRuntime),
-                progress?.takeIf { it.isCompleted }?.let { "Gesehen" },
+                episode.durationSec?.takeIf { it > 0 }?.let { runtimeLabel(it) },
+                progress?.takeIf { it.isCompleted }?.let { stringResource(R.string.vod_detail_watched) },
                 download?.statusLabel(),
             )
             if (details.isNotEmpty()) {
@@ -431,9 +449,9 @@ private fun EpisodeRow(
 @Composable
 private fun DownloadStateIcon(download: OfflineDownload?) {
     when (download?.state) {
-        null -> Icon(Icons.Filled.Download, contentDescription = "Herunterladen")
-        DownloadState.COMPLETED -> Icon(Icons.Filled.DownloadDone, contentDescription = "Heruntergeladen")
-        DownloadState.FAILED -> Icon(Icons.Filled.ErrorOutline, contentDescription = "Download fehlgeschlagen, erneut versuchen")
+        null -> Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.vod_detail_download))
+        DownloadState.COMPLETED -> Icon(Icons.Filled.DownloadDone, contentDescription = stringResource(R.string.vod_download_completed))
+        DownloadState.FAILED -> Icon(Icons.Filled.ErrorOutline, contentDescription = stringResource(R.string.vod_detail_download_failed))
         DownloadState.QUEUED, DownloadState.REMOVING -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         DownloadState.DOWNLOADING, DownloadState.PAUSED -> CircularProgressIndicator(
             progress = { download.percent / 100f },

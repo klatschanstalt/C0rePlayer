@@ -43,6 +43,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import com.c0replayer.feature.playerui.R
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -80,11 +83,13 @@ fun MultiViewRoute(onBack: () -> Unit) {
 
     DisposableEffect(viewModel) { onDispose { viewModel.releaseAll() } }
 
+    val resources = LocalResources.current
     LaunchedEffect(state.lastRejection) {
-        state.lastRejection?.let { snackbar.showSnackbar("$it – Hardware-Decoder-Schutz aktiv") }
+        // Der Ablehnungsgrund aus dem Controller ist nicht lokalisiert – angezeigt wird eine übersetzte Meldung.
+        if (state.lastRejection != null) snackbar.showSnackbar(resources.getString(R.string.playerui_multiview_rejected))
     }
     LaunchedEffect(viewModel) {
-        viewModel.messages.collect { snackbar.showSnackbar(it) }
+        viewModel.messages.collect { snackbar.showSnackbar(it.resolve(resources)) }
     }
 
     BackHandler {
@@ -96,9 +101,9 @@ fun MultiViewRoute(onBack: () -> Unit) {
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("Multi-View (${state.activeCount}/${MultiViewPlanner.MAX_SLOTS})") },
+                title = { Text(stringResource(R.string.playerui_multiview_title, state.activeCount, MultiViewPlanner.MAX_SLOTS)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.playerui_back)) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Black,
@@ -176,8 +181,8 @@ private fun MultiViewTile(
         when {
             isOpening -> CircularProgressIndicator(color = Color.White)
             slot == null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Filled.Add, contentDescription = "Sender zu Kachel ${index + 1} hinzufügen", tint = Color.White, modifier = Modifier.size(40.dp))
-                Text("Sender hinzufügen", color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.playerui_multiview_add_to_tile, index + 1), tint = Color.White, modifier = Modifier.size(40.dp))
+                Text(stringResource(R.string.playerui_multiview_add_channel), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
             }
             else -> {
                 SlotPlayerView(slot.player, Modifier.fillMaxSize())
@@ -190,7 +195,7 @@ private fun MultiViewTile(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (hasAudioFocus) {
-                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Ton aktiv", tint = Color.White, modifier = Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.playerui_multiview_audio_active), tint = Color.White, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.size(6.dp))
                     }
                     Text(
@@ -202,7 +207,7 @@ private fun MultiViewTile(
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.Filled.Close, contentDescription = "Kachel schließen", tint = Color.White)
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.playerui_multiview_close_tile), tint = Color.White)
                     }
                 }
             }
@@ -238,18 +243,18 @@ private fun ChannelPickerSheet(viewModel: MultiViewViewModel, onPick: (Channel) 
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            Text("Sender wählen", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.playerui_multiview_pick_channel), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = query,
                 onValueChange = viewModel::setQuery,
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                placeholder = { Text("Sender suchen") },
+                placeholder = { Text(stringResource(R.string.playerui_multiview_search_channel)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             )
             if (channels.isEmpty()) {
                 Text(
-                    if (query.isBlank()) "Keine Sender vorhanden. Füge in den Einstellungen eine Quelle hinzu." else "Keine Treffer",
+                    stringResource(if (query.isBlank()) R.string.playerui_multiview_no_channels else R.string.playerui_multiview_no_results),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 24.dp),

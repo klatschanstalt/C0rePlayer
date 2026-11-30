@@ -20,12 +20,14 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.EpgProgram
-import java.text.DateFormat
-import java.util.Date
+import com.c0replayer.core.common.time.LocalizedTimeFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,8 +45,9 @@ fun ProgramDetailSheet(
     val past = program.endMs <= nowMs
     val future = program.startMs > nowMs
     val catchupAvailable = past && channel.hasCatchup && nowMs - program.startMs <= channel.catchupDays * 86_400_000L
-    val format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-    val timeFormat = DateFormat.getTimeInstance(DateFormat.SHORT)
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) { LocalizedTimeFormat.dateTime(locale) }
+    val timeFormat = remember(locale) { LocalizedTimeFormat.time(locale) }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
@@ -53,7 +56,7 @@ fun ProgramDetailSheet(
             program.subtitle?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
             Spacer(Modifier.height(4.dp))
             Text(
-                "${format.format(Date(program.startMs))} – ${timeFormat.format(Date(program.endMs))}" +
+                "${LocalizedTimeFormat.format(format, program.startMs)} – ${LocalizedTimeFormat.format(timeFormat, program.endMs)}" +
                     listOfNotNull(program.episodeNum, program.category).joinToString(prefix = "  ·  ", separator = "  ·  ").takeIf {
                         program.episodeNum != null || program.category != null
                     }.orEmpty(),
@@ -70,25 +73,25 @@ fun ProgramDetailSheet(
                     Button(onClick = onWatch) {
                         Icon(Icons.Filled.PlayArrow, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Live ansehen")
+                        Text(stringResource(R.string.livetv_watch_live))
                     }
                 }
                 if (catchupAvailable) {
                     Button(onClick = onCatchup) {
                         Icon(Icons.Filled.History, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Catch-up ansehen")
+                        Text(stringResource(R.string.livetv_watch_catchup))
                     }
                 }
                 if (future) {
                     OutlinedButton(onClick = onToggleReminder) {
                         Icon(if (hasReminder) Icons.Filled.NotificationsOff else Icons.Filled.Notifications, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text(if (hasReminder) "Erinnerung entfernen" else "Erinnern")
+                        Text(stringResource(if (hasReminder) R.string.livetv_reminder_remove else R.string.livetv_reminder_add))
                     }
                 }
                 if (past && !catchupAvailable) {
-                    Text("Keine Catch-up-Aufnahme verfügbar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.livetv_no_catchup), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

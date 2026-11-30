@@ -43,6 +43,12 @@ class PlayerTextTest {
     }
 
     @Test
+    fun `aspectLabelRes liefert je Modus eine eigene String-Ressource`() {
+        assertThat(PlayerText.aspectLabelRes(AspectMode.FIT)).isEqualTo(R.string.playerui_aspect_fit)
+        assertThat(AspectMode.entries.map(PlayerText::aspectLabelRes).toSet()).hasSize(AspectMode.entries.size)
+    }
+
+    @Test
     fun `subtitleSearchLanguage nutzt Praeferenz oder Geraetesprache`() {
         assertThat(PlayerText.subtitleSearchLanguage("DE", "en")).isEqualTo("de")
         assertThat(PlayerText.subtitleSearchLanguage(null, "pt-BR")).isEqualTo("pt")

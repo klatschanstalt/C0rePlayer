@@ -66,8 +66,11 @@ import com.c0replayer.core.model.EpgProgram
 import com.c0replayer.core.player.engine.PlayerUiState
 import com.c0replayer.feature.playerui.PlayerText
 import com.c0replayer.feature.playerui.gesture.GestureHud
-import java.text.DateFormat
-import java.util.Date
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.c0replayer.core.common.time.LocalizedTimeFormat
+import com.c0replayer.feature.playerui.R
 
 /** Callbacks der Overlay-Buttons. */
 data class OverlayActions(
@@ -146,7 +149,7 @@ fun PlayerOverlay(
 private fun TopBar(playback: PlayerUiState, title: String, subtitle: String?, onBack: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück", tint = Color.White)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.playerui_back), tint = Color.White)
         }
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,7 +179,7 @@ private fun TopBar(playback: PlayerUiState, title: String, subtitle: String?, on
 fun LiveBadge(modifier: Modifier = Modifier) {
     Surface(color = Color(0xFFD32F2F), shape = RoundedCornerShape(4.dp), modifier = modifier) {
         Text(
-            "LIVE",
+            stringResource(R.string.playerui_live_badge),
             color = Color.White,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
@@ -199,14 +202,14 @@ private fun CenterControls(
         val zap = actions.onZap
         if (!showSeek && zap != null) {
             IconButton(onClick = { zap(-1) }, modifier = Modifier.size(56.dp)) {
-                Icon(Icons.Filled.SkipPrevious, contentDescription = "Vorheriger Sender", tint = Color.White, modifier = Modifier.size(36.dp))
+                Icon(Icons.Filled.SkipPrevious, contentDescription = stringResource(R.string.playerui_previous_channel), tint = Color.White, modifier = Modifier.size(36.dp))
             }
         }
         if (showSeek) {
             IconButton(onClick = { actions.onSeekBy(-seekIncrementMs) }, modifier = Modifier.size(56.dp)) {
                 Icon(
                     if (seconds == 10L) Icons.Filled.Replay10 else Icons.Filled.FastRewind,
-                    contentDescription = "$seconds Sekunden zurück",
+                    contentDescription = pluralStringResource(R.plurals.playerui_seek_back, seconds.toInt(), seconds.toInt()),
                     tint = Color.White,
                     modifier = Modifier.size(36.dp),
                 )
@@ -221,7 +224,7 @@ private fun CenterControls(
             ) {
                 Icon(
                     if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = if (isPlaying) "Pause" else "Wiedergabe",
+                    contentDescription = stringResource(if (isPlaying) R.string.playerui_pause else R.string.playerui_play),
                     tint = Color.White,
                     modifier = Modifier.size(48.dp),
                 )
@@ -232,7 +235,7 @@ private fun CenterControls(
             IconButton(onClick = { actions.onSeekBy(seekIncrementMs) }, modifier = Modifier.size(56.dp)) {
                 Icon(
                     if (seconds == 10L) Icons.Filled.Forward10 else Icons.Filled.FastForward,
-                    contentDescription = "$seconds Sekunden vor",
+                    contentDescription = pluralStringResource(R.plurals.playerui_seek_forward, seconds.toInt(), seconds.toInt()),
                     tint = Color.White,
                     modifier = Modifier.size(36.dp),
                 )
@@ -240,7 +243,7 @@ private fun CenterControls(
         }
         if (!showSeek && zap != null) {
             IconButton(onClick = { zap(1) }, modifier = Modifier.size(56.dp)) {
-                Icon(Icons.Filled.SkipNext, contentDescription = "Nächster Sender", tint = Color.White, modifier = Modifier.size(36.dp))
+                Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.playerui_next_channel), tint = Color.White, modifier = Modifier.size(36.dp))
             }
         }
     }
@@ -284,15 +287,17 @@ private fun SeekBar(playback: PlayerUiState, actions: OverlayActions) {
 
 @Composable
 private fun LiveInfo(now: EpgProgram?, next: EpgProgram?, nowMs: Long) {
-    val timeFormat = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
-    fun span(p: EpgProgram) = "${timeFormat.format(Date(p.startMs))} – ${timeFormat.format(Date(p.endMs))}"
+    val locale = LocalConfiguration.current.locales[0]
+    val timeFormat = remember(locale) { LocalizedTimeFormat.time(locale) }
+    fun time(ms: Long) = LocalizedTimeFormat.format(timeFormat, ms)
+    fun span(p: EpgProgram) = "${time(p.startMs)} – ${time(p.endMs)}"
     Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (now == null && next == null) {
-            Text("Keine EPG-Daten verfügbar", color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.playerui_no_epg), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
         }
         now?.let { program ->
             Text(
-                "Jetzt: ${program.title}",
+                stringResource(R.string.playerui_epg_now, program.title),
                 color = Color.White,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
@@ -311,7 +316,7 @@ private fun LiveInfo(now: EpgProgram?, next: EpgProgram?, nowMs: Long) {
         }
         next?.let { program ->
             Text(
-                "Danach: ${timeFormat.format(Date(program.startMs))} ${program.title}",
+                stringResource(R.string.playerui_epg_next, time(program.startMs), program.title),
                 color = Color.White.copy(alpha = 0.75f),
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
@@ -330,11 +335,11 @@ private fun ActionRow(aspectLabel: String, castAvailable: Boolean, isCasting: Bo
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ActionIcon(Icons.Filled.Subtitles, "Tonspur & Untertitel", actions.onOpenTracks)
-        ActionIcon(Icons.Filled.GraphicEq, "Audio-Verzögerung", actions.onOpenAudioDelay)
-        ActionIcon(Icons.Filled.AspectRatio, "Seitenverhältnis: $aspectLabel", actions.onCycleAspect)
-        ActionIcon(Icons.Filled.PictureInPictureAlt, "Bild-in-Bild", actions.onEnterPip)
-        ActionIcon(Icons.Filled.GridView, "Multi-View", actions.onOpenMultiView)
+        ActionIcon(Icons.Filled.Subtitles, stringResource(R.string.playerui_tracks), actions.onOpenTracks)
+        ActionIcon(Icons.Filled.GraphicEq, stringResource(R.string.playerui_audio_delay), actions.onOpenAudioDelay)
+        ActionIcon(Icons.Filled.AspectRatio, stringResource(R.string.playerui_aspect_ratio, aspectLabel), actions.onCycleAspect)
+        ActionIcon(Icons.Filled.PictureInPictureAlt, stringResource(R.string.playerui_pip), actions.onEnterPip)
+        ActionIcon(Icons.Filled.GridView, stringResource(R.string.playerui_multiview), actions.onOpenMultiView)
         if (castAvailable) CastButton(isCasting = isCasting)
     }
 }
@@ -348,8 +353,8 @@ private fun ActionIcon(icon: ImageVector, description: String, onClick: () -> Un
 @Composable
 fun GestureHudView(hud: GestureHud, modifier: Modifier = Modifier) {
     val (icon, text) = when (hud) {
-        is GestureHud.Brightness -> Icons.Filled.BrightnessMedium to "${hud.percent} %"
-        is GestureHud.Volume -> Icons.AutoMirrored.Filled.VolumeUp to "${hud.percent} %"
+        is GestureHud.Brightness -> Icons.Filled.BrightnessMedium to stringResource(R.string.playerui_percent, hud.percent)
+        is GestureHud.Volume -> Icons.AutoMirrored.Filled.VolumeUp to stringResource(R.string.playerui_percent, hud.percent)
         is GestureHud.Seek -> (if (hud.deltaMs < 0) Icons.Filled.FastRewind else Icons.Filled.FastForward) to
             PlayerText.seekPreview(hud.deltaMs, hud.targetMs, TimeFormat::formatDuration)
         is GestureHud.Zap -> (if (hud.step > 0) Icons.Filled.SkipNext else Icons.Filled.SkipPrevious) to hud.label
@@ -381,7 +386,7 @@ fun ReconnectBanner(attempt: Int, modifier: Modifier = Modifier) {
         ) {
             CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
             Text(
-                "Verbindung wird wiederhergestellt … Versuch $attempt",
+                stringResource(R.string.playerui_reconnecting, attempt),
                 color = Color.White,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -400,12 +405,12 @@ fun ErrorCard(message: String, onRetry: () -> Unit, onBack: () -> Unit, modifier
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Icons.Filled.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                Text("Wiedergabe nicht möglich", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.playerui_playback_impossible), style = MaterialTheme.typography.titleMedium)
             }
             Text(message, style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-                OutlinedButton(onClick = onBack) { Text("Zurück") }
-                Button(onClick = onRetry) { Text("Erneut versuchen") }
+                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.playerui_back)) }
+                Button(onClick = onRetry) { Text(stringResource(R.string.playerui_retry)) }
             }
         }
     }

@@ -1,3 +1,14 @@
 <resources>
-    <style name="Theme.C0rePlayer" parent="android:Theme.Material.NoActionBar" />
+    <!-- App-Theme (Light). Compose zeichnet das eigentliche UI; hier nur Fensterfarben ohne Action Bar. -->
+    <style name="Theme.C0rePlayer" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/c0re_window_background</item>
+        <item name="android:colorBackground">@color/c0re_window_background</item>
+    </style>
+
+    <!-- Start-Theme (androidx.core:core-splashscreen); installSplashScreen() wechselt danach auf Theme.C0rePlayer. -->
+    <style name="Theme.C0re.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/c0re_window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/c0re_splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.C0rePlayer</item>
+    </style>
 </resources>

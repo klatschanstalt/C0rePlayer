@@ -10,11 +10,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.c0replayer.core.common.time.LocalizedTimeFormat
 import com.c0replayer.core.datastore.PinCheck
-import java.text.DateFormat
-import java.util.Date
+import com.c0replayer.feature.livetv.R
+import java.time.format.FormatStyle
 
 @Composable
 fun PinDialog(
@@ -24,6 +28,8 @@ fun PinDialog(
     onDismiss: () -> Unit,
 ) {
     var pin by remember { mutableStateOf("") }
+    val locale = LocalConfiguration.current.locales[0]
+    val lockFormat = remember(locale) { LocalizedTimeFormat.time(locale, FormatStyle.MEDIUM) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -31,23 +37,23 @@ fun PinDialog(
             OutlinedTextField(
                 value = pin,
                 onValueChange = { value -> pin = value.filter(Char::isDigit).take(8) },
-                label = { Text("PIN") },
+                label = { Text(stringResource(R.string.livetv_pin_label)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 isError = lastResult is PinCheck.Wrong || lastResult is PinCheck.LockedOut,
                 supportingText = {
                     when (lastResult) {
-                        is PinCheck.Wrong -> Text("Falscher PIN – noch ${lastResult.remainingAttempts} Versuche")
+                        is PinCheck.Wrong -> Text(pluralStringResource(R.plurals.livetv_pin_wrong, lastResult.remainingAttempts, lastResult.remainingAttempts))
                         is PinCheck.LockedOut -> Text(
-                            "Zu viele Fehlversuche. Gesperrt bis ${DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(lastResult.untilMs))}",
+                            stringResource(R.string.livetv_pin_locked_out, LocalizedTimeFormat.format(lockFormat, lastResult.untilMs)),
                         )
                         else -> Unit
                     }
                 },
             )
         },
-        confirmButton = { TextButton(onClick = { onSubmit(pin) }, enabled = pin.length >= 4) { Text("Entsperren") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+        confirmButton = { TextButton(onClick = { onSubmit(pin) }, enabled = pin.length >= 4) { Text(stringResource(R.string.livetv_pin_unlock)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.livetv_cancel)) } },
     )
 }

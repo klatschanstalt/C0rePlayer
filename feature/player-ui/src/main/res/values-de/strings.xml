@@ -1,0 +1,115 @@
+<resources>
+    <string name="playerui_back">Zurück</string>
+    <string name="playerui_retry">Erneut versuchen</string>
+    <string name="playerui_save">Speichern</string>
+    <string name="playerui_close">Schließen</string>
+
+    <string name="playerui_live_badge">LIVE</string>
+    <string name="playerui_previous_channel">Vorheriger Sender</string>
+    <string name="playerui_next_channel">Nächster Sender</string>
+    <plurals name="playerui_seek_back">
+        <item quantity="one">%d Sekunde zurück</item>
+        <item quantity="other">%d Sekunden zurück</item>
+    </plurals>
+    <plurals name="playerui_seek_forward">
+        <item quantity="one">%d Sekunde vor</item>
+        <item quantity="other">%d Sekunden vor</item>
+    </plurals>
+    <string name="playerui_pause">Pause</string>
+    <string name="playerui_play">Wiedergabe</string>
+    <string name="playerui_no_epg">Keine EPG-Daten verfügbar</string>
+    <string name="playerui_epg_now">Jetzt: %1$s</string>
+    <string name="playerui_epg_next">Danach: %1$s %2$s</string>
+    <string name="playerui_tracks">Tonspur &amp; Untertitel</string>
+    <string name="playerui_audio_delay">Audio-Verzögerung</string>
+    <string name="playerui_aspect_ratio">Seitenverhältnis: %1$s</string>
+    <string name="playerui_pip">Bild-in-Bild</string>
+    <string name="playerui_multiview">Multi-View</string>
+    <string name="playerui_percent">%1$d %%</string>
+    <string name="playerui_reconnecting">Verbindung wird wiederhergestellt … Versuch %1$d</string>
+    <string name="playerui_playback_impossible">Wiedergabe nicht möglich</string>
+    <string name="playerui_casting">Wiedergabe auf Cast-Gerät</string>
+
+    <string name="playerui_aspect_fit">Einpassen</string>
+    <string name="playerui_aspect_fill">Strecken</string>
+    <string name="playerui_aspect_zoom">Zoom</string>
+
+    <string name="playerui_cast_unsupported">Dieser Stream kann nicht auf das Cast-Gerät übertragen werden (Format nicht unterstützt).</string>
+    <string name="playerui_cast_transfer_failed">Übertragung auf das Cast-Gerät fehlgeschlagen.</string>
+    <string name="playerui_cast_manage">Cast-Sitzung verwalten</string>
+    <string name="playerui_cast_to_device">Auf Gerät streamen</string>
+    <string name="playerui_cast_session">Cast-Sitzung</string>
+    <string name="playerui_cast_unavailable">Google Cast ist auf diesem Gerät nicht verfügbar.</string>
+    <string name="playerui_cast_connected_to">Verbunden mit %1$s.</string>
+    <string name="playerui_cast_searching">Suche nach Geräten im WLAN …</string>
+    <string name="playerui_cast_disconnect">Trennen</string>
+
+    <string name="playerui_audio_delay_later">Ton wird verzögert (Ton kommt zu früh)</string>
+    <string name="playerui_audio_delay_earlier">Ton wird vorgezogen (Ton kommt zu spät)</string>
+    <string name="playerui_audio_delay_none">Ton und Bild unverändert</string>
+    <string name="playerui_audio_delay_minus">-50 ms</string>
+    <string name="playerui_audio_delay_plus">+50 ms</string>
+    <string name="playerui_reset">Zurücksetzen</string>
+    <string name="playerui_audio_delay_range">Bereich -2000 bis +2000 ms</string>
+
+    <string name="playerui_audio_track">Tonspur</string>
+    <string name="playerui_no_audio_tracks">Keine Tonspuren verfügbar</string>
+    <string name="playerui_subtitles">Untertitel</string>
+    <string name="playerui_subtitles_off">Aus</string>
+    <string name="playerui_opensubtitles_search">OpenSubtitles durchsuchen</string>
+    <string name="playerui_opensubtitles_missing_key">API-Key in den Einstellungen hinterlegen (kostenlos auf opensubtitles.com)</string>
+    <string name="playerui_subtitle_query">Titel</string>
+    <string name="playerui_subtitle_language">Sprache</string>
+    <string name="playerui_search">Suchen</string>
+    <string name="playerui_subtitle_style">Untertitel-Stil</string>
+    <string name="playerui_selected">Ausgewählt</string>
+    <string name="playerui_track_unsupported">%1$s (nicht unterstützt)</string>
+    <plurals name="playerui_subtitle_downloads">
+        <item quantity="one">%d Download</item>
+        <item quantity="other">%d Downloads</item>
+    </plurals>
+    <string name="playerui_subtitle_hearing_impaired">Hörgeschädigte</string>
+    <string name="playerui_subtitle_trusted">Vertrauenswürdig</string>
+    <string name="playerui_subtitle_load">Laden</string>
+    <string name="playerui_text_size">Textgröße: %1$d %%</string>
+    <string name="playerui_background_opacity">Hintergrund-Deckkraft: %1$d %%</string>
+    <string name="playerui_text_color">Textfarbe</string>
+    <string name="playerui_outline">Umriss</string>
+    <string name="playerui_default">Standard</string>
+    <string name="playerui_color_white">Weiß</string>
+    <string name="playerui_color_yellow">Gelb</string>
+    <string name="playerui_color_cyan">Cyan</string>
+    <string name="playerui_color_green">Grün</string>
+
+    <string name="playerui_channel_number">Kanal %1$d</string>
+    <string name="playerui_error_prepare">Wiedergabe konnte nicht vorbereitet werden (%1$s)</string>
+    <string name="playerui_error_start">Wiedergabe konnte nicht gestartet werden (%1$s: %2$s)</string>
+    <string name="playerui_error_no_content">Kein Inhalt ausgewählt</string>
+    <string name="playerui_error_channel_not_found">Sender nicht gefunden</string>
+    <string name="playerui_error_program_not_found">Sendung nicht gefunden</string>
+    <string name="playerui_error_no_catchup">Für diese Sendung ist kein Catch-up verfügbar</string>
+    <string name="playerui_error_movie_not_found">Film nicht gefunden</string>
+    <string name="playerui_error_no_stream">Für diesen Titel ist kein Stream hinterlegt</string>
+    <string name="playerui_error_episode_not_found">Episode nicht gefunden</string>
+    <string name="playerui_error_entry_gone">Eintrag nicht mehr vorhanden</string>
+    <string name="playerui_error_unresolvable">Stream konnte nicht aufgelöst werden</string>
+    <string name="playerui_subtitles_enter_query">Bitte einen Suchbegriff eingeben</string>
+    <string name="playerui_subtitles_none_found">Keine Untertitel gefunden</string>
+    <string name="playerui_subtitles_loaded">Untertitel geladen</string>
+    <plurals name="playerui_subtitles_loaded_remaining">
+        <item quantity="one">Untertitel geladen (noch %d Download heute)</item>
+        <item quantity="other">Untertitel geladen (noch %d Downloads heute)</item>
+    </plurals>
+
+    <string name="playerui_multiview_title">Multi-View (%1$d/%2$d)</string>
+    <string name="playerui_multiview_rejected">Kein freier Decoder verfügbar – Hardware-Decoder-Schutz aktiv</string>
+    <string name="playerui_multiview_add_to_tile">Sender zu Kachel %1$d hinzufügen</string>
+    <string name="playerui_multiview_add_channel">Sender hinzufügen</string>
+    <string name="playerui_multiview_audio_active">Ton aktiv</string>
+    <string name="playerui_multiview_close_tile">Kachel schließen</string>
+    <string name="playerui_multiview_pick_channel">Sender wählen</string>
+    <string name="playerui_multiview_search_channel">Sender suchen</string>
+    <string name="playerui_multiview_no_channels">Keine Sender vorhanden. Füge in den Einstellungen eine Quelle hinzu.</string>
+    <string name="playerui_multiview_no_results">Keine Treffer</string>
+    <string name="playerui_multiview_unresolvable">Stream für „%1$s“ konnte nicht aufgelöst werden</string>
+</resources>

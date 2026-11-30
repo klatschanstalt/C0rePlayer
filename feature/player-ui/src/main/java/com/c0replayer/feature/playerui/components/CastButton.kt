@@ -22,6 +22,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.c0replayer.feature.playerui.R
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -47,7 +49,7 @@ fun CastButton(isCasting: Boolean, modifier: Modifier = Modifier, tint: Color = 
     IconButton(onClick = { showDialog = true }, modifier = modifier) {
         Icon(
             imageVector = if (isCasting) Icons.Filled.CastConnected else Icons.Filled.Cast,
-            contentDescription = if (isCasting) "Cast-Sitzung verwalten" else "Auf Gerät streamen",
+            contentDescription = stringResource(if (isCasting) R.string.playerui_cast_manage else R.string.playerui_cast_to_device),
             tint = tint,
         )
     }
@@ -81,17 +83,17 @@ private fun CastRouteDialog(isCasting: Boolean, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Filled.Cast, contentDescription = null) },
-        title = { Text(if (isCasting) "Cast-Sitzung" else "Auf Gerät streamen") },
+        title = { Text(stringResource(if (isCasting) R.string.playerui_cast_session else R.string.playerui_cast_to_device)) },
         text = {
             when {
-                selector == null -> Text("Google Cast ist auf diesem Gerät nicht verfügbar.")
-                isCasting -> Text("Verbunden mit ${router.selectedRoute.name}.")
+                selector == null -> Text(stringResource(R.string.playerui_cast_unavailable))
+                isCasting -> Text(stringResource(R.string.playerui_cast_connected_to, router.selectedRoute.name))
                 routes.isEmpty() -> Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    Text("Suche nach Geräten im WLAN …")
+                    Text(stringResource(R.string.playerui_cast_searching))
                 }
                 else -> LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
                     items(routes, key = { it.id }) { route ->
@@ -123,9 +125,9 @@ private fun CastRouteDialog(isCasting: Boolean, onDismiss: () -> Unit) {
                 TextButton(onClick = {
                     castContext?.sessionManager?.endCurrentSession(true)
                     onDismiss()
-                }) { Text("Trennen") }
+                }) { Text(stringResource(R.string.playerui_cast_disconnect)) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Schließen") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.playerui_close)) } },
     )
 }

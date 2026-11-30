@@ -2,9 +2,13 @@ package com.c0replayer.core.common
 
 import com.c0replayer.core.common.id.StableId
 import com.c0replayer.core.common.text.TextNormalizer
+import com.c0replayer.core.common.time.LocalizedTimeFormat
 import com.c0replayer.core.common.time.TimeFormat
 import com.google.common.truth.Truth.assertThat
 import java.io.IOException
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.util.Locale
 import org.junit.Test
 
 class CommonTest {
@@ -45,5 +49,17 @@ class CommonTest {
         assertThat(TextNormalizer.toFtsQuery("   ")).isNull()
         assertThat(TextNormalizer.fold("Café ÜBER")).isEqualTo("cafe uber")
         assertThat(TextNormalizer.fold("Fußball")).isEqualTo("fussball")
+    }
+
+    @Test
+    fun localizedTimeFormat_followsLocale() {
+        val ms = ZonedDateTime.of(2026, 11, 29, 20, 15, 0, 0, ZoneOffset.UTC).toInstant().toEpochMilli()
+        val de = LocalizedTimeFormat.format(LocalizedTimeFormat.time(Locale.GERMANY, zone = ZoneOffset.UTC), ms)
+        val us = LocalizedTimeFormat.format(LocalizedTimeFormat.time(Locale.US, zone = ZoneOffset.UTC), ms)
+        assertThat(de).isEqualTo("20:15")
+        assertThat(us).contains("8:15")
+        assertThat(us).contains("PM")
+        val deDate = LocalizedTimeFormat.format(LocalizedTimeFormat.dateTime(Locale.GERMANY, zone = ZoneOffset.UTC), ms)
+        assertThat(deDate).contains("20:15")
     }
 }

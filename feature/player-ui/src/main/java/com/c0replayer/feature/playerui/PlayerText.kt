@@ -1,5 +1,6 @@
 package com.c0replayer.feature.playerui
 
+import androidx.annotation.StringRes
 import androidx.media3.common.MimeTypes
 import com.c0replayer.core.model.AspectMode
 import com.c0replayer.core.model.ProgressType
@@ -55,10 +56,12 @@ object PlayerText {
         AspectMode.ZOOM -> AspectMode.FIT
     }
 
-    fun aspectLabel(mode: AspectMode): String = when (mode) {
-        AspectMode.FIT -> "Einpassen"
-        AspectMode.FILL -> "Strecken"
-        AspectMode.ZOOM -> "Zoom"
+    /** String-Ressource der Beschriftung eines Seitenverhältnis-Modus (Auflösung in der UI). */
+    @StringRes
+    fun aspectLabelRes(mode: AspectMode): Int = when (mode) {
+        AspectMode.FIT -> R.string.playerui_aspect_fit
+        AspectMode.FILL -> R.string.playerui_aspect_fill
+        AspectMode.ZOOM -> R.string.playerui_aspect_zoom
     }
 
     /** Sprache für die OpenSubtitles-Suche: bevorzugte Untertitelsprache, sonst Gerätesprache (ISO-639-1). */

@@ -1,0 +1,76 @@
+<resources>
+    <string name="vod_nav_label">Movies &amp; Series</string>
+    <string name="vod_back">Back</string>
+    <string name="vod_cancel">Cancel</string>
+    <string name="vod_delete">Delete</string>
+    <string name="vod_retry">Try again</string>
+    <string name="vod_locked">Locked</string>
+
+    <!-- Browser -->
+    <string name="vod_tab_movies">Movies</string>
+    <string name="vod_tab_series">Series</string>
+    <string name="vod_lock_again">Lock again</string>
+    <string name="vod_downloads">Downloads</string>
+    <string name="vod_no_content_title">No content yet</string>
+    <string name="vod_no_content_message">Add your own source in the settings (M3U, Xtream, Plex, Jellyfin, Emby or Stremio). C0rePlayer contains no preinstalled content.</string>
+    <string name="vod_category_locked_title">Category locked</string>
+    <string name="vod_category_locked_message">This category is locked by parental controls.</string>
+    <string name="vod_unlock_with_pin">Unlock with PIN</string>
+    <string name="vod_no_titles_title">No titles</string>
+    <string name="vod_no_new_movies">No movies have been added yet.</string>
+    <string name="vod_no_new_series">No series have been added yet.</string>
+    <string name="vod_category_empty">There are no titles in this category.</string>
+    <string name="vod_filter_new">New</string>
+
+    <!-- Detailansicht -->
+    <string name="vod_detail_not_found_title">Title not found</string>
+    <string name="vod_detail_not_found_message">This content is no longer available. The source may have been updated or removed.</string>
+    <string name="vod_detail_rating">Rating</string>
+    <string name="vod_detail_play">Play</string>
+    <string name="vod_detail_resume">Resume (%1$s)</string>
+    <string name="vod_detail_play_episode">Play %1$s</string>
+    <string name="vod_detail_resume_episode">Resume %1$s (%2$s)</string>
+    <string name="vod_detail_download">Download</string>
+    <string name="vod_detail_download_again">Download again</string>
+    <string name="vod_detail_episodes_loading">Loading episodes …</string>
+    <string name="vod_detail_no_episodes">No episodes are available for this series.</string>
+    <string name="vod_detail_episodes_failed">Episodes could not be loaded from the source.</string>
+    <string name="vod_detail_specials">Specials</string>
+    <string name="vod_detail_season">Season %1$d</string>
+    <string name="vod_detail_next_up">Up next</string>
+    <string name="vod_detail_episode_fallback">Episode %1$d</string>
+    <string name="vod_detail_watched">Watched</string>
+    <string name="vod_detail_download_failed">Download failed, try again</string>
+
+    <!-- Laufzeit -->
+    <string name="vod_runtime_hours_minutes">%1$d h %2$d min</string>
+    <string name="vod_runtime_hours">%1$d h</string>
+    <string name="vod_runtime_minutes">%1$d min</string>
+
+    <!-- Download-Status -->
+    <string name="vod_download_queued">Queued</string>
+    <string name="vod_download_downloading">Downloading · %1$d%%</string>
+    <string name="vod_download_paused">Paused · %1$d%%</string>
+    <string name="vod_download_completed">Downloaded</string>
+    <string name="vod_download_failed">Failed</string>
+    <string name="vod_download_removing">Removing</string>
+
+    <!-- Downloads -->
+    <string name="vod_downloads_pause_all">Pause all</string>
+    <string name="vod_downloads_resume_all">Resume all</string>
+    <string name="vod_downloads_empty_title">No downloads</string>
+    <string name="vod_downloads_empty_message">Movies and episodes can be downloaded for offline playback from the detail view.</string>
+    <string name="vod_downloads_delete_title">Delete download?</string>
+    <string name="vod_downloads_delete_message">“%1$s” will be removed from this device and will no longer be available offline.</string>
+    <string name="vod_downloads_play">Play</string>
+
+    <!-- PIN -->
+    <string name="vod_pin_title">Locked category</string>
+    <string name="vod_pin_label">PIN</string>
+    <plurals name="vod_pin_wrong">
+        <item quantity="one">Wrong PIN – %d attempt left</item>
+        <item quantity="other">Wrong PIN – %d attempts left</item>
+    </plurals>
+    <string name="vod_pin_locked_out">Too many failed attempts. Locked until %1$s</string>
+    <string name="vod_pin_unlock">Unlock</string>
+</resources>

@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -76,17 +77,17 @@ fun LiveTvRoute(
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("Live-TV") },
+                    title = { Text(stringResource(R.string.livetv_nav_label)) },
                     actions = {
                         if (state.unlocked && state.lockedCategoryIds.isNotEmpty()) {
-                            IconButton(onClick = viewModel::lockAgain) { Icon(Icons.Filled.LockOpen, contentDescription = "Wieder sperren") }
+                            IconButton(onClick = viewModel::lockAgain) { Icon(Icons.Filled.LockOpen, contentDescription = stringResource(R.string.livetv_lock_again)) }
                         }
-                        IconButton(onClick = onOpenCategoryEditor) { Icon(Icons.Filled.Edit, contentDescription = "Kategorien bearbeiten") }
+                        IconButton(onClick = onOpenCategoryEditor) { Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.livetv_edit_categories)) }
                     },
                 )
                 PrimaryTabRow(selectedTabIndex = tab) {
-                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Sender") })
-                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("TV-Guide") })
+                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.livetv_tab_channels)) })
+                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.livetv_tab_guide)) })
                 }
             }
         },
@@ -100,7 +101,7 @@ fun LiveTvRoute(
                     val reminders by epgViewModel.reminders.collectAsStateWithLifecycle()
                     val nowMs by epgViewModel.now.collectAsStateWithLifecycle()
                     if (channels.isEmpty()) {
-                        EmptyHint("Keine Sender vorhanden. Füge in den Einstellungen eine Quelle hinzu.")
+                        EmptyHint(stringResource(R.string.livetv_no_channels))
                     } else {
                         EpgGrid(
                             channels = channels,
@@ -143,7 +144,7 @@ fun LiveTvRoute(
 
     pinRequest?.let { request ->
         PinDialog(
-            title = "Gesperrte Kategorie",
+            title = stringResource(R.string.livetv_locked_category),
             lastResult = request.lastResult,
             onSubmit = viewModel::submitPin,
             onDismiss = viewModel::dismissPin,
@@ -164,7 +165,7 @@ private fun ChannelList(
                 FilterChip(
                     selected = state.selectedCategoryId == FAVORITES_CATEGORY_ID,
                     onClick = { onSelectCategory(null) },
-                    label = { Text("Favoriten") },
+                    label = { Text(stringResource(R.string.livetv_favorites)) },
                     leadingIcon = { Icon(Icons.Filled.Star, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 )
             }
@@ -174,7 +175,7 @@ private fun ChannelList(
                     onClick = { onSelectCategory(category) },
                     label = { Text(category.displayName) },
                     leadingIcon = if (category.isLocked) {
-                        { Icon(Icons.Filled.Lock, contentDescription = "Gesperrt", modifier = Modifier.size(18.dp)) }
+                        { Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.livetv_locked), modifier = Modifier.size(18.dp)) }
                     } else {
                         null
                     },
@@ -182,10 +183,10 @@ private fun ChannelList(
             }
         }
         when {
-            state.selectionLocked -> EmptyHint("Diese Kategorie ist per PIN gesperrt.")
+            state.selectionLocked -> EmptyHint(stringResource(R.string.livetv_category_locked_hint))
             state.channels.isEmpty() && state.selectedCategoryId == FAVORITES_CATEGORY_ID ->
-                EmptyHint("Noch keine Favoriten. Tippe auf den Stern neben einem Sender.")
-            state.channels.isEmpty() -> EmptyHint("Keine Sender in dieser Kategorie.")
+                EmptyHint(stringResource(R.string.livetv_no_favorites))
+            state.channels.isEmpty() -> EmptyHint(stringResource(R.string.livetv_category_empty))
             else -> LazyColumn(Modifier.fillMaxSize()) {
                 items(state.channels, key = { it.id }) { channel ->
                     ChannelRow(
@@ -216,7 +217,7 @@ private fun ChannelRow(channel: Channel, program: EpgProgram?, nowMs: Long, onCl
             contentAlignment = Alignment.Center,
         ) {
             if (channel.logoUrl != null) {
-                AsyncImage(model = channel.logoUrl, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.padding(4.dp).fillMaxSize())
+                AsyncImage(model = channel.logoUrl, contentDescription = channel.name, contentScale = ContentScale.Fit, modifier = Modifier.padding(4.dp).fillMaxSize())
             } else {
                 Text(channel.number?.toString() ?: channel.name.take(2), style = MaterialTheme.typography.labelMedium)
             }
@@ -237,9 +238,9 @@ private fun ChannelRow(channel: Channel, program: EpgProgram?, nowMs: Long, onCl
         }
         IconButton(onClick = onToggleFavorite) {
             if (channel.isFavorite) {
-                Icon(Icons.Filled.Star, contentDescription = "Favorit entfernen", tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Filled.Star, contentDescription = stringResource(R.string.livetv_favorite_remove), tint = MaterialTheme.colorScheme.primary)
             } else {
-                Icon(Icons.Outlined.StarOutline, contentDescription = "Als Favorit markieren")
+                Icon(Icons.Outlined.StarOutline, contentDescription = stringResource(R.string.livetv_favorite_add))
             }
         }
     }

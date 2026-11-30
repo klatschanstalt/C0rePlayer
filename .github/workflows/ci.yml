@@ -41,6 +41,19 @@ jobs:
       - name: Unit tests & Debug-APK
         run: ./gradlew testDebugUnitTest :app-mobile:assembleDebug --no-daemon
 
+      # Designsystem-Galerie (LIGHT/DARK/OLED) als PNGs aufnehmen; reiner Render-Lauf ohne Vergleich.
+      - name: Design-Screenshots (Roborazzi)
+        run: ./gradlew :core:designsystem:recordRoborazziDebug --no-daemon
+
+      - name: Upload Design-Screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: design-screenshots
+          path: core/designsystem/build/outputs/roborazzi
+          retention-days: 14
+          if-no-files-found: warn
+
       # Lint über App und alle Module; bekannte Altlasten stehen in app-mobile/lint-baseline.xml.
       # lint.baselines.continue: fehlt die Baseline, wird sie erzeugt statt abzubrechen.
       - name: Lint

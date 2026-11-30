@@ -1,0 +1,17 @@
+<resources>
+    <string name="home_nav_label">Home</string>
+    <string name="home_app_title" translatable="false">C0rePlayer</string>
+    <string name="home_empty">No content yet. As soon as your sources are synced, live events, favorites and new movies will appear here.</string>
+    <string name="home_section_continue_watching">Continue watching</string>
+    <string name="home_section_live_now">Live now</string>
+    <string name="home_section_upcoming">Coming up</string>
+    <string name="home_section_favorites">Favorites</string>
+    <string name="home_section_new_movies">New movies</string>
+    <string name="home_section_new_series">New series</string>
+    <string name="home_welcome_title">Welcome to C0rePlayer</string>
+    <string name="home_welcome_message">C0rePlayer contains no content. Add your own M3U playlist, your Xtream account or your Plex, Jellyfin, Emby or Stremio server.</string>
+    <string name="home_add_source">Add source</string>
+    <string name="home_resume">Resume</string>
+    <string name="home_time_left">%1$s left</string>
+    <string name="home_live_badge">LIVE</string>
+</resources>
