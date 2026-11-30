@@ -99,7 +99,7 @@ jobs:
           find baselineprofile/build/outputs -name '*baseline-prof.txt' -exec cp {} baseline-prof/ \; || true
           echo "- Baseline-Profil: $(ls baseline-prof | wc -l) Datei(en)" | tee -a perf-results/summary.md >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: ${{ always() && inputs.generate_profile }}
         with:
           name: baseline-prof
@@ -114,7 +114,7 @@ jobs:
           find baselineprofile/build/outputs -name '*benchmarkData.json' -exec cp {} perf-results/macrobenchmark/ \; || true
           echo "- Macrobenchmark-JSON: $(ls perf-results/macrobenchmark | wc -l) Datei(en) im Artefakt" | tee -a perf-results/summary.md >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: perf-results

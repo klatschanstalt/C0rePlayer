@@ -91,7 +91,7 @@ jobs:
           cat BUILDINFO.txt "media3-decoder-ffmpeg-${MEDIA3_VERSION}.aar.sha256"
 
       - name: Artefakt hochladen
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: media3-decoder-ffmpeg
           path: out/
