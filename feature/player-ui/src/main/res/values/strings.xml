@@ -153,4 +153,5 @@
     <string name="playerui_last_channel">Last channel</string>
     <string name="playerui_expert_section">Expert</string>
     <string name="playerui_stats_toggle">Show statistics</string>
+    <string name="playerui_error_kids_blocked">This channel is not available in the kids profile.</string>
 </resources>

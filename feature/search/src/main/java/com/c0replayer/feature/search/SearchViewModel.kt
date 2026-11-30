@@ -1,6 +1,7 @@
 package com.c0replayer.feature.search
 
 import com.c0replayer.core.common.text.UiText
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0replayer.core.common.time.Clock
@@ -73,9 +74,11 @@ class SearchViewModel @Inject constructor(
     private val clock: Clock,
     private val vodRepository: VodRepository,
     profileRepository: ProfileRepository,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    private val query = MutableStateFlow("")
+    /** Vorbelegung aus dem Such-Deep-Link (Navigationsargument `query`). */
+    private val query = MutableStateFlow(savedStateHandle.get<String>("query")?.take(MAX_PRESET_QUERY).orEmpty())
     private val filter = MutableStateFlow(SearchFilter.ALL)
     private val lastResults = MutableStateFlow<SearchResults?>(null)
 
@@ -201,3 +204,5 @@ class SearchViewModel @Inject constructor(
         viewModelScope.launch { preferences.addSearchQuery(normalized) }
     }
 }
+
+private const val MAX_PRESET_QUERY = 200

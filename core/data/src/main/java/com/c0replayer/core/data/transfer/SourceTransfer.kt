@@ -24,7 +24,8 @@ object SourceTransfer {
     private const val MAX_TEXT_LENGTH = 8_000
     private const val MAX_NAME = 100
     private const val MAX_UA = 200
-    private const val CODE_DIGITS = 8
+    private const val CODE_LENGTH = 12
+    private const val CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
     private const val MAX_EPG_OFFSET = 24 * 60
 
     enum class Kind { INVALID, PLAIN, ENCRYPTED }
@@ -52,12 +53,24 @@ object SourceTransfer {
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-    /** Zufälliger Einmal-Code aus [CODE_DIGITS] Ziffern. */
+    /** Zufälliger Einmal-Code aus [CODE_LENGTH] Zeichen (Crockford-Base32 ohne I/L/O/U), ca. 60 Bit. */
     fun newCode(random: SecureRandom = SecureRandom()): String =
-        buildString { repeat(CODE_DIGITS) { append(random.nextInt(10)) } }
+        buildString { repeat(CODE_LENGTH) { append(CODE_ALPHABET[random.nextInt(CODE_ALPHABET.length)]) } }
 
-    /** Entfernt Leerzeichen/Bindestriche, damit "1234 5678" akzeptiert wird. */
-    fun normalizeCode(input: String): String = input.filter { it.isLetterOrDigit() }
+    /** Anzeige gruppiert: XXXX-XXXX-XXXX. */
+    fun formatCode(code: String): String = code.chunked(4).joinToString("-")
+
+    /**
+     * Entfernt Leerzeichen/Bindestriche, wandelt in Großbuchstaben und löst Crockford-Verwechslungen
+     * auf (O->0, I/L->1), damit "abcd-efgh jkmn" akzeptiert wird.
+     */
+    fun normalizeCode(input: String): String = input.uppercase().filter { it.isLetterOrDigit() }.map {
+        when (it) {
+            'O' -> '0'
+            'I', 'L' -> '1'
+            else -> it
+        }
+    }.joinToString("")
 
     fun kindOf(text: String): Kind = when {
         text.length > MAX_TEXT_LENGTH -> Kind.INVALID

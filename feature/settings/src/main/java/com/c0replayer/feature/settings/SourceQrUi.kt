@@ -31,6 +31,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
+import com.c0replayer.core.data.transfer.SourceTransfer
 import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.model.SourceConfig
 import com.google.zxing.BarcodeFormat
@@ -100,6 +103,8 @@ internal fun SourceQrShareDialog(
         val bitmap = remember(current.payload) { qrBitmap(current.payload) }
         AlertDialog(
             onDismissRequest = onDismiss,
+            // FLAG_SECURE auf dem Dialog-Fenster: QR-Code/Einmal-Code erscheinen nicht in Screenshots/Aufnahmen.
+            properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
             title = { Text(stringResource(R.string.settings_qr_share_title, source.name)) },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s), modifier = Modifier.fillMaxWidth()) {
@@ -115,7 +120,7 @@ internal fun SourceQrShareDialog(
                     }
                     current.code?.let { code ->
                         Text(stringResource(R.string.settings_qr_code_label), style = MaterialTheme.typography.labelLarge)
-                        Text(code.chunked(4).joinToString(" "), style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace)
+                        Text(SourceTransfer.formatCode(code), style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace)
                         Text(stringResource(R.string.settings_qr_code_hint), style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -137,16 +142,16 @@ internal fun SourceQrCodeDialog(onConfirm: (String) -> Unit, onDismiss: () -> Un
                 Text(stringResource(R.string.settings_qr_code_dialog_message), style = MaterialTheme.typography.bodyMedium)
                 OutlinedTextField(
                     value = code,
-                    onValueChange = { code = it.filter { c -> c.isDigit() || c == ' ' }.take(16) },
+                    onValueChange = { code = it.filter { c -> c.isLetterOrDigit() || c == ' ' || c == '-' }.take(20) },
                     label = { Text(stringResource(R.string.settings_qr_code_label)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
         confirmButton = {
-            TextButton(enabled = code.any { it.isDigit() }, onClick = { onConfirm(code) }) {
+            TextButton(enabled = SourceTransfer.normalizeCode(code).isNotEmpty(), onClick = { onConfirm(code) }) {
                 Text(stringResource(R.string.settings_qr_import))
             }
         },

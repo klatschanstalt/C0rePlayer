@@ -18,7 +18,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object HomeRoute
 @Serializable data object LiveTvRoute
 @Serializable data object VodRoute
-@Serializable data object SearchRoute
+/** [query] belegt die Suche vor (Deep Link); `null` = leere Suche. */
+@Serializable data class SearchRoute(val query: String? = null)
 @Serializable data object SettingsRoute
 @Serializable data object CategoryEditorRoute
 @Serializable data class VodDetailRoute(val vodId: Long)
@@ -41,6 +42,6 @@ enum class TopLevelDestination(@StringRes val labelRes: Int, val icon: ImageVect
     HOME(HomeR.string.home_nav_label, Icons.Filled.Home, HomeRoute),
     LIVE(LiveTvR.string.livetv_nav_label, Icons.Filled.LiveTv, LiveTvRoute),
     VOD(VodR.string.vod_nav_label, Icons.Filled.Movie, VodRoute),
-    SEARCH(SearchR.string.search_nav_label, Icons.Filled.Search, SearchRoute),
+    SEARCH(SearchR.string.search_nav_label, Icons.Filled.Search, SearchRoute()),
     SETTINGS(SettingsR.string.settings_nav_label, Icons.Filled.Settings, SettingsRoute),
 }

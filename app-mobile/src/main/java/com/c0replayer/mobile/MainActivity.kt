@@ -37,6 +37,7 @@ import com.c0replayer.mobile.link.DeepLinks
 import com.c0replayer.mobile.link.LauncherIntegration
 import com.c0replayer.mobile.navigation.PlayerRoute
 import com.c0replayer.mobile.navigation.TopLevelDestination
+import com.c0replayer.mobile.navigation.SearchRoute
 import com.c0replayer.mobile.navigation.VodDetailRoute
 import com.c0replayer.mobile.navigation.navigateTopLevel
 import com.c0replayer.mobile.ui.CrashReportDialog
@@ -98,7 +99,7 @@ class MainActivity : ComponentActivity() {
                 when (val target = deepLinkGate.resolve(link)) {
                     is DeepLink.Channel -> navController.navigate(PlayerRoute(channelId = target.id))
                     is DeepLink.Vod -> navController.navigate(VodDetailRoute(target.id))
-                    is DeepLink.Search -> navController.navigateTopLevel(TopLevelDestination.SEARCH)
+                    is DeepLink.Search -> navController.navigate(SearchRoute(query = target.query))
                     DeepLink.LiveTv -> navController.navigateTopLevel(TopLevelDestination.LIVE)
                     null -> Unit
                 }

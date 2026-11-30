@@ -33,7 +33,7 @@ class SourceTransferTest {
     @Test
     fun encryptedRoundtripWithCredentials() {
         val code = SourceTransfer.newCode()
-        assertThat(code).matches("\\d{8}")
+        assertThat(code).matches("[0-9A-HJKMNP-TV-Z]{12}")
         val text = SourceTransfer.encode(source, creds, includeCredentials = true, code = code.toCharArray())
         assertThat(SourceTransfer.kindOf(text)).isEqualTo(SourceTransfer.Kind.ENCRYPTED)
         assertThat(text).doesNotContain("alice")
@@ -45,8 +45,8 @@ class SourceTransferTest {
 
     @Test
     fun wrongOrMissingCodeIsRejected() {
-        val text = SourceTransfer.encode(source, creds, includeCredentials = true, code = "12345678".toCharArray())
-        assertThat(SourceTransfer.decode(text, "00000000".toCharArray())).isEqualTo(SourceTransfer.DecodeResult.WrongCode)
+        val text = SourceTransfer.encode(source, creds, includeCredentials = true, code = "12345678ABCD".toCharArray())
+        assertThat(SourceTransfer.decode(text, "00000000ABCD".toCharArray())).isEqualTo(SourceTransfer.DecodeResult.WrongCode)
         assertThat(SourceTransfer.decode(text, null)).isEqualTo(SourceTransfer.DecodeResult.WrongCode)
     }
 
@@ -61,7 +61,7 @@ class SourceTransferTest {
             "", "https://example.invalid/", "WIFI:S:x;T:WPA;P:y;;", "C0RP-SRC1P:", "C0RP-SRC1P:!!!nicht-base64",
             "C0RP-SRC1P:" + "e30", "C0RP-SRC1E:AAAA", "C0RP-SRC1P:" + "x".repeat(9_000),
         ).forEach { text ->
-            assertThat(SourceTransfer.decode(text, "12345678".toCharArray())).isEqualTo(SourceTransfer.DecodeResult.Invalid)
+            assertThat(SourceTransfer.decode(text, "12345678ABCD".toCharArray())).isEqualTo(SourceTransfer.DecodeResult.Invalid)
         }
     }
 
@@ -75,5 +75,7 @@ class SourceTransferTest {
     @Test
     fun normalizeCodeStripsSeparators() {
         assertThat(SourceTransfer.normalizeCode(" 1234-5678 ")).isEqualTo("12345678")
+        assertThat(SourceTransfer.normalizeCode("abcd-efgh jkmn")).isEqualTo("ABCDEFGHJKMN")
+        assertThat(SourceTransfer.formatCode("ABCDEFGHJKMN")).isEqualTo("ABCD-EFGH-JKMN")
     }
 }
