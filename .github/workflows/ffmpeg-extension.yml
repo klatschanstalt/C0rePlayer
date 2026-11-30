@@ -39,7 +39,7 @@ jobs:
       ENABLED_DECODERS: 'ac3 eac3 dca mlp truehd mp2 mp3 aac vorbis opus flac alac pcm_mulaw pcm_alaw'
     steps:
       - name: Media3-Quellcode auschecken
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: androidx/media
           ref: ${{ inputs.media3_version || '1.11.1' }}
