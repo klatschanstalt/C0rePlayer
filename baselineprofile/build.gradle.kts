@@ -28,7 +28,6 @@ android {
             matchingFallbacks += listOf("release")
         }
     }
-    testBuildType = "benchmark"
     experimentalProperties["android.experimental.self-instrumenting"] = true
 }
 
