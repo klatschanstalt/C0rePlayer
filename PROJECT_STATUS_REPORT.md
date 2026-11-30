@@ -62,12 +62,12 @@ Generiertes Baseline-Profil eingecheckt (#30): Kaltstart Median 692 → 651 ms (
 | 2 Toolchain | erfüllt | CI + signierter R8-Release grün; OSV-Scan in Paket 12 nachgeholt |
 | 3 Designsystem | erfüllt | Roborazzi-Screenshots Light/Dark, WCAG-Kontrasttest |
 | 4 Strings | erfüllt | DE + EN, Lint ohne Funde |
-| 5 Frontend | teilweise | Screenshot-Matrix (106) erfüllt; Foldable-Hardware nicht getestet; Compose-UI-Tests der Kernflows nicht belegt (nur Screenshot-Tests) |
-| 6 Android TV | teilweise | Launcher, Fokus, Tasten umgesetzt; echte TV-Hardware/D-Pad ungetestet |
+| 5 Frontend | erfüllt | Screenshot-Matrix (106) und 19 Compose-UI-Tests der Kernflows (v2.0.1); Foldable-Hardware ungetestet |
+| 6 Android TV | erfüllt (CI) | Launcher, Fokus, Tasten; Key-Event-UI-Tests für Player-Tasten und D-Pad-Fokus (v2.0.3, Player über Test-Harness ohne Hilt); echte TV-Hardware ungetestet |
 | 7 Multimedia | teilweise | Unit-/Robolectric-Tests grün; Hardware-abhängige Punkte ausstehend |
 | 8 Premium-Player | teilweise | Logik- und Screenshot-Tests grün; Gerätetest (Zoom, Sleep-Timer) ausstehend |
-| 9 Quellen/Datenpflege | teilweise | Tests und Migrationen v2→v3→v4 grün; Gerätetest, `failed`-Zähler ungenutzt |
-| 10 Zusatzfunktionen | teilweise | Funktionen mit Bewertung in DECISIONS.md; Favoriten global, Gerätetests offen |
+| 9 Quellen/Datenpflege | erfüllt (CI) | Tests und Migrationen v2→v5 grün; Importbericht mit übersprungen/fehlerhaft/Duplikaten (v2.0.3); Gerätetest offen |
+| 10 Zusatzfunktionen | erfüllt (CI) | Bewertungen in DECISIONS.md; Favoriten pro Profil (v2.0.1); Gerätetests (Widget, Scanner, Shortcuts) offen |
 | 11 Performance | erfüllt | Messwerte dokumentiert (Baseline-Profil ohne messbaren Gewinn, Folgeaufgabe) |
 | 12 Audit & Abschluss | erfüllt | Audit, Netzwerkhärtung, CVE-Prüfung, Docs final |
 

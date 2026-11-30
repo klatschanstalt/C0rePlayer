@@ -51,7 +51,7 @@ Alle UI-Texte nach `strings.xml` (DE + EN), Locale-abhängige Formatierung, Plur
 Onboarding, adaptive Layouts (WindowSizeClass, List-Detail für VOD/Settings), Paging3 für große Bibliotheken, Lade-/Fehlerzustände (Home, Live-TV), EPG-Tageswahl, Kategorien Drag & Drop, Einstellungen nach Bereichen + Expertenmodus, Predictive Back, Cutouts/Insets.
 **Abnahme:** Screenshot-Matrix Phone/Foldable/Tablet × Light/Dark; Compose-UI-Tests der Kernflows.
 
-### ◐ 6 – Android TV & D-Pad (PR #8: Launcher, Fokus, Tasten umgesetzt; Gerätetest auf echter TV-Hardware ausstehend)
+### ☑ 6 – Android TV & D-Pad (PR #8; Key-Event-UI-Tests v2.0.3; Gerätetest auf echter TV-Hardware ausstehend)
 `LEANBACK_LAUNCHER` + Banner, `touchscreen required=false`, sichtbarer Fokus, Startfokus, D-Pad/Medientasten im Player, 10-Fuß-Layout.
 **Abnahme:** UI-Tests mit Key-Events; TV-Screenshot-Tests; Manifest-Prüfung.
 

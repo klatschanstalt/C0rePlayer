@@ -21,6 +21,7 @@ data class PlaylistImportResult(
     val epgUrls: List<String>,
     val skipped: Int = 0,
     val duplicates: Int = 0,
+    val failed: Int = 0,
 )
 
 /** M3U-Import: Streaming-Parser → Batches à 1.000 → Room. Kategorien werden aus `group-title` abgeleitet. */
@@ -77,6 +78,6 @@ class PlaylistImporter @Inject constructor(
         }
         categoryImports.chunked(BatchWriter.DEFAULT_BATCH_SIZE).forEach { categoryDao.upsertImports(it) }
 
-        return PlaylistImportResult(liveOrder, movies, series, categoryImports.size, epgUrls, stats.skipped, duplicates)
+        return PlaylistImportResult(liveOrder, movies, series, categoryImports.size, epgUrls, stats.skipped, duplicates, stats.failed)
     }
 }
