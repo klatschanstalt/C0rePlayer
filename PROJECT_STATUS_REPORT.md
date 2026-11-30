@@ -1,11 +1,12 @@
 # PROJECT STATUS REPORT
 
-Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-11-29, `main` = v1.0.1.
+Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-11-30, Release-Kandidat v2.0.0 (Paket 12, PR #17).
 
 ## Release
 | Version | Status | Verifikation |
 |---|---|---|
-| v1.0.1 | Latest | CI grün; signierte APK `versionCode 2`, Zertifikat SHA-256 `6392…d374` identisch mit v1.0.0; Download HTTP 200 |
+| v2.0.0 | Kandidat (`versionCode 3`) | CI grün (Paket 12); Release nach Tag durch Nutzer |
+| v1.0.1 | Vorgänger | CI grün; signierte APK `versionCode 2`, Zertifikat SHA-256 `6392…d374` identisch mit v1.0.0; Download HTTP 200 |
 
 ## Gerätetests (durch Nutzer)
 | Gerät | Android | Ergebnis |
@@ -15,12 +16,11 @@ Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-11-29, `main` = v1
 ## Tests (CI, `testDebugUnitTest`)
 37 Testklassen in 11 Modulen, alle grün (CI-Lauf zu PR #3). Keine instrumentierten, UI- oder Screenshot-Tests.
 
-## Toolchain (Branch `build/toolchain-2026`, PR #6 – CI und signierter R8-Release grün)
+## Toolchain (auf `main`)
 Gradle 9.9.3 · AGP 9.5.3 · Kotlin 2.4.21 · KSP 2.3.14 · Compose BOM 2026.11.01 · Media3 1.11.1 · Room 2.8.5 · Hilt 2.60.1 · OkHttp 5.5.1 · compileSdk 37.2 · targetSdk 36 · minSdk 29. Lint in CI (Baseline: 2 Fehler, 7 Warnungen, 1 Hinweis – Altlasten).
-Auf `main` (v1.0.1): AGP 8.7.3 · Kotlin 2.1.0 · Media3 1.5.1 · compileSdk/targetSdk 35.
 
 ## PRs
-#4–#11 (Pakete 0–8) am 2026-11-30 nach `main` gemergt (CI auf main grün). Paket 9: #12, #13. Paket 10: #14. Paket 11: #15, #16.
+#4–#11 (Pakete 0–8) am 2026-11-30 nach `main` gemergt (CI auf main grün). Paket 9: #12, #13. Paket 10: #14. Paket 11: #15, #16. Paket 12: #17.
 
 ## Paket 7 – Multimedia-Engine (Branch `feat/player-engine`, CI-Lauf 46343446670 grün: Unit-Tests, Debug-APK, Screenshots, Lint)
 FFmpeg-Audio (LGPL, eigener Build), MIME-Erkennung, Reconnect VOD, Stream-Failover (gleiche `tvg-id`), UDP/RTP + MulticastLock, Statistik-Overlay (Experte), HDR/DV-Erkennung, Bildwiederholraten-Anpassung, Nachtmodus (DRC), Aufnahme ungeschützter TS/HLS-Streams.
@@ -48,10 +48,33 @@ Nicht verifiziert (Gerätetest ausstehend): Zoom auf SurfaceView, Sleep-Timer-Re
 106 Screenshots: Designsystem-Galerie (Light/Dark/OLED), Home, Live-TV (Liste, EPG, Editor), VOD (Browser, Detail, Downloads), Suche, Einstellungen, Onboarding, App-Shell, Player-Overlay – jeweils Phone (411 dp), Tablet (1280 dp), TV (960 dp) × Hell/Dunkel. Kontrast der Paletten per WCAG-Test abgesichert.
 Nicht verifiziert: echte Geräte (Foldables, TV-Hardware, D-Pad-Bedienung), echte Glas-Unschärfe (Screenshots nutzen den Fallback).
 
-## Bekannte Mängel (Bestandsaufnahme, Details in MASTERPLAN.md)
-- Datenverlust-Risiko bei teilweise fehlgeschlagenem Sync; ungeschwärzte Sync-Fehlermeldungen (behoben in PR #5, noch nicht auf main).
-- Cast ohne MIME-Typ; MediaSession veraltet nach Player-Neubau (behoben in PR #5, noch nicht auf main).
-- Kein FFmpeg-Decoder (AC3/EAC3/DTS nur per Hardware); keine Wiedergabe-Statistiken.
-- Kein App-Icon, kein Splash, kein Designsystem-Modul; UI-Texte hart codiert (behoben in PR #7, noch nicht auf main).
-- Nicht TV-/D-Pad-tauglich; keine adaptiven Layouts; kein Paging (behoben in PR #8, noch nicht auf main).
-- Keine Baseline Profiles.
+## Abschlussprüfung v2.0.0
+| Paket | Ergebnis | Begründung |
+|---|---|---|
+| 0 Doku-Basis | erfüllt | Dokumente vorhanden und konsistent mit CLAUDE.md |
+| 1 Kritische Fixes | erfüllt | Fixes mit Regressionstests, CI grün |
+| 2 Toolchain | erfüllt | CI + signierter R8-Release grün; OSV-Scan in Paket 12 nachgeholt |
+| 3 Designsystem | erfüllt | Roborazzi-Screenshots Light/Dark, WCAG-Kontrasttest |
+| 4 Strings | erfüllt | DE + EN, Lint ohne Funde |
+| 5 Frontend | teilweise | Screenshot-Matrix (106) erfüllt; Foldable-Hardware nicht getestet; Compose-UI-Tests der Kernflows nicht belegt (nur Screenshot-Tests) |
+| 6 Android TV | teilweise | Launcher, Fokus, Tasten umgesetzt; echte TV-Hardware/D-Pad ungetestet |
+| 7 Multimedia | teilweise | Unit-/Robolectric-Tests grün; Hardware-abhängige Punkte ausstehend |
+| 8 Premium-Player | teilweise | Logik- und Screenshot-Tests grün; Gerätetest (Zoom, Sleep-Timer) ausstehend |
+| 9 Quellen/Datenpflege | teilweise | Tests und Migrationen v2→v3→v4 grün; Gerätetest, `failed`-Zähler ungenutzt |
+| 10 Zusatzfunktionen | teilweise | Funktionen mit Bewertung in DECISIONS.md; Favoriten global, Gerätetests offen |
+| 11 Performance | erfüllt | Messwerte dokumentiert (Baseline-Profil ohne messbaren Gewinn, Folgeaufgabe) |
+| 12 Audit & Abschluss | erfüllt | Audit, Netzwerkhärtung, CVE-Prüfung, Docs final |
+
+**Audit-Ergebnis:** keine kritischen oder hohen Befunde. SEC-01..07 (mittel/niedrig) durch Maßnahmen behoben bzw. begründet akzeptiert: `network_security_config` (Klartext begründet, nur System-CAs), Klartext-Warnung, HTTPS→HTTP-Redirect-Schutz, API-`callTimeout` 180 s, Entpack-Limits (2 GiB / XZ 256 MiB), Action-Pinning, Dependabot, Minimal-Rechte in Workflows. Details: SECURITY.md, DECISIONS.md.
+**OSV-Abhängigkeitsprüfung:** 14 Pakete ohne Befund; Compose, Navigation, AGP u. a. wurden nicht abgefragt (kein vollständiger Abdeckungsnachweis); Dependabot überwacht weiter.
+
+### Externe Grenzen / Gerätetests ausstehend
+- Reale TV-Hardware, D-Pad, Foldables; HDR10/Dolby Vision-Displays, Audio-Passthrough, Display-Moduswechsel.
+- Multicast im echten Netz, Aufnahme bei Anbietern mit Verbindungslimit, FFmpeg auf Geräten ohne Hardware-AC-3/DTS.
+- Widget, QR-Scanner, Shortcuts, Backup-Roundtrip auf Gerät, Zoom auf SurfaceView, Akkuverbrauch, reale Provider.
+- Echte Glas-Unschärfe (Screenshots nutzen Fallback). Bisher getestet: nur Xiaomi (Android 15).
+
+## Bekannte Grenzen
+- Favoriten global statt pro Profil; Widget aktualisiert nur bei geöffneter App.
+- Backup ohne PIN, OpenSubtitles/Trakt-Zugänge und Fortschritt.
+- Baseline-Profil handgeschrieben (Generator als Folgeaufgabe); kein SSM-Multicast; DASH/RTSP nicht aufnehmbar.

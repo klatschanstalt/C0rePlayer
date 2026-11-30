@@ -106,3 +106,10 @@ Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenst
 - `benchmark`-BuildType = `initWith(release)`, debug-signiert – misst R8-Build ohne Release-Secrets.
 - Baseline-Profil vorerst handgeschrieben; Messung zeigt keinen signifikanten Gewinn → generiertes Profil als Folgeaufgabe.
 - Compose-Stabilität: `core.model.*` als stabil deklariert (reine, unveränderliche Datenklassen).
+
+## 2026-11-30 · Sicherheits-Audit (Paket 12)
+- **Klartext-HTTP bleibt erlaubt:** Viele IPTV-Anbieter und LAN-Medienserver bieten kein HTTPS; ein Zwang bräche die Kernfunktion. Ausgleich: nur System-CAs (User-CAs nur Debug), Warnhinweis bei `http://`-Quellen, Abbruch von HTTPS→HTTP-Redirects bei API-Aufrufen.
+- **API-`callTimeout` 180 s nur für API-Clients (`ApiHttpClient`):** große Xtream-/XMLTV-Antworten dauern lange, hängende Aufrufe sollen dennoch enden. Streams nutzen den Basis-Client ohne Gesamt-Timeout (Live-Streams laufen unbegrenzt).
+- **Entpack-Limits:** gzip/xz-Ausgabe max. 2 GiB, XZ-Decoder max. 256 MiB Speicher; schützt vor Dekompressionsbomben, ohne reale Listen/EPG zu begrenzen.
+- **Action-Pinning + Dependabot:** Drittanbieter-Actions auf Commit-SHAs gepinnt, Dependabot (wöchentlich) für Actions und Gradle; Workflow-Rechte minimal (`contents: read`).
+

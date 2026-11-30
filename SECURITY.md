@@ -16,4 +16,4 @@ Sicherheitskorrekturen erhält jeweils das neueste Release auf der [Releases-Sei
 - **Updates:** Releases werden in GitHub Actions gebaut und signiert; der Workflow bricht ab, wenn das Signaturzertifikat vom vorherigen Release abweicht.
 
 ## Bekannte offene Punkte
-Werden im Rahmen von `MASTERPLAN.md` (Pakete 1 und 12) behoben und hier nach Abschluss entfernt.
+Keine offenen Sicherheitsbefunde (Stand v2.0.0, Details in `PROJECT_STATUS_REPORT.md`, Abschlussprüfung). Funktionale Grenzen siehe `CHANGELOG.md`.

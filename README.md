@@ -1,7 +1,7 @@
 <div align="center">
 
   <h1>📺 C0rePlayer</h1>
-  <p><strong>Moderner, 100 % kostenloser & werbefreier IPTV- und Medienserver-Client für Android Smartphones & Tablets</strong></p>
+  <p><strong>Moderner, 100 % kostenloser & werbefreier IPTV- und Medienserver-Client für Android Smartphones, Tablets & Android TV</strong></p>
 
   <p>
     <a href="https://github.com/klatschanstalt/C0rePlayer/releases/latest">
@@ -39,9 +39,10 @@ Die fertige Android-App (`.apk`) steht kostenlos und ohne Registrierung unter **
 
 | Schritt | Aktion |
 | :---: | :--- |
-| **1** | Öffne die **[Releases-Seite](https://github.com/klatschanstalt/C0rePlayer/releases)** auf deinem Android-Smartphone oder Tablet und lade **`C0rePlayer-android.apk`** herunter. |
+| **1** | Öffne die **[Releases-Seite](https://github.com/klatschanstalt/C0rePlayer/releases)** auf deinem Android-Smartphone, Tablet oder Android TV und lade **`C0rePlayer-android.apk`** herunter. |
 | **2** | Tippe auf die heruntergeladene Datei (erlaube bei Bedarf einmalig *„Installation unbekannter Apps“* für deinen Browser). |
-| **3** | Öffne **C0rePlayer → Einstellungen → Quellen** und füge deine Playlist oder deinen Medienserver hinzu. |
+| **3** | **Update:** Neue Version einfach über die installierte App installieren – gleiche Paket-ID und Signatur, Quellen und Einstellungen bleiben erhalten. |
+| **4** | Öffne **C0rePlayer → Einstellungen → Quellen** und füge deine Playlist oder deinen Medienserver hinzu. |
 
 ---
 
@@ -73,6 +74,14 @@ Alle Funktionen sind **dauerhaft kostenlos** – ohne Paywall, ohne Abo-Modell u
 * **🔒 Lokaler Datenschutz:** Alle Zugangsdaten und API-Keys werden lokal über den **Android Keystore (AES-GCM)** verschlüsselt gespeichert. Integrierter **PIN-Tresor** für Live-TV- und VOD-Kategorien.
 * **📱 Adaptives Tablet- & Smartphone-UI:** Automatischer Wechsel zwischen Bottom-Navigation (Smartphone Hochformat) und Navigation Rail / Split-Screen (Tablets & Querformat).
 
+### 🆕 Neu in v2.0.0 (Pakete 0–12, Details im [CHANGELOG](CHANGELOG.md))
+* **Android TV** in derselben APK (Leanback, D-Pad-Fokus, 10-Fuß-Layouts) sowie adaptive Layouts für Phone, Tablet und Foldable.
+* **Designsystem „C0re Glass“** (Light/Dark/OLED), Onboarding, vollständig **Deutsch + Englisch**.
+* **Premium-Player:** Qualitätsauswahl, Geschwindigkeit, Sleep-Timer, Zoom, Smart-Zapping, Statistik-Overlay, Nachtmodus, Bildwiederholraten-Anpassung, Stream-Failover, UDP/RTP-Multicast, **Aufnahme** ungeschützter Live-Streams.
+* **Daten & Profile:** Encoding-Erkennung, XMLTV `.xz`, Importbericht, Duplikaterkennung, Profile inkl. **Kinderprofil**, **verschlüsseltes Backup**, **QR-Übertragung** von Quellen.
+* **Komfort:** Deep Links (`c0replayer://`), App-Shortcuts, Favoriten-Widget, lokale Empfehlungen „Für dich“.
+* **Performance & Sicherheit:** Baseline-Profil-Infrastruktur, Security-Audit ohne kritische/hohe Befunde, Netzwerkhärtung.
+
 ---
 
 ## 🏗️ Architektur
@@ -80,14 +89,16 @@ Alle Funktionen sind **dauerhaft kostenlos** – ohne Paywall, ohne Abo-Modell u
 C0rePlayer setzt auf eine modulare **Clean Architecture** mit **Kotlin**, **Jetpack Compose**, **Dagger Hilt**, **Room (SQLite FTS5/FTS4)** und **AndroidX Media3**:
 
 <details>
-<summary><strong>📂 Modulstruktur anzeigen (15 Gradle-Module)</strong></summary>
+<summary><strong>📂 Modulstruktur anzeigen (Gradle-Module)</strong></summary>
 
 ```text
 C0rePlayer/
 ├── app-mobile/          # Einstiegspunkt für Smartphones & Tablets (Adaptive Navigation, PiP)
+├── baselineprofile/     # Macrobenchmark & Baseline-Profil (nur mit -Pc0re.perf=true)
 ├── build-logic/         # Gradle Convention Plugins
 ├── core/
 │   ├── model/           # Domain-Modelle
+│   ├── designsystem/    # Tokens & Glass-Komponenten
 │   ├── common/          # Dispatcher, Result-Wrapper & Hilfsklassen
 │   ├── database/        # Room-Datenbank inkl. SQLite FTS5/FTS4-Volltextsuche
 │   ├── datastore/       # AES-GCM verschlüsselter Einstellungs- & Credential-Speicher
@@ -108,30 +119,34 @@ C0rePlayer/
 
 ---
 
-## 🛠️ Selbst kompilieren
+## 🛠️ Bauen
+
+**Über CI:** Kein lokales Gradle nötig. GitHub Actions baut und testet jeden Push/PR (`ci.yml`: Unit-Tests, Debug-APK, Lint, Screenshots); Releases (`release.yml`, Tag `v*`) werden signiert und veröffentlicht. Die Debug-APK liegt als Artefakt im jeweiligen CI-Lauf.
+
+**Performance-Messung:** Der manuelle Workflow `perf.yml` (`workflow_dispatch`) misst auf einem Emulator Kaltstart, APK-Größe und Methodenanzahl (Ergebnisse in `PROJECT_STATUS_REPORT.md`).
 
 <details>
-<summary><strong>Anleitung zum Bauen aus dem Quellcode (JDK 21 + Android SDK 35)</strong></summary>
+<summary><strong>Optional: lokal bauen (JDK 21 + Android SDK)</strong></summary>
 
-1. **Repository klonen:**
-   ```bash
-   git clone https://github.com/klatschanstalt/C0rePlayer.git
-   cd C0rePlayer
-   ```
-2. **Optional eigene API-Keys hinterlegen:**
-   ```bash
-   cp secrets.properties.example secrets.properties
-   ```
-3. **Debug-APK kompilieren:**
-   ```bash
-   ./gradlew :app-mobile:assembleDebug --no-daemon
-   ```
-   Die fertige APK liegt anschließend unter `app-mobile/build/outputs/apk/debug/app-mobile-debug.apk`.
+```bash
+git clone https://github.com/klatschanstalt/C0rePlayer.git
+cd C0rePlayer
+cp secrets.properties.example secrets.properties   # optional: eigene API-Keys
+./gradlew :app-mobile:assembleDebug --no-daemon
+```
 
 </details>
+
+---
+
+## 🔒 Sicherheit
+
+Keine Werbung, kein Tracking; Zugangsdaten verschlüsselt (Android Keystore). Sicherheitsmodell, Meldeweg und Audit-Ergebnis: [SECURITY.md](SECURITY.md).
 
 ---
 
 ## 📄 Lizenz
 
 Dieses Projekt steht unter der **[MIT License](LICENSE)** – frei nutzbar, veränderbar und teilbar für jeden.
+
+**FFmpeg-Hinweis:** Für AC3/EAC3/DTS/MP2 nutzt C0rePlayer die Media3-FFmpeg-Audio-Erweiterung, eigens gebaut unter der **LGPL**. Der Build ist im Workflow `ffmpeg-extension.yml` nachvollziehbar. Die App enthält keine DRM-Umgehung.
