@@ -54,6 +54,8 @@ import com.c0replayer.feature.playerui.components.ErrorCard
 import com.c0replayer.feature.playerui.components.GestureHudView
 import com.c0replayer.feature.playerui.components.HudPill
 import com.c0replayer.feature.playerui.components.OverlayActions
+import com.c0replayer.feature.playerui.components.PlaybackSheet
+import com.c0replayer.feature.playerui.components.PlaybackSheetActions
 import com.c0replayer.feature.playerui.components.PlayerOverlay
 import com.c0replayer.feature.playerui.components.ReconnectBanner
 import com.c0replayer.feature.playerui.components.DisplayModeMatcher
@@ -62,6 +64,8 @@ import com.c0replayer.core.model.FrameRateMode
 import com.c0replayer.feature.playerui.components.TrackSheet
 import com.c0replayer.feature.playerui.components.VideoSurface
 import com.c0replayer.feature.playerui.gesture.GestureHud
+import com.c0replayer.feature.playerui.gesture.ZoomMath
+import com.c0replayer.feature.playerui.gesture.ZoomState
 import com.c0replayer.feature.playerui.gesture.findActivity
 import com.c0replayer.feature.playerui.gesture.ChannelZap
 import com.c0replayer.feature.playerui.gesture.playerGestures
@@ -73,7 +77,7 @@ import androidx.compose.ui.res.stringResource
 import com.c0replayer.core.model.AspectMode
 import kotlinx.coroutines.delay
 
-private enum class PlayerSheet { TRACKS, AUDIO_DELAY }
+private enum class PlayerSheet { TRACKS, AUDIO_DELAY, PLAYBACK }
 
 private const val OVERLAY_AUTO_HIDE_MS = 4_000L
 private const val TOAST_HUD_MS = 1_200L
@@ -136,6 +140,8 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
     var sheet by remember { mutableStateOf<PlayerSheet?>(null) }
     var gestureHud by remember { mutableStateOf<GestureHud?>(null) }
     var toast by remember { mutableStateOf<Pair<Int, AspectMode>?>(null) }
+    var zoom by remember { mutableStateOf(ZoomState.Identity) }
+    var zapToast by remember { mutableStateOf<GestureHud.Zap?>(null) }
     var stylePreview by remember { mutableStateOf<SubtitleStyle?>(null) }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val haptics = rememberC0reHaptics()
@@ -159,7 +165,9 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
         viewModel.pipState.setPlayerVisible(true)
         onDispose {
             viewModel.pipState.setPlayerVisible(false)
-            if (!viewModel.pipState.inPictureInPicture.value) viewModel.stopPlayback()
+            // Hintergrundwiedergabe: laufende Wiedergabe über MediaSession/Dienst weiterführen.
+            val keepPlaying = settings.backgroundPlayback && playback.isPlaying
+            if (!viewModel.pipState.inPictureInPicture.value && !keepPlaying) viewModel.stopPlayback()
         }
     }
 
@@ -171,6 +179,16 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
         if (overlayVisible && sheet == null && playback.isPlaying) {
             delay(OVERLAY_AUTO_HIDE_MS)
             overlayVisible = false
+        }
+    }
+
+    // Zoom gilt nur für den aktuellen Inhalt: bei Sender-/Inhaltswechsel zurücksetzen.
+    LaunchedEffect(playback.request?.url) { zoom = ZoomState.Identity }
+
+    LaunchedEffect(zapToast) {
+        if (zapToast != null) {
+            delay(TOAST_HUD_MS)
+            zapToast = null
         }
     }
 
@@ -209,6 +227,14 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
 
     val title = playback.request?.title.orEmpty()
     val canZap = playback.isLive && screen.channel != null
+    val canRecall = canZap && screen.previousChannelId != null
+
+    fun zapWithPreview(step: Int) {
+        viewModel.zapTarget(step)?.let { target ->
+            zapToast = GestureHud.Zap(step, ChannelZap.label(target), viewModel.zapNowTitle(step))
+        }
+        viewModel.zap(step)
+    }
     val actions = OverlayActions(
         onBack = onBack,
         onTogglePlay = {
@@ -228,11 +254,21 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
             { step: Int ->
                 interactions++
                 haptics.tick()
-                viewModel.zap(step)
+                zapWithPreview(step)
             }
         } else {
             null
         },
+        onRecallLastChannel = if (canRecall) {
+            {
+                interactions++
+                haptics.tick()
+                viewModel.recallLastChannel()
+            }
+        } else {
+            null
+        },
+        onOpenPlaybackMenu = { sheet = PlayerSheet.PLAYBACK },
         onOpenTracks = { sheet = PlayerSheet.TRACKS },
         onOpenAudioDelay = { sheet = PlayerSheet.AUDIO_DELAY },
         onCycleAspect = {
@@ -278,6 +314,7 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                 actions.onSeekBy(action.deltaMs)
             }
             is PlayerKeyAction.Zap -> actions.onZap?.invoke(action.step)
+            PlayerKeyAction.RecallLastChannel -> actions.onRecallLastChannel?.invoke()
         }
     }
 
@@ -339,6 +376,7 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
             aspectMode = settings.aspectMode,
             subtitleStyle = stylePreview ?: settings.subtitleStyle,
             modifier = Modifier.fillMaxSize(),
+            zoom = { zoom },
         )
 
         if (!inPip) {
@@ -371,6 +409,14 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                             viewModel.zap(step)
                             interactions++
                         },
+                        zapNow = viewModel::zapNowTitle,
+                        zoomEnabled = true,
+                        onZoom = { zoomChange, pan, size ->
+                            val next = ZoomMath.apply(zoom, zoomChange, pan.x, pan.y, size.width.toFloat(), size.height.toFloat())
+                            zoom = next
+                            gestureHud = GestureHud.Zoom(next.scale)
+                        },
+                        onZoomEnd = { gestureHud = null },
                     ),
             )
 
@@ -426,6 +472,7 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
 
             gestureHud?.let { GestureHudView(it, Modifier.align(Alignment.Center)) }
             if (gestureHud == null) {
+                zapToast?.let { GestureHudView(it, Modifier.align(Alignment.Center)) }
                 toast?.let { (_, mode) -> HudPill(Icons.Filled.AspectRatio, stringResource(PlayerText.aspectLabelRes(mode)), Modifier.align(Alignment.Center)) }
                 if (isCasting && toast == null) {
                     HudPill(Icons.Filled.Cast, stringResource(R.string.playerui_casting), Modifier.align(Alignment.Center).padding(top = 160.dp))
@@ -474,6 +521,25 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                 onDelayChange = viewModel::setAudioDelay,
                 nightMode = playback.nightMode,
                 onNightModeChange = viewModel::setNightMode,
+                onDismiss = { sheet = null },
+            )
+            PlayerSheet.PLAYBACK -> PlaybackSheet(
+                playback = playback,
+                zoomed = zoom.isZoomed,
+                statsVisible = statsVisible,
+                actions = PlaybackSheetActions(
+                    onSelectQuality = viewModel::selectVideoQuality,
+                    onSelectSpeed = viewModel::setPlaybackSpeed,
+                    onStartSleepTimer = viewModel::startSleepTimer,
+                    onSleepAtEndOfItem = viewModel::sleepAtEndOfItem,
+                    onCancelSleepTimer = viewModel::cancelSleepTimer,
+                    onResetZoom = { zoom = ZoomState.Identity },
+                    onToggleStats = if (expertMode) {
+                        { statsVisible = !statsVisible }
+                    } else {
+                        null
+                    },
+                ),
                 onDismiss = { sheet = null },
             )
             null -> Unit

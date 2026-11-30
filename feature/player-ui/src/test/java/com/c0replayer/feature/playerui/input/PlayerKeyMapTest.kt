@@ -83,4 +83,11 @@ class PlayerKeyMapTest {
     fun tinySeekIncrement_isClampedToOneSecond() {
         assertThat(PlayerKeyMap.map(KeyEvent.KEYCODE_DPAD_RIGHT, vod.copy(seekIncrementMs = 0))).isEqualTo(PlayerKeyAction.SeekBy(1_000))
     }
+
+    @Test
+    fun lastChannelKey_recallsOnLive_andOnlyShowsOverlayOtherwise() {
+        assertThat(PlayerKeyMap.map(KeyEvent.KEYCODE_LAST_CHANNEL, live)).isEqualTo(PlayerKeyAction.RecallLastChannel)
+        assertThat(PlayerKeyMap.map(KeyEvent.KEYCODE_LAST_CHANNEL, live.copy(controlsFocused = true))).isEqualTo(PlayerKeyAction.RecallLastChannel)
+        assertThat(PlayerKeyMap.map(KeyEvent.KEYCODE_LAST_CHANNEL, vod)).isEqualTo(PlayerKeyAction.ShowOverlay)
+    }
 }

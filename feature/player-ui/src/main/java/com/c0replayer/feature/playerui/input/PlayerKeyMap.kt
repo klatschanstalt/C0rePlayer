@@ -16,6 +16,9 @@ sealed interface PlayerKeyAction {
 
     data class SeekBy(val deltaMs: Long) : PlayerKeyAction
     data class Zap(val step: Int) : PlayerKeyAction
+
+    /** Zurück zum zuvor gespielten Sender (nur Live). */
+    data object RecallLastChannel : PlayerKeyAction
 }
 
 /**
@@ -40,7 +43,7 @@ data class PlayerKeyContext(
  * - Links/Rechts → VOD: ± Spulschritt, Live: Steuerelemente fokussieren
  * - Hoch/Runter → Live: Senderwechsel (Hoch = nächster Sender), sonst Steuerelemente fokussieren
  *
- * Medientasten wirken immer: Play/Pause, Play, Pause, Vor-/Zurückspulen, Kanal ±, Weiter/Zurück.
+ * Medientasten wirken immer: Play/Pause, Play, Pause, Vor-/Zurückspulen, Kanal ±, Letzter Sender, Weiter/Zurück.
  */
 object PlayerKeyMap {
 
@@ -56,6 +59,8 @@ object PlayerKeyMap {
                 return if (context.canSeek) PlayerKeyAction.SeekBy(-step) else PlayerKeyAction.ShowOverlay
             KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_MEDIA_NEXT ->
                 return if (context.canZap) PlayerKeyAction.Zap(1) else PlayerKeyAction.ShowOverlay
+            KeyEvent.KEYCODE_LAST_CHANNEL ->
+                return if (context.canZap) PlayerKeyAction.RecallLastChannel else PlayerKeyAction.ShowOverlay
             KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_MEDIA_PREVIOUS ->
                 return if (context.canZap) PlayerKeyAction.Zap(-1) else PlayerKeyAction.ShowOverlay
         }

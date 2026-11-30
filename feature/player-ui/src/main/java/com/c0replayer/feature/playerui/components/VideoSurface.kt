@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.view.ViewGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -13,6 +14,7 @@ import androidx.media3.ui.PlayerView
 import androidx.media3.ui.SubtitleView
 import com.c0replayer.core.model.AspectMode
 import com.c0replayer.core.model.SubtitleStyle
+import com.c0replayer.feature.playerui.gesture.ZoomState
 
 /** Media3-[PlayerView] ohne eigenen Controller; Steuerung übernimmt das Compose-Overlay. */
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -22,9 +24,17 @@ fun VideoSurface(
     aspectMode: AspectMode,
     subtitleStyle: SubtitleStyle?,
     modifier: Modifier = Modifier,
+    /** Pinch-Zoom; als Lambda gelesen, damit nur die Ebene (nicht die Komposition) neu gezeichnet wird. */
+    zoom: () -> ZoomState = { ZoomState.Identity },
 ) {
     AndroidView(
-        modifier = modifier,
+        modifier = modifier.graphicsLayer {
+            val state = zoom()
+            scaleX = state.scale
+            scaleY = state.scale
+            translationX = state.offsetX
+            translationY = state.offsetY
+        },
         factory = { context ->
             PlayerView(context).apply {
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)

@@ -78,6 +78,8 @@
     <string name="settings_tunneling_summary">May improve picture quality on some devices</string>
     <string name="settings_auto_pip">Automatic picture-in-picture</string>
     <string name="settings_auto_pip_summary">Keep watching when leaving the app</string>
+    <string name="settings_background_playback">Background playback</string>
+    <string name="settings_background_playback_summary">Audio keeps playing when you leave the player; control it from the notification</string>
     <string name="settings_preferred_audio">Preferred audio track (e.g. en)</string>
     <string name="settings_preferred_subtitles">Preferred subtitles (e.g. en)</string>
 

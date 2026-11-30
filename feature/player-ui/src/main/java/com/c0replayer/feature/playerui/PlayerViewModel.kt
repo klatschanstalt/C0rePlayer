@@ -36,6 +36,8 @@ import com.c0replayer.core.player.engine.TrackOption
 import com.c0replayer.core.player.pip.PictureInPictureState
 import com.c0replayer.core.datastore.ParentalSession
 import com.c0replayer.feature.playerui.gesture.ChannelZap
+import com.c0replayer.feature.playerui.gesture.ZapHistory
+import com.c0replayer.core.player.engine.VideoQualityOption
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -77,6 +79,8 @@ data class PlayerScreenState(
     val channel: Channel? = null,
     val nowProgram: EpgProgram? = null,
     val nextProgram: EpgProgram? = null,
+    /** Zuvor gespielter Live-Sender (für „Letzter Sender“); `null` ohne Vorgänger. */
+    val previousChannelId: Long? = null,
 )
 
 /** Zustand der OpenSubtitles-Suche im Tonspur-/Untertitel-Menü. */
@@ -150,6 +154,12 @@ class PlayerViewModel @Inject constructor(
     val subtitleSearch: StateFlow<SubtitleSearchState> = _subtitleSearch.asStateFlow()
 
     private var startedArgs: PlayerArgs? = null
+    private val zapHistory = ZapHistory()
+
+    /** Laufende Sendung je EPG-Sender für die Zap-Vorschau; nur im Main-Thread benutzt. */
+    private class ZapNow(val title: String?, val validUntilMs: Long)
+    private val zapNowCache = HashMap<String, ZapNow>()
+    private val zapNowRequests = HashSet<String>()
     private var resolveJob: Job? = null
     private var epgJob: Job? = null
 
@@ -170,6 +180,41 @@ class PlayerViewModel @Inject constructor(
         val current = _screen.value.channel ?: return null
         if (startedArgs?.programId != 0L) return null
         return ChannelZap.neighbor(zapChannels.value, current.id, step)
+    }
+
+    /** Springt zum zuvor gespielten Sender zurück (nur Live mit Vorgänger). */
+    fun recallLastChannel() {
+        if (_screen.value.channel == null || startedArgs?.programId != 0L) return
+        val id = zapHistory.recall() ?: return
+        val args = PlayerArgs(channelId = id)
+        startedArgs = args
+        resolveAndPlay(args)
+    }
+
+    /**
+     * Laufende Sendung des Zielsenders für die Zap-Vorschau. Liefert nur Bekanntes (Cache) und lädt sonst
+     * asynchron nach; fehlt der Titel, zeigt die Vorschau nur den Sendernamen.
+     */
+    fun zapNowTitle(step: Int): String? {
+        val target = zapTarget(step) ?: return null
+        val epgId = target.epgChannelId?.takeIf { it.isNotBlank() } ?: return null
+        val now = clock.nowMs()
+        val cached = zapNowCache[epgId]
+        if ((cached == null || cached.validUntilMs <= now) && zapNowRequests.add(epgId)) {
+            viewModelScope.launch {
+                try {
+                    val program = liveRepository.nowPlaying(listOf(epgId), clock.nowMs())[epgId]
+                    zapNowCache[epgId] = ZapNow(program?.title, program?.endMs ?: (clock.nowMs() + EPG_REFRESH_MS))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Vorschau ist optional.
+                } finally {
+                    zapNowRequests.remove(epgId)
+                }
+            }
+        }
+        return cached?.takeIf { it.validUntilMs > now }?.title
     }
 
     /** Schneller Senderwechsel: löst den Nachbarsender auf und startet ihn, ohne den Player zu verlassen. */
@@ -196,7 +241,15 @@ class PlayerViewModel @Inject constructor(
             when (result) {
                 is Resolution.Failure -> _screen.update { it.copy(isResolving = false, resolveError = result.message) }
                 is Resolution.Ready -> {
-                    _screen.update { it.copy(isResolving = false, resolveError = null, channel = result.liveChannel) }
+                    result.liveChannel?.let { zapHistory.onPlayed(it.id) }
+                    _screen.update {
+                        it.copy(
+                            isResolving = false,
+                            resolveError = null,
+                            channel = result.liveChannel,
+                            previousChannelId = if (result.liveChannel != null) zapHistory.previousId else null,
+                        )
+                    }
                     try {
                         manager.play(result.request)
                     } catch (e: CancellationException) {
@@ -454,6 +507,14 @@ class PlayerViewModel @Inject constructor(
     fun setAudioDelay(delayMs: Int) = manager.setAudioDelay(delayMs)
 
     fun setNightMode(enabled: Boolean) = manager.setNightMode(enabled)
+
+    // --- Wiedergabe-Menü ---
+    /** `null` = Auto. */
+    fun selectVideoQuality(option: VideoQualityOption?) = manager.selectVideoQuality(option)
+    fun setPlaybackSpeed(speed: Float) = manager.setPlaybackSpeed(speed)
+    fun startSleepTimer(minutes: Int) = manager.startSleepTimer(minutes)
+    fun sleepAtEndOfItem() = manager.sleepAtEndOfItem()
+    fun cancelSleepTimer() = manager.cancelSleepTimer()
 
     fun cycleAspectMode() {
         viewModelScope.launch { preferences.updatePlayer { it.copy(aspectMode = PlayerText.nextAspect(it.aspectMode)) } }

@@ -74,6 +74,8 @@
     <string name="settings_tunneling_summary">Kann auf manchen Geräten die Bildqualität verbessern</string>
     <string name="settings_auto_pip">Bild-in-Bild automatisch</string>
     <string name="settings_auto_pip_summary">Beim Verlassen der App weiterschauen</string>
+    <string name="settings_background_playback">Hintergrundwiedergabe</string>
+    <string name="settings_background_playback_summary">Ton läuft weiter, wenn du den Player verlässt; Steuerung über die Benachrichtigung</string>
     <string name="settings_preferred_audio">Bevorzugte Tonspur (z. B. de)</string>
     <string name="settings_preferred_subtitles">Bevorzugte Untertitel (z. B. de)</string>
 

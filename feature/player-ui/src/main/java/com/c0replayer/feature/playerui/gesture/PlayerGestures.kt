@@ -6,6 +6,10 @@ import android.content.ContextWrapper
 import android.media.AudioManager
 import android.provider.Settings
 import android.view.WindowManager
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
@@ -14,8 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntSize
 
 /** Anzeige während einer laufenden Geste. */
 sealed interface GestureHud {
@@ -23,7 +29,10 @@ sealed interface GestureHud {
     data class Volume(val percent: Int) : GestureHud
     data class Seek(val deltaMs: Long, val targetMs: Long) : GestureHud
     /** Vorschau eines Senderwechsels (Richtung + Name des Zielsenders). */
-    data class Zap(val step: Int, val label: String) : GestureHud
+    data class Zap(val step: Int, val label: String, val nowTitle: String? = null) : GestureHud
+
+    /** Aktueller Zoomfaktor während der Pinch-Geste. */
+    data class Zoom(val scale: Float) : GestureHud
 }
 
 /** Zugriff auf Fensterhelligkeit und Medienlautstärke des Geräts. */
@@ -74,6 +83,7 @@ fun rememberDeviceLevels(): DeviceLevels {
  * - Einfachtipp → [onTap] (Overlay ein/aus), Doppeltipp → [onDoubleTap] (Play/Pause)
  * - Vertikal links → Helligkeit, vertikal rechts → Lautstärke
  * - Horizontal → Spulen (nur wenn [seekEnabled]); Vorschau über [onHud], Seek erst beim Loslassen über [onSeek]
+ * - Zwei Finger (Pinch/Verschieben, nur mit [zoomEnabled]) → [onZoom]/[onZoomEnd]; verbraucht die Events vor den Ein-Finger-Gesten
  * - Horizontal bei Live ([zapEnabled]) → Senderwechsel; Vorschau über [zapLabel], Wechsel beim Loslassen über [onZap]
  */
 @Composable
@@ -90,6 +100,10 @@ fun Modifier.playerGestures(
     zapEnabled: Boolean = false,
     zapLabel: (Int) -> String? = { null },
     onZap: (Int) -> Unit = {},
+    zapNow: (Int) -> String? = { null },
+    zoomEnabled: Boolean = false,
+    onZoom: (zoomChange: Float, pan: Offset, size: IntSize) -> Unit = { _, _, _ -> },
+    onZoomEnd: () -> Unit = {},
 ): Modifier {
     if (!enabled) return this
     val tap by rememberUpdatedState(onTap)
@@ -102,8 +116,32 @@ fun Modifier.playerGestures(
     val canZap by rememberUpdatedState(zapEnabled)
     val zapTarget by rememberUpdatedState(zapLabel)
     val zap by rememberUpdatedState(onZap)
+    val zapNowTitle by rememberUpdatedState(zapNow)
+    val canZoom by rememberUpdatedState(zoomEnabled)
+    val zoomCallback by rememberUpdatedState(onZoom)
+    val zoomEndCallback by rememberUpdatedState(onZoomEnd)
 
     return this
+        .pointerInput(Unit) {
+            // Initial-Pass: Zwei-Finger-Gesten werden vor Tap/Drag (Main-Pass) verbraucht.
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var zooming = false
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (canZoom && event.changes.count { it.pressed } >= 2) {
+                        zooming = true
+                        val zoomChange = event.calculateZoom()
+                        val pan = event.calculatePan()
+                        if (zoomChange != 1f || pan != Offset.Zero) zoomCallback(zoomChange, pan, size)
+                        event.changes.forEach { it.consume() }
+                    } else if (zooming) {
+                        event.changes.forEach { it.consume() }
+                    }
+                } while (event.changes.any { it.pressed })
+                if (zooming) zoomEndCallback()
+            }
+        }
         .pointerInput(Unit) {
             detectTapGestures(onTap = { tap() }, onDoubleTap = { doubleTap() })
         }
@@ -161,7 +199,7 @@ fun Modifier.playerGestures(
                         val step = GestureMath.zapStep(total.x, size.width.toFloat())
                         val label = if (step != 0) zapTarget(step) else null
                         zapStep = if (label != null) step else 0
-                        hud(label?.let { GestureHud.Zap(step, it) })
+                        hud(label?.let { GestureHud.Zap(step, it, zapNowTitle(step)) })
                     }
                     GestureAxis.NONE -> Unit
                 }

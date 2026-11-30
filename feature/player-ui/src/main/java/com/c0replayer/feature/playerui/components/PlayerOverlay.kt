@@ -32,6 +32,9 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
@@ -105,6 +108,10 @@ data class OverlayActions(
     val onToggleStats: (() -> Unit)? = null,
     /** Aufnahme starten/stoppen (nur Live-Sender); `null` blendet den Button aus. */
     val onToggleRecording: (() -> Unit)? = null,
+    /** Wiedergabe-Menü (Qualität, Geschwindigkeit, Sleep-Timer, Zoom); `null` blendet den Button aus. */
+    val onOpenPlaybackMenu: (() -> Unit)? = null,
+    /** Zurück zum zuvor gespielten Sender (nur Live mit Vorgänger); `null` blendet den Button aus. */
+    val onRecallLastChannel: (() -> Unit)? = null,
 )
 
 /** Inhaltsfarben des Overlays: liegt immer auf Video bzw. Schwarz, daher themenunabhängig hell. */
@@ -408,6 +415,8 @@ private fun ActionRow(aspectLabel: String, castAvailable: Boolean, isCasting: Bo
                 container = if (isRecording) RecordingContainer else ControlContainer,
             )
         }
+        actions.onRecallLastChannel?.let { ActionIcon(Icons.Filled.SwapHoriz, stringResource(R.string.playerui_last_channel), it) }
+        actions.onOpenPlaybackMenu?.let { ActionIcon(Icons.Filled.Tune, stringResource(R.string.playerui_playback_menu), it) }
         ActionIcon(Icons.Filled.Subtitles, stringResource(R.string.playerui_tracks), actions.onOpenTracks)
         ActionIcon(Icons.Filled.GraphicEq, stringResource(R.string.playerui_audio_delay), actions.onOpenAudioDelay)
         ActionIcon(Icons.Filled.AspectRatio, stringResource(R.string.playerui_aspect_ratio, aspectLabel), actions.onCycleAspect)
@@ -439,7 +448,9 @@ fun GestureHudView(hud: GestureHud, modifier: Modifier = Modifier) {
         is GestureHud.Volume -> Icons.AutoMirrored.Filled.VolumeUp to stringResource(R.string.playerui_percent, hud.percent)
         is GestureHud.Seek -> (if (hud.deltaMs < 0) Icons.Filled.FastRewind else Icons.Filled.FastForward) to
             PlayerText.seekPreview(hud.deltaMs, hud.targetMs, TimeFormat::formatDuration)
-        is GestureHud.Zap -> (if (hud.step > 0) Icons.Filled.SkipNext else Icons.Filled.SkipPrevious) to hud.label
+        is GestureHud.Zap -> (if (hud.step > 0) Icons.Filled.SkipNext else Icons.Filled.SkipPrevious) to
+            (hud.nowTitle?.let { "${hud.label}\n$it" } ?: hud.label)
+        is GestureHud.Zoom -> Icons.Filled.ZoomIn to stringResource(R.string.playerui_zoom_factor, hud.scale)
     }
     HudPill(icon, text, modifier)
 }

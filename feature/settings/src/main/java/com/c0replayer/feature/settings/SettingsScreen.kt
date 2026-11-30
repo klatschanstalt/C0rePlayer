@@ -508,6 +508,9 @@ private fun LazyListScope.settingItem(
             SettingKey.AUTO_PIP -> Toggle(stringResource(R.string.settings_auto_pip), stringResource(R.string.settings_auto_pip_summary), player.autoEnterPip) { v ->
                 actions.updatePlayer { it.copy(autoEnterPip = v) }
             }
+            SettingKey.BACKGROUND_PLAYBACK -> Toggle(stringResource(R.string.settings_background_playback), stringResource(R.string.settings_background_playback_summary), player.backgroundPlayback) { v ->
+                actions.updatePlayer { it.copy(backgroundPlayback = v) }
+            }
             SettingKey.SEEK_STEP -> SliderSetting(
                 stringResource(R.string.settings_seek_step), player.seekIncrementMs / 1000f, 5f..60f,
                 stringResource(R.string.settings_value_seconds, player.seekIncrementMs / 1000), steps = 10,

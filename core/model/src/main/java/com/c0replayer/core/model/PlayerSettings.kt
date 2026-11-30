@@ -45,6 +45,8 @@ data class PlayerSettings(
     val frameRateMode: FrameRateMode = FrameRateMode.SEAMLESS,
     /** Nachtmodus: Lautheitsangleichung per Dynamikkompression (nur PCM, nicht bei Passthrough). */
     val nightMode: Boolean = false,
+    /** Hintergrundwiedergabe (nur Ton) beim Verlassen des Players, statt Pause. */
+    val backgroundPlayback: Boolean = false,
 ) {
     companion object {
         const val AUDIO_DELAY_MIN_MS = -2000
