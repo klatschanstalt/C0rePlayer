@@ -1,6 +1,6 @@
 # PROJECT STATUS REPORT
 
-Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-12-01, `main` = v2.7.0 (`versionCode 13`, targetSdk/compileSdk 37; geprüft am veröffentlichten Release-APK v2.7.0 per `aapt2 dump badging`). Änderungen auf offenen Branches gelten erst nach grüner CI.
+Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-12-01, `main` = v2.7.1 (`versionCode 14`, targetSdk/compileSdk 37; geprüft am veröffentlichten Release-APK v2.7.1 per `aapt2 dump badging`). Änderungen auf offenen Branches gelten erst nach grüner CI.
 
 ## QA-Umgebung, Previews, Sicherheit (PR #49, Branch `qa/devenv-preview-security`, Stand 5f0dfd0)
 **CI auf 5f0dfd0:** `ci.yml` 46648019756 grün (Unit-Tests, Debug-APKs play/foss, 16 KB, Roborazzi, Lint, Lizenzen), `qa.yml` 46648019602 grün (R8-Analyse, SBOM), `reproducible.yml` 46648038300 grün (foss-APK bit-identisch). Auf dem Vorgängerstand 88d03ff: `release.yml`-Dispatch 46637393431 – R8 play/foss, AAB, Signatur, 16-KB-Prüfung unter strengem Configuration Cache erfolgreich, Abbruch erwartungsgemäß am Gate „versionCode 12 nicht größer als Vorgänger 12“ (kein Versionssprung, nichts veröffentlicht). PR #49 gemergt (bf97a0f).
@@ -16,7 +16,7 @@ Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-12-01, `main` = v2
 **Emulator-UI-Smoke (qa.yml 46653287955, API 34):** release-artige Benchmark-APKs play und foss frisch installiert und gestartet: Prozess läuft, kein Absturz/ANR, UI im uiautomator-Dump sichtbar.
 **Play-Richtlinien (Skill play-policy-insights, 9 Prüfziele):** Status konform; Hinweise: Foreground-Service-Deklaration in der Play Console (in docs/play bereits beschrieben) und fehlendes `onTimeout` im Aufnahmedienst (dataSync-Limit Android 15+) → behoben (Aufnahme wird regulär finalisiert, Nutzer benachrichtigt). Bericht lokal in `.qa/play-policy/`.
 **F-Droid:** `fdroid lint` (fdroidserver 2.4.6, offizielle Kategorienliste) ohne Befund; Rezept in kanonischer `rewritemeta`-Form inkl. Build 2.7.0/13.
-**Release-Vorbereitung v2.7.1 (versionCode 14):** Kindersicherungs-Fix (Erinnerungs-Intent), Modifier.Node/contentType, adjustResize; CHANGELOG, Fastlane-Changelogs DE/EN (14.txt), F-Droid-Rezept (fdroid lint/rewritemeta 2.4.6 ohne Befund).
+**Release v2.7.1 (versionCode 14, veröffentlicht):** Kindersicherungs-Fix (Erinnerungs-Intent), Modifier.Node/contentType, adjustResize; CHANGELOG, Fastlane-Changelogs DE/EN (14.txt), F-Droid-Rezept (fdroid lint/rewritemeta 2.4.6 ohne Befund).
 **Nicht durchführbar (kein Gerät auf dem VPS):** D-Pad-Fokus und Cast (`RemoteCastPlayer`) auf echter Hardware, Multicast mit neuer Join-API im echten Netz, Benachrichtigungsrecht auf Android 13+, Textfeld-Eingabe/IME auf Geräten (Robolectric-Tests grün).
 **Release:** v2.7.0 veröffentlicht über `release.yml` 46703583219 (Tag auf bf97a0f): build-release, release-gate (Emulator) und publish grün; Details im Release-Abschnitt.
 
@@ -48,7 +48,8 @@ Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-12-01, `main` = v2
 ## Release
 | Version | Status | Verifikation |
 |---|---|---|
-| v2.7.0 | aktuell, GitHub-Release 2026-12-01 (`versionCode 13`) | `release.yml` 46703583219 grün (Build, Emulator-Gate, Publish); Assets: APK play/foss, AAB, Mapping, Abhängigkeitsliste, SHA256SUMS; Prüfsummen lokal bestätigt; Signatur v2, Zertifikat `6392…d374` identisch für play und foss |
+| v2.7.1 | aktuell, GitHub-Release 2026-12-01 (`versionCode 14`) | `release.yml` 46740983412 grün (Build, Emulator-Gate, Publish); PR-CI inkl. Geräte-Journeys grün; Prüfsummen APK play/foss + AAB lokal bestätigt, AAB valide (bundletool), Zertifikat `6392…d374` identisch für play und foss |
+| v2.7.0 | Vorgänger (`versionCode 13`) | `release.yml` 46703583219 grün (Build, Emulator-Gate, Publish); Assets: APK play/foss, AAB, Mapping, Abhängigkeitsliste, SHA256SUMS; Prüfsummen lokal bestätigt; Signatur v2, Zertifikat `6392…d374` identisch für play und foss |
 | v2.3.0 | Vorgänger (`versionCode 9`) | CI grün (PR #35) |
 | v2.0.0 | Vorgänger | CI grün (Paket 12) |
 | v1.0.1 | Vorgänger | CI grün; signierte APK `versionCode 2`, Zertifikat SHA-256 `6392…d374` identisch mit v1.0.0; Download HTTP 200 |
