@@ -84,7 +84,22 @@ journey_phone() {
     bad "Kaltstartzeit nicht messbar"
   fi
 
-  # Perfetto-Systemtrace während Kaltstart + Scrollen, dazu Frame-Statistik.
+  # Kaltstart mit kompiliertem Baseline-Profil (wie nach Play-Installation/Hintergrund-Dexopt).
+  adb shell cmd package compile -f -m speed-profile "$PKG" > "$OUT/compile.txt" 2>&1
+  times=()
+  for _ in 1 2 3 4 5; do
+    adb shell am force-stop "$PKG"; idle 1
+    t="$(adb shell am start -W -n "$PKG/.MainActivity" 2>/dev/null | tr -d '\r' | awk -F': ' '/TotalTime/{print $2}')"
+    [ -n "$t" ] && times+=("$t")
+    idle 2
+  done
+  if [ "${#times[@]}" -gt 0 ]; then
+    ok "Kaltstart mit speed-profile: $(printf '%s\n' "${times[@]}" | sort -n | awk '{a[NR]=$1} END{print "Median " a[int((NR+1)/2)] " ms, Min " a[1] " ms, Max " a[NR] " ms (" NR " Läufe)"}')"
+  else
+    bad "Kaltstartzeit mit speed-profile nicht messbar"
+  fi
+
+  # Perfetto-Systemtrace während Kaltstart + Scrollen (mit kompiliertem Profil), dazu Frame-Statistik.
   adb shell am force-stop "$PKG"
   adb shell perfetto --background --txt -o /data/misc/perfetto-traces/c0re.pftrace -c - > /dev/null 2>&1 <<'CFG'
 buffers { size_kb: 65536 fill_policy: DISCARD }

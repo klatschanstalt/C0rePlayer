@@ -81,7 +81,14 @@ def main() -> int:
             SELECT d.name, COUNT(*) AS n,
                    SUM(d.dur - COALESCE((SELECT SUM(c.dur) FROM slice c WHERE c.parent_id = d.id), 0)) / 1e6 AS self_ms
             FROM descendant_slice({worst[0].id}) d GROUP BY d.name ORDER BY self_ms DESC LIMIT 12""")
-        print(f"- Längster Frame ({worst[0].ms:.0f} ms), teuerste Unter-Slices nach Eigenzeit:")
+        st = rows(tp, f"""
+            SELECT ts.state, SUM(MIN(ts.ts + ts.dur, f.ts + f.dur) - MAX(ts.ts, f.ts)) / 1e6 AS ms
+            FROM slice f JOIN thread_track tt ON f.track_id = tt.id JOIN thread_state ts ON ts.utid = tt.utid
+            WHERE f.id = {worst[0].id} AND ts.ts < f.ts + f.dur AND ts.ts + ts.dur > f.ts
+            GROUP BY ts.state ORDER BY ms DESC""")
+        print(f"- Längster Frame ({worst[0].ms:.0f} ms), Main-Thread-Zustände darin: "
+              + ", ".join(f"{r.state} {r.ms:.0f} ms" for r in st))
+        print("  Teuerste Unter-Slices nach Eigenzeit:")
         for r in inner:
             print(f"  - `{r.name[:90]}`: {r.n}×, Eigenzeit {r.self_ms:.0f} ms")
     long_frames = rows(tp, f"""
