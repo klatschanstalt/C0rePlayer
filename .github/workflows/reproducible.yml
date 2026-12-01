@@ -103,13 +103,18 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" "cmake;3.22.1" > /dev/null
           echo "NDK_PATH=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
 
-      - name: FFmpeg-AAR bauen (Lauf A und B, getrennte Verzeichnisse)
+      - name: FFmpeg-AAR bauen (Lauf A und B nacheinander im GLEICHEN Pfad)
         run: |
           set -euo pipefail
           for r in a b; do
             [ "$r" = b ] && sleep 65
-            WORK_DIR="$RUNNER_TEMP/ffw-$r" OUT_DIR="$RUNNER_TEMP/ffo-$r" GRADLE_USER_HOME="$RUNNER_TEMP/gradle-ff-$r" \
+            rm -rf "$RUNNER_TEMP/ffw"
+            WORK_DIR="$RUNNER_TEMP/ffw" OUT_DIR="$RUNNER_TEMP/ffo-$r" GRADLE_USER_HOME="$RUNNER_TEMP/gradle-ff" \
               bash scripts/build-ffmpeg-extension.sh
+            # .so-Dateien fuer die Diagnose sichern, dann Arbeitsverzeichnis loeschen
+            mkdir -p "$RUNNER_TEMP/so-$r"
+            unzip -q -o "$RUNNER_TEMP/ffo-$r/media3-decoder-ffmpeg-${MEDIA3_TAG}.aar" 'jni/*' -d "$RUNNER_TEMP/so-$r"
+            rm -rf "$RUNNER_TEMP/ffw" "$RUNNER_TEMP/gradle-ff"
           done
 
       - name: AARs und .so-Dateien vergleichen
@@ -127,8 +132,11 @@ jobs:
               if [ "$ha" != "$hb" ]; then
                 echo "ABWEICHUNG $f  $ha  $hb"
                 case "$f" in *.so)
-                  echo "  Build-ID A:"; readelf -n "$RUNNER_TEMP/fxa/$f" | grep -i 'build id' || echo "  (keine)"
-                  echo "  Build-ID B:"; readelf -n "$RUNNER_TEMP/fxb/$f" | grep -i 'build id' || echo "  (keine)" ;;
+                  for r in a b; do
+                    echo "  [$r] Build-ID:"; readelf -n "$RUNNER_TEMP/fx$r/$f" | grep -i 'build id' || echo "  (keine)"
+                    echo "  [$r] Sektionen:"; readelf -S -W "$RUNNER_TEMP/fx$r/$f" | grep -E '^\s*\[' | head -40
+                    echo "  [$r] Pfad-Strings (max. 20):"; { strings "$RUNNER_TEMP/fx$r/$f" | grep -E '/home|/tmp|/runner' | head -20; } || true
+                  done ;;
                 esac
               fi
             else echo "NUR IN A: $f"; fi
