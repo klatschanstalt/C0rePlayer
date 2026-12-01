@@ -35,18 +35,19 @@ class StreamUrlResolver @Inject constructor(
             // Token fehlt (z. B. abgelaufen/gelöscht): einmalig mit Benutzername/Passwort neu anmelden.
             token = (sessions.mediaBrowser(source) as? AppResult.Success)?.data?.accessToken
         }
-        return build(ref, source, credentials?.password, token)
+        return build(ref, source, credentials?.password, token, credentials?.userId)
     }
 
     suspend fun resolveOrNull(url: String): String? = (resolve(url) as? AppResult.Success)?.data
 
     companion object {
         /** Reine Aufbau-Logik (JVM-testbar): setzt Credentials in den Platzhalter ein. */
-        fun build(ref: SourceUrls.Ref, source: SourceConfig, password: String?, token: String?): AppResult<String> {
+        fun build(ref: SourceUrls.Ref, source: SourceConfig, password: String?, token: String?, userId: String? = null): AppResult<String> {
             return try {
                 when (ref.kind) {
                     SourceUrls.KIND_LIVE, SourceUrls.KIND_MOVIE, SourceUrls.KIND_SERIES -> xtream(ref, source, password)
                     SourceUrls.KIND_PATH -> path(ref, source, token)
+                    SourceUrls.KIND_M3U -> m3u(ref, source, userId, password)
                     else -> AppResult.Error(AppError.Validation("Unbekannte Quellen-URL"))
                 }
             } catch (e: IllegalArgumentException) {
@@ -69,6 +70,12 @@ class StreamUrlResolver @Inject constructor(
                 else -> XtreamUrls.series(base, user, password, id, ext)
             }
             return AppResult.Success(url)
+        }
+
+        private fun m3u(ref: SourceUrls.Ref, source: SourceConfig, user: String?, password: String?): AppResult<String> {
+            if (source.type != SourceType.M3U) return AppResult.Error(AppError.Validation("Quelle passt nicht zur URL"))
+            if (user.isNullOrEmpty()) return AppResult.Error(AppError.Unauthorized("Zugangsdaten der Quelle fehlen"))
+            return AppResult.Success(SourceUrls.resolveM3u(ref.rest, user, password.orEmpty()))
         }
 
         private fun path(ref: SourceUrls.Ref, source: SourceConfig, token: String?): AppResult<String> {

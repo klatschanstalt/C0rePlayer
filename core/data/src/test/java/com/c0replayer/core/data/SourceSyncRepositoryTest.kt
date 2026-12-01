@@ -34,6 +34,7 @@ import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -54,6 +55,9 @@ class SourceSyncRepositoryTest {
     private var xtreamAuth = 1
     private var xtreamStatus = 200
 
+    /** Ersetzt die Antwort fuer `/list.m3u` (HTML-Fehlerseite, Abbruch, leere Playlist ...). */
+    private var m3uOverride: (() -> MockResponse)? = null
+
     /** Überschreibt einzelne Xtream-Aktionen (z. B. Fehler oder `{}` für `get_vod_streams`). */
     private val xtreamOverrides = mutableMapOf<String, () -> MockResponse>()
 
@@ -64,7 +68,7 @@ class SourceSyncRepositoryTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.requestUrl!!.encodedPath
                 return when {
-                    path == "/list.m3u" -> MockResponse().setBody(playlist())
+                    path == "/list.m3u" -> m3uOverride?.invoke() ?: MockResponse().setBody(playlist())
                     path == "/epg.xml" || path == "/xmltv.php" -> MockResponse().setBody(xmltv())
                     path == "/player_api.php" -> xtream(request.requestUrl!!.queryParameter("action"))
                     else -> MockResponse().setResponseCode(404)
@@ -132,6 +136,7 @@ class SourceSyncRepositoryTest {
             database = db,
             sources = sources,
             preferences = prefs,
+            secureStorage = secure,
             sessions = SourceSessions(secure, mediaBrowser),
             http = HttpStreams(okHttp),
             playlistImporter = PlaylistImporter(db, M3uParser()),
@@ -312,14 +317,16 @@ class SourceSyncRepositoryTest {
     }
 
     @Test
-    fun xtreamResync_realEmptyArray_removesStaleMovies() = runTest {
+    fun xtreamResync_emptyArrayForPopulatedSource_keepsMoviesWithWarning() = runTest {
         val (repo, id) = syncedXtreamSource()
         xtreamOverrides["get_vod_streams"] = { jsonBody("[]") }
 
         assertThat(repo.sync(id)).isTrue()
-        assertThat(db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first()).isEmpty()
+        // CP-04: 0 Eintraege bei bisher bestueckter Quelle leeren die Bibliothek nicht.
+        assertThat(db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first()).hasSize(1)
         assertThat(db.vodDao().observeRecentlyAdded(ContentKind.SERIES).first()).hasSize(1)
         assertThat(db.channelDao().countBySource(id)).isEqualTo(2)
+        assertThat((repo.status.value as SyncStatus.Finished).report.warnings).contains("Leere Antwort – vorheriger Bestand bleibt erhalten")
     }
 
     @Test
@@ -341,5 +348,99 @@ class SourceSyncRepositoryTest {
         assertThat(report.movies).isEqualTo(2)
         assertThat(report.warnings).contains("Filme: 3 fehlerhafte Einträge übersprungen")
         assertThat(db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first().map { it.title }).containsExactly("Matrix", "Matrix 2")
+    }
+
+    // ------------------------------------------------------------ CP-04 / CP-01 (M3U)
+
+    private suspend fun syncedM3uSource(repo: SourceSyncRepository, sources: SourceRepository): Long {
+        val id = sources.add(SourceConfig(name = "Playlist", type = SourceType.M3U, url = server.url("/list.m3u").toString()))
+        assertThat(repo.sync(id)).isTrue()
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(3)
+        return id
+    }
+
+    @Test
+    fun m3uResync_httpOkHtmlErrorPage_keepsLibraryAndFails() = runTest {
+        val (repo, sources, _) = repository()
+        val id = syncedM3uSource(repo, sources)
+        m3uOverride = { MockResponse().setBody("<!DOCTYPE html><html><body>Fehler</body></html>").setHeader("Content-Type", "text/html") }
+
+        assertThat(repo.sync(id)).isFalse()
+
+        assertThat((repo.status.value as SyncStatus.Failed).message).contains("keine Playlist")
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(3)
+        assertThat(db.vodDao().countBySource(id)).isEqualTo(1)
+    }
+
+    @Test
+    fun m3uResync_streamAbortedMidway_rollsBackPartialImport() = runTest {
+        val (repo, sources, _) = repository()
+        val id = syncedM3uSource(repo, sources)
+        val big = buildString {
+            appendLine("#EXTM3U")
+            for (i in 0 until 6_000) {
+                appendLine("#EXTINF:-1,Neu $i")
+                appendLine("https://stream.example.invalid/neu/$i.ts")
+            }
+        }
+        m3uOverride = { MockResponse().setBody(big).setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY) }
+
+        assertThat(repo.sync(id)).isFalse()
+
+        // Weder Teilbestand der neuen Playlist noch Verlust des alten Bestands.
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(3)
+        assertThat(db.channelDao().observeVisible().first().map { it.name }).doesNotContain("Neu 0")
+    }
+
+    @Test
+    fun m3uResync_emptyPlaylistForPopulatedSource_keepsLibrary() = runTest {
+        val (repo, sources, _) = repository()
+        val id = syncedM3uSource(repo, sources)
+        m3uOverride = { MockResponse().setBody("#EXTM3U\n") }
+
+        assertThat(repo.sync(id)).isFalse()
+
+        assertThat((repo.status.value as SyncStatus.Failed).message).contains("vorheriger Bestand bleibt erhalten")
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(3)
+    }
+
+    @Test
+    fun m3uSync_validEmptyPlaylistForNewSource_succeeds() = runTest {
+        val (repo, sources, _) = repository()
+        m3uOverride = { MockResponse().setBody("#EXTM3U\n") }
+        val id = sources.add(SourceConfig(name = "Leer", type = SourceType.M3U, url = server.url("/list.m3u").toString()))
+
+        assertThat(repo.sync(id)).isTrue()
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(0)
+    }
+
+    @Test
+    fun m3uSync_missingHeaderWithValidEntries_importsWithWarning() = runTest {
+        val (repo, sources, _) = repository()
+        m3uOverride = { MockResponse().setBody("#EXTINF:-1,Ohne Kopf\nhttps://stream.example.invalid/live/9.ts\n") }
+        val id = sources.add(SourceConfig(name = "Kopflos", type = SourceType.M3U, url = server.url("/list.m3u").toString()))
+
+        assertThat(repo.sync(id)).isTrue()
+
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(1)
+        assertThat((repo.status.value as SyncStatus.Finished).report.warnings).contains("Playlist ohne #EXTM3U-Kopf importiert")
+    }
+
+    @Test
+    fun m3uSync_success_replacesLibraryAndStripsEmbeddedCredentials() = runTest {
+        val (repo, sources, secure) = repository()
+        val id = syncedM3uSource(repo, sources)
+        playlistChannels = 1
+        now += 60_000
+        assertThat(repo.sync(id)).isTrue()
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(1)
+
+        val movie = db.vodDao().getPage(ContentKind.MOVIE, 10, 0).single()
+        assertThat(movie.streamUrl).startsWith("c0re://source/$id/m3u/https/")
+        assertThat(movie.streamUrl).doesNotContain("/u/p/")
+        assertThat(movie.remoteId).doesNotContain("/u/p/")
+        val creds = secure.credentials(id)!!
+        assertThat(creds.userId).isEqualTo("u")
+        assertThat(creds.password).isEqualTo("p")
     }
 }

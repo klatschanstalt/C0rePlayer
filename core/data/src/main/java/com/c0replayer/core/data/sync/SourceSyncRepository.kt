@@ -2,6 +2,7 @@ package com.c0replayer.core.data.sync
 
 import android.content.Context
 import android.net.Uri
+import androidx.room.withTransaction
 import com.c0replayer.core.common.AppError
 import com.c0replayer.core.common.AppResult
 import com.c0replayer.core.common.crash.SensitiveDataRedactor
@@ -13,10 +14,12 @@ import com.c0replayer.core.database.entity.asEntity
 import com.c0replayer.core.database.entity.asImport
 import com.c0replayer.core.database.repository.SourceRepository
 import com.c0replayer.core.database.util.BatchWriter
+import com.c0replayer.core.datastore.SecureStorage
 import com.c0replayer.core.datastore.UserPreferencesRepository
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.SourceConfig
+import com.c0replayer.core.model.SourceCredentials
 import com.c0replayer.core.model.SourceType
 import com.c0replayer.core.network.mediabrowser.MediaBrowserClient
 import com.c0replayer.core.network.mediabrowser.MediaBrowserItemType
@@ -53,6 +56,7 @@ class SourceSyncRepository @Inject constructor(
     private val database: C0reDatabase,
     private val sources: SourceRepository,
     private val preferences: UserPreferencesRepository,
+    private val secureStorage: SecureStorage,
     private val sessions: SourceSessions,
     private val http: HttpStreams,
     private val playlistImporter: PlaylistImporter,
@@ -110,12 +114,26 @@ class SourceSyncRepository @Inject constructor(
 
     private suspend fun syncM3u(source: SourceConfig, token: Long): SyncReport {
         running(source, SyncPhase.CHANNELS)
-        val result = http.open(source.url, source.userAgent, ::openLocal) { input ->
-            playlistImporter.import(source.id, input, token, clock.nowMs()) { running(source, SyncPhase.CHANNELS, it) }
+        // Atomare Aktivierung: Import und Aufräumen laufen in EINER Transaktion. Bis zum Commit sieht die UI (WAL)
+        // den alten Bestand; Abbruch (IOException), HTML-Antwort oder leere Playlist rollen alles zurück.
+        val result = database.withTransaction {
+            val imported = http.open(source.url, source.userAgent, ::openLocal) { input ->
+                playlistImporter.import(source.id, input, token, clock.nowMs()) { running(source, SyncPhase.CHANNELS, it) }
+            }
+            removeStale(source.id, token, ContentKind.entries)
+            imported
         }
-        removeStale(source.id, token, ContentKind.entries)
+        result.credentials?.let { found ->
+            val existing = secureStorage.credentials(source.id)
+            secureStorage.setCredentials(
+                source.id,
+                (existing ?: SourceCredentials()).copy(userId = found.username, password = found.password),
+            )
+        }
         val epgUrl = source.epgUrl?.takeIf { it.isNotBlank() } ?: result.epgUrls.firstOrNull()
         val warnings = mutableListOf<String>()
+        if (!result.headerPresent) warnings += "Playlist ohne #EXTM3U-Kopf importiert"
+        if (result.unsanitized > 0) warnings += "${result.unsanitized} Einträge mit abweichenden Zugangsdaten bleiben unverändert"
         val epgStats = XmltvParseStats()
         val programs = epgUrl?.let { importEpg(source, it, token, warnings, epgStats) } ?: 0
         return SyncReport(result.channels, result.movies, result.series, programs, result.categories, warnings, skipped = result.skipped, failed = result.failed + epgStats.failed, duplicates = result.duplicates)
@@ -189,7 +207,8 @@ class SourceSyncRepository @Inject constructor(
         warnSkipped("Serien", seriesSkipped, warnings)
         if (seriesCatsResult.isSuccess && seriesResult.isCompleteImport(seriesSkipped)) completed += ContentKind.SERIES
 
-        removeStale(source.id, token, completed)
+        val xtreamCounts = mapOf(ContentKind.LIVE to channelWriter.written, ContentKind.MOVIE to movies, ContentKind.SERIES to seriesWriter.written)
+        removeStale(source.id, token, keepIfEmpty(source.id, completed, { xtreamCounts.getValue(it) }, warnings))
         val epgUrl = source.epgUrl?.takeIf { it.isNotBlank() } ?: XtreamUrls.xmltv(creds.baseUrl, creds.username, creds.password)
         val epgStats = XmltvParseStats()
         val programs = importEpg(source, epgUrl, token, warnings, epgStats)
@@ -239,8 +258,9 @@ class SourceSyncRepository @Inject constructor(
             }
         }
         writer.flush()
-        removeStale(source.id, token, listOf(ContentKind.MOVIE, ContentKind.SERIES))
-        return SyncReport(movies = movies, series = series, categories = categories.size)
+        val plexWarnings = mutableListOf<String>()
+        removeStale(source.id, token, keepIfEmpty(source.id, listOf(ContentKind.MOVIE, ContentKind.SERIES), { if (it == ContentKind.MOVIE) movies else series }, plexWarnings))
+        return SyncReport(movies = movies, series = series, categories = categories.size, warnings = plexWarnings)
     }
 
     // ---------------------------------------------------------------- Jellyfin / Emby
@@ -297,9 +317,10 @@ class SourceSyncRepository @Inject constructor(
             if (!page.hasMore || page.items.isEmpty()) break
         }
         channelWriter.flush()
-        removeStale(source.id, token, if (liveComplete) ContentKind.entries else listOf(ContentKind.MOVIE, ContentKind.SERIES))
-
         val warnings = mutableListOf<String>()
+        val mbKinds = if (liveComplete) ContentKind.entries else listOf(ContentKind.MOVIE, ContentKind.SERIES)
+        removeStale(source.id, token, keepIfEmpty(source.id, mbKinds, { when (it) { ContentKind.LIVE -> channelWriter.written; ContentKind.MOVIE -> movies; ContentKind.SERIES -> series } }, warnings))
+
         val programs = source.epgUrl?.takeIf { it.isNotBlank() }?.let { importEpg(source, it, token, warnings) } ?: 0
         return SyncReport(channelWriter.written, movies, series, programs, categories.size, warnings)
     }
@@ -345,7 +366,7 @@ class SourceSyncRepository @Inject constructor(
         writer.flush()
         if (movies + series == 0) warnings += "Das Addon liefert keine abrufbaren Kataloge."
         if (failedKinds.isNotEmpty()) warnings += "Einige Kataloge konnten nicht geladen werden."
-        removeStale(source.id, token, listOf(ContentKind.MOVIE, ContentKind.SERIES) - failedKinds)
+        removeStale(source.id, token, keepIfEmpty(source.id, listOf(ContentKind.MOVIE, ContentKind.SERIES) - failedKinds, { if (it == ContentKind.MOVIE) movies else series }, warnings))
         return SyncReport(movies = movies, series = series, categories = categories.size, warnings = warnings)
     }
 
@@ -381,6 +402,23 @@ class SourceSyncRepository @Inject constructor(
         }
     }
 
+    /**
+     * Inhaltsarten mit 0 importierten Einträgen, für die die Quelle bisher Bestand hat, werden NICHT aufgeräumt
+     * (leere/fehlerhafte Antwort darf die Bibliothek nicht leeren).
+     */
+    private suspend fun keepIfEmpty(
+        sourceId: Long,
+        kinds: Collection<ContentKind>,
+        imported: (ContentKind) -> Int,
+        warnings: MutableList<String>,
+    ): List<ContentKind> = kinds.filter { kind ->
+        if (imported(kind) > 0) return@filter true
+        val existing = if (kind == ContentKind.LIVE) database.channelDao().countBySource(sourceId)
+        else database.vodDao().countBySourceAndKind(sourceId, kind)
+        if (existing > 0) warnings += "Leere Antwort – vorheriger Bestand bleibt erhalten"
+        existing == 0
+    }
+
     private suspend fun removeStale(sourceId: Long, token: Long, kinds: Collection<ContentKind>) {
         if (ContentKind.LIVE in kinds) database.channelDao().deleteStale(sourceId, token)
         kinds.forEach { kind ->
@@ -403,7 +441,7 @@ class SourceSyncRepository @Inject constructor(
     }
 
     private fun describe(e: Throwable): String = when (e) {
-        is SyncException -> SensitiveDataRedactor.redact(e.message.orEmpty())
+        is SyncException, is PlaylistRejectedException -> SensitiveDataRedactor.redact(e.message.orEmpty())
         else -> HttpStreams.describe(e)
     }
 

@@ -18,6 +18,11 @@ object SourceUrls {
     const val KIND_SERIES = "series"
     const val KIND_PATH = "path"
 
+    /** M3U-Einträge mit eingebetteten Zugangsdaten: `rest` = `{scheme}/{URL-Rest}` mit [USER_TOKEN]/[PASS_TOKEN]. */
+    const val KIND_M3U = "m3u"
+    const val USER_TOKEN = "__c0user__"
+    const val PASS_TOKEN = "__c0pass__"
+
     private const val PREFIX = "c0re://source/"
 
     /** Query-Parameter, die Zugangsdaten tragen (kleingeschrieben verglichen). */
@@ -54,6 +59,77 @@ object SourceUrls {
         val tail = afterId.substringAfter('/', "")
         if (kind.isEmpty() || tail.isEmpty()) return null
         return Ref(sourceId, kind, tail)
+    }
+
+    /** In einer M3U-URL gefundene Zugangsdaten (Rohtext wie in der URL). */
+    data class EmbeddedCredentials(val username: String, val password: String)
+
+    /** Ergebnis von [sanitizeM3uUrl]: Vorlage mit Tokens plus die entnommenen Zugangsdaten. */
+    data class M3uTemplate(val template: String, val credentials: EmbeddedCredentials)
+
+    private val M3U_XTREAM_PATH = Regex("""^(https?://[^/?#]+(?:/[^?#]*?)?/(?:live|movie|series)/)([^/?#]+)/([^/?#]+)/(\d+(?:\.[A-Za-z0-9]+)?)((?:[?#].*)?)$""")
+
+    /**
+     * Erkennt eingebettete Zugangsdaten in einer M3U-Stream-URL (Userinfo `user:pass@`, Xtream-Pfad
+     * `/live|movie|series/{user}/{pass}/{id}.{ext}` oder Query `username=…&password=…`) und liefert die Vorlage
+     * mit Tokens. `null`, wenn die URL keine Zugangsdaten enthält (oder kein http/https ist).
+     */
+    fun sanitizeM3uUrl(url: String): M3uTemplate? {
+        if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return null
+        val schemeEnd = url.indexOf("://") + 3
+        var authEnd = url.length
+        for (i in schemeEnd until url.length) if (url[i] == '/' || url[i] == '?' || url[i] == '#') { authEnd = i; break }
+        val authority = url.substring(schemeEnd, authEnd)
+        val at = authority.lastIndexOf('@')
+        if (at > 0) {
+            val info = authority.substring(0, at)
+            val user = info.substringBefore(':')
+            val pass = info.substringAfter(':', "")
+            if (user.isEmpty()) return null
+            val newInfo = if (':' in info) "$USER_TOKEN:$PASS_TOKEN" else USER_TOKEN
+            return M3uTemplate(
+                url.substring(0, schemeEnd) + newInfo + url.substring(schemeEnd + at),
+                EmbeddedCredentials(user, pass),
+            )
+        }
+        M3U_XTREAM_PATH.matchEntire(url)?.let { m ->
+            val (head, user, pass, id, tail) = m.destructured
+            return M3uTemplate("$head$USER_TOKEN/$PASS_TOKEN/$id$tail", EmbeddedCredentials(user, pass))
+        }
+        val queryStart = url.indexOf('?')
+        if (queryStart >= 0) {
+            val hash = url.indexOf('#', queryStart).let { if (it < 0) url.length else it }
+            val parts = url.substring(queryStart + 1, hash).split('&')
+            var user: String? = null
+            var pass: String? = null
+            val replaced = parts.map { part ->
+                when (part.substringBefore('=').lowercase()) {
+                    "username" -> { user = part.substringAfter('=', ""); "username=$USER_TOKEN" }
+                    "password" -> { pass = part.substringAfter('=', ""); "password=$PASS_TOKEN" }
+                    else -> part
+                }
+            }
+            val u = user
+            val p = pass
+            if (!u.isNullOrEmpty() && p != null) {
+                return M3uTemplate(
+                    url.substring(0, queryStart + 1) + replaced.joinToString("&") + url.substring(hash),
+                    EmbeddedCredentials(u, p),
+                )
+            }
+        }
+        return null
+    }
+
+    /** Platzhalter-URL für eine [M3uTemplate]-Vorlage: `c0re://source/{id}/m3u/{scheme}/{rest}`. */
+    fun m3u(sourceId: Long, template: String): String =
+        PREFIX + sourceId + "/" + KIND_M3U + "/" + template.substringBefore("://") + "/" + template.substringAfter("://")
+
+    /** Setzt die Zugangsdaten in den `rest` eines [KIND_M3U]-Platzhalters ein. */
+    fun resolveM3u(rest: String, username: String, password: String): String {
+        val scheme = rest.substringBefore('/')
+        val tail = rest.substringAfter('/', "")
+        return "$scheme://" + tail.replace(USER_TOKEN, username).replace(PASS_TOKEN, password)
     }
 
     fun hasCredentialParams(url: String): Boolean {
