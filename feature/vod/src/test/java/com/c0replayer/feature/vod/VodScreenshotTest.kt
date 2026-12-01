@@ -1,5 +1,7 @@
 package com.c0replayer.feature.vod
 
+import com.c0replayer.core.designsystem.component.ProfileChoice
+import com.c0replayer.core.designsystem.component.ProfileSwitcherButton
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -146,6 +148,7 @@ private fun BrowserFixture(state: VodBrowserUiState, items: List<VodItem>) {
             onUnlock = {},
             onLockAgain = {},
             onRetry = {},
+            profileSlot = { ProfileSwitcherButton(active = ProfileChoice(1L, "Max", false), onClick = {}) },
             detailPane = {
                 VodDetailContent(
                     state = VodFakes.movieDetail,

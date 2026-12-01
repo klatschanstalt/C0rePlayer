@@ -260,13 +260,13 @@ private fun HomeHeader(
         verticalArrangement = Arrangement.spacedBy(spacing.s),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.s)) {
-            GlassDropdownPill(
-                label = activeName,
-                onClick = onPillClick,
-                modifier = Modifier.weight(1f, fill = false),
-                leading = { Icon(Icons.Outlined.LiveTv, contentDescription = null) },
-            )
-            Spacer(Modifier.weight(1f))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                GlassDropdownPill(
+                    label = activeName,
+                    onClick = onPillClick,
+                    leading = { Icon(Icons.Outlined.LiveTv, contentDescription = null) },
+                )
+            }
             profileSlot()
             Box {
                 GlassIconButton(
@@ -307,9 +307,8 @@ private fun HomeSections(
     val locale = LocalConfiguration.current.locales[0]
     val timeFormat = remember(locale) { LocalizedTimeFormat.time(locale) }
     val firstFocus = remember { FocusRequester() }
-    val hero = state.continueWatching.firstOrNull()
     val firstSection = listOf(
-        state.continueWatching.drop(1),
+        state.continueWatching,
         state.recommendations,
         state.liveEvents,
         state.upcomingEvents,
@@ -317,12 +316,12 @@ private fun HomeSections(
         state.newMovies,
         state.newSeries,
     ).indexOfFirst { it.isNotEmpty() }
-    InitialFocus(firstFocus, ready = hero != null || firstSection >= 0)
-    fun requesterFor(section: Int): FocusRequester? = if (hero == null && section == firstSection) firstFocus else null
+    InitialFocus(firstFocus, ready = firstSection >= 0)
+    fun requesterFor(section: Int): FocusRequester? = if (section == firstSection) firstFocus else null
     val wide = LocalConfiguration.current.screenWidthDp >= WIDE_DP
     val posterWidth = if (wide) 152.dp else 128.dp
     var order = 0
-    val heroOrder = if (hero != null) order++ else 0
+    val continueOrder = order++
     val favoritesOrder = order++
     val guideOrder = order++
 
@@ -331,41 +330,29 @@ private fun HomeSections(
         contentPadding = PaddingValues(top = C0reTheme.spacing.s, bottom = C0reTheme.spacing.xxl),
         verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.xl),
     ) {
+        section(R.string.home_section_continue_watching, state.continueWatching, requesterFor(0), order = continueOrder, key = { it.contentKey }) { item, mod ->
+            ContinueCard(item, onClick = { onResume(item) }, onRemove = { onRemoveProgress(item) }, modifier = mod)
+        }
         if (state.favorites.isNotEmpty()) {
             item(key = "section-favorites", contentType = "favorites") {
                 StaggerIn(order = favoritesOrder) {
                     Column {
-                        SectionHeader(title = stringResource(R.string.home_section_favorites))
+                        SectionHeader(
+                            title = stringResource(R.string.home_section_favorites),
+                            actionLabel = stringResource(R.string.home_show_all),
+                            onAction = onOpenGuide,
+                        )
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.xs),
                             horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
                         ) {
                             items(state.favorites, key = { "fav-${it.id}" }) { channel ->
-                                GlassChip(
-                                    selected = false,
-                                    onClick = { onPlayChannel(channel.id) },
-                                    label = channel.name,
-                                    leadingIcon = Icons.Outlined.LiveTv,
-                                )
+                                FavoriteTile(channel.name, channel.logoUrl, onClick = { onPlayChannel(channel.id) })
                             }
                         }
                     }
                 }
             }
-        }
-        if (hero != null) {
-            item(key = "hero", contentType = "hero") {
-                StaggerIn(order = heroOrder) {
-                    HeroBanner(
-                        progress = hero,
-                        onClick = { onResume(hero) },
-                        modifier = Modifier.padding(horizontal = C0reTheme.spacing.l).then(Modifier.focusRequester(firstFocus)),
-                    )
-                }
-            }
-        }
-        section(R.string.home_section_continue_watching, state.continueWatching.drop(1), requesterFor(0), order = order++, key = { it.contentKey }) { item, mod ->
-            ContinueCard(item, onClick = { onResume(item) }, onRemove = { onRemoveProgress(item) }, modifier = mod)
         }
         section(R.string.home_section_for_you, state.recommendations, requesterFor(1), order = order++, key = { "rec-${it.id}" }) { item, mod ->
             PosterCard(title = item.title, imageModel = item.posterUrl, onClick = { onOpenVod(item.id) }, subtitle = item.year?.toString(), width = posterWidth, modifier = mod)
@@ -393,9 +380,9 @@ private const val GUIDE_ROWS = 6
 private const val WIDE_DP = 840
 private const val STAGGER_MS = 70L
 private const val STAGGER_MAX = 6
-private val HeroMaxWidth = 960.dp
+private val FavoriteWidth = 120.dp
 private val EventWidth = 300.dp
-private val ContinueWidth = 240.dp
+private val ContinueWidth = 200.dp
 
 /**
  * Abschnitt mit Überschrift und horizontaler Reihe. [requester] markiert das erste Element als Startfokus
@@ -450,94 +437,49 @@ private fun StaggerIn(order: Int, content: @Composable () -> Unit) {
 
 private const val RISE_PX = 24f
 
-/** Großes Glas-Banner für das zuletzt Angeschaute: Poster, Verlauf, Titel, Fortschritt und Weiter-Button. */
+/** Favoriten-Kachel: Logo bzw. Initialen und Name. */
 @Composable
-private fun HeroBanner(progress: WatchProgress, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = MaterialTheme.shapes.extraLarge
-    val spacing = C0reTheme.spacing
+private fun FavoriteTile(name: String, logoUrl: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = MaterialTheme.shapes.medium
     val interaction = remember { MutableInteractionSource() }
-    val haptics = rememberC0reHaptics()
-    val timeLeft = stringResource(R.string.home_time_left, TimeFormat.formatDuration(progress.durationMs - progress.positionMs))
-    Box(
-        modifier
-            .widthIn(max = HeroMaxWidth)
-            .fillMaxWidth()
-            .height(heroHeight())
-            .pressScale(interaction, haptics = haptics)
+    val spacing = C0reTheme.spacing
+    Column(
+        modifier = modifier
+            .width(FavoriteWidth)
+            .pressScale(interaction)
             .c0reFocusIndication(shape = shape)
             .clip(shape)
-            .background(heroBrush())
-            .glassHighlight(shape)
-            .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick)
+            .padding(spacing.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
-        if (progress.posterUrl == null) {
-            Icon(
-                Icons.Filled.PlayArrow,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = spacing.l + spacing.xs).size(56.dp),
-            )
-        } else {
-            AsyncImage(
-                model = progress.posterUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, C0reBrand.Abyss.copy(alpha = 0.88f)))),
-        )
-        Column(
-            Modifier
-                .align(Alignment.BottomStart)
-                .padding(spacing.l),
-            verticalArrangement = Arrangement.spacedBy(spacing.s),
-        ) {
-            Text(
-                progress.title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.headlineSmall,
-                color = OnVideoColors.Content,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.m)) {
-                GlassButton(onClick = onClick, style = GlassButtonStyle.Primary, leadingIcon = Icons.Filled.PlayArrow) {
-                    Text(stringResource(R.string.home_resume))
-                }
-                Text(timeLeft, style = MaterialTheme.typography.bodyMedium, color = OnVideoColors.ContentSecondary)
+        Box(Modifier.size(48.dp).clip(MaterialTheme.shapes.small).background(placeholderBrush()), contentAlignment = Alignment.Center) {
+            if (logoUrl != null) {
+                AsyncImage(
+                    model = logoUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize().padding(4.dp),
+                )
+            } else {
+                Text(
+                    name.trim().take(2).uppercase(),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            ProgressStrip(
-                progress = progress.fraction,
-                trackColor = OnVideoColors.ProgressTrack,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)),
-            )
         }
+        Text(
+            name,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
-
-private val HeroWideMaxHeight = 360.dp
-
-/** Hero-Hoehe: Phone 16:9 der Breite (max. 45 % der Hoehe), Tablet/TV max. 360 dp. */
-@Composable
-private fun heroHeight(): Dp {
-    val cfg = LocalConfiguration.current
-    val width = minOf(cfg.screenWidthDp.toFloat() - 32f, HeroMaxWidth.value)
-    val byWidth = (width * 9f / 16f).dp
-    val cap = if (cfg.screenWidthDp >= WIDE_DP) HeroWideMaxHeight else (cfg.screenHeightDp * 0.45f).dp
-    return minOf(byWidth, cap).coerceAtLeast(190.dp)
-}
-
-/** Blau/Schwarz-Platzhalter, unabhaengig von Hell/Dunkel. */
-@Composable
-private fun heroBrush(): Brush =
-    if (MaterialTheme.colorScheme.background.luminance() > 0.5f) {
-        Brush.linearGradient(listOf(C0reBrand.Sky, C0reBrand.Ice))
-    } else {
-        Brush.linearGradient(listOf(C0reBrand.Royal, C0reBrand.DeepBlue, C0reBrand.Abyss))
-    }
 
 /**
  * Weiterschauen-Karte (16:9) mit Fortschritt. „Entfernen“ ist per langem Drücken, per Menü-Taste
@@ -696,14 +638,6 @@ private fun HomeSkeleton() {
             .padding(vertical = spacing.s),
         verticalArrangement = Arrangement.spacedBy(spacing.xl),
     ) {
-        SkeletonBox(
-            Modifier
-                .padding(horizontal = spacing.l)
-                .widthIn(max = HeroMaxWidth)
-                .fillMaxWidth()
-                .height(heroHeight()),
-            shape = MaterialTheme.shapes.extraLarge,
-        )
         SkeletonRow(cardWidth = ContinueWidth, cardAspect = 16f / 9f)
         SkeletonRow(cardWidth = EventWidth, cardAspect = 300f / 80f)
         SkeletonRow(cardWidth = 128.dp, cardAspect = POSTER_ASPECT_RATIO)
@@ -747,21 +681,20 @@ private fun TvGuideSection(
     onShowAll: () -> Unit,
 ) {
     val spacing = C0reTheme.spacing
-    Column(Modifier.padding(horizontal = spacing.l), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.home_section_tv_guide),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = onShowAll) { Text(stringResource(R.string.home_show_all)) }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+        SectionHeader(
+            title = stringResource(R.string.home_section_tv_guide),
+            actionLabel = stringResource(R.string.home_show_all),
+            onAction = onShowAll,
+        )
         events.forEach { event ->
             val program = event.program
             val time = LocalizedTimeFormat.format(timeFormat, program.startMs)
             Row(
                 Modifier
+                    .padding(horizontal = spacing.l)
                     .fillMaxWidth()
+                    .heightIn(min = 64.dp, max = 72.dp)
                     .clip(MaterialTheme.shapes.medium)
                     .clickable { onPlayChannel(event.channel.id) }
                     .padding(vertical = spacing.xs),
@@ -769,7 +702,7 @@ private fun TvGuideSection(
                 horizontalArrangement = Arrangement.spacedBy(spacing.m),
             ) {
                 Box(
-                    Modifier.size(48.dp).clip(MaterialTheme.shapes.small).background(placeholderBrush()),
+                    Modifier.size(40.dp).clip(MaterialTheme.shapes.small).background(placeholderBrush()),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (event.channel.logoUrl != null) {

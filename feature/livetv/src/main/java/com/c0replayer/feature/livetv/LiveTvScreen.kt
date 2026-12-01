@@ -191,6 +191,7 @@ fun LiveTvContent(
                 GlassTopBar(
                     title = stringResource(R.string.livetv_nav_label),
                     actions = {
+                        Row(modifier = Modifier.padding(end = C0reTheme.spacing.l - C0reTheme.spacing.s), verticalAlignment = Alignment.CenterVertically) {
                         if (state.unlocked && state.lockedCategoryIds.isNotEmpty()) {
                             GlassIconButton(
                                 icon = Icons.Filled.LockOpen,
@@ -212,6 +213,7 @@ fun LiveTvContent(
                             modifier = Modifier.c0reFocusIndication(shape = CircleShape),
                         )
                         profileSlot()
+                        }
                     },
                 )
                 GlassSegmentedTabs(

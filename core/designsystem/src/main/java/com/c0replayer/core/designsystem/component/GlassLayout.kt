@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -119,11 +120,12 @@ fun GlassDropdownPill(
     val style = GlassDefaults.style(GlassThickness.Regular)
     Row(
         modifier = modifier
+            .widthIn(max = 280.dp)
             .pressScale(interaction)
             .c0reFocusIndication(shape = shape, borderWidth = 2.dp)
             .glassEffect(null, style, shape)
             .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
-            .heightIn(min = 56.dp)
+            .heightIn(min = 48.dp)
             .padding(horizontal = C0reTheme.spacing.l),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -133,7 +135,7 @@ fun GlassDropdownPill(
         }
         Text(
             text = label,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -145,7 +147,7 @@ fun GlassDropdownPill(
             imageVector = Icons.Rounded.KeyboardArrowDown,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier.size(24.dp),
         )
     }
 }

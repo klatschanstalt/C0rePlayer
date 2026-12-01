@@ -50,12 +50,25 @@ internal fun PlaylistsSheet(
     onAdd: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    GlassBottomSheet(onDismiss = onDismiss) {
+    GlassBottomSheet(onDismiss = onDismiss, title = { SheetTitle(stringResource(R.string.home_playlists_title)) }) {
+        PlaylistsSheetContent(sources, activeSourceId, onSelect, onInfo, onAdd, onDismiss)
+    }
+}
+
+@Composable
+internal fun PlaylistsSheetContent(
+    sources: List<SourceSummary>,
+    activeSourceId: Long?,
+    onSelect: (Long?) -> Unit,
+    onInfo: (Long) -> Unit,
+    onAdd: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    run {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = SheetPadding).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(stringResource(R.string.home_playlists_title), style = MaterialTheme.typography.headlineSmall)
             GlassSection {
                 GlassRadioRow(
                     label = stringResource(R.string.home_all_playlists),
@@ -94,14 +107,24 @@ internal fun PlaylistDetailSheet(
     onManage: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    GlassBottomSheet(onDismiss = onDismiss, title = { SheetTitle(source.name) }) {
+        PlaylistDetailSheetContent(source, onReload, onManage)
+    }
+}
+
+@Composable
+internal fun PlaylistDetailSheetContent(
+    source: SourceSummary,
+    onReload: () -> Unit,
+    onManage: () -> Unit,
+) {
     val locale = LocalConfiguration.current.locales[0]
     val hasServerInfo = source.serverStatus != null || source.activeConnections != null || source.expiresAtMs != null
-    GlassBottomSheet(onDismiss = onDismiss) {
+    run {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = SheetPadding).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(source.name, style = MaterialTheme.typography.headlineSmall)
             if (hasServerInfo) {
                 GlassSection(title = stringResource(R.string.home_server_info)) {
                     source.serverStatus?.let {
@@ -150,6 +173,13 @@ internal fun PlaylistDetailSheet(
 /** „Playlist synchronisieren“: Checkliste aus dem [SyncStatus], Importbericht und „Fertig“. */
 @Composable
 internal fun SyncSheet(sourceId: Long, status: SyncStatus, onDone: () -> Unit) {
+    GlassBottomSheet(onDismiss = onDone, title = { SheetTitle(stringResource(R.string.home_sync_title)) }) {
+        SyncSheetContent(sourceId, status, onDone)
+    }
+}
+
+@Composable
+internal fun SyncSheetContent(sourceId: Long, status: SyncStatus, onDone: () -> Unit) {
     var lastIndex by remember { mutableIntStateOf(0) }
     if (status is SyncStatus.Running && status.sourceId == sourceId) lastIndex = HomeSyncSteps.stepIndex(status.phase)
     val states = HomeSyncSteps.states(status, sourceId, lastIndex)
@@ -160,12 +190,11 @@ internal fun SyncSheet(sourceId: Long, status: SyncStatus, onDone: () -> Unit) {
         R.string.home_sync_step_epg,
         R.string.home_sync_step_save,
     ).map { stringResource(it) }
-    GlassBottomSheet(onDismiss = onDone) {
+    run {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = SheetPadding).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(stringResource(R.string.home_sync_title), style = MaterialTheme.typography.headlineSmall)
             GlassChecklist(steps = labels.zip(states))
             when {
                 status is SyncStatus.Finished && status.sourceId == sourceId -> {
@@ -188,6 +217,11 @@ internal fun SyncSheet(sourceId: Long, status: SyncStatus, onDone: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun SheetTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.headlineSmall)
 }
 
 private fun formatDate(ms: Long, locale: java.util.Locale): String =

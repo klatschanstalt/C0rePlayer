@@ -78,7 +78,11 @@ internal fun SectionList(
     LaunchedEffect(Unit) {
         if (inputMode == InputMode.Keyboard) runCatching { startFocus.requestFocus() }
     }
-    LazyColumn(modifier, contentPadding = PaddingValues(top = C0reTheme.spacing.s, bottom = C0reTheme.spacing.xxl)) {
+    LazyColumn(
+        modifier,
+        contentPadding = PaddingValues(start = C0reTheme.spacing.l, end = C0reTheme.spacing.l, top = C0reTheme.spacing.s, bottom = C0reTheme.spacing.xxl),
+        verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.l),
+    ) {
         items(OVERVIEW_GROUPS.size, key = { OVERVIEW_GROUPS[it].sections.first().name }) { index ->
             val group = OVERVIEW_GROUPS[index]
             GlassSection(title = group.title?.let { stringResource(it) }) {

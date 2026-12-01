@@ -1,5 +1,7 @@
 package com.c0replayer.feature.livetv
 
+import com.c0replayer.core.designsystem.component.ProfileChoice
+import com.c0replayer.core.designsystem.component.ProfileSwitcherButton
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -93,6 +95,7 @@ class LiveTvScreenshotTest {
             onLockAgain = {},
             onOpenCategoryEditor = {},
             onRetry = {},
+            profileSlot = { ProfileSwitcherButton(active = ProfileChoice(1L, "Max", false), onClick = {}) },
             guide = {},
         )
     }
@@ -109,6 +112,7 @@ class LiveTvScreenshotTest {
             onLockAgain = {},
             onOpenCategoryEditor = {},
             onRetry = {},
+            profileSlot = { ProfileSwitcherButton(active = ProfileChoice(1L, "Max", false), onClick = {}) },
             guide = {
                 EpgContent(
                     channels = channels,

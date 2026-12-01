@@ -166,6 +166,7 @@ internal fun VodBrowserContent(
             GlassTopBar(
                 title = stringResource(if (state.kind == ContentKind.SERIES) R.string.vod_tab_series else R.string.vod_tab_movies),
                 actions = {
+                    Row(modifier = Modifier.padding(end = C0reTheme.spacing.l - C0reTheme.spacing.s), verticalAlignment = Alignment.CenterVertically) {
                     if (state.unlocked && state.lockedCategoryIds.isNotEmpty()) {
                         GlassIconButton(
                             icon = Icons.Filled.LockOpen,
@@ -184,6 +185,7 @@ internal fun VodBrowserContent(
                         onClick = onOpenSearch,
                     )
                     profileSlot()
+                    }
                 },
             )
         },
