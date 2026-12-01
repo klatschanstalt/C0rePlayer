@@ -1,0 +1,1 @@
+Security: channels opened from reminders are now checked like deep links (PIN lock, profile) – locked channels can no longer be started via the reminder action. Smoother focus and press animations and loading placeholders, more efficient scrolling. The on-screen keyboard no longer covers input fields.

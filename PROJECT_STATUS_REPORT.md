@@ -16,7 +16,7 @@ Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-12-01, `main` = v2
 **Emulator-UI-Smoke (qa.yml 46653287955, API 34):** release-artige Benchmark-APKs play und foss frisch installiert und gestartet: Prozess läuft, kein Absturz/ANR, UI im uiautomator-Dump sichtbar.
 **Play-Richtlinien (Skill play-policy-insights, 9 Prüfziele):** Status konform; Hinweise: Foreground-Service-Deklaration in der Play Console (in docs/play bereits beschrieben) und fehlendes `onTimeout` im Aufnahmedienst (dataSync-Limit Android 15+) → behoben (Aufnahme wird regulär finalisiert, Nutzer benachrichtigt). Bericht lokal in `.qa/play-policy/`.
 **F-Droid:** `fdroid lint` (fdroidserver 2.4.6, offizielle Kategorienliste) ohne Befund; Rezept in kanonischer `rewritemeta`-Form inkl. Build 2.7.0/13.
-**Release-Vorbereitung v2.7.0 (versionCode 13):** Version, CHANGELOG, Fastlane-Changelogs DE/EN (13.txt), F-Droid-Rezept. Lokal grün (Tests, Debug-APKs, Lint).
+**Release-Vorbereitung v2.7.1 (versionCode 14):** Kindersicherungs-Fix (Erinnerungs-Intent), Modifier.Node/contentType, adjustResize; CHANGELOG, Fastlane-Changelogs DE/EN (14.txt), F-Droid-Rezept (fdroid lint/rewritemeta 2.4.6 ohne Befund).
 **Nicht durchführbar (kein Gerät auf dem VPS):** D-Pad-Fokus und Cast (`RemoteCastPlayer`) auf echter Hardware, Multicast mit neuer Join-API im echten Netz, Benachrichtigungsrecht auf Android 13+, Textfeld-Eingabe/IME auf Geräten (Robolectric-Tests grün).
 **Release:** v2.7.0 veröffentlicht über `release.yml` 46703583219 (Tag auf bf97a0f): build-release, release-gate (Emulator) und publish grün; Details im Release-Abschnitt.
 
