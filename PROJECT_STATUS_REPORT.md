@@ -1,9 +1,9 @@
 # PROJECT STATUS REPORT
 
-Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-12-01, `main` = v2.6.0 (`versionCode 12`, targetSdk/compileSdk 37; geprüft am Release-APK v2.6.0 per `aapt2 dump badging`). Änderungen auf offenen Branches gelten erst nach grüner CI.
+Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-12-01, `main` = v2.7.0 (`versionCode 13`, targetSdk/compileSdk 37; geprüft am veröffentlichten Release-APK v2.7.0 per `aapt2 dump badging`). Änderungen auf offenen Branches gelten erst nach grüner CI.
 
 ## QA-Umgebung, Previews, Sicherheit (PR #49, Branch `qa/devenv-preview-security`, Stand 5f0dfd0)
-**CI auf 5f0dfd0:** `ci.yml` 46648019756 grün (Unit-Tests, Debug-APKs play/foss, 16 KB, Roborazzi, Lint, Lizenzen), `qa.yml` 46648019602 grün (R8-Analyse, SBOM), `reproducible.yml` 46648038300 grün (foss-APK bit-identisch). Auf dem Vorgängerstand 88d03ff: `release.yml`-Dispatch 46637393431 – R8 play/foss, AAB, Signatur, 16-KB-Prüfung unter strengem Configuration Cache erfolgreich, Abbruch erwartungsgemäß am Gate „versionCode 12 nicht größer als Vorgänger 12“ (kein Versionssprung, nichts veröffentlicht). PR noch nicht gemergt.
+**CI auf 5f0dfd0:** `ci.yml` 46648019756 grün (Unit-Tests, Debug-APKs play/foss, 16 KB, Roborazzi, Lint, Lizenzen), `qa.yml` 46648019602 grün (R8-Analyse, SBOM), `reproducible.yml` 46648038300 grün (foss-APK bit-identisch). Auf dem Vorgängerstand 88d03ff: `release.yml`-Dispatch 46637393431 – R8 play/foss, AAB, Signatur, 16-KB-Prüfung unter strengem Configuration Cache erfolgreich, Abbruch erwartungsgemäß am Gate „versionCode 12 nicht größer als Vorgänger 12“ (kein Versionssprung, nichts veröffentlicht). PR #49 gemergt (bf97a0f).
 **Emulator (perf.yml, API 34, Macrobenchmark, App-Start):** je 2 Läufe Branch/main am selben Tag – Branch 2530 / 2114 ms, main 2162 / 2678 ms (Median timeToInitialDisplay mit Baseline-Profil): keine messbare Regression, hohe Runner-Streuung (Werte vom 30.11. ~650 ms nicht vergleichbar).
 **Lokal (VPS, `scripts/gradle-local.sh`, `configuration-cache-problems=fail`):** 716 Unit-/Robolectric-Tests (inkl. neuer Touch- und Kontrasttests), 0 Fehler; Debug-APKs play/foss; Lint play/foss; Roborazzi-Aufnahme; `dependencies`, POM- und SBOM-Init-Skripte; Release/Bundle/Benchmark per Dry-Run. Ressourcen: voller Lauf ab `clean` 6–8 min, Spitze 6,1 GB von 7,7 GB RAM.
 **Configuration Cache:** dauerhaft strikt (`org.gradle.configuration-cache.problems=fail`).
@@ -18,12 +18,13 @@ Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-12-01, `main` = v2
 **F-Droid:** `fdroid lint` (fdroidserver 2.4.6, offizielle Kategorienliste) ohne Befund; Rezept in kanonischer `rewritemeta`-Form inkl. Build 2.7.0/13.
 **Release-Vorbereitung v2.7.0 (versionCode 13):** Version, CHANGELOG, Fastlane-Changelogs DE/EN (13.txt), F-Droid-Rezept. Lokal grün (Tests, Debug-APKs, Lint).
 **Nicht durchführbar (kein Gerät auf dem VPS):** D-Pad-Fokus und Cast (`RemoteCastPlayer`) auf echter Hardware, Multicast mit neuer Join-API im echten Netz, Benachrichtigungsrecht auf Android 13+, Textfeld-Eingabe/IME auf Geräten (Robolectric-Tests grün).
-**Release:** v2.7.0 wird per Tag über `release.yml` (Build, Validierung, Emulator-Gate, Veröffentlichung) ausgelöst; Ergebnis siehe Release-Abschnitt, sobald verifiziert.
+**Release:** v2.7.0 veröffentlicht über `release.yml` 46703583219 (Tag auf bf97a0f): build-release, release-gate (Emulator) und publish grün; Details im Release-Abschnitt.
 
 ## Release
 | Version | Status | Verifikation |
 |---|---|---|
-| v2.3.0 | aktueller Stand auf `main` (`versionCode 9`) | CI grün (PR #35); Release/Tag nur durch den Nutzer |
+| v2.7.0 | aktuell, GitHub-Release 2026-12-01 (`versionCode 13`) | `release.yml` 46703583219 grün (Build, Emulator-Gate, Publish); Assets: APK play/foss, AAB, Mapping, Abhängigkeitsliste, SHA256SUMS; Prüfsummen lokal bestätigt; Signatur v2, Zertifikat `6392…d374` identisch für play und foss |
+| v2.3.0 | Vorgänger (`versionCode 9`) | CI grün (PR #35) |
 | v2.0.0 | Vorgänger | CI grün (Paket 12) |
 | v1.0.1 | Vorgänger | CI grün; signierte APK `versionCode 2`, Zertifikat SHA-256 `6392…d374` identisch mit v1.0.0; Download HTTP 200 |
 
