@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.7.1 – 2026-12-01 · Sicherheit & Flüssigkeit
+### Sicherheit
+- Kindersicherung: Sender aus Erinnerungs-Benachrichtigungen werden wie Deep Links geprüft (PIN-Sperre, Profilfilter); fremde Apps können gesperrte Sender nicht mehr über die Erinnerungs-Aktion starten.
+### Verbessert
+- D-Pad-Fokusrahmen, Druck-Animation und Lade-Platzhalter animieren ohne Neuaufbau der Oberfläche (flüssigere Listen auf TV und Tablets).
+- Listen nutzen Inhaltstypen für effizienteres Wiederverwenden beim Scrollen.
+- Bildschirmtastatur verkleinert das Fenster, Eingabefelder bleiben sichtbar.
+
 ## 2.7.0 – 2026-12-01 · Qualität & Zugänglichkeit
 ### Verbessert
 - D-Pad-Fokus auf Karten, Programm-(EPG-)Zellen und Mini-Player sauber abgerundet, ohne überlappenden Text.

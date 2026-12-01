@@ -1,0 +1,3 @@
+• Kindersicherung: Sender aus Erinnerungen werden jetzt wie Links geprüft (PIN-Sperre, Profil) – gesperrte Sender lassen sich nicht mehr über die Erinnerungs-Aktion starten.
+• Flüssigere Fokus- und Druck-Animationen sowie Lade-Platzhalter, effizienteres Scrollen.
+• Bildschirmtastatur verdeckt Eingabefelder nicht mehr.
