@@ -11,6 +11,8 @@ on:
       - 'scripts/sbom*'
       - 'app-mobile/proguard-rules.pro'
       - 'gradle/libs.versions.toml'
+      - 'scripts/device-journeys.sh'
+      - 'scripts/ui_find.py'
 
 permissions:
   contents: read
@@ -117,5 +119,75 @@ jobs:
         with:
           name: emulator-smoke
           path: smoke-results/
+          retention-days: 14
+          if-no-files-found: warn
+
+  # Geräte-Journeys (scripts/device-journeys.sh): Touch/IME/Drehung/Kaltstart/Perfetto auf dem Telefon,
+  # D-Pad-Fokus und Leanback auf Android TV. Der VPS hat kein KVM – Emulatoren laufen nur hier.
+  device-journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - journey: phone
+            variant: play
+            target: google_apis
+            arch: x86_64
+            profile: pixel_6
+          - journey: tv
+            variant: foss
+            target: android-tv
+            arch: x86
+            profile: tv_1080p
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+
+      - run: chmod +x gradlew
+
+      - name: FFmpeg-Erweiterung laden und prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/fetch-ffmpeg-aar.sh
+
+      - name: Benchmark-APK bauen
+        run: ./gradlew :app-mobile:assemble${{ matrix.variant == 'play' && 'Play' || 'Foss' }}Benchmark --no-daemon
+
+      - name: KVM aktivieren
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Journey ${{ matrix.journey }} (API 34)
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: ${{ matrix.arch }}
+          target: ${{ matrix.target }}
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          script: bash scripts/device-journeys.sh ${{ matrix.journey }} "$(ls app-mobile/build/outputs/apk/${{ matrix.variant }}/benchmark/*.apk | head -1)" journey-results/${{ matrix.journey }}
+
+      - name: Journey-Bericht
+        if: always()
+        run: cat journey-results/${{ matrix.journey }}/journey.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload Journey-Ergebnisse
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: device-journey-${{ matrix.journey }}
+          path: journey-results/
           retention-days: 14
           if-no-files-found: warn
