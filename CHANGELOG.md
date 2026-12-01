@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.0 – 2026-12-01 · Build-Varianten
+### Neu
+- Zwei Varianten mit gleicher Paket-ID und Signatur: `play` (mit Google Cast und FFmpeg-Audiodecodern) und `foss` (ohne Google-Dienste; FFmpeg nur, wenn aus Quellcode gebaut übergeben). Releases enthalten zusätzlich `C0rePlayer-android-foss.apk`.
+- CI prüft, dass die `foss`-Variante keine proprietären Abhängigkeiten (Google Play Services, Firebase, Cast) enthält.
+### Lieferkette
+- FFmpeg-Erweiterung wird aus festem Commit/Tag gebaut; Releases dafür sind unveränderlich und enthalten Build-Infos sowie LGPL-Hinweise. Wiederverwendbares Build-Skript für Quellbuilds (F-Droid).
+
 ## 2.4.0 – 2026-12-01 · Sicherheits-Härtung (Repository-Audit)
 ### Sicherheit
 - Zugangsdaten und Tokens werden nicht mehr in gespeicherten Stream-, Bild-, Fortschritts- oder Download-URLs abgelegt (Platzhalter, Auflösung erst zur Laufzeit aus dem verschlüsselten Speicher; Datenbank v6 mit Migration). Auch Playlist-/EPG-Adressen mit Zugangsdaten liegen nur noch verschlüsselt vor (einmalige Umstellung beim Start).

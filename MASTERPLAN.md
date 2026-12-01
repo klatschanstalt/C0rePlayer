@@ -79,7 +79,7 @@ Vorher/Nachher: APK-Größe, Methodenanzahl, Kaltstart (Macrobenchmark auf CI-Em
 Audit (`security-audit`/`security-verify`), `network_security_config` (Klartext begründet), Abhängigkeits-CVE-Prüfung, Gesamtprüfung gegen Abschlusskriterien, README/Docs final.
 **Abnahme:** Audit ohne kritische/hohe Befunde, CVE-Prüfung dokumentiert, Docs final (Abschlussprüfung in PROJECT_STATUS_REPORT.md).
 
-### ☐ 13 – Build-Varianten `play` / `foss`
+### ☑ 13 – Build-Varianten `play` / `foss` (v2.5.0, CI 46579432332 grün)
 `play` mit Google Cast und vorgebauter FFmpeg-AAR; `foss` ohne Google-Play-Dienste/Cast (No-op hinter Schnittstelle) und mit aus Quellcode gebautem FFmpeg. CI-Prüfung: keine proprietären Abhängigkeiten im `foss`-Abhängigkeitsbaum. Gleiche Paket-ID/Signatur.
 **Abnahme:** beide Varianten bauen in der CI, Abhängigkeits-Check grün.
 

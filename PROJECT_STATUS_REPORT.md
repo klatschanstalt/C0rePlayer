@@ -52,6 +52,9 @@ Nicht verifiziert: echte Geräte (Foldables, TV-Hardware, D-Pad-Bedienung), echt
 ## Wartung v2.0.1 (CI 46473486537 grün; Profil-Generierung 46473107182 grün)
 Favoriten pro Profil (DB v5), 19 Compose-UI-Tests (Paket-5-Abnahme nun erfüllt), Baseline-Profil-Generierung auf CI. Gerätetests offen.
 
+## v2.5.0 – Build-Varianten (CI 46579432332 grün)
+`play`/`foss`, Google Cast in `:core:cast`, foss-Abhängigkeitsprüfung in der CI, FFmpeg-Build gepinnt (CP-06). Offen: erster Lauf des neuen FFmpeg-Workflows (unveränderlicher Tag), danach .tag/.sha256 aktualisieren; Gerätetest foss-Variante ohne FFmpeg.
+
 ## v2.4.0 – Härtung nach Repository-Audit (CI 46572996667, 46573874586 grün)
 Audit-Befunde CP-01 bis CP-05 und CP-10 umgesetzt (siehe CHANGELOG/DECISIONS). Offen: CP-06 (Paket 13), CP-07/08 (Paket 14), CP-09 Gerätetests (Upgrade aus alten APKs, Xiaomi Android 15, Android TV, Foldable).
 
