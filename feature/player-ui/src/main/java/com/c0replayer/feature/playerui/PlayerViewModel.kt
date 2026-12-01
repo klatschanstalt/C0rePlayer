@@ -120,6 +120,7 @@ class PlayerViewModel @Inject constructor(
     private val profileRepository: ProfileRepository,
     val pipState: PictureInPictureState,
     private val miniPlayerState: MiniPlayerState,
+    private val localNetwork: com.c0replayer.core.common.net.LocalNetworkGate,
     /** Nur für Texte der MediaSession-Metadaten (Benachrichtigung/Sperrbildschirm), die als fertige Strings benötigt werden. */
     @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
@@ -285,6 +286,8 @@ class PlayerViewModel @Inject constructor(
                         )
                     }
                     try {
+                        // Android 17: Vor dem ersten Zugriff auf lokale/Multicast-Ziele die Berechtigung erfragen (immer aus der sichtbaren Activity).
+                        localNetwork.ensureFor(result.request.url)
                         manager.play(result.request)
                         miniPlayerState.setActiveTarget(args.toTarget())
                     } catch (e: CancellationException) {

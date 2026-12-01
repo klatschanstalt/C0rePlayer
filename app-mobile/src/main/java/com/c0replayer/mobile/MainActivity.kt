@@ -47,6 +47,9 @@ import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.designsystem.theme.C0reThemeMode
 import com.c0replayer.feature.livetv.reminder.ReminderWorker
 import com.c0replayer.mobile.navigation.C0reApp
+import com.c0replayer.mobile.network.LocalNetworkDialogs
+import com.c0replayer.mobile.network.LocalNetworkPermissionController
+import com.c0replayer.core.common.net.LocalNetworkPolicy
 import com.c0replayer.mobile.link.DeepLink
 import com.c0replayer.mobile.link.DeepLinkGate
 import com.c0replayer.mobile.link.DeepLinks
@@ -70,6 +73,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var crashReports: CrashReportStore
     @Inject lateinit var deepLinkGate: DeepLinkGate
     @Inject lateinit var launcherIntegration: LauncherIntegration
+    @Inject lateinit var localNetwork: LocalNetworkPermissionController
 
     /** Bericht vom letzten Lauf (Absturz oder abgefangener Wiedergabefehler), einmalig beim Start gelesen. */
     private var pendingCrashReport by mutableStateOf<String?>(null)
@@ -86,6 +90,9 @@ class MainActivity : ComponentActivity() {
         // Vor super.onCreate: wechselt von Theme.C0re.Starting auf das App-Theme (Splash auch auf API 29/30).
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Android 17: Local-Network-Berechtigung (auf API < 37 nie angefragt). Launcher vor STARTED registrieren.
+        val localNetworkLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { localNetwork.onPermissionResult(it) }
+        localNetwork.attach { localNetworkLauncher.launch(LocalNetworkPolicy.PERMISSION) }
         enableEdgeToEdge()
         handleIntent(intent)
         // Nur beim echten Start; nach Prozess-/Konfigurationswiederherstellung nicht erneut navigieren.
@@ -143,6 +150,7 @@ class MainActivity : ComponentActivity() {
                 glassEnabled = prefs.glassEffects,
             ) {
                 C0reApp(navController)
+                LocalNetworkDialogs(localNetwork)
                 pendingCrashReport?.let { report ->
                     CrashReportDialog(report) {
                         crashReports.clear()
@@ -167,7 +175,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        localNetwork.refresh()
+    }
+
     override fun onDestroy() {
+        localNetwork.detach()
         pipController.release()
         if (isFinishing && !isChangingConfigurations) {
             castManager.release()

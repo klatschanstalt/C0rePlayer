@@ -126,3 +126,9 @@ Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenst
 - Player stoppt beim Verlassen nicht mehr, sondern wechselt in den Miniplayer; Stopp nur über Schließen.
 - PiP-Eligibility: Puffern zählt als aktiv; onUserLeaveHint als Fallback ab allen API-Stufen.
 - Löschen von Playlists nur in den Einstellungen (nicht im Startseiten-Sheet), um Fehlbedienung zu vermeiden.
+
+## 2026-12-01 · Android 17 (targetSdk 37)
+- `targetSdk` 36 → 37 (`AndroidSdk.TARGET`, Baseline-Profile-Modul). `minSdk` bleibt 29.
+- **Lokales Netz:** Manifest `ACCESS_LOCAL_NETWORK`; reine Logik in `core:common` (`LocalNetworkAddress`, `LocalNetworkPolicy`, Schnittstelle `LocalNetworkGate`), Activity-gebundener `LocalNetworkPermissionController` in `:app-mobile` (Erklaer-/Hinweisdialog, auf API < 37 immer gewaehrt). Abfrage vor Test/Speichern/Sync lokaler Quellen und vor dem Start lokaler/Multicast-Streams; Timeout/EPERM bei lokalem Ziel wird als „Zugriff auf lokales Netzwerk nicht erlaubt“ gemeldet. Statuszeile in Einstellungen > Quellen. Multicast weiter mit `MulticastLock`.
+- **Background-Audio:** Wiedergabe startet nur aus der sichtbaren Activity; Erinnerungen zeigen nur Benachrichtigungen.
+- **Geprueft ohne Aenderung:** Widget (keine Bitmaps), Reflection/Native (keine Schreibzugriffe auf static final, kein `System.load`), Orientierung/Resizability (keine Sperren), Teilen (nur `EXTRA_TEXT`, keine URIs), Suchfeld (fordert Fokus aktiv an), Certificate Transparency (nur System-CAs).
