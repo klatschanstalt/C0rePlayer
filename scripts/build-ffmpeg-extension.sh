@@ -15,6 +15,13 @@
 #   HOST_PLATFORM     (optional) Standard: linux-x86_64
 #   WORK_DIR          (optional) Arbeitsverzeichnis für die Quellen, Standard: ./ffmpeg-build-work
 #   OUT_DIR           (optional) Ausgabeverzeichnis, Standard: ./ffmpeg-build-out
+#   MEDIA3_SRC_DIR    (optional) Vorhandener androidx/media-Checkout (z. B. F-Droid-srclib); dann kein git clone.
+#                     Pruefung: HEAD = MEDIA3_COMMIT (falls gesetzt) bzw. Commit des Tags MEDIA3_TAG (falls vorhanden).
+#   MEDIA3_COMMIT     (optional) Erwarteter Media3-Commit (40 Zeichen) fuer die Pruefung.
+#   FFMPEG_SRC_DIR    (optional) Vorhandener FFmpeg-Checkout (z. B. F-Droid-srclib); dann kein git clone, HEAD muss
+#                     FFMPEG_COMMIT sein (kein checkout, Quelle bleibt unveraendert; wird nach jni/ffmpeg verlinkt).
+# Determinismus: SOURCE_DATE_EPOCH = FFmpeg-Commit-Datum, -ffile-prefix-map/-fdebug-prefix-map, ARFLAGS=rcD,
+# Gradle ohne Build-/Configuration-Cache.
 #
 # Ausgabe in OUT_DIR: media3-decoder-ffmpeg-<MEDIA3_TAG>.aar (+ .sha256), BUILD-INFO.txt, NOTICE.txt,
 # LICENSE-FFmpeg-LGPL-2.1.txt, LICENSE-Media3-Apache-2.0.txt.
@@ -40,19 +47,45 @@ test -d "$NDK_PATH" || { echo "NDK_PATH existiert nicht: $NDK_PATH" >&2; exit 1;
 NDK_REVISION="$(grep -oP '^Pkg\.Revision\s*=\s*\K\S+' "$NDK_PATH/source.properties" || echo unbekannt)"
 NDK_LABEL="${NDK_LABEL:-$NDK_REVISION}"
 
-MEDIA_DIR="$WORK_DIR/media"
-if [ ! -d "$MEDIA_DIR/.git" ]; then
-  git clone --depth 1 --branch "$MEDIA3_TAG" https://github.com/androidx/media.git "$MEDIA_DIR"
+if [ -n "${MEDIA3_SRC_DIR:-}" ]; then
+  MEDIA_DIR="$(cd "$MEDIA3_SRC_DIR" && pwd)"
+  test -d "$MEDIA_DIR/libraries/decoder_ffmpeg" || { echo "MEDIA3_SRC_DIR ist kein androidx/media-Checkout." >&2; exit 1; }
+else
+  MEDIA_DIR="$WORK_DIR/media"
+  if [ ! -d "$MEDIA_DIR/.git" ]; then
+    git clone --depth 1 --branch "$MEDIA3_TAG" https://github.com/androidx/media.git "$MEDIA_DIR"
+  fi
 fi
-MEDIA3_COMMIT="$(git -C "$MEDIA_DIR" rev-parse HEAD)"
+MEDIA3_COMMIT_ACTUAL="$(git -C "$MEDIA_DIR" rev-parse HEAD)"
+EXPECTED_MEDIA3="${MEDIA3_COMMIT:-$(git -C "$MEDIA_DIR" rev-parse -q --verify "refs/tags/${MEDIA3_TAG}^{commit}" || true)}"
+if [ -n "$EXPECTED_MEDIA3" ] && [ "$EXPECTED_MEDIA3" != "$MEDIA3_COMMIT_ACTUAL" ]; then
+  echo "Media3-Commit stimmt nicht: erwartet $EXPECTED_MEDIA3, ist $MEDIA3_COMMIT_ACTUAL" >&2; exit 1
+fi
+MEDIA3_COMMIT="$MEDIA3_COMMIT_ACTUAL"
 
 MODULE_PATH="$MEDIA_DIR/libraries/decoder_ffmpeg/src/main"
 JNI_DIR="$MODULE_PATH/jni"
-if [ ! -d "$JNI_DIR/ffmpeg/.git" ]; then
-  git clone --single-branch --branch "$FFMPEG_BRANCH" https://git.ffmpeg.org/ffmpeg.git "$JNI_DIR/ffmpeg"
+if [ -n "${FFMPEG_SRC_DIR:-}" ]; then
+  FFMPEG_DIR="$(cd "$FFMPEG_SRC_DIR" && pwd)"
+  test "$(git -C "$FFMPEG_DIR" rev-parse HEAD)" = "$FFMPEG_COMMIT" || { echo "FFmpeg-Commit (FFMPEG_SRC_DIR) stimmt nicht" >&2; exit 1; }
+  rm -rf "$JNI_DIR/ffmpeg"
+  ln -s "$FFMPEG_DIR" "$JNI_DIR/ffmpeg"
+else
+  if [ ! -d "$JNI_DIR/ffmpeg/.git" ]; then
+    git clone --single-branch --branch "$FFMPEG_BRANCH" https://git.ffmpeg.org/ffmpeg.git "$JNI_DIR/ffmpeg"
+  fi
+  git -C "$JNI_DIR/ffmpeg" checkout --detach "$FFMPEG_COMMIT"
+  test "$(git -C "$JNI_DIR/ffmpeg" rev-parse HEAD)" = "$FFMPEG_COMMIT" || { echo "FFmpeg-Commit stimmt nicht" >&2; exit 1; }
 fi
-git -C "$JNI_DIR/ffmpeg" checkout --detach "$FFMPEG_COMMIT"
-test "$(git -C "$JNI_DIR/ffmpeg" rev-parse HEAD)" = "$FFMPEG_COMMIT" || { echo "FFmpeg-Commit stimmt nicht" >&2; exit 1; }
+
+# Deterministische Umgebung: Zeitstempel aus dem Commit, Build-Pfade aus Debug-/Makro-Pfaden entfernen.
+SOURCE_DATE_EPOCH="$(git -C "$JNI_DIR/ffmpeg" log -1 --format=%ct "$FFMPEG_COMMIT")"
+export SOURCE_DATE_EPOCH TZ=UTC LC_ALL=C
+REPRO_FLAGS="-ffile-prefix-map=$MEDIA_DIR=/build/media -fdebug-prefix-map=$MEDIA_DIR=/build/media -ffile-prefix-map=$NDK_PATH=/build/ndk -fdebug-prefix-map=$NDK_PATH=/build/ndk -ffile-prefix-map=$(cd "$JNI_DIR/ffmpeg" && pwd -P)=/build/ffmpeg -fdebug-prefix-map=$(cd "$JNI_DIR/ffmpeg" && pwd -P)=/build/ffmpeg"
+export CFLAGS="${CFLAGS:-} $REPRO_FLAGS"
+export CXXFLAGS="${CXXFLAGS:-} $REPRO_FLAGS"
+export LDFLAGS="${LDFLAGS:-} -Wl,--build-id=none"
+export ARFLAGS="rcD"
 
 # Lizenz-Schutz: keine GPL-/Nonfree-Optionen im Bauskript.
 if grep -E -- '--enable-(gpl|nonfree)' "$JNI_DIR/build_ffmpeg.sh"; then
@@ -71,7 +104,7 @@ if grep -E -- '--enable-(gpl|nonfree)' <<<"$CONFIGURE_FLAGS"; then
 fi
 
 cd "$MEDIA_DIR"
-./gradlew :lib-decoder-ffmpeg:assembleRelease --no-daemon
+./gradlew :lib-decoder-ffmpeg:assembleRelease --no-daemon --no-build-cache --no-configuration-cache
 AAR="$(find libraries/decoder_ffmpeg -name '*release*.aar' | head -1)"
 test -n "$AAR" || { echo "AAR nicht gefunden." >&2; exit 1; }
 

@@ -1,0 +1,3 @@
+# Vorlage fuer gitlab.com/fdroid/fdroiddata (srclibs/media3.yml), falls noch nicht vorhanden.
+RepoType: git
+Repo: https://github.com/androidx/media.git
