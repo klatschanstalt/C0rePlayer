@@ -28,7 +28,7 @@ class StreamUrlResolver @Inject constructor(
     suspend fun resolve(url: String): AppResult<String> {
         if (!SourceUrls.isPlaceholder(url)) return AppResult.Success(url)
         val ref = SourceUrls.parse(url) ?: return AppResult.Error(AppError.Validation("Ungültige Quellen-URL"))
-        val source = sources.get(ref.sourceId) ?: return AppResult.Error(AppError.NotFound("Quelle nicht gefunden"))
+        val source = sources.get(ref.sourceId)?.let { secureStorage.fullSource(it) } ?: return AppResult.Error(AppError.NotFound("Quelle nicht gefunden"))
         val credentials = secureStorage.credentials(source.id)
         var token = credentials?.accessToken
         if (token == null && (source.type == SourceType.JELLYFIN || source.type == SourceType.EMBY)) {

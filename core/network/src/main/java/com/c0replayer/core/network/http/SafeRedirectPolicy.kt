@@ -1,5 +1,6 @@
 package com.c0replayer.core.network.http
 
+import com.c0replayer.core.common.NetworkReason
 import java.io.IOException
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
@@ -7,9 +8,10 @@ import okhttp3.Request
 import okhttp3.Response
 
 /** Wird geworfen, wenn eine Weiterleitung von HTTPS auf HTTP (oder zu viele Weiterleitungen) blockiert wurde. */
-class InsecureRedirectException(message: String = MESSAGE) : IOException(message) {
+class InsecureRedirectException(val reason: NetworkReason = NetworkReason.INSECURE_REDIRECT) : IOException(reason.name) {
     companion object {
-        const val MESSAGE = "Unsichere Weiterleitung blockiert"
+        /** Technische, nicht lokalisierte Kurzmeldung (nur Logs/Tests); die UI nutzt [reason]. */
+        const val MESSAGE = "Insecure redirect blocked"
     }
 }
 
@@ -70,7 +72,7 @@ object SafeRedirectPolicy : Interceptor {
             } ?: return response
             if (++count > MAX_REDIRECTS) {
                 response.close()
-                throw InsecureRedirectException("Zu viele Weiterleitungen")
+                throw InsecureRedirectException(NetworkReason.TOO_MANY_REDIRECTS)
             }
             response.close()
             request = next

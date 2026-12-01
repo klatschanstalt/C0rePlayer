@@ -3,13 +3,14 @@ package com.c0replayer.core.data.sync
 import java.io.BufferedInputStream
 import java.io.InputStream
 
-/** Eine Antwort wurde als Playlist abgelehnt; die Meldung ist bereits für die Anzeige geeignet (ohne Zugangsdaten). */
-class PlaylistRejectedException(message: String) : Exception(message)
+/** Eine Antwort wurde als Playlist abgelehnt; [kind] (NOT_A_PLAYLIST / EMPTY_PLAYLIST_KEPT) bestimmt die lokalisierte Meldung. */
+class PlaylistRejectedException(val kind: SyncFailureKind) : Exception(kind.name)
 
 /** Reine Plausibilitätsprüfung der ersten Bytes einer M3U-Antwort (JVM-testbar). */
 object PlaylistPlausibility {
-    const val NOT_A_PLAYLIST = "Antwort ist keine Playlist"
-    const val EMPTY_KEEP = "Leere Playlist – vorheriger Bestand bleibt erhalten"
+    /** Typ-Codes fuer [com.c0replayer.core.common.AppError.Validation] des Verbindungstests (kein Anzeigetext). */
+    const val NOT_A_PLAYLIST_CODE = "not_a_playlist"
+    const val INVALID_ADDRESS_CODE = "invalid_address"
     const val HEAD_BYTES = 2048
 
     /** `true`, wenn der Anfang eindeutig keine Playlist ist (HTML-Fehlerseite, JSON-Fehler). */

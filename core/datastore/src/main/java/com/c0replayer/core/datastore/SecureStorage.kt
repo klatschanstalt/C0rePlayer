@@ -1,6 +1,7 @@
 package com.c0replayer.core.datastore
 
 import androidx.datastore.core.DataStore
+import com.c0replayer.core.model.SourceConfig
 import com.c0replayer.core.model.SourceCredentials
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,12 +17,31 @@ class SecureStorage @Inject constructor(
 ) {
     suspend fun credentials(sourceId: Long): SourceCredentials? = store.data.first().credentials[sourceId]
 
+    /** `credentials == null` entfernt zugleich die gespeicherten Voll-URLs der Quelle (Quelle wird geloescht/ersetzt). */
     suspend fun setCredentials(sourceId: Long, credentials: SourceCredentials?) {
         store.updateData { data ->
             val map = data.credentials.toMutableMap()
             if (credentials == null) map.remove(sourceId) else map[sourceId] = credentials
-            data.copy(credentials = map)
+            val urls = if (credentials == null && sourceId in data.sourceUrls) data.sourceUrls - sourceId else data.sourceUrls
+            data.copy(credentials = map, sourceUrls = urls)
         }
+    }
+
+    /** Vollstaendige URLs der Quelle, `null` wenn Room die echten URLs haelt. */
+    suspend fun sourceUrls(sourceId: Long): SourceUrlSecrets? = store.data.first().sourceUrls[sourceId]
+
+    suspend fun setSourceUrls(sourceId: Long, urls: SourceUrlSecrets?) {
+        store.updateData { data ->
+            val map = data.sourceUrls.toMutableMap()
+            if (urls == null || (urls.url == null && urls.epgUrl == null)) map.remove(sourceId) else map[sourceId] = urls
+            data.copy(sourceUrls = map)
+        }
+    }
+
+    /** Liefert [source] mit den echten (vollstaendigen) URLs; ohne gespeicherte Voll-URL unveraendert. */
+    suspend fun fullSource(source: SourceConfig): SourceConfig {
+        val secrets = sourceUrls(source.id) ?: return source
+        return source.copy(url = secrets.url ?: source.url, epgUrl = secrets.epgUrl ?: source.epgUrl)
     }
 
     val openSubtitlesApiKey: Flow<String?> = store.data.map { it.openSubtitlesApiKey }.distinctUntilChanged()

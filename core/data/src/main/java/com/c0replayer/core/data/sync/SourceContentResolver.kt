@@ -33,12 +33,13 @@ class SourceContentResolver @Inject constructor(
     private val mediaBrowser: MediaBrowserClient,
     private val stremio: StremioClient,
     private val urlResolver: StreamUrlResolver,
+    private val secureStorage: com.c0replayer.core.datastore.SecureStorage,
 ) : ContentResolver {
 
     override suspend fun loadEpisodes(seriesId: Long): Boolean {
         val series = vodDao.getById(seriesId) ?: return false
         if (series.kind != ContentKind.SERIES) return false
-        val source = sources.get(series.sourceId) ?: return false
+        val source = sources.get(series.sourceId)?.let { secureStorage.fullSource(it) } ?: return false
         val episodes: List<Episode> = when (source.type) {
             SourceType.M3U -> return true
             SourceType.XTREAM -> {
@@ -77,7 +78,7 @@ class SourceContentResolver @Inject constructor(
         val persistent = url.takeIf { placeholder }
         val realUrl = if (placeholder) urlResolver.resolveOrNull(url) ?: return null else url
         val effectiveSourceId = if (placeholder) SourceUrls.parse(url)?.sourceId ?: sourceId else sourceId
-        val source = sources.get(effectiveSourceId) ?: return ResolvedStream(realUrl, persistentUrl = persistent)
+        val source = sources.get(effectiveSourceId)?.let { secureStorage.fullSource(it) } ?: return ResolvedStream(realUrl, persistentUrl = persistent)
         if (source.type != SourceType.STREMIO || !isStremioStreamEndpoint(realUrl)) {
             return ResolvedStream(realUrl, userAgent = source.userAgent, persistentUrl = persistent)
         }

@@ -1,6 +1,7 @@
 package com.c0replayer.core.data.backup
 
 import com.c0replayer.core.common.time.Clock
+import com.c0replayer.core.data.source.SourceUrlProtection
 import com.c0replayer.core.data.sync.SourceSessions
 import com.c0replayer.core.database.dao.BackupDao
 import com.c0replayer.core.database.entity.FavoriteEntity
@@ -8,6 +9,7 @@ import com.c0replayer.core.database.entity.ProfileEntity
 import com.c0replayer.core.database.entity.asEntity
 import com.c0replayer.core.database.entity.asModel
 import com.c0replayer.core.datastore.SecureStorage
+import com.c0replayer.core.datastore.SourceUrlSecrets
 import com.c0replayer.core.datastore.UserPreferencesRepository
 import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.Profile
@@ -81,7 +83,8 @@ class BackupManager @Inject constructor(
         val sources = dao.allSources()
         return BackupPayload(
             createdAt = clock.nowMs(),
-            sources = sources.map { BackupSource(it.id, it.asModel(), secureStorage.credentials(it.id)) },
+            // Voll-URLs nur im (passwortverschluesselten) Payload; Room haelt bereinigte Anzeige-URLs (Audit CP-01).
+            sources = sources.map { BackupSource(it.id, secureStorage.fullSource(it.asModel()), secureStorage.credentials(it.id)) },
             categories = dao.customizedCategories().map {
                 BackupCategory(it.sourceId, it.kind.name, it.remoteId, it.customName, it.customSortOrder, it.isHidden, it.isLocked)
             },
@@ -183,8 +186,10 @@ class BackupManager @Inject constructor(
     /** Room (Transaktion) -> Credentials -> Praeferenzen. Gibt Backup-Ref -> neue Quell-ID zurueck. */
     private suspend fun applyLocal(payload: BackupPayload, profiles: List<Profile>, restoring: Boolean): Map<Long, Long> {
         val oldIds = dao.allSources().map { it.id }
+        // Auch alte Backups mit Klartext-URLs: Room bekommt nur bereinigte URLs, Voll-URLs gehen ins SecureStorage.
+        val protectedSources = payload.sources.map { SourceUrlProtection.protect(it.config.copy(lastSyncedAt = null)) }
         val newIds = dao.replaceAll(
-            sources = payload.sources.map { src -> src.config.copy(lastSyncedAt = null).asEntity() },
+            sources = protectedSources.map { (config, _) -> config.asEntity() },
             profiles = profiles.map { ProfileEntity(it.id, it.name, it.isKids) },
         )
         if (restoring) afterRoomStep()
@@ -192,6 +197,9 @@ class BackupManager @Inject constructor(
         val refToNew = payload.sources.map { it.ref }.zip(newIds).toMap()
         payload.sources.zip(newIds).forEach { (source, newId) ->
             secureStorage.setCredentials(newId, if (restoring) source.credentials?.forNewSource(source, newId) else source.credentials)
+        }
+        protectedSources.zip(newIds).forEach { (prot, newId) ->
+            prot.second?.let { secureStorage.setSourceUrls(newId, SourceUrlSecrets(it.url, it.epgUrl)) }
         }
         val active = payload.preferences.activeProfileId.takeIf { id -> profiles.any { it.id == id } } ?: Profile.DEFAULT_ID
         // Der Marker bleibt waehrend der Aktivierung gesetzt; ein Rollback setzt ihn selbst zurueck.

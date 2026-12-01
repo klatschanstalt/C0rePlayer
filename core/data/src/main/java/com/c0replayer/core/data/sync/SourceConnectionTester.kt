@@ -70,11 +70,11 @@ class SourceConnectionTester @Inject constructor(
                 val request = try {
                     Request.Builder().url(url).header("Range", "bytes=0-${PlaylistPlausibility.HEAD_BYTES - 1}").build()
                 } catch (_: IllegalArgumentException) {
-                    return@withContext AppResult.Error(AppError.Validation("Ungültige Adresse"))
+                    return@withContext AppResult.Error(AppError.Validation(PlaylistPlausibility.INVALID_ADDRESS_CODE))
                 }
                 http.newCall(request).use { response ->
                     if (!response.isSuccessful) return@use AppResult.Error(HttpStreams.toAppError(HttpStreams.HttpStatusException(response.code)))
-                    val body = response.body ?: return@use AppResult.Error(AppError.Validation(PlaylistPlausibility.NOT_A_PLAYLIST))
+                    val body = response.body ?: return@use AppResult.Error(AppError.Validation(PlaylistPlausibility.NOT_A_PLAYLIST_CODE))
                     val buf = ByteArray(PlaylistPlausibility.HEAD_BYTES)
                     var n = 0
                     body.byteStream().use { stream ->
@@ -88,7 +88,7 @@ class SourceConnectionTester @Inject constructor(
                     val text = String(buf, 0, n, Charsets.ISO_8859_1)
                     val known = gzip || text.contains("#EXTM3U", true) || text.contains("#EXTINF", true)
                     if (!known || PlaylistPlausibility.looksLikeNonPlaylist(buf, n, response.header("Content-Type"))) {
-                        AppResult.Error(AppError.Validation(PlaylistPlausibility.NOT_A_PLAYLIST))
+                        AppResult.Error(AppError.Validation(PlaylistPlausibility.NOT_A_PLAYLIST_CODE))
                     } else {
                         AppResult.Success(ConnectionTestInfo.AddressAccepted)
                     }

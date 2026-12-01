@@ -47,6 +47,7 @@ class C0rePlayerApp : Application(), Configuration.Provider, SingletonImageLoade
     @Inject lateinit var crashReports: CrashReportStore
     @Inject lateinit var preferences: UserPreferencesRepository
     @Inject lateinit var backupManager: Lazy<BackupManager>
+    @Inject lateinit var legacySourceUrlMigrator: Lazy<com.c0replayer.core.data.source.LegacySourceUrlMigrator>
     @Inject lateinit var contentResolver: Lazy<ContentResolver>
     @Inject lateinit var offlineDownloads: Lazy<OfflineDownloadManager>
     @Inject @field:ApplicationScope lateinit var appScope: CoroutineScope
@@ -90,6 +91,8 @@ class C0rePlayerApp : Application(), Configuration.Provider, SingletonImageLoade
         appScope.launch {
             // Unterbrochener Backup-Restore: Ausgangsbestand aus dem lokalen Snapshot wiederherstellen.
             runCatching { backupManager.get().recoverIfInterrupted() }
+            // Audit CP-01: Klartext-URLs mit Zugangsdaten aus Room ins SecureStorage verlagern (idempotent).
+            runCatching { legacySourceUrlMigrator.get().run() }
         }
         appScope.launch {
             // Nach dem Update auf Schema v6: alte Token-URLs aus dem Media3-Download-Index entfernen.

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.map
 class SourceRepository @Inject constructor(private val sourceDao: SourceDao) {
     fun sources(): Flow<List<SourceConfig>> = sourceDao.observeAll().map { list -> list.map { it.asModel() } }
     suspend fun enabledSources(): List<SourceConfig> = sourceDao.getEnabled().map { it.asModel() }
+    suspend fun allOnce(): List<SourceConfig> = sourceDao.getAll().map { it.asModel() }
     suspend fun get(id: Long): SourceConfig? = sourceDao.getById(id)?.asModel()
     suspend fun add(source: SourceConfig): Long = sourceDao.insert(source.copy(id = 0).asEntity())
     suspend fun update(source: SourceConfig) = sourceDao.update(source.asEntity())

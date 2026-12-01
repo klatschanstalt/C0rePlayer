@@ -9,6 +9,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class SecureData(
     val credentials: Map<Long, SourceCredentials> = emptyMap(),
+    /** Vollstaendige Playlist-/EPG-URLs je Quelle (koennen Zugangsdaten enthalten; Room haelt nur bereinigte Anzeige-URLs). Neu, daher mit Default. */
+    val sourceUrls: Map<Long, SourceUrlSecrets> = emptyMap(),
     val parentalPin: PinHash? = null,
     val failedPinAttempts: Int = 0,
     /** Wanduhr-Zeitpunkt des Sperrendes - nur zur Anzeige bzw. fuer Altbestaende ohne Monotonie-Felder. */
@@ -29,6 +31,12 @@ data class SecureData(
     val traktTokens: TraktTokens? = null,
 ) {
     override fun toString(): String = "SecureData(***)"
+}
+
+/** Vollstaendige (ggf. geheimnistragende) URLs einer Quelle; `null` = in Room steht die echte URL. */
+@Serializable
+data class SourceUrlSecrets(val url: String? = null, val epgUrl: String? = null) {
+    override fun toString(): String = "SourceUrlSecrets(***)"
 }
 
 @Serializable

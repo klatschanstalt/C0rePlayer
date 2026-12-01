@@ -7,6 +7,10 @@ import com.c0replayer.core.data.sync.PlaylistImporter
 import com.c0replayer.core.data.sync.SourceSessions
 import com.c0replayer.core.data.sync.SourceSyncRepository
 import com.c0replayer.core.data.sync.SyncStatus
+import com.c0replayer.core.data.sync.SyncArea
+import com.c0replayer.core.data.sync.SyncFailureKind
+import com.c0replayer.core.data.sync.SyncWarning
+import com.c0replayer.core.data.sync.SyncWarningCode
 import com.c0replayer.core.database.C0reDatabase
 import com.c0replayer.core.database.repository.SourceRepository
 import com.c0replayer.core.datastore.SecureStorage
@@ -234,7 +238,7 @@ class SourceSyncRepositoryTest {
         assertThat(report.channels).isEqualTo(1)
         assertThat(report.failed).isEqualTo(2)
         assertThat(report.skipped).isEqualTo(0)
-        assertThat(report.warnings.any { it.startsWith("Live-TV") }).isTrue()
+        assertThat(report.warnings.any { it.code == SyncWarningCode.AREA_FAILED && it.area == SyncArea.LIVE }).isTrue()
     }
 
     @Test
@@ -247,8 +251,8 @@ class SourceSyncRepositoryTest {
         assertThat(repo.sync(id)).isFalse()
         val failed = repo.status.value as SyncStatus.Failed
         assertThat(failed.sourceId).isEqualTo(id)
-        assertThat(failed.message).isNotEmpty()
-        assertThat(failed.message).doesNotContain("falsch") // Passwort darf nie in Fehlermeldungen landen
+        assertThat(failed.kind).isEqualTo(SyncFailureKind.UNAUTHORIZED)
+        assertThat(failed.detail.orEmpty()).doesNotContain("falsch") // Passwort darf nie in Fehlermeldungen landen
         assertThat(db.channelDao().countBySource(id)).isEqualTo(0)
     }
 
@@ -284,8 +288,8 @@ class SourceSyncRepositoryTest {
         assertThat(repo.sync(id)).isTrue()
 
         val report = (repo.status.value as SyncStatus.Finished).report
-        assertThat(report.warnings.any { it.startsWith("Filme") }).isTrue()
-        assertThat(report.warnings.any { it.startsWith("Serien") }).isTrue()
+        assertThat(report.warnings.any { it.code == SyncWarningCode.AREA_FAILED && it.area == SyncArea.MOVIES }).isTrue()
+        assertThat(report.warnings.any { it.code == SyncWarningCode.AREA_FAILED && it.area == SyncArea.SERIES }).isTrue()
         assertThat(db.channelDao().countBySource(id)).isEqualTo(2)
         assertThat(db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first().map { it.title }).containsExactly("Matrix")
         assertThat(db.vodDao().observeRecentlyAdded(ContentKind.SERIES).first().map { it.title }).containsExactly("Eine Serie")
@@ -311,7 +315,7 @@ class SourceSyncRepositoryTest {
 
         assertThat(repo.sync(id)).isTrue()
         val report = (repo.status.value as SyncStatus.Finished).report
-        assertThat(report.warnings.any { it.startsWith("Live-TV") }).isTrue()
+        assertThat(report.warnings.any { it.code == SyncWarningCode.AREA_FAILED && it.area == SyncArea.LIVE }).isTrue()
         assertThat(db.channelDao().countBySource(id)).isEqualTo(2)
         assertThat(db.categoryDao().observeByKind(ContentKind.LIVE).first().map { it.name }).containsExactly("Sport")
     }
@@ -326,7 +330,7 @@ class SourceSyncRepositoryTest {
         assertThat(db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first()).hasSize(1)
         assertThat(db.vodDao().observeRecentlyAdded(ContentKind.SERIES).first()).hasSize(1)
         assertThat(db.channelDao().countBySource(id)).isEqualTo(2)
-        assertThat((repo.status.value as SyncStatus.Finished).report.warnings).contains("Leere Antwort – vorheriger Bestand bleibt erhalten")
+        assertThat((repo.status.value as SyncStatus.Finished).report.warnings).contains(SyncWarning(SyncWarningCode.EMPTY_RESPONSE_KEPT))
     }
 
     @Test
@@ -346,7 +350,7 @@ class SourceSyncRepositoryTest {
 
         val report = (repo.status.value as SyncStatus.Finished).report
         assertThat(report.movies).isEqualTo(2)
-        assertThat(report.warnings).contains("Filme: 3 fehlerhafte Einträge übersprungen")
+        assertThat(report.warnings).contains(SyncWarning(SyncWarningCode.SKIPPED_ENTRIES, area = SyncArea.MOVIES, count = 3))
         assertThat(db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first().map { it.title }).containsExactly("Matrix", "Matrix 2")
     }
 
@@ -367,7 +371,7 @@ class SourceSyncRepositoryTest {
 
         assertThat(repo.sync(id)).isFalse()
 
-        assertThat((repo.status.value as SyncStatus.Failed).message).contains("keine Playlist")
+        assertThat((repo.status.value as SyncStatus.Failed).kind).isEqualTo(SyncFailureKind.NOT_A_PLAYLIST)
         assertThat(db.channelDao().countBySource(id)).isEqualTo(3)
         assertThat(db.vodDao().countBySource(id)).isEqualTo(1)
     }
@@ -400,7 +404,7 @@ class SourceSyncRepositoryTest {
 
         assertThat(repo.sync(id)).isFalse()
 
-        assertThat((repo.status.value as SyncStatus.Failed).message).contains("vorheriger Bestand bleibt erhalten")
+        assertThat((repo.status.value as SyncStatus.Failed).kind).isEqualTo(SyncFailureKind.EMPTY_PLAYLIST_KEPT)
         assertThat(db.channelDao().countBySource(id)).isEqualTo(3)
     }
 
@@ -423,7 +427,7 @@ class SourceSyncRepositoryTest {
         assertThat(repo.sync(id)).isTrue()
 
         assertThat(db.channelDao().countBySource(id)).isEqualTo(1)
-        assertThat((repo.status.value as SyncStatus.Finished).report.warnings).contains("Playlist ohne #EXTM3U-Kopf importiert")
+        assertThat((repo.status.value as SyncStatus.Finished).report.warnings).contains(SyncWarning(SyncWarningCode.PLAYLIST_NO_HEADER))
     }
 
     @Test

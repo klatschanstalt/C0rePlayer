@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.4.0 – 2026-12-01 · Sicherheits-Härtung (Repository-Audit)
+### Sicherheit
+- Zugangsdaten und Tokens werden nicht mehr in gespeicherten Stream-, Bild-, Fortschritts- oder Download-URLs abgelegt (Platzhalter, Auflösung erst zur Laufzeit aus dem verschlüsselten Speicher; Datenbank v6 mit Migration). Auch Playlist-/EPG-Adressen mit Zugangsdaten liegen nur noch verschlüsselt vor (einmalige Umstellung beim Start).
+- Einheitlicher Weiterleitungsschutz für Import, Bilder, Wiedergabe, Downloads und Aufnahme: HTTPS→HTTP blockiert, sensible Header bei Serverwechsel entfernt, max. 10 Weiterleitungen.
+- QR-Export ohne Zugangsdaten übernimmt keine Pfad-Tokens mehr; bei verdächtigen Links nur verschlüsselte Übertragung.
+### Behoben
+- M3U-Refresh leert die Bibliothek nicht mehr bei HTML-Fehlerseite, leerer Antwort oder Abbruch; neuer Bestand wird atomar aktiviert. Leere Antworten anderer Quellen behalten den Bestand mit Warnung.
+- Backup-Wiederherstellung mit Rückfallpunkt: Rollback bei Fehler/Abbruch, Wiederaufnahme nach Prozessende; Umfang des Backups wird angezeigt.
+- Verbindungstest für M3U prüft tatsächlich den Playlist-Kopf; Sync- und Netzwerkmeldungen auf Deutsch und Englisch.
+### Bekannte Grenzen
+- Offline-Downloads werden nach dem Update einmal neu geladen (neuer Cache-Schlüssel); Xtream-Timeshift-Fortsetzungspositionen entfallen.
+
 ## 2.3.0 – 2026-12-01
 ### Neu
 - Volle Unterstützung für Android 17 (targetSdk 37).

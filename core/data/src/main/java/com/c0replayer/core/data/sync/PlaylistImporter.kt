@@ -46,7 +46,7 @@ class PlaylistImporter @Inject constructor(
 ) {
     suspend fun import(sourceId: Long, rawInput: InputStream, syncToken: Long, nowMs: Long, onProgress: (Int) -> Unit = {}): PlaylistImportResult {
         val (input, head) = PlaylistPlausibility.peek(rawInput)
-        if (PlaylistPlausibility.looksLikeNonPlaylist(head)) throw PlaylistRejectedException(PlaylistPlausibility.NOT_A_PLAYLIST)
+        if (PlaylistPlausibility.looksLikeNonPlaylist(head)) throw PlaylistRejectedException(SyncFailureKind.NOT_A_PLAYLIST)
         val channelDao = database.channelDao()
         val vodDao = database.vodDao()
         val categoryDao = database.categoryDao()
@@ -104,9 +104,9 @@ class PlaylistImporter @Inject constructor(
         }
         val total = liveOrder + movies + series
         if (total == 0) {
-            if (!declared) throw PlaylistRejectedException(PlaylistPlausibility.NOT_A_PLAYLIST)
+            if (!declared) throw PlaylistRejectedException(SyncFailureKind.NOT_A_PLAYLIST)
             if (database.channelDao().countBySource(sourceId) + database.vodDao().countBySource(sourceId) > 0) {
-                throw PlaylistRejectedException(PlaylistPlausibility.EMPTY_KEEP)
+                throw PlaylistRejectedException(SyncFailureKind.EMPTY_PLAYLIST_KEPT)
             }
         }
         channelWriter.flush()

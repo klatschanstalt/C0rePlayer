@@ -19,3 +19,8 @@ Sicherheitskorrekturen erhält jeweils das neueste Release auf der [Releases-Sei
 
 ## Bekannte offene Punkte
 Keine offenen Sicherheitsbefunde (Stand v2.0.0, Details in `PROJECT_STATUS_REPORT.md`, Abschlussprüfung). Funktionale Grenzen siehe `CHANGELOG.md`.
+
+## Zugangsdaten und Netzwerk (seit v2.4.0)
+- Keine Zugangsdaten/Tokens in Room, Download-Index, Bild-Cache-Schlüsseln oder Fortschritt; Auflösung zur Laufzeit aus dem verschlüsselten Speicher.
+- Weiterleitungen: HTTPS→HTTP blockiert, sensible Header nur an die ursprüngliche Origin, max. 10 Weiterleitungen – für alle Netzwerkpfade.
+- QR-Transfer im Klartext nur für nachweislich tokenfreie Adressen.

@@ -31,10 +31,12 @@ import com.c0replayer.core.data.profile.ProfileResult
 import com.c0replayer.core.model.Profile
 import com.c0replayer.core.data.sync.ConnectionTestInfo
 import com.c0replayer.core.data.sync.SourceConnectionTester
+import com.c0replayer.core.data.sync.SyncFailureKind
 import com.c0replayer.core.common.net.LocalNetworkAddress
 import com.c0replayer.core.common.net.LocalNetworkPolicy
 import com.c0replayer.core.common.AppError
 import com.c0replayer.core.common.R as CommonR
+import com.c0replayer.core.data.source.SourceSecrets
 import com.c0replayer.core.data.transfer.SourceTransfer
 import com.c0replayer.core.data.sync.SourceSessions
 import com.c0replayer.core.data.sync.SyncScheduler
@@ -111,6 +113,7 @@ class SettingsViewModel @Inject constructor(
     private val syncRepository: SourceSyncRepository,
     private val preferencesRepository: UserPreferencesRepository,
     private val secureStorage: SecureStorage,
+    private val sourceSecrets: SourceSecrets,
     private val parentalControl: ParentalControl,
     private val database: C0reDatabase,
     private val connectionTester: SourceConnectionTester,
@@ -172,6 +175,11 @@ class SettingsViewModel @Inject constructor(
 
     // ------------------------------------------------------------ Quellen
 
+    /** Laedt die Vorbelegung des Editors mit den echten (vollstaendigen) URLs aus dem SecureStorage. */
+    fun loadDraft(source: SourceConfig, onReady: (SourceDraft) -> Unit) {
+        viewModelScope.launch { onReady(draftFor(sourceSecrets.full(source))) }
+    }
+
     fun draftFor(source: SourceConfig): SourceDraft = SourceDraft(
         id = source.id, type = source.type, name = source.name, url = source.url, username = source.username.orEmpty(),
         secret = "", epgUrl = source.epgUrl.orEmpty(), userAgent = source.userAgent.orEmpty(), epgOffsetMinutes = source.epgOffsetMinutes,
@@ -200,7 +208,9 @@ class SettingsViewModel @Inject constructor(
                     if (result.message == LocalNetworkPolicy.DENIED_MESSAGE || deniedLocalFailure(draft.url.trim(), result.error)) {
                         UiText.of(CommonR.string.local_network_error)
                     } else {
-                        UiText.of(R.string.settings_msg_connection_failed, result.message)
+                        val (kind, detail) = SyncFailureKind.of(result.error)
+                        val text = if (kind.usesDetail) UiText.of(kind.messageRes(), detail.orEmpty()) else UiText.of(kind.messageRes())
+                        UiText.of(R.string.settings_msg_connection_failed, text)
                     }
             }
             _testing.value = false
@@ -235,10 +245,10 @@ class SettingsViewModel @Inject constructor(
                 createdAt = existing?.createdAt ?: clock.nowMs(),
             )
             val id = if (existing != null) {
-                sources.update(config)
+                sourceSecrets.update(config)
                 existing.id
             } else {
-                sources.add(config)
+                sourceSecrets.add(config)
             }
             if (draft.secret.isNotBlank()) {
                 val creds = when (draft.type) {
@@ -256,9 +266,10 @@ class SettingsViewModel @Inject constructor(
 
     suspend fun createQrShare(source: SourceConfig, includeCredentials: Boolean): QrShare? = try {
         val creds = if (includeCredentials) secureStorage.credentials(source.id) else null
+        val fullSource = sourceSecrets.full(source)
         val code = if (includeCredentials) SourceTransfer.newCode() else null
         val payload = withContext(Dispatchers.Default) {
-            SourceTransfer.encode(source, creds, includeCredentials, code?.toCharArray())
+            SourceTransfer.encode(fullSource, creds, includeCredentials, code?.toCharArray())
         }
         QrShare(payload, code)
     } catch (e: CancellationException) {
@@ -283,7 +294,7 @@ class SettingsViewModel @Inject constructor(
             is SourceTransfer.DecodeResult.Success -> {
                 val t = result.transferred
                 val config = t.source.copy(sortOrder = uiState.value.sources.size, createdAt = clock.nowMs())
-                val id = sources.add(config)
+                val id = sourceSecrets.add(config)
                 t.credentials?.let { creds ->
                     val fixed = if (config.type == SourceType.PLEX) {
                         creds.copy(userId = SourceSessions.deviceId(config.copy(id = id)))

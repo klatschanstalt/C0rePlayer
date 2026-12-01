@@ -23,13 +23,15 @@ class SourceSessions @Inject constructor(
     private val secureStorage: SecureStorage,
     private val mediaBrowserClient: MediaBrowserClient,
 ) {
-    suspend fun xtream(source: SourceConfig): XtreamCredentials? {
+    suspend fun xtream(stored: SourceConfig): XtreamCredentials? {
+        val source = secureStorage.fullSource(stored)
         val password = secureStorage.credentials(source.id)?.password ?: return null
         val user = source.username ?: return null
         return XtreamCredentials(XtreamUrls.normalizeBaseUrl(source.url), user, password)
     }
 
-    suspend fun plex(source: SourceConfig): PlexServer? {
+    suspend fun plex(stored: SourceConfig): PlexServer? {
+        val source = secureStorage.fullSource(stored)
         val creds = secureStorage.credentials(source.id) ?: return null
         val token = creds.accessToken ?: return null
         return PlexServer(source.url.trimEnd('/'), token, creds.userId ?: deviceId(source))
@@ -39,7 +41,8 @@ class SourceSessions @Inject constructor(
      * Jellyfin/Emby: nutzt ein gespeichertes Token; fehlt es (oder ist es abgelaufen, [forceLogin]),
      * wird mit Benutzername/Passwort neu angemeldet und das Token verschlüsselt gespeichert.
      */
-    suspend fun mediaBrowser(source: SourceConfig, forceLogin: Boolean = false): AppResult<MediaBrowserSession> {
+    suspend fun mediaBrowser(stored: SourceConfig, forceLogin: Boolean = false): AppResult<MediaBrowserSession> {
+        val source = secureStorage.fullSource(stored)
         val flavor = if (source.type == SourceType.EMBY) MediaBrowserFlavor.EMBY else MediaBrowserFlavor.JELLYFIN
         val creds = secureStorage.credentials(source.id) ?: SourceCredentials()
         val token = creds.accessToken
@@ -47,7 +50,7 @@ class SourceSessions @Inject constructor(
         if (!forceLogin && token != null && userId != null) {
             return AppResult.Success(MediaBrowserSession(flavor, source.url.trimEnd('/'), userId, token, deviceId(source)))
         }
-        val user = source.username ?: return AppResult.Error(AppError.Validation("Benutzername fehlt"))
+        val user = source.username ?: return AppResult.Error(AppError.Validation(SyncFailureKind.CODE_CREDENTIALS_MISSING))
         val result = mediaBrowserClient.authenticateByName(flavor, source.url, user, creds.password.orEmpty(), deviceId(source))
         if (result is AppResult.Success) {
             secureStorage.setCredentials(source.id, creds.copy(accessToken = result.data.accessToken, userId = result.data.userId))
