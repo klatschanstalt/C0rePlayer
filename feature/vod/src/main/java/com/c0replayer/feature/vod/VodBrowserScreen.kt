@@ -301,7 +301,7 @@ private fun CategoryChips(
                 leadingIcon = null,
             )
         }
-        items(categories, key = { it.id }) { category ->
+        items(categories, key = { it.id }, contentType = { "VodBrowserScreen-categories" }) { category ->
             GlassChip(
                 selected = selection == VodSelection.InCategory(category.id),
                 onClick = { onSelect(VodSelection.InCategory(category.id)) },

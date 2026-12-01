@@ -91,7 +91,7 @@ private fun CastRouteDialog(controller: CastController, isCasting: Boolean, onDi
                     Text(stringResource(R.string.playerui_cast_searching))
                 }
                 else -> LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
-                    items(routes, key = { it.id }) { route ->
+                    items(routes, key = { it.id }, contentType = { "CastButton-routes" }) { route ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

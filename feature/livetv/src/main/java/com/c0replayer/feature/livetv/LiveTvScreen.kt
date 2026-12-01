@@ -290,7 +290,7 @@ private fun ChannelList(
                     contentPadding = PaddingValues(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s),
                     verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
                 ) {
-                    items(state.channels, key = { it.id }) { channel ->
+                    items(state.channels, key = { it.id }, contentType = { "LiveTvScreen-channels" }) { channel ->
                         LiveChannelRow(
                             channel = channel,
                             program = channel.epgChannelId?.let { state.nowPlaying[it] },
@@ -320,7 +320,7 @@ private fun CategoryChips(state: LiveTvUiState, onSelectCategory: (Category?) ->
                 modifier = Modifier.c0reFocusIndication(shape = CircleShape),
             )
         }
-        items(state.categories, key = { it.id }) { category ->
+        items(state.categories, key = { it.id }, contentType = { "LiveTvScreen-categories" }) { category ->
             GlassChip(
                 selected = state.selectedCategoryId == category.id,
                 onClick = { onSelectCategory(category) },

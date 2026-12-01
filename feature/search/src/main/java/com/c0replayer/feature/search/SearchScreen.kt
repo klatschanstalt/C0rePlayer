@@ -287,7 +287,7 @@ private fun FilterRow(state: SearchUiState, onSelectFilter: (SearchFilter) -> Un
         contentPadding = PaddingValues(horizontal = spacing.l, vertical = spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(spacing.s),
     ) {
-        items(SearchFilter.entries.toList(), key = { it.name }) { filter ->
+        items(SearchFilter.entries.toList(), key = { it.name }, contentType = { "SearchScreen-filter" }) { filter ->
             val count = state.counts[filter]
             val label = stringResource(filter.labelRes)
             GlassChip(

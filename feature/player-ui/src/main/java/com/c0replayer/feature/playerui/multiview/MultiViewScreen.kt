@@ -269,7 +269,7 @@ private fun ChannelPickerSheet(viewModel: MultiViewViewModel, onPick: (Channel) 
                 )
             } else {
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
-                    items(channels, key = { it.id }) { channel ->
+                    items(channels, key = { it.id }, contentType = { "MultiViewScreen-channels" }) { channel ->
                         Row(
                             Modifier
                                 .fillMaxWidth()

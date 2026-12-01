@@ -444,7 +444,7 @@ private fun LazyListScope.seriesSection(
                     contentPadding = PaddingValues(horizontal = spacing.l, vertical = spacing.m),
                     horizontalArrangement = Arrangement.spacedBy(spacing.s),
                 ) {
-                    items(state.seasons, key = { it.season }) { group ->
+                    items(state.seasons, key = { it.season }, contentType = { "VodDetailScreen-seasons" }) { group ->
                         GlassChip(
                             selected = group.season == state.selectedSeason,
                             onClick = { onSelectSeason(group.season) },
