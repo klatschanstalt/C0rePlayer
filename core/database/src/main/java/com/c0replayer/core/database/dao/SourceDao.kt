@@ -34,6 +34,9 @@ interface SourceDao {
     @Query("SELECT * FROM sources ORDER BY sortOrder, name")
     fun observeAll(): Flow<List<SourceEntity>>
 
+    @Query("SELECT * FROM sources ORDER BY sortOrder, name")
+    suspend fun getAll(): List<SourceEntity>
+
     @Query("SELECT * FROM sources WHERE enabled = 1 ORDER BY sortOrder, name")
     suspend fun getEnabled(): List<SourceEntity>
 

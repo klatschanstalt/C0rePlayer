@@ -2,6 +2,7 @@ package com.c0replayer.core.network.xtream
 
 import com.c0replayer.core.network.json.ExternalIds
 import com.c0replayer.core.common.id.StableId
+import com.c0replayer.core.common.url.SourceUrls
 import com.c0replayer.core.model.CatchupType
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.Channel
@@ -10,7 +11,10 @@ import com.c0replayer.core.model.Episode
 import com.c0replayer.core.model.VodItem
 import com.c0replayer.core.network.json.MetaText
 
-/** Übersetzt Xtream-DTOs in Domain-Modelle mit deterministischen IDs. */
+/**
+ * Übersetzt Xtream-DTOs in Domain-Modelle mit deterministischen IDs. Stream-URLs sind credential-freie Platzhalter
+ * (`SourceUrls`); die `credentials`-Parameter bleiben aus Kompatibilitätsgründen erhalten, werden aber nicht gespeichert.
+ */
 object XtreamMapper {
 
     fun categoryKey(kind: ContentKind): String = when (kind) {
@@ -50,7 +54,7 @@ object XtreamMapper {
             name = dto.name ?: streamId.toString(),
             number = dto.num,
             logoUrl = dto.streamIcon,
-            streamUrl = XtreamUrls.live(credentials.baseUrl, credentials.username, credentials.password, streamId),
+            streamUrl = SourceUrls.xtream(sourceId, SourceUrls.KIND_LIVE, streamId, "ts"),
             epgChannelId = dto.epgChannelId,
             catchupType = if (hasArchive) CatchupType.XTREAM else CatchupType.NONE,
             catchupDays = if (hasArchive) (dto.tvArchiveDuration ?: 0).coerceAtLeast(0) else 0,
@@ -73,7 +77,7 @@ object XtreamMapper {
             year = MetaText.year(dto.year) ?: MetaText.year(dto.name),
             rating = dto.rating,
             genre = dto.genre,
-            streamUrl = XtreamUrls.movie(credentials.baseUrl, credentials.username, credentials.password, streamId, ext),
+            streamUrl = SourceUrls.xtream(sourceId, SourceUrls.KIND_MOVIE, streamId, ext),
             containerExtension = ext,
             addedAt = (dto.added ?: 0L) * 1000L,
             tmdbId = ExternalIds.tmdbOrNull(dto.tmdb ?: dto.tmdbIdAlt),
@@ -116,13 +120,7 @@ object XtreamMapper {
             episode = episodeNumber,
             title = dto.title ?: "Episode $episodeNumber",
             plot = dto.plot,
-            streamUrl = XtreamUrls.series(
-                credentials.baseUrl,
-                credentials.username,
-                credentials.password,
-                episodeId,
-                dto.containerExtension ?: "mp4",
-            ),
+            streamUrl = SourceUrls.xtream(sourceId, SourceUrls.KIND_SERIES, episodeId, dto.containerExtension ?: "mp4"),
             durationSec = dto.durationSecs,
             thumbnailUrl = dto.image,
         )

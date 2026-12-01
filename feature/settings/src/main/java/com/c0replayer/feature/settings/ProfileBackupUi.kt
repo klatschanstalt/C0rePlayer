@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
 import com.c0replayer.core.designsystem.component.GlassDialog
 import com.c0replayer.core.designsystem.component.GlassIconButton
 import com.c0replayer.core.designsystem.component.GlassSwitch
@@ -182,5 +183,14 @@ internal fun BackupRestoreDialog(summary: com.c0replayer.core.data.backup.Backup
         text = stringResource(R.string.settings_backup_restore_message, summary.sources, summary.profiles, summary.categories, summary.favorites),
         confirm = { DialogConfirmButton(stringResource(R.string.settings_backup_restore_confirm), onConfirm) },
         dismiss = { DialogDismissButton(onClick = onDismiss) },
-    )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.settings_backup_scope_included), style = MaterialTheme.typography.bodySmall)
+            Text(
+                stringResource(R.string.settings_backup_scope_excluded),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }

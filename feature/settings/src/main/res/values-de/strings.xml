@@ -331,4 +331,16 @@
     <string name="settings_source_stats_value">%1$d Sender · %2$d Filme · %3$d Serien · %4$d Sendungen</string>
     <string name="settings_source_sync_progress">Synchronisierung</string>
     <string name="settings_source_sync_failed">Synchronisierung fehlgeschlagen.</string>
+    <string name="settings_qr_plain_blocked">Die URL dieser Quelle kann Geheimnisse im Pfad enthalten. Es ist nur die verschlüsselte Variante (mit Zugangsdaten und Einmal-Code) möglich.</string>
+    <string name="settings_backup_scope_included">Enthalten: Quellen mit Zugangsdaten, Favoriten, ausgeblendete Sender, Kategorie-Anpassungen, Profile, App- und Player-Einstellungen.</string>
+    <string name="settings_backup_scope_excluded">Nicht enthalten: Kindersicherungs-PIN, Trakt- und OpenSubtitles-Zugang, Wiedergabefortschritt.</string>
+    <string name="settings_msg_backup_restore_rolled_back">Wiederherstellung fehlgeschlagen. Deine bisherigen Daten wurden wiederhergestellt.</string>
+    <string name="settings_msg_backup_restore_failed">Wiederherstellung fehlgeschlagen; die bisherigen Daten konnten nicht vollständig zurückgespielt werden. Beim nächsten App-Start wird es erneut versucht.</string>
+    <string name="settings_msg_test_m3u">Adresse übernommen – der Inhalt wird beim Synchronisieren geprüft.</string>
+    <string name="settings_msg_test_connected">Verbunden</string>
+    <string name="settings_msg_test_connected_status">Verbunden · Status: %1$s</string>
+    <string name="settings_msg_test_plex">%1$d Bibliotheken gefunden</string>
+    <string name="settings_msg_test_login">Anmeldung erfolgreich</string>
+    <string name="settings_msg_test_stremio">Addon: %1$s (%2$d Kataloge)</string>
+    <string name="settings_msg_test_stremio_unnamed">Addon: unbenannt (%1$d Kataloge)</string>
 </resources>

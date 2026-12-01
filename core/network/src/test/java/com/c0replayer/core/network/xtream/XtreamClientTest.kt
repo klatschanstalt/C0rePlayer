@@ -131,7 +131,8 @@ class XtreamClientTest {
         assertThat(channel.catchupType).isEqualTo(CatchupType.XTREAM)
         assertThat(channel.catchupDays).isEqualTo(7)
         assertThat(channel.epgChannelId).isEqualTo("eins.de")
-        assertThat(channel.streamUrl).isEqualTo("${server.baseUrl()}live/tester/s3cret/101.ts")
+        assertThat(channel.streamUrl).isEqualTo("c0re://source/9/live/101.ts")
+        assertThat(channel.streamUrl).doesNotContain("s3cret")
 
         val noArchive = XtreamMapper.toChannel(streams[1], sourceId, credentials)!!
         assertThat(noArchive.catchupType).isEqualTo(CatchupType.NONE)
@@ -231,7 +232,7 @@ class XtreamClientTest {
         assertThat(movie.kind).isEqualTo(ContentKind.MOVIE)
         assertThat(movie.year).isEqualTo(2021)
         assertThat(movie.rating).isEqualTo(7.5)
-        assertThat(movie.streamUrl).endsWith("/movie/tester/s3cret/55.mkv")
+        assertThat(movie.streamUrl).isEqualTo("c0re://source/1/movie/55.mkv")
         assertThat(movie.addedAt).isEqualTo(1_600_000_000_000L)
         assertThat(movie.categoryId).isEqualTo(StableId.of(1L, "cat-movie", "3"))
 
@@ -273,7 +274,7 @@ class XtreamClientTest {
         assertThat(e2.episode).isEqualTo(2)
         assertThat(e2.durationSec).isEqualTo(2700L)
         assertThat(e2.plot).isEqualTo("Zwei")
-        assertThat(e2.streamUrl).endsWith("/series/tester/s3cret/802.mkv")
+        assertThat(e2.streamUrl).isEqualTo("c0re://source/1/series/802.mkv")
 
         val request = server.takeRequestOrFail()
         assertThat(request.requestUrl?.queryParameter("action")).isEqualTo("get_series_info")

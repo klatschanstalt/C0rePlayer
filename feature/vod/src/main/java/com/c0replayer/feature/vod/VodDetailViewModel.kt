@@ -8,6 +8,7 @@ import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.VodRepository
 import com.c0replayer.core.model.ContentKind
+import com.c0replayer.core.common.url.SourceUrls
 import com.c0replayer.core.model.ContentResolver
 import com.c0replayer.core.model.Episode
 import com.c0replayer.core.model.OfflineDownload
@@ -182,7 +183,7 @@ class VodDetailViewModel @Inject constructor(
             DownloadTarget(
                 contentKey = WatchProgress.keyFor(ProgressType.MOVIE, item.id),
                 title = item.title,
-                url = resolved.url,
+                url = resolved.persistentUrl ?: resolved.url,
                 posterUrl = item.posterUrl,
                 userAgent = resolved.userAgent,
                 referrer = resolved.referrer,
@@ -199,7 +200,7 @@ class VodDetailViewModel @Inject constructor(
             DownloadTarget(
                 contentKey = EpisodeMatrix.progressKey(episode),
                 title = title,
-                url = resolved.url,
+                url = resolved.persistentUrl ?: resolved.url,
                 posterUrl = episode.thumbnailUrl ?: series?.posterUrl,
                 userAgent = resolved.userAgent,
                 referrer = resolved.referrer,
@@ -216,7 +217,11 @@ class VodDetailViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 null
-            } ?: ResolvedStream(url)
+            } ?: run {
+                // Platzhalter ohne auflösbare Zugangsdaten: nichts einreihen (der Download würde ohnehin scheitern).
+                if (SourceUrls.isPlaceholder(url)) return@launch
+                ResolvedStream(url)
+            }
             downloadManager.enqueue(target(resolved))
         }
     }

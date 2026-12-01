@@ -19,6 +19,7 @@ import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.database.dao.WatchProgressDao
 import com.c0replayer.core.database.entity.asEntity
 import com.c0replayer.core.datastore.UserPreferencesRepository
+import com.c0replayer.core.common.url.SourceUrls
 import com.c0replayer.core.model.ContentResolver
 import com.c0replayer.core.model.FrameRateMode
 import com.c0replayer.core.model.PlaybackAction
@@ -192,13 +193,39 @@ class C0rePlayerManager @Inject constructor(
             subtitlesEnabled = settings.subtitlesEnabled,
             nightMode = settings.nightMode,
         )
-        val effective = request.copy(mimeType = resolveMimeType(request))
+        val effective = request.copy(
+            mimeType = resolveMimeType(request),
+            offlineUri = offlineUriFor(request),
+            resolvedArtworkUrl = resolveArtwork(request),
+        )
         _state.update { it.copy(request = effective) }
         multicastLock.update(effective.url)
         current.player.setMediaItem(buildMediaItem(effective), if (request.isLive) C.TIME_UNSET else startPosition)
         current.player.prepare()
         current.player.playWhenReady = true
         startTicker()
+    }
+
+    /**
+     * Vollständig heruntergeladene Inhalte liegen im Cache unter der credential-freien Platzhalter-URL; nur dann
+     * wird diese statt der aufgelösten URL abgespielt (die Datenquellen-Kette löst sie bei Cache-Miss selbst auf).
+     */
+    private suspend fun resolveArtwork(request: PlaybackRequest): String? {
+        val artwork = request.artworkUrl ?: return null
+        if (!SourceUrls.isPlaceholder(artwork)) return null
+        return try {
+            contentResolver.resolveUrl(artwork)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private suspend fun offlineUriFor(request: PlaybackRequest): String? {
+        if (request.isLive) return null
+        val stored = request.contentKey?.let { downloads.completedUriFor(it) } ?: return null
+        return stored.takeIf { SourceUrls.isPlaceholder(it) }
     }
 
     /**
@@ -235,7 +262,7 @@ class C0rePlayerManager @Inject constructor(
         val metadata = MediaMetadata.Builder()
             .setTitle(request.title)
             .setSubtitle(request.subtitle)
-            .setArtworkUri(request.artworkUrl?.toUri())
+            .setArtworkUri((request.resolvedArtworkUrl ?: request.artworkUrl)?.toUri())
             .build()
         val subtitles = request.externalSubtitles.map { sub ->
             MediaItem.SubtitleConfiguration.Builder(sub.uri.toUri())
@@ -246,8 +273,8 @@ class C0rePlayerManager @Inject constructor(
                 .build()
         }
         return MediaItem.Builder()
-            .setUri(request.url)
-            .setMediaId(request.contentKey ?: request.url)
+            .setUri(request.offlineUri ?: request.url)
+            .setMediaId(request.contentKey ?: request.persistedUrl ?: request.url)
             .setMimeType(request.mimeType)
             .setMediaMetadata(metadata)
             .setSubtitleConfigurations(subtitles)
@@ -317,7 +344,10 @@ class C0rePlayerManager @Inject constructor(
         while (nextAlternative < alternatives.size) {
             val alternative = alternatives[nextAlternative++]
             val resolved = resolveAlternative(alternative) ?: continue
-            val switched = request.copy(url = resolved.url, userAgent = resolved.userAgent, referrer = resolved.referrer, mimeType = null)
+            val switched = request.copy(
+                url = resolved.url, userAgent = resolved.userAgent, referrer = resolved.referrer, mimeType = null,
+                persistedUrl = resolved.persistentUrl ?: resolved.url, offlineUri = null, resolvedArtworkUrl = request.resolvedArtworkUrl,
+            )
             _state.update {
                 it.copy(
                     request = switched,
@@ -624,7 +654,7 @@ class C0rePlayerManager @Inject constructor(
         if (position < 5_000 && !completed) return
         val progress = WatchProgress(
             contentKey = key, type = type, itemId = request.itemId, title = request.title,
-            posterUrl = request.artworkUrl, streamUrl = request.url, positionMs = position,
+            posterUrl = request.artworkUrl, streamUrl = request.persistedUrl ?: request.url, positionMs = position,
             durationMs = duration, updatedAt = clock.nowMs(),
         )
         scope.launch { progressDao.upsert(progress.asEntity(preferences.activeProfileId.first())) }

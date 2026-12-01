@@ -86,6 +86,7 @@ class M3uParser @Inject constructor() {
             catchupDays = attrs["catchup-days"]?.toIntOrNull(),
             catchupSource = attrs["catchup-source"],
             userAgent = attrs["user-agent"] ?: attrs["http-user-agent"],
+            declared = true,
         )
     }
 

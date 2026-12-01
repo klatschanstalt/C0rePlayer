@@ -344,6 +344,7 @@ class PlayerViewModel @Inject constructor(
             itemId = channel.id,
             userAgent = stream.userAgent,
             referrer = stream.referrer,
+            persistedUrl = stream.persistentUrl ?: stream.url,
             alternatives = liveRepository.alternativesFor(channel).map { StreamAlternative(it.sourceId, it.streamUrl, it.name) },
         )
         return Resolution.Ready(request, liveChannel = channel)
@@ -352,7 +353,10 @@ class PlayerViewModel @Inject constructor(
     private suspend fun resolveCatchup(channelId: Long, programId: Long): Resolution {
         val channel = liveRepository.getChannel(channelId) ?: return Resolution.Failure(UiText.of(R.string.playerui_error_channel_not_found))
         val program = liveRepository.program(programId) ?: return Resolution.Failure(UiText.of(R.string.playerui_error_program_not_found))
-        val url = catchupUrlBuilder.build(channel, program.startMs, program.endMs, clock.nowMs())
+        // Der Sender trägt nur einen credential-freien Platzhalter; die Zugangsdaten (z. B. Xtream-Timeshift) werden
+        // erst jetzt zur Laufzeit eingesetzt und nie gespeichert.
+        val liveUrl = contentResolver.resolveUrl(channel.streamUrl) ?: return unresolvable()
+        val url = catchupUrlBuilder.build(channel.copy(streamUrl = liveUrl), program.startMs, program.endMs, clock.nowMs())
             ?: return Resolution.Failure(UiText.of(R.string.playerui_error_no_catchup))
         val stream = contentResolver.resolvePlayback(channel.sourceId, url) ?: return unresolvable()
         val request = PlaybackRequest(
@@ -366,6 +370,7 @@ class PlayerViewModel @Inject constructor(
             itemId = program.id,
             userAgent = stream.userAgent,
             referrer = stream.referrer,
+            persistedUrl = channel.streamUrl,
         )
         return Resolution.Ready(request)
     }
@@ -385,6 +390,7 @@ class PlayerViewModel @Inject constructor(
             itemId = item.id,
             userAgent = stream.userAgent,
             referrer = stream.referrer,
+            persistedUrl = stream.persistentUrl ?: stream.url,
         )
         return Resolution.Ready(request)
     }
@@ -404,6 +410,7 @@ class PlayerViewModel @Inject constructor(
             itemId = episode.id,
             userAgent = stream.userAgent,
             referrer = stream.referrer,
+            persistedUrl = stream.persistentUrl ?: stream.url,
         )
         return Resolution.Ready(request)
     }
@@ -414,24 +421,8 @@ class PlayerViewModel @Inject constructor(
             ProgressType.MOVIE -> resolveMovie(progress.itemId)
             ProgressType.EPISODE -> resolveEpisode(progress.itemId)
             ProgressType.LIVE -> resolveLive(progress.itemId)
-            ProgressType.CATCHUP -> {
-                // Catch-up-URLs sind zeitgebunden gespeichert; Quelle über Sendung → Sender ermitteln.
-                val sourceId = liveRepository.program(progress.itemId)
-                    ?.let { liveRepository.channelForEpgId(it.epgChannelId) }?.sourceId ?: 0L
-                val stream = contentResolver.resolvePlayback(sourceId, progress.streamUrl) ?: return unresolvable()
-                val request = PlaybackRequest(
-                    url = stream.url,
-                    title = progress.title,
-                    artworkUrl = progress.posterUrl,
-                    isLive = false,
-                    contentKey = progress.contentKey,
-                    progressType = progress.type,
-                    itemId = progress.itemId,
-                    userAgent = stream.userAgent,
-                    referrer = stream.referrer,
-                )
-                Resolution.Ready(request)
-            }
+            // Catch-up-URLs sind zeitgebunden und enthalten Zugangsdaten: nie gespeichert, sondern aus Sendung + Sender neu gebaut.
+            ProgressType.CATCHUP -> resolveFromKey(key)
         }
     }
 

@@ -16,10 +16,19 @@ interface ContentResolver {
      * oder ablaufende Tokens). Für M3U/Xtream wird die URL unverändert zurückgegeben.
      */
     suspend fun resolvePlayback(sourceId: Long, url: String): ResolvedStream?
+
+    /**
+     * Setzt Zugangsdaten in eine credential-freie Platzhalter-URL (`c0re://source/...`) ein und liefert die
+     * echte URL nur zur Laufzeit (Bilder, Download-Datenquelle). Normale URLs kommen unverändert zurück;
+     * `null`, wenn die Zugangsdaten der Quelle fehlen.
+     */
+    suspend fun resolveUrl(url: String): String? = url
 }
 
 data class ResolvedStream(
     val url: String,
     val userAgent: String? = null,
     val referrer: String? = null,
+    /** Credential-freie Form von [url] für Fortschritt/Download-Index; `null`, wenn [url] selbst gespeichert werden darf. */
+    val persistentUrl: String? = null,
 )

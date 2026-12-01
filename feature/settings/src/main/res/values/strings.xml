@@ -351,4 +351,16 @@
     <string name="settings_source_stats_value">%1$d channels · %2$d movies · %3$d series · %4$d programs</string>
     <string name="settings_source_sync_progress">Synchronization</string>
     <string name="settings_source_sync_failed">Synchronization failed.</string>
+    <string name="settings_qr_plain_blocked">This source URL may contain secrets in its path. Only the encrypted variant (with credentials and one-time code) is available.</string>
+    <string name="settings_backup_scope_included">Included: sources with credentials, favorites, hidden channels, category customizations, profiles, app and player settings.</string>
+    <string name="settings_backup_scope_excluded">Not included: parental-control PIN, Trakt and OpenSubtitles access, watch progress.</string>
+    <string name="settings_msg_backup_restore_rolled_back">Restoring failed. Your previous data was restored.</string>
+    <string name="settings_msg_backup_restore_failed">Restoring failed and your previous data could not be fully restored. It will be retried on the next app start.</string>
+    <string name="settings_msg_test_m3u">Address accepted - the content is checked during sync.</string>
+    <string name="settings_msg_test_connected">Connected</string>
+    <string name="settings_msg_test_connected_status">Connected - status: %1$s</string>
+    <string name="settings_msg_test_plex">%1$d libraries found</string>
+    <string name="settings_msg_test_login">Sign-in successful</string>
+    <string name="settings_msg_test_stremio">Add-on: %1$s (%2$d catalogs)</string>
+    <string name="settings_msg_test_stremio_unnamed">Add-on: unnamed (%1$d catalogs)</string>
 </resources>

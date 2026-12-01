@@ -62,6 +62,12 @@ interface VodDao {
     @Query("SELECT * FROM vod_items WHERE id = :id")
     fun observeById(id: Long): Flow<VodItemEntity?>
 
+    @Query("SELECT COUNT(*) FROM vod_items WHERE sourceId = :sourceId")
+    suspend fun countBySource(sourceId: Long): Int
+
+    @Query("SELECT COUNT(*) FROM vod_items WHERE sourceId = :sourceId AND kind = :kind")
+    suspend fun countBySourceAndKind(sourceId: Long, kind: ContentKind): Int
+
     @Query("DELETE FROM vod_items WHERE sourceId = :sourceId AND kind = :kind AND syncToken != :syncToken")
     suspend fun deleteStale(sourceId: Long, kind: ContentKind, syncToken: Long): Int
 

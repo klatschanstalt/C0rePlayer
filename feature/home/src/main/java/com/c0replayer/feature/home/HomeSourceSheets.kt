@@ -206,7 +206,7 @@ internal fun SyncSheetContent(sourceId: Long, status: SyncStatus, onDone: () -> 
                 }
                 status is SyncStatus.Failed && status.sourceId == sourceId ->
                     Text(
-                        stringResource(R.string.home_sync_failed, status.message),
+                        stringResource(R.string.home_sync_failed, syncFailureText(status)),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )

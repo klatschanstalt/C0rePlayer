@@ -233,7 +233,7 @@ fun SettingsRoute(
             override fun addSource() { editing = SourceDraft() }
             override fun requestLocalNetwork() = viewModel.requestLocalNetwork()
             override fun openAppSettings() = viewModel.openAppSettings()
-            override fun editSource(source: SourceConfig) { editing = viewModel.draftFor(source) }
+            override fun editSource(source: SourceConfig) { viewModel.loadDraft(source) { editing = it } }
             override fun syncSource(source: SourceConfig) = viewModel.sync(source.id)
             override fun deleteSource(source: SourceConfig) { deleting = source }
             override fun syncAll() = viewModel.syncAll()

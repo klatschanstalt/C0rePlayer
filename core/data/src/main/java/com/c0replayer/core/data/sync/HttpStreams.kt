@@ -14,13 +14,13 @@ class HttpStreams @Inject constructor(private val client: OkHttpClient) {
     /** Unterstützt http(s) sowie lokale `file://`-Pfade bzw. `content://` über [localOpener]. */
     inline fun <R> open(url: String, userAgent: String?, localOpener: (String) -> InputStream?, block: (InputStream) -> R): R {
         if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) {
-            val stream = localOpener(url) ?: throw IOException("Datei kann nicht geöffnet werden")
+            val stream = localOpener(url) ?: throw SourceSyncRepository.SyncException(SyncFailureKind.FILE_UNREADABLE)
             return stream.use(block)
         }
         val request = Request.Builder().url(url).apply { userAgent?.let { header("User-Agent", it) } }.build()
         return newCall(request).use { response ->
             if (!response.isSuccessful) throw HttpStatusException(response.code)
-            val body = response.body ?: throw IOException("Leere Antwort")
+            val body = response.body ?: throw SourceSyncRepository.SyncException(SyncFailureKind.EMPTY_RESPONSE)
             body.byteStream().use(block)
         }
     }

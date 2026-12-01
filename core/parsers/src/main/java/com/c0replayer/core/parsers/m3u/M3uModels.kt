@@ -8,6 +8,8 @@ data class M3uHeader(
     val catchupDays: Int? = null,
     val catchupSource: String? = null,
     val userAgent: String? = null,
+    /** `true`, wenn die Datei mit einer `#EXTM3U`-Zeile begann. */
+    val declared: Boolean = false,
 )
 
 data class M3uEntry(

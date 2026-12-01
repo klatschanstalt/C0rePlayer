@@ -54,7 +54,7 @@ object MediaBrowserMapper {
             rating = item.communityRating,
             genre = item.genres.joinToString(", ").ifEmpty { null },
             durationSec = item.runTimeTicks?.let { it / TICKS_PER_SECOND },
-            streamUrl = if (kind == ContentKind.MOVIE) MediaBrowserUrls.stream(session, id) else null,
+            streamUrl = if (kind == ContentKind.MOVIE) MediaBrowserUrls.storedStream(sourceId, id) else null,
             containerExtension = item.container,
             addedAt = parseDateMs(item.dateCreated) ?: 0L,
             imdbId = ExternalIds.fromProviderIds(item.providerIds).imdb,
@@ -75,7 +75,7 @@ object MediaBrowserMapper {
             episode = number,
             title = item.name ?: "Episode $number",
             plot = item.overview,
-            streamUrl = MediaBrowserUrls.stream(session, id),
+            streamUrl = MediaBrowserUrls.storedStream(sourceId, id),
             durationSec = item.runTimeTicks?.let { it / TICKS_PER_SECOND },
             thumbnailUrl = item.imageTags["Primary"]?.let { MediaBrowserUrls.image(session, id, "Primary", it) },
             imdbId = ExternalIds.fromProviderIds(item.providerIds).imdb,
@@ -93,7 +93,7 @@ object MediaBrowserMapper {
             name = item.name ?: id,
             number = number?.toIntOrNull() ?: number?.substringBefore('.')?.toIntOrNull(),
             logoUrl = item.imageTags["Primary"]?.let { MediaBrowserUrls.image(session, id, "Primary", it) },
-            streamUrl = MediaBrowserUrls.stream(session, id),
+            streamUrl = MediaBrowserUrls.storedStream(sourceId, id),
             sortOrder = sortOrder,
         )
     }

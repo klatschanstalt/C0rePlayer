@@ -262,7 +262,7 @@ internal fun SourceDetailPage(
             item(key = "checklist") {
                 GlassSection(title = stringResource(R.string.settings_source_sync_progress)) {
                     SyncChecklist(running?.phase, failed != null, finished != null)
-                    failed?.let { InfoNote(stringResource(R.string.settings_sync_error, it.message), Modifier.padding(C0reTheme.spacing.m)) }
+                    failed?.let { InfoNote(stringResource(R.string.settings_sync_error, syncFailureText(it)), Modifier.padding(C0reTheme.spacing.m)) }
                 }
             }
         }

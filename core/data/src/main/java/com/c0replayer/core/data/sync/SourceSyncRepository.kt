@@ -2,9 +2,9 @@ package com.c0replayer.core.data.sync
 
 import android.content.Context
 import android.net.Uri
+import androidx.room.withTransaction
 import com.c0replayer.core.common.AppError
 import com.c0replayer.core.common.AppResult
-import com.c0replayer.core.common.crash.SensitiveDataRedactor
 import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.database.C0reDatabase
 import com.c0replayer.core.database.entity.ChannelImport
@@ -13,10 +13,12 @@ import com.c0replayer.core.database.entity.asEntity
 import com.c0replayer.core.database.entity.asImport
 import com.c0replayer.core.database.repository.SourceRepository
 import com.c0replayer.core.database.util.BatchWriter
+import com.c0replayer.core.datastore.SecureStorage
 import com.c0replayer.core.datastore.UserPreferencesRepository
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.SourceConfig
+import com.c0replayer.core.model.SourceCredentials
 import com.c0replayer.core.model.SourceType
 import com.c0replayer.core.network.mediabrowser.MediaBrowserClient
 import com.c0replayer.core.network.mediabrowser.MediaBrowserItemType
@@ -53,6 +55,7 @@ class SourceSyncRepository @Inject constructor(
     private val database: C0reDatabase,
     private val sources: SourceRepository,
     private val preferences: UserPreferencesRepository,
+    private val secureStorage: SecureStorage,
     private val sessions: SourceSessions,
     private val http: HttpStreams,
     private val playlistImporter: PlaylistImporter,
@@ -75,7 +78,7 @@ class SourceSyncRepository @Inject constructor(
     }
 
     suspend fun sync(sourceId: Long): Boolean = mutex.withLock {
-        val source = sources.get(sourceId) ?: return false
+        val source = sources.get(sourceId)?.let { secureStorage.fullSource(it) } ?: return false
         val token = clock.nowMs()
         return try {
             val report = withContext(Dispatchers.IO) {
@@ -93,7 +96,7 @@ class SourceSyncRepository @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            _status.value = SyncStatus.Failed(source.id, describe(e))
+            _status.value = SyncFailureKind.of(e).let { (kind, detail) -> SyncStatus.Failed(source.id, kind, detail) }
             false
         }
     }
@@ -110,12 +113,26 @@ class SourceSyncRepository @Inject constructor(
 
     private suspend fun syncM3u(source: SourceConfig, token: Long): SyncReport {
         running(source, SyncPhase.CHANNELS)
-        val result = http.open(source.url, source.userAgent, ::openLocal) { input ->
-            playlistImporter.import(source.id, input, token, clock.nowMs()) { running(source, SyncPhase.CHANNELS, it) }
+        // Atomare Aktivierung: Import und Aufräumen laufen in EINER Transaktion. Bis zum Commit sieht die UI (WAL)
+        // den alten Bestand; Abbruch (IOException), HTML-Antwort oder leere Playlist rollen alles zurück.
+        val result = database.withTransaction {
+            val imported = http.open(source.url, source.userAgent, ::openLocal) { input ->
+                playlistImporter.import(source.id, input, token, clock.nowMs()) { running(source, SyncPhase.CHANNELS, it) }
+            }
+            removeStale(source.id, token, ContentKind.entries)
+            imported
         }
-        removeStale(source.id, token, ContentKind.entries)
+        result.credentials?.let { found ->
+            val existing = secureStorage.credentials(source.id)
+            secureStorage.setCredentials(
+                source.id,
+                (existing ?: SourceCredentials()).copy(userId = found.username, password = found.password),
+            )
+        }
         val epgUrl = source.epgUrl?.takeIf { it.isNotBlank() } ?: result.epgUrls.firstOrNull()
-        val warnings = mutableListOf<String>()
+        val warnings = mutableListOf<SyncWarning>()
+        if (!result.headerPresent) warnings += SyncWarning(SyncWarningCode.PLAYLIST_NO_HEADER)
+        if (result.unsanitized > 0) warnings += SyncWarning(SyncWarningCode.UNSANITIZED_ENTRIES, count = result.unsanitized)
         val epgStats = XmltvParseStats()
         val programs = epgUrl?.let { importEpg(source, it, token, warnings, epgStats) } ?: 0
         return SyncReport(result.channels, result.movies, result.series, programs, result.categories, warnings, skipped = result.skipped, failed = result.failed + epgStats.failed, duplicates = result.duplicates)
@@ -125,9 +142,9 @@ class SourceSyncRepository @Inject constructor(
 
     private suspend fun syncXtream(source: SourceConfig, token: Long): SyncReport {
         running(source, SyncPhase.CONNECTING)
-        val creds = sessions.xtream(source) ?: throw SyncException("Zugangsdaten fehlen")
+        val creds = sessions.xtream(source) ?: throw SyncException(SyncFailureKind.CREDENTIALS_MISSING)
         xtream.authenticate(creds).orThrow()
-        val warnings = mutableListOf<String>()
+        val warnings = mutableListOf<SyncWarning>()
         // Nur Inhaltsarten, die in diesem Lauf vollständig geladen wurden, dürfen veraltete Einträge verlieren.
         val completed = mutableSetOf<ContentKind>()
 
@@ -147,9 +164,9 @@ class SourceSyncRepository @Inject constructor(
         // Ein „kein Array“ (z. B. `{}`) ist kein harter Abbruch, aber auch kein Beleg für eine leere Senderliste.
         if (liveResult is AppResult.Error && !XtreamClient.isUnexpectedFormat(liveResult.error)) liveResult.orThrow()
         channelWriter.flush()
-        liveResult.onFailureWarn("Live-TV", warnings)
+        liveResult.onFailureWarn(SyncArea.LIVE, warnings)
         liveSkipped += liveUnmapped
-        warnSkipped("Live-TV", liveSkipped, warnings)
+        warnSkipped(SyncArea.LIVE, liveSkipped, warnings)
         if (liveResult.isCompleteImport(liveSkipped)) completed += ContentKind.LIVE
 
         running(source, SyncPhase.MOVIES)
@@ -165,9 +182,9 @@ class SourceSyncRepository @Inject constructor(
             if (mapped == null) vodUnmapped++ else vodWriter.add(mapped.asEntity(token))
         }
         vodSkipped += vodUnmapped
-        vodResult.onFailureWarn("Filme", warnings)
+        vodResult.onFailureWarn(SyncArea.MOVIES, warnings)
         vodWriter.flush()
-        warnSkipped("Filme", vodSkipped, warnings)
+        warnSkipped(SyncArea.MOVIES, vodSkipped, warnings)
         if (vodCatsResult.isSuccess && vodResult.isCompleteImport(vodSkipped)) completed += ContentKind.MOVIE
         val movies = vodWriter.written
 
@@ -184,12 +201,13 @@ class SourceSyncRepository @Inject constructor(
             if (mapped == null) seriesUnmapped++ else seriesWriter.add(mapped.asEntity(token))
         }
         seriesSkipped += seriesUnmapped
-        seriesResult.onFailureWarn("Serien", warnings)
+        seriesResult.onFailureWarn(SyncArea.SERIES, warnings)
         seriesWriter.flush()
-        warnSkipped("Serien", seriesSkipped, warnings)
+        warnSkipped(SyncArea.SERIES, seriesSkipped, warnings)
         if (seriesCatsResult.isSuccess && seriesResult.isCompleteImport(seriesSkipped)) completed += ContentKind.SERIES
 
-        removeStale(source.id, token, completed)
+        val xtreamCounts = mapOf(ContentKind.LIVE to channelWriter.written, ContentKind.MOVIE to movies, ContentKind.SERIES to seriesWriter.written)
+        removeStale(source.id, token, keepIfEmpty(source.id, completed, { xtreamCounts.getValue(it) }, warnings))
         val epgUrl = source.epgUrl?.takeIf { it.isNotBlank() } ?: XtreamUrls.xmltv(creds.baseUrl, creds.username, creds.password)
         val epgStats = XmltvParseStats()
         val programs = importEpg(source, epgUrl, token, warnings, epgStats)
@@ -206,15 +224,15 @@ class SourceSyncRepository @Inject constructor(
         return !(count == 0 && skipped > 0)
     }
 
-    private fun warnSkipped(what: String, skipped: Int, warnings: MutableList<String>) {
-        if (skipped > 0) warnings += "$what: $skipped fehlerhafte Einträge übersprungen"
+    private fun warnSkipped(area: SyncArea, skipped: Int, warnings: MutableList<SyncWarning>) {
+        if (skipped > 0) warnings += SyncWarning(SyncWarningCode.SKIPPED_ENTRIES, area = area, count = skipped)
     }
 
     // ---------------------------------------------------------------- Plex
 
     private suspend fun syncPlex(source: SourceConfig, token: Long): SyncReport {
         running(source, SyncPhase.CONNECTING)
-        val server = sessions.plex(source) ?: throw SyncException("Plex-Token fehlt")
+        val server = sessions.plex(source) ?: throw SyncException(SyncFailureKind.PLEX_TOKEN_MISSING)
         val sections = plex.getLibrarySections(server).orThrow()
         val categories = sections.mapIndexedNotNull { i, s -> PlexMapper.toCategory(s, source.id, i) }
         upsertCategories(categories, token)
@@ -239,8 +257,9 @@ class SourceSyncRepository @Inject constructor(
             }
         }
         writer.flush()
-        removeStale(source.id, token, listOf(ContentKind.MOVIE, ContentKind.SERIES))
-        return SyncReport(movies = movies, series = series, categories = categories.size)
+        val plexWarnings = mutableListOf<SyncWarning>()
+        removeStale(source.id, token, keepIfEmpty(source.id, listOf(ContentKind.MOVIE, ContentKind.SERIES), { if (it == ContentKind.MOVIE) movies else series }, plexWarnings))
+        return SyncReport(movies = movies, series = series, categories = categories.size, warnings = plexWarnings)
     }
 
     // ---------------------------------------------------------------- Jellyfin / Emby
@@ -297,9 +316,10 @@ class SourceSyncRepository @Inject constructor(
             if (!page.hasMore || page.items.isEmpty()) break
         }
         channelWriter.flush()
-        removeStale(source.id, token, if (liveComplete) ContentKind.entries else listOf(ContentKind.MOVIE, ContentKind.SERIES))
+        val warnings = mutableListOf<SyncWarning>()
+        val mbKinds = if (liveComplete) ContentKind.entries else listOf(ContentKind.MOVIE, ContentKind.SERIES)
+        removeStale(source.id, token, keepIfEmpty(source.id, mbKinds, { when (it) { ContentKind.LIVE -> channelWriter.written; ContentKind.MOVIE -> movies; ContentKind.SERIES -> series } }, warnings))
 
-        val warnings = mutableListOf<String>()
         val programs = source.epgUrl?.takeIf { it.isNotBlank() }?.let { importEpg(source, it, token, warnings) } ?: 0
         return SyncReport(channelWriter.written, movies, series, programs, categories.size, warnings)
     }
@@ -317,7 +337,7 @@ class SourceSyncRepository @Inject constructor(
         val writer = vodWriter()
         var movies = 0
         var series = 0
-        val warnings = mutableListOf<String>()
+        val warnings = mutableListOf<SyncWarning>()
         // Inhaltsarten, bei denen mindestens ein Katalogabruf fehlgeschlagen ist, behalten ihren Bestand.
         val failedKinds = mutableSetOf<ContentKind>()
         for (catalog in catalogs) {
@@ -343,15 +363,15 @@ class SourceSyncRepository @Inject constructor(
             }
         }
         writer.flush()
-        if (movies + series == 0) warnings += "Das Addon liefert keine abrufbaren Kataloge."
-        if (failedKinds.isNotEmpty()) warnings += "Einige Kataloge konnten nicht geladen werden."
-        removeStale(source.id, token, listOf(ContentKind.MOVIE, ContentKind.SERIES) - failedKinds)
+        if (movies + series == 0) warnings += SyncWarning(SyncWarningCode.ADDON_NO_CATALOGS)
+        if (failedKinds.isNotEmpty()) warnings += SyncWarning(SyncWarningCode.ADDON_CATALOGS_PARTIAL)
+        removeStale(source.id, token, keepIfEmpty(source.id, listOf(ContentKind.MOVIE, ContentKind.SERIES) - failedKinds, { if (it == ContentKind.MOVIE) movies else series }, warnings))
         return SyncReport(movies = movies, series = series, categories = categories.size, warnings = warnings)
     }
 
     // ---------------------------------------------------------------- Gemeinsam
 
-    private suspend fun importEpg(source: SourceConfig, url: String, token: Long, warnings: MutableList<String>, stats: XmltvParseStats? = null): Int {
+    private suspend fun importEpg(source: SourceConfig, url: String, token: Long, warnings: MutableList<SyncWarning>, stats: XmltvParseStats? = null): Int {
         running(source, SyncPhase.EPG)
         val known = database.channelDao().epgIdsForSource(source.id).toSet()
         if (known.isEmpty()) return 0
@@ -365,7 +385,7 @@ class SourceSyncRepository @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            warnings += "EPG konnte nicht geladen werden: ${describe(e)}"
+            warnings += SyncFailureKind.of(e).let { (kind, detail) -> SyncWarning(SyncWarningCode.EPG_FAILED, failure = kind, detail = detail) }
             0
         }
     }
@@ -379,6 +399,23 @@ class SourceSyncRepository @Inject constructor(
         categories.chunked(BatchWriter.DEFAULT_BATCH_SIZE).forEach { chunk ->
             database.categoryDao().upsertImports(chunk.map { it.asImport(token) })
         }
+    }
+
+    /**
+     * Inhaltsarten mit 0 importierten Einträgen, für die die Quelle bisher Bestand hat, werden NICHT aufgeräumt
+     * (leere/fehlerhafte Antwort darf die Bibliothek nicht leeren).
+     */
+    private suspend fun keepIfEmpty(
+        sourceId: Long,
+        kinds: Collection<ContentKind>,
+        imported: (ContentKind) -> Int,
+        warnings: MutableList<SyncWarning>,
+    ): List<ContentKind> = kinds.filter { kind ->
+        if (imported(kind) > 0) return@filter true
+        val existing = if (kind == ContentKind.LIVE) database.channelDao().countBySource(sourceId)
+        else database.vodDao().countBySourceAndKind(sourceId, kind)
+        if (existing > 0) warnings += SyncWarning(SyncWarningCode.EMPTY_RESPONSE_KEPT)
+        existing == 0
     }
 
     private suspend fun removeStale(sourceId: Long, token: Long, kinds: Collection<ContentKind>) {
@@ -395,19 +432,17 @@ class SourceSyncRepository @Inject constructor(
 
     private fun <T> AppResult<T>.orThrow(): T = when (this) {
         is AppResult.Success -> data
-        is AppResult.Error -> throw SyncException(error.message)
+        is AppResult.Error -> SyncFailureKind.of(error).let { (kind, detail) -> throw SyncException(kind, detail) }
     }
 
-    private fun AppResult<*>.onFailureWarn(what: String, warnings: MutableList<String>) {
-        if (this is AppResult.Error) warnings += "$what: ${SensitiveDataRedactor.redact(error.message)}"
+    private fun AppResult<*>.onFailureWarn(area: SyncArea, warnings: MutableList<SyncWarning>) {
+        if (this is AppResult.Error) {
+            val (kind, detail) = SyncFailureKind.of(error)
+            warnings += SyncWarning(SyncWarningCode.AREA_FAILED, area = area, failure = kind, detail = detail)
+        }
     }
 
-    private fun describe(e: Throwable): String = when (e) {
-        is SyncException -> SensitiveDataRedactor.redact(e.message.orEmpty())
-        else -> HttpStreams.describe(e)
-    }
-
-    class SyncException(message: String) : Exception(message)
+    class SyncException(val kind: SyncFailureKind, val detail: String? = null) : Exception(kind.name)
 
     private companion object {
         const val PAGE_SIZE = 200

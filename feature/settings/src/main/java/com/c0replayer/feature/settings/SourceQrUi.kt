@@ -60,7 +60,8 @@ internal fun SourceQrShareDialog(
     onCreate: suspend (includeCredentials: Boolean) -> SettingsViewModel.QrShare?,
     onDismiss: () -> Unit,
 ) {
-    var include by remember { mutableStateOf(false) }
+    val plainAllowed = remember(source) { SourceTransfer.isPlainShareAllowed(source) }
+    var include by remember { mutableStateOf(!plainAllowed) }
     var busy by remember { mutableStateOf(false) }
     var share by remember { mutableStateOf<SettingsViewModel.QrShare?>(null) }
     val scope = rememberCoroutineScope()
@@ -89,7 +90,14 @@ internal fun SourceQrShareDialog(
             Column(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
                     Text(stringResource(R.string.settings_qr_include_credentials), Modifier.weight(1f))
-                    GlassSwitch(checked = include, onCheckedChange = { include = it }, enabled = !busy)
+                    GlassSwitch(checked = include, onCheckedChange = { include = it }, enabled = !busy && plainAllowed)
+                }
+                if (!plainAllowed) {
+                    Text(
+                        stringResource(R.string.settings_qr_plain_blocked),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
                 Text(
                     stringResource(if (include) R.string.settings_qr_credentials_warning else R.string.settings_qr_no_credentials_hint),

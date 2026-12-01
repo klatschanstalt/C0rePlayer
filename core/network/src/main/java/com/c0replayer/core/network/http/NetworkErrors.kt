@@ -37,6 +37,7 @@ object NetworkErrorMapper {
         is AppErrorException -> t.error
         is HttpStatusException -> fromHttpCode(t.code)
         is retrofit2.HttpException -> fromHttpCode(t.code())
+        is InsecureRedirectException -> AppError.Network(InsecureRedirectException.MESSAGE, reason = t.reason)
         is SocketTimeoutException -> AppError.Timeout("Zeitüberschreitung bei der Verbindung")
         is UnknownHostException -> AppError.Network("Server nicht erreichbar")
         is ConnectException -> AppError.Network("Verbindung abgelehnt")

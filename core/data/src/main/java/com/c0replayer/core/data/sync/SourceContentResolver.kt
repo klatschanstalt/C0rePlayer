@@ -1,6 +1,7 @@
 package com.c0replayer.core.data.sync
 
 import com.c0replayer.core.common.AppResult
+import com.c0replayer.core.common.url.SourceUrls
 import com.c0replayer.core.database.dao.VodDao
 import com.c0replayer.core.database.entity.asEntity
 import com.c0replayer.core.database.repository.SourceRepository
@@ -31,12 +32,14 @@ class SourceContentResolver @Inject constructor(
     private val plex: PlexClient,
     private val mediaBrowser: MediaBrowserClient,
     private val stremio: StremioClient,
+    private val urlResolver: StreamUrlResolver,
+    private val secureStorage: com.c0replayer.core.datastore.SecureStorage,
 ) : ContentResolver {
 
     override suspend fun loadEpisodes(seriesId: Long): Boolean {
         val series = vodDao.getById(seriesId) ?: return false
         if (series.kind != ContentKind.SERIES) return false
-        val source = sources.get(series.sourceId) ?: return false
+        val source = sources.get(series.sourceId)?.let { secureStorage.fullSource(it) } ?: return false
         val episodes: List<Episode> = when (source.type) {
             SourceType.M3U -> return true
             SourceType.XTREAM -> {
@@ -66,10 +69,18 @@ class SourceContentResolver @Inject constructor(
         return true
     }
 
+    override suspend fun resolveUrl(url: String): String? = urlResolver.resolveOrNull(url)
+
     override suspend fun resolvePlayback(sourceId: Long, url: String): ResolvedStream? {
-        val source = sources.get(sourceId) ?: return ResolvedStream(url)
-        if (source.type != SourceType.STREMIO || !isStremioStreamEndpoint(url)) {
-            return ResolvedStream(url, userAgent = source.userAgent)
+        // Credential-freie Platzhalter (c0re://source/...) werden erst hier mit den Zugangsdaten aufgelöst; die
+        // Platzhalter-URL bleibt als persistentUrl für Fortschritt/Download-Index erhalten.
+        val placeholder = SourceUrls.isPlaceholder(url)
+        val persistent = url.takeIf { placeholder }
+        val realUrl = if (placeholder) urlResolver.resolveOrNull(url) ?: return null else url
+        val effectiveSourceId = if (placeholder) SourceUrls.parse(url)?.sourceId ?: sourceId else sourceId
+        val source = sources.get(effectiveSourceId)?.let { secureStorage.fullSource(it) } ?: return ResolvedStream(realUrl, persistentUrl = persistent)
+        if (source.type != SourceType.STREMIO || !isStremioStreamEndpoint(realUrl)) {
+            return ResolvedStream(realUrl, userAgent = source.userAgent, persistentUrl = persistent)
         }
         val (base, type, id) = parseStremioStreamUrl(url) ?: return null
         val streams = stremio.getStreams(base, type, id).getOrNull() ?: return null

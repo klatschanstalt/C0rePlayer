@@ -68,7 +68,7 @@ internal fun SourceCard(
                 series.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_series, it, it) },
                 programs.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_count_programs, it, it) },
             ).joinToString(" · ").ifEmpty { stringResource(R.string.settings_sync_nothing_found) } +
-                warnings.firstOrNull()?.let { "\n$it" }.orEmpty()
+                warnings.firstOrNull()?.let { "\n" + syncWarningText(it) }.orEmpty()
         }
         lastSyncedAt != null -> stringResource(R.string.settings_last_synced, LocalizedTimeFormat.format(syncedFormat, lastSyncedAt))
         else -> stringResource(R.string.settings_never_synced)
@@ -100,7 +100,7 @@ internal fun SourceCard(
             )
         }
         if (failed != null) {
-            InfoNote(stringResource(R.string.settings_sync_error, failed.message), Modifier.padding(top = C0reTheme.spacing.m))
+            InfoNote(stringResource(R.string.settings_sync_error, syncFailureText(failed)), Modifier.padding(top = C0reTheme.spacing.m))
         }
         if (finished != null) ImportChips(finished.report)
         Row(Modifier.fillMaxWidth().padding(top = C0reTheme.spacing.s), horizontalArrangement = Arrangement.End) {

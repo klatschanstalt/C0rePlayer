@@ -45,7 +45,7 @@ import com.c0replayer.core.database.fts.FtsSchema
         ProfileEntity::class,
         FavoriteEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class C0reDatabase : RoomDatabase() {
@@ -145,7 +145,18 @@ abstract class C0reDatabase : RoomDatabase() {
             }
         }
 
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        /**
+         * v6 (Audit CP-01): keine Zugangsdaten/Tokens mehr in Room. Stream-/Bild-URLs von Xtream, Plex, Jellyfin und
+         * Emby werden in `c0re://source/...`-Platzhalter umgeschrieben (channels, vod_items, episodes,
+         * watch_progress, downloads). Schema unverändert; IDs/contentKeys bleiben stabil.
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                CredentialUrlMigration.run(db)
+            }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 
         /** Stellt das Standardprofil sicher (Neuinstallation legt Tabellen ohne Migration an). Idempotent. */
         val PROFILE_CALLBACK = object : Callback() {

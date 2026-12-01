@@ -78,4 +78,55 @@ class SourceTransferTest {
         assertThat(SourceTransfer.normalizeCode("abcd-efgh jkmn")).isEqualTo("ABCDEFGHJKMN")
         assertThat(SourceTransfer.formatCode("ABCDEFGHJKMN")).isEqualTo("ABCD-EFGH-JKMN")
     }
+
+    private fun plainUrl(src: SourceConfig): String {
+        val r = SourceTransfer.decode(SourceTransfer.encode(src, null, includeCredentials = false)) as SourceTransfer.DecodeResult.Success
+        return r.transferred.source.url
+    }
+
+    @Test
+    fun structuredTypesShareOnlyBaseWithoutPathTokens() {
+        val x = source.copy(url = "https://u:p@tv.example.invalid:8080/aB3dE5gH7jK9mN1pQ3/live?x=1#f")
+        assertThat(plainUrl(x)).isEqualTo("https://tv.example.invalid:8080")
+        assertThat(plainUrl(source.copy(type = SourceType.PLEX, url = "https://plex.example.invalid:32400/token/abc"))).isEqualTo("https://plex.example.invalid:32400")
+        assertThat(plainUrl(source.copy(type = SourceType.JELLYFIN, url = "https://jf.example.invalid/jellyfin"))).isEqualTo("https://jf.example.invalid/jellyfin")
+    }
+
+    @Test
+    fun ipv6AndPortsAreKept() {
+        assertThat(plainUrl(source.copy(url = "http://[2001:db8::1]:8096/base?api_key=1"))).isEqualTo("http://[2001:db8::1]:8096/base")
+    }
+
+    @Test
+    fun suspiciousPathsBlockPlainForUnstructuredTypes() {
+        val m3u = source.copy(type = SourceType.M3U, epgUrl = null)
+        listOf(
+            "https://h.example.invalid/get.php?username=a&password=b",
+            "https://h.example.invalid/a1b2c3d4e5f6a7b8c9d0/list.m3u",
+            "https://h.example.invalid/live/user/pass/1.ts",
+            "https://h.example.invalid/token/list.m3u",
+            "https://h.example.invalid/YWJjZGVmZ2hpamtsbW5vcA%3D%3D/list.m3u",
+            "not a url",
+        ).forEach { u ->
+            val src = m3u.copy(url = u)
+            assertThat(SourceTransfer.isPlainShareAllowed(src)).isFalse()
+            runCatching { SourceTransfer.encode(src, null, includeCredentials = false) }
+                .also { assertThat(it.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java) }
+        }
+    }
+
+    @Test
+    fun harmlessUnstructuredUrlStaysPlain() {
+        val m3u = source.copy(type = SourceType.M3U, url = "https://h.example.invalid:8443/playlists/main.m3u?x=1", epgUrl = null)
+        assertThat(SourceTransfer.isPlainShareAllowed(m3u)).isTrue()
+        assertThat(plainUrl(m3u)).isEqualTo("https://h.example.invalid:8443/playlists/main.m3u")
+        assertThat(SourceTransfer.isPlainShareAllowed(m3u.copy(epgUrl = "https://e.example.invalid/auth/x.xml"))).isFalse()
+    }
+
+    @Test
+    fun suspiciousEpgIsDroppedForStructuredTypes() {
+        val x = source.copy(epgUrl = "https://e.example.invalid/key/x.xml")
+        val r = SourceTransfer.decode(SourceTransfer.encode(x, null, includeCredentials = false)) as SourceTransfer.DecodeResult.Success
+        assertThat(r.transferred.source.epgUrl).isNull()
+    }
 }

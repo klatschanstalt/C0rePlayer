@@ -118,7 +118,8 @@ class MediaBrowserClientTest {
         assertThat(movie.durationSec).isEqualTo(7200L)
         assertThat(movie.addedAt).isEqualTo(1_682_942_400_123L)
         assertThat(movie.posterUrl).isEqualTo("${server.baseUrl()}Items/m1/Images/Primary?tag=tag1")
-        assertThat(movie.streamUrl).isEqualTo("${server.baseUrl()}Videos/m1/stream?static=true&api_key=jf-token")
+        assertThat(movie.streamUrl).isEqualTo("c0re://source/3/path/Videos/m1/stream?static=true")
+        assertThat(movie.streamUrl).doesNotContain("jf-token")
         assertThat(mapped[1].kind).isEqualTo(ContentKind.SERIES)
         assertThat(mapped[1].addedAt).isEqualTo(1_682_942_400_000L)
     }

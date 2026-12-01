@@ -7,6 +7,10 @@ import com.c0replayer.core.data.sync.PlaylistImporter
 import com.c0replayer.core.data.sync.SourceSessions
 import com.c0replayer.core.data.sync.SourceSyncRepository
 import com.c0replayer.core.data.sync.SyncStatus
+import com.c0replayer.core.data.sync.SyncArea
+import com.c0replayer.core.data.sync.SyncFailureKind
+import com.c0replayer.core.data.sync.SyncWarning
+import com.c0replayer.core.data.sync.SyncWarningCode
 import com.c0replayer.core.database.C0reDatabase
 import com.c0replayer.core.database.repository.SourceRepository
 import com.c0replayer.core.datastore.SecureStorage
@@ -34,6 +38,7 @@ import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -54,6 +59,9 @@ class SourceSyncRepositoryTest {
     private var xtreamAuth = 1
     private var xtreamStatus = 200
 
+    /** Ersetzt die Antwort fuer `/list.m3u` (HTML-Fehlerseite, Abbruch, leere Playlist ...). */
+    private var m3uOverride: (() -> MockResponse)? = null
+
     /** Überschreibt einzelne Xtream-Aktionen (z. B. Fehler oder `{}` für `get_vod_streams`). */
     private val xtreamOverrides = mutableMapOf<String, () -> MockResponse>()
 
@@ -64,7 +72,7 @@ class SourceSyncRepositoryTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.requestUrl!!.encodedPath
                 return when {
-                    path == "/list.m3u" -> MockResponse().setBody(playlist())
+                    path == "/list.m3u" -> m3uOverride?.invoke() ?: MockResponse().setBody(playlist())
                     path == "/epg.xml" || path == "/xmltv.php" -> MockResponse().setBody(xmltv())
                     path == "/player_api.php" -> xtream(request.requestUrl!!.queryParameter("action"))
                     else -> MockResponse().setResponseCode(404)
@@ -132,6 +140,7 @@ class SourceSyncRepositoryTest {
             database = db,
             sources = sources,
             preferences = prefs,
+            secureStorage = secure,
             sessions = SourceSessions(secure, mediaBrowser),
             http = HttpStreams(okHttp),
             playlistImporter = PlaylistImporter(db, M3uParser()),
@@ -197,12 +206,20 @@ class SourceSyncRepositoryTest {
         val sport = db.channelDao().observeVisible().first().first { it.name == "Sport 1" }
         assertThat(sport.catchupType).isEqualTo(CatchupType.XTREAM)
         assertThat(sport.catchupDays).isEqualTo(3)
-        assertThat(sport.streamUrl).endsWith("/live/user/pass/101.ts")
+        assertThat(sport.streamUrl).isEqualTo("c0re://source/$id/live/101.ts")
 
         val movie = db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first().single()
         assertThat(movie.tmdbId).isEqualTo(603L)
         val series = db.vodDao().observeRecentlyAdded(ContentKind.SERIES).first().single()
         assertThat(series.tmdbId).isEqualTo(1399L)
+
+        // CP-01: nach dem Sync stehen keine Zugangsdaten mehr in Room (Sender, Filme, Serien)
+        val stored = db.channelDao().observeVisible().first().map { it.streamUrl } + listOfNotNull(movie.streamUrl, series.streamUrl)
+        assertThat(stored).isNotEmpty()
+        stored.forEach { url ->
+            assertThat(url).startsWith("c0re://source/$id/")
+            assertThat(url).doesNotContain("pass")
+        }
         assertThat(db.categoryDao().observeByKind(ContentKind.LIVE).first().map { it.name }).containsExactly("Sport")
     }
 
@@ -221,7 +238,7 @@ class SourceSyncRepositoryTest {
         assertThat(report.channels).isEqualTo(1)
         assertThat(report.failed).isEqualTo(2)
         assertThat(report.skipped).isEqualTo(0)
-        assertThat(report.warnings.any { it.startsWith("Live-TV") }).isTrue()
+        assertThat(report.warnings.any { it.code == SyncWarningCode.SKIPPED_ENTRIES && it.area == SyncArea.LIVE }).isTrue()
     }
 
     @Test
@@ -234,8 +251,8 @@ class SourceSyncRepositoryTest {
         assertThat(repo.sync(id)).isFalse()
         val failed = repo.status.value as SyncStatus.Failed
         assertThat(failed.sourceId).isEqualTo(id)
-        assertThat(failed.message).isNotEmpty()
-        assertThat(failed.message).doesNotContain("falsch") // Passwort darf nie in Fehlermeldungen landen
+        assertThat(failed.kind).isEqualTo(SyncFailureKind.UNAUTHORIZED)
+        assertThat(failed.detail.orEmpty()).doesNotContain("falsch") // Passwort darf nie in Fehlermeldungen landen
         assertThat(db.channelDao().countBySource(id)).isEqualTo(0)
     }
 
@@ -271,8 +288,8 @@ class SourceSyncRepositoryTest {
         assertThat(repo.sync(id)).isTrue()
 
         val report = (repo.status.value as SyncStatus.Finished).report
-        assertThat(report.warnings.any { it.startsWith("Filme") }).isTrue()
-        assertThat(report.warnings.any { it.startsWith("Serien") }).isTrue()
+        assertThat(report.warnings.any { it.code == SyncWarningCode.AREA_FAILED && it.area == SyncArea.MOVIES }).isTrue()
+        assertThat(report.warnings.any { it.code == SyncWarningCode.AREA_FAILED && it.area == SyncArea.SERIES }).isTrue()
         assertThat(db.channelDao().countBySource(id)).isEqualTo(2)
         assertThat(db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first().map { it.title }).containsExactly("Matrix")
         assertThat(db.vodDao().observeRecentlyAdded(ContentKind.SERIES).first().map { it.title }).containsExactly("Eine Serie")
@@ -298,20 +315,22 @@ class SourceSyncRepositoryTest {
 
         assertThat(repo.sync(id)).isTrue()
         val report = (repo.status.value as SyncStatus.Finished).report
-        assertThat(report.warnings.any { it.startsWith("Live-TV") }).isTrue()
+        assertThat(report.warnings.any { it.code == SyncWarningCode.AREA_FAILED && it.area == SyncArea.LIVE }).isTrue()
         assertThat(db.channelDao().countBySource(id)).isEqualTo(2)
         assertThat(db.categoryDao().observeByKind(ContentKind.LIVE).first().map { it.name }).containsExactly("Sport")
     }
 
     @Test
-    fun xtreamResync_realEmptyArray_removesStaleMovies() = runTest {
+    fun xtreamResync_emptyArrayForPopulatedSource_keepsMoviesWithWarning() = runTest {
         val (repo, id) = syncedXtreamSource()
         xtreamOverrides["get_vod_streams"] = { jsonBody("[]") }
 
         assertThat(repo.sync(id)).isTrue()
-        assertThat(db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first()).isEmpty()
+        // CP-04: 0 Eintraege bei bisher bestueckter Quelle leeren die Bibliothek nicht.
+        assertThat(db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first()).hasSize(1)
         assertThat(db.vodDao().observeRecentlyAdded(ContentKind.SERIES).first()).hasSize(1)
         assertThat(db.channelDao().countBySource(id)).isEqualTo(2)
+        assertThat((repo.status.value as SyncStatus.Finished).report.warnings).contains(SyncWarning(SyncWarningCode.EMPTY_RESPONSE_KEPT))
     }
 
     @Test
@@ -331,7 +350,101 @@ class SourceSyncRepositoryTest {
 
         val report = (repo.status.value as SyncStatus.Finished).report
         assertThat(report.movies).isEqualTo(2)
-        assertThat(report.warnings).contains("Filme: 3 fehlerhafte Einträge übersprungen")
+        assertThat(report.warnings).contains(SyncWarning(SyncWarningCode.SKIPPED_ENTRIES, area = SyncArea.MOVIES, count = 3))
         assertThat(db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first().map { it.title }).containsExactly("Matrix", "Matrix 2")
+    }
+
+    // ------------------------------------------------------------ CP-04 / CP-01 (M3U)
+
+    private suspend fun syncedM3uSource(repo: SourceSyncRepository, sources: SourceRepository): Long {
+        val id = sources.add(SourceConfig(name = "Playlist", type = SourceType.M3U, url = server.url("/list.m3u").toString()))
+        assertThat(repo.sync(id)).isTrue()
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(3)
+        return id
+    }
+
+    @Test
+    fun m3uResync_httpOkHtmlErrorPage_keepsLibraryAndFails() = runTest {
+        val (repo, sources, _) = repository()
+        val id = syncedM3uSource(repo, sources)
+        m3uOverride = { MockResponse().setBody("<!DOCTYPE html><html><body>Fehler</body></html>").setHeader("Content-Type", "text/html") }
+
+        assertThat(repo.sync(id)).isFalse()
+
+        assertThat((repo.status.value as SyncStatus.Failed).kind).isEqualTo(SyncFailureKind.NOT_A_PLAYLIST)
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(3)
+        assertThat(db.vodDao().countBySource(id)).isEqualTo(1)
+    }
+
+    @Test
+    fun m3uResync_streamAbortedMidway_rollsBackPartialImport() = runTest {
+        val (repo, sources, _) = repository()
+        val id = syncedM3uSource(repo, sources)
+        val big = buildString {
+            appendLine("#EXTM3U")
+            for (i in 0 until 6_000) {
+                appendLine("#EXTINF:-1,Neu $i")
+                appendLine("https://stream.example.invalid/neu/$i.ts")
+            }
+        }
+        m3uOverride = { MockResponse().setBody(big).setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY) }
+
+        assertThat(repo.sync(id)).isFalse()
+
+        // Weder Teilbestand der neuen Playlist noch Verlust des alten Bestands.
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(3)
+        assertThat(db.channelDao().observeVisible().first().map { it.name }).doesNotContain("Neu 0")
+    }
+
+    @Test
+    fun m3uResync_emptyPlaylistForPopulatedSource_keepsLibrary() = runTest {
+        val (repo, sources, _) = repository()
+        val id = syncedM3uSource(repo, sources)
+        m3uOverride = { MockResponse().setBody("#EXTM3U\n") }
+
+        assertThat(repo.sync(id)).isFalse()
+
+        assertThat((repo.status.value as SyncStatus.Failed).kind).isEqualTo(SyncFailureKind.EMPTY_PLAYLIST_KEPT)
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(3)
+    }
+
+    @Test
+    fun m3uSync_validEmptyPlaylistForNewSource_succeeds() = runTest {
+        val (repo, sources, _) = repository()
+        m3uOverride = { MockResponse().setBody("#EXTM3U\n") }
+        val id = sources.add(SourceConfig(name = "Leer", type = SourceType.M3U, url = server.url("/list.m3u").toString()))
+
+        assertThat(repo.sync(id)).isTrue()
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(0)
+    }
+
+    @Test
+    fun m3uSync_missingHeaderWithValidEntries_importsWithWarning() = runTest {
+        val (repo, sources, _) = repository()
+        m3uOverride = { MockResponse().setBody("#EXTINF:-1,Ohne Kopf\nhttps://stream.example.invalid/live/9.ts\n") }
+        val id = sources.add(SourceConfig(name = "Kopflos", type = SourceType.M3U, url = server.url("/list.m3u").toString()))
+
+        assertThat(repo.sync(id)).isTrue()
+
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(1)
+        assertThat((repo.status.value as SyncStatus.Finished).report.warnings).contains(SyncWarning(SyncWarningCode.PLAYLIST_NO_HEADER))
+    }
+
+    @Test
+    fun m3uSync_success_replacesLibraryAndStripsEmbeddedCredentials() = runTest {
+        val (repo, sources, secure) = repository()
+        val id = syncedM3uSource(repo, sources)
+        playlistChannels = 1
+        now += 60_000
+        assertThat(repo.sync(id)).isTrue()
+        assertThat(db.channelDao().countBySource(id)).isEqualTo(1)
+
+        val movie = db.vodDao().getPage(ContentKind.MOVIE, 10, 0).single()
+        assertThat(movie.streamUrl).startsWith("c0re://source/$id/m3u/https/")
+        assertThat(movie.streamUrl).doesNotContain("/u/p/")
+        assertThat(movie.remoteId).doesNotContain("/u/p/")
+        val creds = secure.credentials(id)!!
+        assertThat(creds.userId).isEqualTo("u")
+        assertThat(creds.password).isEqualTo("p")
     }
 }

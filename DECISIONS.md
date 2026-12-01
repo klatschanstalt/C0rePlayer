@@ -132,3 +132,11 @@ Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenst
 - **Lokales Netz:** Manifest `ACCESS_LOCAL_NETWORK`; reine Logik in `core:common` (`LocalNetworkAddress`, `LocalNetworkPolicy`, Schnittstelle `LocalNetworkGate`), Activity-gebundener `LocalNetworkPermissionController` in `:app-mobile` (Erklaer-/Hinweisdialog, auf API < 37 immer gewaehrt). Abfrage vor Test/Speichern/Sync lokaler Quellen und vor dem Start lokaler/Multicast-Streams; Timeout/EPERM bei lokalem Ziel wird als „Zugriff auf lokales Netzwerk nicht erlaubt“ gemeldet. Statuszeile in Einstellungen > Quellen. Multicast weiter mit `MulticastLock`.
 - **Background-Audio:** Wiedergabe startet nur aus der sichtbaren Activity; Erinnerungen zeigen nur Benachrichtigungen.
 - **Geprueft ohne Aenderung:** Widget (keine Bitmaps), Reflection/Native (keine Schreibzugriffe auf static final, kein `System.load`), Orientierung/Resizability (keine Sperren), Teilen (nur `EXTRA_TEXT`, keine URIs), Suchfeld (fordert Fokus aktiv an), Certificate Transparency (nur System-CAs).
+
+## 2026-12-01 · Härtung nach Repository-Audit (v2.4.0)
+- Platzhalter-Schema `c0re://source/{id}/…` statt URLs mit Zugangsdaten; Auflösung zentral im StreamUrlResolver; IDs bleiben stabil (StableId hängt nicht an der URL).
+- Vollständige Quellen-URLs nur im verschlüsselten SecureStorage, Room hält bereinigte Anzeige-URLs; Backup enthält Voll-URLs nur im passwortverschlüsselten Payload.
+- Redirect-Regeln als Application-Interceptor im Basis-Client (gilt für alle OkHttp-Nutzer inkl. Media3/Coil).
+- Sync-Aktivierung transaktional; leere Antworten behalten den Bestand (lieber veraltete als verlorene Bibliothek).
+- Restore: verschlüsselter Snapshot + Marker, Rollback in NonCancellable, Recovery beim Start.
+- Offen aus dem Audit: CP-06 (FFmpeg-Pinning) → Paket 13, CP-07/CP-08 (Release-Gate, Tag-/Signaturprüfung) → Paket 14, CP-09 Gerätetests durch den Nutzer.

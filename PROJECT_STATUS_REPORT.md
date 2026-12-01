@@ -1,11 +1,12 @@
 # PROJECT STATUS REPORT
 
-Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-11-30, Release-Kandidat v2.0.0 (Paket 12, PR #17).
+Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-12-01, `main` = v2.3.0 (`versionCode 9`, Android 17 / targetSdk 37, PR #35). Änderungen auf offenen Branches gelten erst nach grüner CI.
 
 ## Release
 | Version | Status | Verifikation |
 |---|---|---|
-| v2.0.0 | Kandidat (`versionCode 3`) | CI grün (Paket 12); Release nach Tag durch Nutzer |
+| v2.3.0 | aktueller Stand auf `main` (`versionCode 9`) | CI grün (PR #35); Release/Tag nur durch den Nutzer |
+| v2.0.0 | Vorgänger | CI grün (Paket 12) |
 | v1.0.1 | Vorgänger | CI grün; signierte APK `versionCode 2`, Zertifikat SHA-256 `6392…d374` identisch mit v1.0.0; Download HTTP 200 |
 
 ## Gerätetests (durch Nutzer)
@@ -14,7 +15,7 @@ Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-11-30, Release-Kan
 | Xiaomi 25028RN03Y | 15 (API 35) | Installation, Quellen-Import, Listen/Details ok; Wiedergabe Film/Serie/Live ok (diag-2-Build mit Fix aus v1.0.1) |
 
 ## Tests (CI, `testDebugUnitTest`)
-37 Testklassen in 11 Modulen, alle grün (CI-Lauf zu PR #3). Keine instrumentierten, UI- oder Screenshot-Tests.
+112 JVM-Testklassen (`src/test`, inkl. Robolectric) sowie 16 Dateien mit Compose-UI-Tests (Robolectric) und Roborazzi-Screenshots; keine instrumentierten Tests (`androidTest`). Grün auf `main` laut CI zu PR #35; neue Branches erst nach eigenem CI-Lauf.
 
 ## Toolchain (auf `main`)
 Gradle 9.9.3 · AGP 9.5.3 · Kotlin 2.4.21 · KSP 2.3.14 · Compose BOM 2026.11.01 · Media3 1.11.1 · Room 2.8.5 · Hilt 2.60.1 · OkHttp 5.5.1 · compileSdk 37.2 · targetSdk 36 · minSdk 29. Lint in CI (Baseline: 2 Fehler, 7 Warnungen, 1 Hinweis – Altlasten).
@@ -38,7 +39,7 @@ Offen: Favoriten global statt pro Profil; Widget aktualisiert nur bei geöffnete
 ## Paket 9 – Quellen & Datenpflege (Branch `feat/data-sources`, CI-Läufe 46351733395 und 46353015382 grün)
 M3U-Encoding-Erkennung (BOM UTF-8/16, Fallback Windows-1252), XMLTV `encoding=` + `.xz`, Importbericht (übersprungen/Duplikate), Duplikaterkennung pro Import, Profile inkl. Kinderprofil (DB v3, Migrationstest v2→v3; Filter in Live-TV, VOD, Home, Suche), verschlüsseltes Backup (PBKDF2 210k + AES-256-GCM) mit Export/Import über SAF.
 Nachgezogen (#13, CI 46356064061): Fortschritt pro Profil (DB v4, Migrationstest v3→v4), Kinderprofil in Kategorie-Editor, VOD-Detail, Downloads; Profil löschen entfernt dessen Fortschritt.
-Offen: `failed`-Zähler noch ungenutzt; Backup enthält keine PIN/OpenSubtitles/Trakt-Zugänge/Fortschritt (Jellyfin/Emby melden sich neu an); Duplikat-Set hält URLs im RAM. Gerätetest ausstehend.
+Offen: `failed`-Zähler noch ungenutzt; Backup enthält keine PIN/OpenSubtitles/Trakt-Zugänge/Fortschritt (Jellyfin/Emby melden sich neu an; Umfang wird im Restore-Dialog angezeigt); Duplikat-Set hält URLs im RAM. Gerätetest ausstehend.
 
 ## Paket 8 – Premium-Player (Branch `feat/premium-player`, CI-Lauf 46347274873 grün)
 Videoqualitätsauswahl (Auto/manuell), Wiedergabegeschwindigkeit, Sleep-Timer (Minuten / Ende des Titels), Pinch-Zoom, Smart-Zapping (letzter Kanal, Zap-Vorschau), PiP-RemoteActions, Einstellung für Hintergrundwiedergabe.
@@ -50,6 +51,9 @@ Nicht verifiziert: echte Geräte (Foldables, TV-Hardware, D-Pad-Bedienung), echt
 
 ## Wartung v2.0.1 (CI 46473486537 grün; Profil-Generierung 46473107182 grün)
 Favoriten pro Profil (DB v5), 19 Compose-UI-Tests (Paket-5-Abnahme nun erfüllt), Baseline-Profil-Generierung auf CI. Gerätetests offen.
+
+## v2.4.0 – Härtung nach Repository-Audit (CI 46572996667, 46573874586 grün)
+Audit-Befunde CP-01 bis CP-05 und CP-10 umgesetzt (siehe CHANGELOG/DECISIONS). Offen: CP-06 (Paket 13), CP-07/08 (Paket 14), CP-09 Gerätetests (Upgrade aus alten APKs, Xiaomi Android 15, Android TV, Foldable).
 
 ## v2.3.0 – Android 17 (CI 46568534150 grün)
 targetSdk 37; Berechtigung „Lokales Netzwerk“ mit Erklärung, Status in den Einstellungen. Übrige Android-17-Änderungen geprüft, ohne Handlungsbedarf. Gerätetest auf Android 17 offen (Berechtigungsdialog, Heimnetz, Multicast, Tablet-Hochformat).
