@@ -5,6 +5,8 @@
     <string name="recording_channel_name">Aufnahmen</string>
     <string name="recording_channel_description">Zeigt laufende Aufnahmen an</string>
     <string name="recording_preparing">Aufnahme wird gestartet …</string>
+    <string name="recording_timeout_title">Aufnahme beendet</string>
+    <string name="recording_timeout_text">Das System-Zeitlimit für Hintergrund-Datenübertragung wurde erreicht. Die Aufnahme wurde bis hierhin gespeichert.</string>
     <string name="recording_stop_all">Alle stoppen</string>
     <plurals name="recording_active">
         <item quantity="one">Aufnahme läuft</item>

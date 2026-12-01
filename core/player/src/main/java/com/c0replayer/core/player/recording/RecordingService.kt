@@ -24,6 +24,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -42,6 +43,7 @@ class RecordingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val jobs = mutableMapOf<String, Job>()
     private val titles = mutableMapOf<String, String>()
+    private var timedOut = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -57,6 +59,41 @@ class RecordingService : Service() {
             else -> stopIfIdle()
         }
         return START_NOT_STICKY
+    }
+
+    /**
+     * Android 15+: dataSync-Zeitlimit erreicht. Alle Aufnahmen laufen über denselben Pfad wie "Alle stoppen"
+     * (Abbruch, dann Finalisierung in `finally`), der Nutzer wird benachrichtigt. Ein Watchdog beendet den
+     * Dienst spätestens nach kurzer Zeit, damit das System keine RemoteServiceException auslöst.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        timedOut = true
+        val hadJobs = jobs.isNotEmpty()
+        jobs.values.toList().forEach { it.cancel() }
+        if (hadJobs) notifyTimeout()
+        scope.launch {
+            delay(TIMEOUT_WATCHDOG_MS)
+            ServiceCompat.stopForeground(this@RecordingService, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            stopSelf(startId)
+        }
+        if (!hadJobs) {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            stopSelf(startId)
+        }
+    }
+
+    private fun notifyTimeout() {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        buildNotification() // stellt sicher, dass der Kanal existiert
+        manager.notify(
+            TIMEOUT_NOTIFICATION_ID,
+            NotificationCompat.Builder(this, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.presence_video_online)
+                .setContentTitle(getString(R.string.recording_timeout_title))
+                .setContentText(getString(R.string.recording_timeout_text))
+                .setAutoCancel(true)
+                .build(),
+        )
     }
 
     private fun launchRecording(request: RecordingRequest) {
@@ -92,7 +129,9 @@ class RecordingService : Service() {
                     } else {
                         status
                     }
-                    store.finish(recording, finalStatus, container, error)
+                    // Eigene Fehlerursachen (z. B. geschützter Stream) haben Vorrang vor dem Timeout-Hinweis.
+                    val finalError = error ?: if (timedOut) getString(R.string.recording_timeout_text) else null
+                    store.finish(recording, finalStatus, container, finalError)
                     controller.onFinished(request.channelId, recording.id)
                     jobs.remove(recording.id)
                     titles.remove(recording.id)
@@ -158,6 +197,8 @@ class RecordingService : Service() {
         private const val EXTRA_END = "end"
         private const val CHANNEL_ID = "c0re_recordings"
         private const val NOTIFICATION_ID = 4301
+        private const val TIMEOUT_NOTIFICATION_ID = 4302
+        private const val TIMEOUT_WATCHDOG_MS = 3_000L
         private const val BUFFER_SIZE = 256 * 1024
         private const val MAX_ERROR_LENGTH = 200
 
