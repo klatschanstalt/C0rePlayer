@@ -41,6 +41,7 @@
             android:launchMode="singleTask"
             android:resizeableActivity="true"
             android:supportsPictureInPicture="true"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.C0re.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -82,10 +82,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var pipController: PipController
 
-    /** Sender-ID aus einer Erinnerungs-Benachrichtigung, die beim nächsten Frame geöffnet wird. */
-    private var pendingChannelId by mutableStateOf<Long?>(null)
-
-    /** Geparster Deep Link (`c0replayer://…`), der nach der Zugriffsprüfung geöffnet wird. */
+    /** Geparster Deep Link (`c0replayer://…`) oder Sender aus einer Erinnerung, nach der Zugriffsprüfung geöffnet. */
     private var pendingDeepLink by mutableStateOf<DeepLink?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -96,9 +93,11 @@ class MainActivity : ComponentActivity() {
         val localNetworkLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { localNetwork.onPermissionResult(it) }
         localNetwork.attach { localNetworkLauncher.launch(LocalNetworkPolicy.PERMISSION) }
         enableEdgeToEdge()
-        handleIntent(intent)
         // Nur beim echten Start; nach Prozess-/Konfigurationswiederherstellung nicht erneut navigieren.
-        if (savedInstanceState == null) handleDeepLink(intent)
+        if (savedInstanceState == null) {
+            handleIntent(intent)
+            handleDeepLink(intent)
+        }
         launcherIntegration.start(lifecycleScope)
         if (savedInstanceState == null) pendingCrashReport = crashReports.read()
         pipController = PipController(this, pipState, playerManager) { preferences.playerSettings.first().autoEnterPip }
@@ -110,12 +109,6 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(Unit) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && prefs.remindersEnabled) {
                     notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
-            }
-            LaunchedEffect(pendingChannelId) {
-                pendingChannelId?.let {
-                    navController.navigate(PlayerRoute(channelId = it))
-                    pendingChannelId = null
                 }
             }
             LaunchedEffect(pendingDeepLink) {
@@ -210,7 +203,9 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent?.action == ReminderWorker.ACTION_PLAY_CHANNEL) {
-            intent.getLongExtra(ReminderWorker.EXTRA_CHANNEL_ID, 0).takeIf { it > 0 }?.let { pendingChannelId = it }
+            // Erinnerungen laufen wie Deep Links durch DeepLinkGate (Kindersicherung/PIN, Profilfilter): MainActivity ist
+            // exportiert, die Aktion könnte also auch von fremden Apps kommen.
+            intent.getLongExtra(ReminderWorker.EXTRA_CHANNEL_ID, 0).takeIf { it > 0 }?.let { pendingDeepLink = DeepLink.Channel(it) }
         }
     }
 }
