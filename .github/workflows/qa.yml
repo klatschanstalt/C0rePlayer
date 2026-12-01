@@ -13,6 +13,7 @@ on:
       - 'gradle/libs.versions.toml'
       - 'scripts/device-journeys.sh'
       - 'scripts/ui_find.py'
+      - 'scripts/trace_summary.py'
 
 permissions:
   contents: read
@@ -178,6 +179,12 @@ jobs:
           profile: ${{ matrix.profile }}
           disable-animations: true
           script: bash scripts/device-journeys.sh ${{ matrix.journey }} "$(ls app-mobile/build/outputs/apk/${{ matrix.variant }}/benchmark/*.apk | head -1)" journey-results/${{ matrix.journey }}
+
+      - name: Perfetto-Trace auswerten (android-profiler-Triage)
+        if: always() && matrix.journey == 'phone'
+        run: |
+          pip install --quiet perfetto
+          python3 scripts/trace_summary.py journey-results/phone/c0re.pftrace >> journey-results/phone/journey.md || echo "Trace-Auswertung fehlgeschlagen" >> journey-results/phone/journey.md
 
       - name: Journey-Bericht
         if: always()
