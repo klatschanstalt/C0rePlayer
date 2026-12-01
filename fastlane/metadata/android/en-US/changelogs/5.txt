@@ -1,0 +1,3 @@
+• Generated baseline profile: cold start 5.9 % faster
+• Dependencies updated
+• Baseline profile generation verified in CI

@@ -1,0 +1,54 @@
+name: Fastlane-Bilder
+
+# Erzeugt Store-Bilder aus den Roborazzi-Screenshots eines CI-Laufs.
+# Committet nichts: das Ergebnis liegt als Artefakt 'fastlane-images' bereit.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'ID eines CI-Laufs mit Artefakt design-screenshots'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Tests der Skripte
+        run: python -m unittest discover -s scripts/fastlane
+
+      - name: Screenshots laden
+        uses: actions/download-artifact@v5
+        with:
+          name: design-screenshots
+          path: shots
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Pillow installieren
+        run: pip install pillow
+
+      - name: Bilder rendern
+        run: |
+          mkdir -p out/de-DE out/en-US
+          python scripts/fastlane/render_assets.py --screenshots shots --out out/en-US
+          cp -r out/en-US/images out/de-DE/images
+
+      - name: Upload fastlane-images
+        uses: actions/upload-artifact@v7
+        with:
+          name: fastlane-images
+          path: out
+          retention-days: 30
+          if-no-files-found: error

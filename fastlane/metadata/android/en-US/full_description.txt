@@ -1,0 +1,39 @@
+C0rePlayer is a free, ad-free player for IPTV playlists and media servers on Android phones, tablets, foldables and Android TV (one app for all devices).
+
+IMPORTANT NOTICE
+C0rePlayer contains no channels, playlists, movies, series or streams and does not provide any content itself. The app starts empty. You add only your own legal sources. DRM and copy protection are never bypassed.
+
+SOURCES
+• M3U/M3U8 playlists and Xtream Codes accounts
+• Plex, Jellyfin, Emby and Stremio add-ons
+• TV guide (EPG) via XMLTV with manual time offset
+• Automatic background sync with selectable interval
+
+LIVE TV
+• EPG grid with category management, favorites and reminders
+• Catch-up/timeshift where the source supports it
+• Recording of unprotected live streams
+
+MOVIES AND SERIES
+• Browser across all sources, detail views, seasons and episodes
+• Continue watching, offline downloads
+• Fast full-text search across channels, programs, movies and series
+
+PLAYBACK
+• Media3 player with gestures, audio track and subtitle selection, subtitle search with your own API key
+• Audio sync, playback speed, sleep timer
+• Picture-in-Picture, in-app mini player, multi-view with up to four streams
+• HDR, Dolby Vision and surround support where the device offers it
+• Automatic reconnect on network problems
+
+CONTROLS AND PRIVACY
+• Touch, D-pad, remote control and keyboard
+• Profiles including a kids profile with PIN
+• Credentials are stored encrypted; encrypted backup
+• No ads, no purchases, no account, no VPN client
+• Interface in German and English
+
+VARIANTS
+There are two variants with the same package ID and signature: play (with Google Cast and FFmpeg audio decoders) and foss (no Google services, no proprietary dependencies). Otherwise the feature set is the same.
+
+Open source under the MIT license.

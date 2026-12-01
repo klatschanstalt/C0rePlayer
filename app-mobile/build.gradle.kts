@@ -35,8 +35,8 @@ android {
 
     defaultConfig {
         applicationId = "com.c0replayer.mobile"
-        versionCode = 11
-        versionName = "2.5.0"
+        versionCode = 12
+        versionName = "2.6.0"
     }
 
     // Verteilungsvarianten (gleiche Paket-ID/Signatur, versionNameSuffix leer):
@@ -52,6 +52,15 @@ android {
             dimension = "distribution"
             buildConfigField("String", "DISTRIBUTION", "\"foss\"")
         }
+    }
+
+    // Play-Bundle (bundlePlayRelease): ABI- und Dichte-Splits fuer kleinere Downloads. Kein Sprach-Split,
+    // damit die In-App-Sprachwahl alle Ressourcen behaelt. Native Bibliotheken bleiben fuer 16-KB-Seiten
+    // unkomprimiert/ausgerichtet (AGP-Standard, geprueft durch scripts/check-16kb.sh).
+    bundle {
+        abi { enableSplit = true }
+        density { enableSplit = true }
+        language { enableSplit = false }
     }
 
     buildFeatures {

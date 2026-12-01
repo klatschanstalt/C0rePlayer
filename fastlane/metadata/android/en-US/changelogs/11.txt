@@ -1,0 +1,3 @@
+• Two variants with the same package ID and signature: play (Google Cast, FFmpeg audio decoders) and foss (no Google services)
+• CI verifies that foss contains no proprietary dependencies
+• FFmpeg extension built from a pinned commit; reusable build script for source builds
