@@ -197,12 +197,20 @@ class SourceSyncRepositoryTest {
         val sport = db.channelDao().observeVisible().first().first { it.name == "Sport 1" }
         assertThat(sport.catchupType).isEqualTo(CatchupType.XTREAM)
         assertThat(sport.catchupDays).isEqualTo(3)
-        assertThat(sport.streamUrl).endsWith("/live/user/pass/101.ts")
+        assertThat(sport.streamUrl).isEqualTo("c0re://source/$id/live/101.ts")
 
         val movie = db.vodDao().observeRecentlyAdded(ContentKind.MOVIE).first().single()
         assertThat(movie.tmdbId).isEqualTo(603L)
         val series = db.vodDao().observeRecentlyAdded(ContentKind.SERIES).first().single()
         assertThat(series.tmdbId).isEqualTo(1399L)
+
+        // CP-01: nach dem Sync stehen keine Zugangsdaten mehr in Room (Sender, Filme, Serien)
+        val stored = db.channelDao().observeVisible().first().map { it.streamUrl } + listOfNotNull(movie.streamUrl, series.streamUrl)
+        assertThat(stored).isNotEmpty()
+        stored.forEach { url ->
+            assertThat(url).startsWith("c0re://source/$id/")
+            assertThat(url).doesNotContain("pass")
+        }
         assertThat(db.categoryDao().observeByKind(ContentKind.LIVE).first().map { it.name }).containsExactly("Sport")
     }
 

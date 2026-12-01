@@ -6,6 +6,7 @@ import com.c0replayer.core.common.dispatchers.C0reDispatchers
 import com.c0replayer.core.common.dispatchers.Dispatcher
 import com.c0replayer.core.network.di.NetworkJson
 import com.c0replayer.core.network.http.HttpEngine
+import com.c0replayer.core.common.url.SourceUrls
 import com.c0replayer.core.network.http.ServerUrls
 import com.c0replayer.core.network.http.fail
 import com.c0replayer.core.network.http.safeNetworkCall
@@ -191,6 +192,10 @@ object MediaBrowserUrls {
             .addQueryParameter("api_key", session.accessToken)
             .build()
             .toString()
+
+    /** Credential-freie Platzhalter-URL des Direkt-Streams (Speicherung in Room); `api_key` ergänzt der `StreamUrlResolver`. */
+    fun storedStream(sourceId: Long, itemId: String): String =
+        SourceUrls.path(sourceId, "Videos/" + java.net.URLEncoder.encode(itemId, "UTF-8") + "/stream?static=true")
 
     /** Bild-URL (`Primary`, `Backdrop`, `Thumb`, `Logo`); Bilder sind ohne Token abrufbar. */
     fun image(session: MediaBrowserSession, itemId: String, type: String = "Primary", tag: String? = null, maxWidth: Int? = null): String {

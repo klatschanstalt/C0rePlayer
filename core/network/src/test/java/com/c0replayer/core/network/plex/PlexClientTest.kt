@@ -81,9 +81,9 @@ class PlexClientTest {
         assertThat(movie.genre).isEqualTo("Action, Drama")
         assertThat(movie.addedAt).isEqualTo(1_600_000_000_000L)
         assertThat(movie.containerExtension).isEqualTo("mkv")
-        assertThat(movie.streamUrl)
-            .isEqualTo("${server.baseUrl()}library/parts/555/1600000000/file.mkv?X-Plex-Token=plex-test-token")
-        assertThat(movie.posterUrl).isEqualTo("${server.baseUrl()}library/metadata/100/thumb/1?X-Plex-Token=plex-test-token")
+        assertThat(movie.streamUrl).isEqualTo("c0re://source/4/path/library/parts/555/1600000000/file.mkv")
+        assertThat(movie.posterUrl).isEqualTo("c0re://source/4/path/library/metadata/100/thumb/1")
+        assertThat(movie.posterUrl).doesNotContain("plex-test-token")
 
         val show = PlexMapper.toVodItem(page.items[1], 4L, plex)!!
         assertThat(show.kind).isEqualTo(ContentKind.SERIES)

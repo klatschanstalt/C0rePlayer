@@ -126,9 +126,93 @@ class MigrationTest {
     }
 
     @Test
-    fun migrateAll_from1To5() {
+    fun migrate5To6_replacesCredentialUrlsWithPlaceholdersAndKeepsKeys() {
+        helper.createDatabase(DB, 5).use { db ->
+            val sources = listOf(
+                Triple(1, "XTREAM", "http://panel.example.invalid:8080"),
+                Triple(2, "PLEX", "http://plex.example.invalid:32400"),
+                Triple(3, "JELLYFIN", "https://jf.example.invalid"),
+                Triple(4, "EMBY", "https://emby.example.invalid"),
+                Triple(5, "M3U", "https://list.example.invalid/list.m3u"),
+            )
+            for ((id, type, url) in sources) {
+                db.execSQL(
+                    "INSERT INTO sources (id, name, type, url, epgOffsetMinutes, enabled, sortOrder, createdAt) " +
+                        "VALUES ($id, 'S$id', '$type', '$url', 0, 1, 0, 0)",
+                )
+            }
+            db.execSQL("INSERT OR IGNORE INTO profiles (id, name, isKids) VALUES (1, 'Default', 0)")
+            fun channel(id: Int, sourceId: Int, url: String, logo: String?) = db.execSQL(
+                "INSERT INTO channels (id, sourceId, categoryId, remoteId, name, logoUrl, streamUrl, catchupType, catchupDays, " +
+                    "sortOrder, syncToken, isFavorite, favoriteOrder, isHidden) " +
+                    "VALUES ($id, $sourceId, 0, 'r$id', 'C$id', ${logo?.let { "'$it'" } ?: "NULL"}, '$url', 'NONE', 0, 0, 1, 0, 0, 0)",
+            )
+            channel(10, 1, "http://panel.example.invalid:8080/live/user/s3cret/101.ts", "http://img.example.invalid/live/a/b/c.png")
+            channel(11, 3, "https://jf.example.invalid/Videos/j1/stream?static=true&api_key=jf-token", "https://jf.example.invalid/Items/j1/Images/Primary?tag=t")
+            channel(12, 5, "http://host.example.invalid/live/u/p/7.ts", null) // M3U: unverändert
+            db.execSQL("INSERT INTO favorites (profileId, channelId, sortOrder) VALUES (1, 10, 0)")
+            fun vod(id: Int, sourceId: Int, kind: String, url: String?, poster: String?) = db.execSQL(
+                "INSERT INTO vod_items (id, sourceId, remoteId, kind, title, posterUrl, streamUrl, addedAt, syncToken) " +
+                    "VALUES ($id, $sourceId, 'r$id', '$kind', 'V$id', ${poster?.let { "'$it'" } ?: "NULL"}, ${url?.let { "'$it'" } ?: "NULL"}, 0, 1)",
+            )
+            vod(20, 1, "MOVIE", "http://panel.example.invalid:8080/movie/user/s3cret/55.mkv", null)
+            vod(21, 2, "MOVIE", "http://plex.example.invalid:32400/library/parts/5/1/file.mkv?X-Plex-Token=plex-token",
+                "http://plex.example.invalid:32400/library/metadata/1/thumb/2?X-Plex-Token=plex-token")
+            vod(22, 4, "MOVIE", "https://emby.example.invalid/Videos/e1/stream?static=true&api_key=emby-token", null)
+            vod(23, 1, "SERIES", null, null)
+            db.execSQL(
+                "INSERT INTO episodes (id, seriesId, sourceId, remoteId, season, episode, title, streamUrl) " +
+                    "VALUES (30, 23, 1, '802', 1, 2, 'E2', 'http://panel.example.invalid:8080/series/user/s3cret/802.mkv')",
+            )
+            db.execSQL(
+                "INSERT INTO watch_progress (contentKey, type, itemId, title, streamUrl, positionMs, durationMs, updatedAt, completed, profileId) " +
+                    "VALUES ('movie:20', 'MOVIE', 20, 'Film', 'http://panel.example.invalid:8080/movie/user/s3cret/55.mkv', 5000, 10000, 42, 0, 1)",
+            )
+            db.execSQL(
+                "INSERT INTO watch_progress (contentKey, type, itemId, title, streamUrl, positionMs, durationMs, updatedAt, completed, profileId) " +
+                    "VALUES ('episode:30', 'EPISODE', 30, 'E2', 'http://panel.example.invalid:8080/series/user/s3cret/802.mkv', 100, 10000, 43, 0, 1)",
+            )
+            db.execSQL(
+                "INSERT INTO downloads (id, contentKey, title, uri, state, bytesDownloaded, totalBytes, createdAt) " +
+                    "VALUES ('movie:21', 'movie:21', 'Plex-Film', " +
+                    "'http://plex.example.invalid:32400/library/parts/5/1/file.mkv?X-Plex-Token=plex-token', 'COMPLETED', 10, 10, 1)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(DB, 6, true, C0reDatabase.MIGRATION_5_6).use { db ->
+            fun scalar(sql: String): String? = db.query(sql).use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null }
+            assertThat(scalar("SELECT streamUrl FROM channels WHERE id = 10")).isEqualTo("c0re://source/1/live/101.ts")
+            // Logos von Drittanbietern bleiben, Jellyfin-Bilder ohne Token ebenfalls
+            assertThat(scalar("SELECT logoUrl FROM channels WHERE id = 10")).isEqualTo("http://img.example.invalid/live/a/b/c.png")
+            assertThat(scalar("SELECT streamUrl FROM channels WHERE id = 11")).isEqualTo("c0re://source/3/path/Videos/j1/stream?static=true")
+            assertThat(scalar("SELECT logoUrl FROM channels WHERE id = 11")).isEqualTo("https://jf.example.invalid/Items/j1/Images/Primary?tag=t")
+            assertThat(scalar("SELECT streamUrl FROM channels WHERE id = 12")).isEqualTo("http://host.example.invalid/live/u/p/7.ts")
+            assertThat(scalar("SELECT streamUrl FROM vod_items WHERE id = 20")).isEqualTo("c0re://source/1/movie/55.mkv")
+            assertThat(scalar("SELECT streamUrl FROM vod_items WHERE id = 21")).isEqualTo("c0re://source/2/path/library/parts/5/1/file.mkv")
+            assertThat(scalar("SELECT posterUrl FROM vod_items WHERE id = 21")).isEqualTo("c0re://source/2/path/library/metadata/1/thumb/2")
+            assertThat(scalar("SELECT streamUrl FROM vod_items WHERE id = 22")).isEqualTo("c0re://source/4/path/Videos/e1/stream?static=true")
+            assertThat(scalar("SELECT streamUrl FROM vod_items WHERE id = 23")).isNull()
+            assertThat(scalar("SELECT streamUrl FROM episodes WHERE id = 30")).isEqualTo("c0re://source/1/series/802.mkv")
+            assertThat(scalar("SELECT streamUrl FROM watch_progress WHERE contentKey = 'movie:20'")).isEqualTo("c0re://source/1/movie/55.mkv")
+            assertThat(scalar("SELECT streamUrl FROM watch_progress WHERE contentKey = 'episode:30'")).isEqualTo("c0re://source/1/series/802.mkv")
+            assertThat(scalar("SELECT positionMs FROM watch_progress WHERE contentKey = 'movie:20'")).isEqualTo("5000")
+            assertThat(scalar("SELECT uri FROM downloads WHERE id = 'movie:21'")).isEqualTo("c0re://source/2/path/library/parts/5/1/file.mkv")
+            assertThat(scalar("SELECT contentKey FROM downloads WHERE id = 'movie:21'")).isEqualTo("movie:21")
+            // Favoriten und IDs bleiben zuordenbar
+            assertThat(scalar("SELECT channelId FROM favorites WHERE profileId = 1")).isEqualTo("10")
+            // Nirgends bleiben Zugangsdaten zurück
+            for (table in listOf("channels" to "streamUrl", "vod_items" to "streamUrl", "vod_items" to "posterUrl", "episodes" to "streamUrl", "watch_progress" to "streamUrl", "downloads" to "uri")) {
+                for (secret in listOf("s3cret", "plex-token", "jf-token", "emby-token")) {
+                    assertThat(scalar("SELECT COUNT(*) FROM ${table.first} WHERE ${table.second} LIKE '%$secret%'")).isEqualTo("0")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun migrateAll_from1To6() {
         helper.createDatabase(DB, 1).close()
-        helper.runMigrationsAndValidate(DB, 5, true, *C0reDatabase.ALL_MIGRATIONS).close()
+        helper.runMigrationsAndValidate(DB, 6, true, *C0reDatabase.ALL_MIGRATIONS).close()
     }
 
     private companion object {

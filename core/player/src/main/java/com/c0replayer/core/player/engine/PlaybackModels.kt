@@ -19,6 +19,15 @@ data class PlaybackRequest(
     val externalSubtitles: List<ExternalSubtitle> = emptyList(),
     /** Ausweich-Streams desselben Live-Senders (gleiche `tvg-id`), in Reihenfolge; werden erst bei Bedarf aufgelöst. */
     val alternatives: List<StreamAlternative> = emptyList(),
+    /**
+     * Credential-freie Platzhalter-URL (`c0re://source/...`) des Inhalts. Nur sie darf in Fortschritt/Download-Index
+     * gespeichert werden; [url] enthält ggf. Zugangsdaten und lebt nur zur Laufzeit (Audit CP-01).
+     */
+    val persistedUrl: String? = null,
+    /** Intern: bei vollständig heruntergeladenen Inhalten die Platzhalter-URI, unter der der Cache-Eintrag liegt. */
+    val offlineUri: String? = null,
+    /** Intern: zur Laufzeit aufgelöste Cover-URL (Platzhalter → echte URL) für MediaSession/Benachrichtigung. */
+    val resolvedArtworkUrl: String? = null,
 )
 
 /** Noch nicht aufgelöster Ausweich-Stream; Auflösung über `ContentResolver.resolvePlayback(sourceId, url)`. */

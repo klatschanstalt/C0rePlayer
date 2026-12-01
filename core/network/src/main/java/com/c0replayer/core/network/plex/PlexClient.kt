@@ -5,6 +5,7 @@ import com.c0replayer.core.common.dispatchers.C0reDispatchers
 import com.c0replayer.core.common.dispatchers.Dispatcher
 import com.c0replayer.core.network.di.NetworkJson
 import com.c0replayer.core.network.http.HttpEngine
+import com.c0replayer.core.common.url.SourceUrls
 import com.c0replayer.core.network.http.ServerUrls
 import com.c0replayer.core.network.http.safeNetworkCall
 import javax.inject.Inject
@@ -79,6 +80,18 @@ object PlexUrls {
 
     internal fun api(server: PlexServer, vararg segments: String): HttpUrl.Builder =
         ServerUrls.build(ServerUrls.normalize(server.baseUrl), *segments)
+
+    /** Credential-freie Platzhalter-URL für den Part-Key (Speicherung in Room); Token ergänzt der `StreamUrlResolver`. */
+    fun storedStreamUrl(sourceId: Long, partKey: String): String =
+        if (partKey.startsWith("http://") || partKey.startsWith("https://")) SourceUrls.stripCredentialParams(partKey)
+        else SourceUrls.path(sourceId, partKey)
+
+    /** Credential-freie Bild-URL (Platzhalter) bzw. absolute URL ohne Token; `null` bei leerem [path]. */
+    fun storedImageUrl(sourceId: Long, path: String?): String? {
+        if (path.isNullOrBlank()) return null
+        if (path.startsWith("http://") || path.startsWith("https://")) return SourceUrls.stripCredentialParams(path)
+        return SourceUrls.path(sourceId, path)
+    }
 
     /** Direkte Stream-URL über den Part-Key, z. B. `/library/parts/123/1600000000/file.mkv`. */
     fun streamUrlFromPartKey(server: PlexServer, partKey: String): String = withToken(server, partKey)

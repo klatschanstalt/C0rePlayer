@@ -6,6 +6,8 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.NoOpCacheEvictor
@@ -22,21 +24,27 @@ import androidx.media3.exoplayer.offline.DownloaderFactory
 import androidx.media3.exoplayer.scheduler.Requirements
 import com.c0replayer.core.common.dispatchers.ApplicationScope
 import com.c0replayer.core.common.time.Clock
+import com.c0replayer.core.common.url.SourceUrls
 import com.c0replayer.core.database.dao.DownloadDao
 import com.c0replayer.core.database.entity.DownloadEntity
 import com.c0replayer.core.database.entity.asModel
+import com.c0replayer.core.model.ContentResolver
 import com.c0replayer.core.model.DownloadState
 import com.c0replayer.core.model.OfflineDownload
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.json.JSONException
 import org.json.JSONObject
@@ -117,7 +125,9 @@ class OfflineDownloadManager @Inject constructor(
     private val downloadDao: DownloadDao,
     private val clock: Clock,
     @ApplicationScope private val scope: CoroutineScope,
+    private val contentResolver: ContentResolver,
 ) {
+    private val legacyChecked = AtomicBoolean(false)
     private val databaseProvider by lazy { StandaloneDatabaseProvider(context) }
 
     val cache: Cache by lazy {
@@ -138,7 +148,7 @@ class OfflineDownloadManager @Inject constructor(
             maxParallelDownloads = 2
             requirements = Requirements(Requirements.NETWORK)
             addListener(StateMirror())
-        }
+        }.also { sanitizeLegacyDownloads() }
     }
 
     val downloads: Flow<List<OfflineDownload>> = downloadDao.observeAll().map { list -> list.map { it.asModel() } }
@@ -147,14 +157,33 @@ class OfflineDownloadManager @Inject constructor(
     fun cacheReadingFactory(upstream: DataSource.Factory): DataSource.Factory =
         CacheDataSource.Factory()
             .setCache(cache)
-            .setUpstreamDataSourceFactory(upstream)
+            .setUpstreamDataSourceFactory(resolving(upstream))
             .setCacheWriteDataSinkFactory(null)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+
+    /**
+     * Setzt vor dem Öffnen der Upstream-Quelle Zugangsdaten in credential-freie Platzhalter-URIs (`c0re://...`) ein.
+     * Cache-Schlüssel und Download-Index behalten so die Platzhalter-URI (Audit CP-01); normale URIs bleiben unberührt.
+     */
+    private fun resolving(upstream: DataSource.Factory): DataSource.Factory =
+        ResolvingDataSource.Factory(upstream, PlaceholderResolver(contentResolver))
+
+    private class PlaceholderResolver(private val contentResolver: ContentResolver) : ResolvingDataSource.Resolver {
+        override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
+            if (dataSpec.uri.scheme != SourceUrls.SCHEME) return dataSpec
+            val placeholder = dataSpec.uri.toString()
+            // Läuft auf dem Lade-Thread (nie auf Main) – kurzes, blockierendes Auflösen aus dem SecureStorage.
+            val real = runBlocking(Dispatchers.IO) { contentResolver.resolveUrl(placeholder) }
+                ?: throw IOException("Zugangsdaten der Quelle nicht verfügbar")
+            return dataSpec.buildUpon().setUri(real.toUri()).setKey(dataSpec.key ?: placeholder).build()
+        }
+    }
 
     fun enqueue(target: DownloadTarget, serviceClass: Class<out DownloadService> = C0reDownloadService::class.java) {
         val id = target.contentKey
         val request = DownloadRequest.Builder(id, target.url.toUri())
             .setMimeType(mimeTypeFor(target.url))
+            .apply { if (SourceUrls.isPlaceholder(target.url)) setCustomCacheKey(target.url) }
             .setData(DownloadRequestData(target.title, target.userAgent, target.referrer).encode())
             .build()
         scope.launch {
@@ -177,6 +206,41 @@ class OfflineDownloadManager @Inject constructor(
     fun pauseAll() = DownloadService.sendPauseDownloads(context, C0reDownloadService::class.java, false)
     fun resumeAll() = DownloadService.sendResumeDownloads(context, C0reDownloadService::class.java, false)
 
+    /**
+     * Einmalig nach dem Update auf v6: Downloads, die noch mit einer Token-URL im Media3-Index stehen (Room-Zeile
+     * ist bereits auf den Platzhalter migriert), werden mit der Platzhalter-URI neu eingereiht – der Inhalt wird
+     * dabei erneut geladen, weil sich der Cache-Schlüssel ändert. Einträge ohne Platzhalter (z. B. M3U) bleiben.
+     */
+    fun sanitizeLegacyDownloads() {
+        if (!legacyChecked.compareAndSet(false, true)) return
+        scope.launch(Dispatchers.IO) {
+            try {
+                val legacy = mutableListOf<DownloadRequest>()
+                DefaultDownloadIndex(databaseProvider).getDownloads().use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val request = cursor.download.request
+                        if (request.uri.scheme != SourceUrls.SCHEME) legacy += request
+                    }
+                }
+                for (old in legacy) {
+                    val placeholder = downloadDao.get(old.id)?.uri?.takeIf { SourceUrls.isPlaceholder(it) } ?: continue
+                    val request = DownloadRequest.Builder(old.id, placeholder.toUri())
+                        .setMimeType(old.mimeType)
+                        .setStreamKeys(old.streamKeys)
+                        .setCustomCacheKey(placeholder)
+                        .setData(old.data)
+                        .build()
+                    // Gleiche ID: Media3 ersetzt die Request (neue URI) und lädt unter dem neuen Cache-Schlüssel neu.
+                    DownloadService.sendAddDownload(context, C0reDownloadService::class.java, request, false)
+                    // Alte Cache-Einträge (Schlüssel = Token-URL) freigeben, damit der Token auch aus dem Cache-Index verschwindet.
+                    runCatching { cache.removeResource(old.customCacheKey ?: old.uri.toString()) }
+                }
+            } catch (e: Exception) {
+                legacyChecked.set(false) // beim nächsten Zugriff erneut versuchen (z. B. Dienststart im Hintergrund verboten)
+            }
+        }
+    }
+
     /** Liefert die URL eines fertigen Downloads; die Wiedergabe liest dann über [cacheReadingFactory] offline. */
     suspend fun completedUriFor(contentKey: String): String? = downloadDao.findByContent(contentKey)?.uri
 
@@ -193,7 +257,7 @@ class OfflineDownloadManager @Inject constructor(
             }
             val cacheFactory = CacheDataSource.Factory()
                 .setCache(cache)
-                .setUpstreamDataSourceFactory(upstream)
+                .setUpstreamDataSourceFactory(resolving(upstream))
             return DefaultDownloaderFactory(cacheFactory, executor).createDownloader(request)
         }
     }

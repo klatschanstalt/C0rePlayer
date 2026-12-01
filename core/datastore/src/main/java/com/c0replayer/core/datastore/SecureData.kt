@@ -67,4 +67,6 @@ data class UserPreferences(
     val activeProfileId: Long = 1L,
     /** Aktive Quelle/Playlist; 0 = alle Quellen. Neu, daher mit Default. */
     val activeSourceId: Long = 0L,
+    /** Fortschritts-Marker des Backup-Restores (true = unterbrochener Restore, beim Start Rollback). Neu, daher mit Default. */
+    val restoreInProgress: Boolean = false,
 )

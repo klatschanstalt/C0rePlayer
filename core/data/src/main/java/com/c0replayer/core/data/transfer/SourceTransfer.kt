@@ -97,10 +97,13 @@ object SourceTransfer {
                 credentials = credentials,
             )
         } else {
+            require(isPlainShareAllowed(source)) { "Plain transfer not allowed: URL path may contain secrets" }
+            val structured = source.type in STRUCTURED_TYPES
             Payload(
-                name = source.name, type = source.type, url = stripSecrets(source.url),
-                epgUrl = source.epgUrl?.let(::stripSecrets), userAgent = source.userAgent,
-                epgOffsetMinutes = source.epgOffsetMinutes,
+                name = source.name, type = source.type,
+                url = if (structured) baseUrl(source.url) else stripSecrets(source.url),
+                epgUrl = source.epgUrl?.takeUnless { structured && isPathSuspicious(it) }?.let(::stripSecrets),
+                userAgent = source.userAgent, epgOffsetMinutes = source.epgOffsetMinutes,
             )
         }
         val bytes = json.encodeToString(Payload.serializer(), payload).toByteArray(Charsets.UTF_8)
@@ -169,6 +172,55 @@ object SourceTransfer {
         }
     } catch (_: Exception) {
         url.substringBefore('?').substringBefore('#')
+    }
+
+    private val STRUCTURED_TYPES = setOf(SourceType.XTREAM, SourceType.PLEX, SourceType.JELLYFIN, SourceType.EMBY)
+    private val SECRET_SEGMENTS = setOf("token", "key", "apikey", "api_key", "auth", "user", "username", "pass", "password", "secret")
+    private val SECRET_LIKE = Regex("[A-Za-z0-9_=+-]{16,}")
+    private val XTREAM_PREFIXES = setOf("live", "movie", "series", "timeshift")
+
+    /**
+     * Ob der Pfad einer URL ein Geheimnis enthalten koennte (lange Token-Segmente, token/key/auth/user/pass-Segmente,
+     * get.php/player_api.php/xmltv.php mit Parametern, Xtream-Muster /live/{user}/{pass}/...). Nicht parsebar = verdaechtig.
+     */
+    fun isPathSuspicious(url: String): Boolean {
+        val uri = try { URI(url) } catch (_: Exception) { return true }
+        if (uri.host == null) return true
+        val segments = (uri.path ?: "").split('/').filter { it.isNotEmpty() }
+        val hasQuery = !uri.rawQuery.isNullOrEmpty()
+        if (segments.size >= 3 && segments[0].lowercase() in XTREAM_PREFIXES) return true
+        return segments.any { seg ->
+            val lower = seg.lowercase()
+            lower in SECRET_SEGMENTS ||
+                (hasQuery && (lower in setOf("get.php", "player_api.php", "xmltv.php", "panel_api.php"))) ||
+                (SECRET_LIKE.matches(seg) && seg.any { it.isDigit() } && (seg.any { it.isLetter() } || seg.length >= 24))
+        }
+    }
+
+    /** Klartext-Teilen ist nur erlaubt, wenn keine URL der Quelle Geheimnisse im Pfad tragen kann. */
+    fun isPlainShareAllowed(source: SourceConfig): Boolean {
+        if (source.type in STRUCTURED_TYPES) return true // Basis-URL wird tokenfrei reduziert
+        return !isPathSuspicious(source.url) && source.epgUrl?.let { !isPathSuspicious(it) } != false
+    }
+
+    /** Nur Schema+Host+Port (+ tokenfreier Basispfad). Verdaechtige/unparsebare Pfade werden komplett verworfen. */
+    private fun baseUrl(url: String): String = try {
+        val uri = URI(url)
+        if (uri.host == null) {
+            stripToOrigin(url)
+        } else {
+            val path = if (isPathSuspicious(url)) "" else uri.path
+            URI(uri.scheme, null, uri.host, uri.port, path, null, null).toString()
+        }
+    } catch (_: Exception) {
+        stripToOrigin(url)
+    }
+
+    private fun stripToOrigin(url: String): String {
+        val schemeEnd = url.indexOf("://")
+        if (schemeEnd < 0) return ""
+        val rest = url.substring(schemeEnd + 3).substringAfterLast('@').substringBefore('/').substringBefore('?').substringBefore('#')
+        return url.substring(0, schemeEnd + 3) + rest
     }
 
     private fun b64(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)

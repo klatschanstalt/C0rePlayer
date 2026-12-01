@@ -1,6 +1,7 @@
 package com.c0replayer.core.network.di
 
 import com.c0replayer.core.network.BuildConfig
+import com.c0replayer.core.network.http.SafeRedirectPolicy
 import com.c0replayer.core.network.http.UrlRedactor
 import com.c0replayer.core.network.http.UserAgentInterceptor
 import com.c0replayer.core.network.json.C0reNetworkJson
@@ -56,9 +57,11 @@ object HttpClientFactory {
         val builder = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
-            .followRedirects(true)
-            .followSslRedirects(true)
+            // Redirects folgt ausschliesslich SafeRedirectPolicy (HTTPS->HTTP-Schutz, Header-Stripping, Limit).
+            .followRedirects(false)
+            .followSslRedirects(false)
             .addInterceptor(UserAgentInterceptor(USER_AGENT))
+            .addInterceptor(SafeRedirectPolicy)
         if (debug) {
             val logging = HttpLoggingInterceptor { message ->
                 HttpLoggingInterceptor.Logger.DEFAULT.log(UrlRedactor.redact(message))

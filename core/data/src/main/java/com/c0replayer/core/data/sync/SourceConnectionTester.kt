@@ -10,21 +10,30 @@ import com.c0replayer.core.network.stremio.StremioClient
 import com.c0replayer.core.network.xtream.XtreamClient
 import javax.inject.Inject
 
-/** Prüft Zugangsdaten einer Quelle, ohne etwas zu speichern. Liefert eine lesbare Erfolgsmeldung. */
+/** Sprachneutrales Ergebnis eines erfolgreichen Verbindungstests; die UI waehlt die lokalisierte Meldung. */
+sealed interface ConnectionTestInfo {
+    data object AddressAccepted : ConnectionTestInfo
+    data class XtreamConnected(val status: String?) : ConnectionTestInfo
+    data class PlexLibraries(val count: Int) : ConnectionTestInfo
+    data object LoginSucceeded : ConnectionTestInfo
+    data class StremioAddon(val name: String?, val catalogs: Int) : ConnectionTestInfo
+}
+
+/** Prüft Zugangsdaten einer Quelle, ohne etwas zu speichern. Liefert ein sprachneutrales [ConnectionTestInfo]. */
 class SourceConnectionTester @Inject constructor(
     private val xtream: XtreamClient,
     private val plex: PlexClient,
     private val mediaBrowser: MediaBrowserClient,
     private val stremio: StremioClient,
 ) {
-    suspend fun test(type: SourceType, url: String, username: String, secret: String): AppResult<String> = when (type) {
-        SourceType.M3U -> AppResult.Success("Adresse übernommen – der Inhalt wird beim Synchronisieren geprüft.")
+    suspend fun test(type: SourceType, url: String, username: String, secret: String): AppResult<ConnectionTestInfo> = when (type) {
+        SourceType.M3U -> AppResult.Success(ConnectionTestInfo.AddressAccepted)
         SourceType.XTREAM -> when (val r = xtream.authenticate(url, username, secret)) {
-            is AppResult.Success -> AppResult.Success("Verbunden" + (r.data.userInfo.status?.let { " · Status: $it" } ?: ""))
+            is AppResult.Success -> AppResult.Success(ConnectionTestInfo.XtreamConnected(r.data.userInfo.status))
             is AppResult.Error -> r
         }
         SourceType.PLEX -> when (val r = plex.getLibrarySections(PlexServer(url.trimEnd('/'), secret, "c0replayer-test"))) {
-            is AppResult.Success -> AppResult.Success("${r.data.size} Bibliotheken gefunden")
+            is AppResult.Success -> AppResult.Success(ConnectionTestInfo.PlexLibraries(r.data.size))
             is AppResult.Error -> r
         }
         SourceType.JELLYFIN, SourceType.EMBY -> when (
@@ -33,11 +42,11 @@ class SourceConnectionTester @Inject constructor(
                 url, username, secret, "c0replayer-test",
             )
         ) {
-            is AppResult.Success -> AppResult.Success("Anmeldung erfolgreich")
+            is AppResult.Success -> AppResult.Success(ConnectionTestInfo.LoginSucceeded)
             is AppResult.Error -> r
         }
         SourceType.STREMIO -> when (val r = stremio.getManifest(url)) {
-            is AppResult.Success -> AppResult.Success("Addon: ${r.data.name ?: "unbenannt"} (${r.data.catalogs.size} Kataloge)")
+            is AppResult.Success -> AppResult.Success(ConnectionTestInfo.StremioAddon(r.data.name, r.data.catalogs.size))
             is AppResult.Error -> r
         }
     }

@@ -23,11 +23,13 @@ import com.c0replayer.core.model.SourceType
 import android.net.Uri
 import com.c0replayer.core.data.backup.BackupException
 import com.c0replayer.core.data.backup.BackupManager
+import com.c0replayer.core.data.backup.RestoreOutcome
 import com.c0replayer.core.data.backup.BackupPayload
 import com.c0replayer.core.data.backup.BackupSummary
 import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.data.profile.ProfileResult
 import com.c0replayer.core.model.Profile
+import com.c0replayer.core.data.sync.ConnectionTestInfo
 import com.c0replayer.core.data.sync.SourceConnectionTester
 import com.c0replayer.core.common.net.LocalNetworkAddress
 import com.c0replayer.core.common.net.LocalNetworkPolicy
@@ -183,7 +185,17 @@ class SettingsViewModel @Inject constructor(
             val secret = draft.secret.ifBlank { if (draft.id != 0L) storedSecret(draft) else "" }
             val result = connectionTester.test(draft.type, draft.url.trim(), draft.username.trim(), secret)
             _message.value = when (result) {
-                is AppResult.Success -> UiText.Raw(result.data)
+                is AppResult.Success -> when (val info = result.data) {
+                    ConnectionTestInfo.AddressAccepted -> UiText.of(R.string.settings_msg_test_m3u)
+                    is ConnectionTestInfo.XtreamConnected ->
+                        if (info.status.isNullOrBlank()) UiText.of(R.string.settings_msg_test_connected)
+                        else UiText.of(R.string.settings_msg_test_connected_status, info.status!!)
+                    is ConnectionTestInfo.PlexLibraries -> UiText.of(R.string.settings_msg_test_plex, info.count)
+                    ConnectionTestInfo.LoginSucceeded -> UiText.of(R.string.settings_msg_test_login)
+                    is ConnectionTestInfo.StremioAddon ->
+                        if (info.name.isNullOrBlank()) UiText.of(R.string.settings_msg_test_stremio_unnamed, info.catalogs)
+                        else UiText.of(R.string.settings_msg_test_stremio, info.name!!, info.catalogs)
+                }
                 is AppResult.Error ->
                     if (result.message == LocalNetworkPolicy.DENIED_MESSAGE || deniedLocalFailure(draft.url.trim(), result.error)) {
                         UiText.of(CommonR.string.local_network_error)
@@ -476,13 +488,19 @@ class SettingsViewModel @Inject constructor(
         cancelRestore()
         viewModelScope.launch {
             _backupBusy.value = true
-            val summary = runCatching { backupManager.restore(payload) }.getOrNull()
-            _message.value = when {
-                summary == null -> UiText.of(R.string.settings_msg_backup_read_failed)
-                summary.failedSyncs > 0 -> UiText.of(R.string.settings_msg_backup_restored_partial, summary.failedSyncs)
-                else -> UiText.of(R.string.settings_msg_backup_restored, summary.sources)
+            _message.value = try {
+                when (val outcome = backupManager.restoreCatching(payload)) {
+                    is RestoreOutcome.Failed ->
+                        UiText.of(if (outcome.rolledBack) R.string.settings_msg_backup_restore_rolled_back else R.string.settings_msg_backup_restore_failed)
+                    is RestoreOutcome.Success -> {
+                        val summary = outcome.summary
+                        if (summary.failedSyncs > 0) UiText.of(R.string.settings_msg_backup_restored_partial, summary.failedSyncs)
+                        else UiText.of(R.string.settings_msg_backup_restored, summary.sources)
+                    }
+                }
+            } finally {
+                _backupBusy.value = false
             }
-            _backupBusy.value = false
         }
     }
 

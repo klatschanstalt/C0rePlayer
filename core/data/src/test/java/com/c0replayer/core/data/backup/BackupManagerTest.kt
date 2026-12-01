@@ -43,7 +43,28 @@ class BackupManagerTest {
         assertThat(error).isInstanceOf(T::class.java)
     }
 
-    private class Env(val manager: BackupManager, val secure: SecureStorage, val prefs: UserPreferencesRepository)
+    private class FakeSnapshotStore : RestoreSnapshotStore {
+        var bytes: ByteArray? = null
+        override suspend fun save(bytes: ByteArray) { this.bytes = bytes }
+        override suspend fun load(): ByteArray? = bytes
+        override suspend fun clear() { bytes = null }
+    }
+
+    private class Env(
+        val manager: BackupManager,
+        val secure: SecureStorage,
+        val prefs: UserPreferencesRepository,
+        val store: FakeSnapshotStore,
+    )
+
+    private suspend fun addSecondSource() = db.sourceDao().insert(
+        SourceEntity(
+            name = "Zweit", type = SourceType.M3U, url = "https://zwei.example.invalid/list.m3u", username = null, epgUrl = null,
+            userAgent = null, epgOffsetMinutes = 0, enabled = true, sortOrder = 1, lastSyncedAt = null, createdAt = 2,
+        ),
+    )
+
+    private suspend fun sourceNames() = db.sourceDao().observeAll().first().map { it.name }
 
     private fun TestScope.env(resyncFailing: Boolean = false): Env {
         val secure = SecureStorage(DataTestSupport.secureStore(backgroundScope))
@@ -66,7 +87,8 @@ class BackupManagerTest {
                 return true
             }
         }
-        return Env(BackupManager(db.backupDao(), secure, prefs, resync) { 1_700_000_000_000L }, secure, prefs)
+        val store = FakeSnapshotStore()
+        return Env(BackupManager(db.backupDao(), secure, prefs, resync, store) { 1_700_000_000_000L }, secure, prefs, store)
     }
 
     private suspend fun seed(env: Env): Long {
@@ -186,5 +208,58 @@ class BackupManagerTest {
     fun notABackup_isInvalidFormat() = runTest {
         val env = env()
         expectFail<BackupException.InvalidFormat> { env.manager.decode("kein backup, nur text".repeat(5).encodeToByteArray(), password) }
+    }
+
+    @Test
+    fun failureAfterRoomStep_rollsBackToSnapshot() = runTest {
+        val env = env()
+        seed(env)
+        val payload = env.manager.decode(env.manager.export(password), password)
+        addSecondSource()
+        env.prefs.update { it.copy(themeMode = ThemeMode.LIGHT) }
+        env.manager.afterRoomStep = { error("boom") }
+
+        val outcome = env.manager.restoreCatching(payload)
+        assertThat(outcome).isInstanceOf(RestoreOutcome.Failed::class.java)
+        assertThat((outcome as RestoreOutcome.Failed).rolledBack).isTrue()
+        assertThat(sourceNames()).containsExactly("Meine Quelle", "Zweit")
+        val first = db.sourceDao().observeAll().first().first { it.name == "Meine Quelle" }
+        assertThat(env.secure.credentials(first.id)?.password).isEqualTo("geheim-123")
+        val prefs = env.prefs.preferences.first()
+        assertThat(prefs.themeMode).isEqualTo(ThemeMode.LIGHT)
+        assertThat(prefs.restoreInProgress).isFalse()
+        assertThat(env.store.bytes).isNull()
+    }
+
+    @Test
+    fun processDeathMidRestore_isRecoveredOnStart() = runTest {
+        val env = env()
+        seed(env)
+        val payload = env.manager.decode(env.manager.export(password), password)
+        addSecondSource()
+        env.manager.afterRoomStep = { error("process died") }
+        env.manager.rollbackOnFailure = false
+        expectFail<IllegalStateException> { env.manager.restore(payload) }
+        // Zwischenzustand: Marker gesetzt, Snapshot vorhanden, Room bereits ersetzt.
+        assertThat(env.prefs.preferences.first().restoreInProgress).isTrue()
+        assertThat(env.store.bytes).isNotNull()
+        assertThat(sourceNames()).containsExactly("Meine Quelle")
+
+        assertThat(env.manager.recoverIfInterrupted()).isTrue()
+        assertThat(sourceNames()).containsExactly("Meine Quelle", "Zweit")
+        assertThat(env.prefs.preferences.first().restoreInProgress).isFalse()
+        assertThat(env.store.bytes).isNull()
+        assertThat(env.manager.recoverIfInterrupted()).isFalse()
+    }
+
+    @Test
+    fun successfulRestore_clearsMarkerAndSnapshot() = runTest {
+        val env = env()
+        seed(env)
+        val payload = env.manager.decode(env.manager.export(password), password)
+        val outcome = env.manager.restoreCatching(payload)
+        assertThat(outcome).isInstanceOf(RestoreOutcome.Success::class.java)
+        assertThat(env.prefs.preferences.first().restoreInProgress).isFalse()
+        assertThat(env.store.bytes).isNull()
     }
 }
