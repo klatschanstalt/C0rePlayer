@@ -4,6 +4,13 @@ name: QA (R8-Analyse, SBOM)
 # (CLAUDE.md §3). Ergebnisse als Artefakte; keine Veröffentlichung, keine Signatur.
 on:
   workflow_dispatch:
+  # Automatisch nur, wenn sich R8-Regeln, Abhängigkeiten oder die SBOM-Werkzeuge ändern.
+  pull_request:
+    paths:
+      - '.github/workflows/qa.yml'
+      - 'scripts/sbom*'
+      - 'app-mobile/proguard-rules.pro'
+      - 'gradle/libs.versions.toml'
 
 permissions:
   contents: read
