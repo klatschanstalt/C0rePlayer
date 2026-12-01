@@ -68,6 +68,8 @@ journey_phone() {
   adb shell input keyevent KEYCODE_BACK; idle 1
   local nav pin i
   nav="$(find_ui "$(dump settings-nav)" text "Settings")" && adb shell input tap $nav; idle 3
+  # Übersicht → Bereich „Parental controls“ (zweistufige Einstellungen).
+  nav="$(find_ui "$(dump settings-overview)" text "Parental controls")" && adb shell input tap $nav; idle 3
   for i in 1 2 3 4 5 6 7 8; do
     pin="$(find_ui "$(dump "settings-$i")" text "Set PIN")" && break
     adb shell input swipe 540 1800 540 900 400; idle 1
