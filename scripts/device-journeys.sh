@@ -104,7 +104,7 @@ journey_phone() {
   adb shell perfetto --background --txt -o /data/misc/perfetto-traces/c0re.pftrace -c - > /dev/null 2>&1 <<'CFG'
 buffers { size_kb: 65536 fill_policy: DISCARD }
 data_sources { config { name: "linux.ftrace" ftrace_config {
-  ftrace_events: "sched/sched_switch" ftrace_events: "power/suspend_resume" ftrace_events: "sched/sched_wakeup"
+  ftrace_events: "sched/sched_switch" ftrace_events: "power/suspend_resume" ftrace_events: "sched/sched_wakeup" ftrace_events: "sched/sched_waking"
   ftrace_events: "task/task_newtask" ftrace_events: "task/task_rename" ftrace_events: "sched/sched_process_exit"
   atrace_categories: "am" atrace_categories: "wm" atrace_categories: "gfx" atrace_categories: "view"
   atrace_categories: "dalvik" atrace_categories: "input" atrace_apps: "com.c0replayer.mobile" } } }

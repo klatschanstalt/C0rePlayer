@@ -101,6 +101,22 @@ def main() -> int:
         for r in sleeps:
             print(f"  Schlafphase {r.ms:.0f} ms, geweckt von `{r.waker}` ({r.waker_proc}); "
                   f"Funktion: {r.fn or '?'}; Weck-Thread in: {(r.waker_slices or '-')[:200]}")
+        if sleeps:
+            busy = rows(tp, f"""
+                WITH w AS (
+                    SELECT ts.ts AS s, ts.ts + ts.dur AS e FROM slice f JOIN thread_track tt ON f.track_id = tt.id
+                    JOIN thread_state ts ON ts.utid = tt.utid
+                    WHERE f.id = {worst[0].id} AND ts.state = 'S' AND ts.ts >= f.ts AND ts.ts < f.ts + f.dur
+                    ORDER BY ts.dur DESC LIMIT 1)
+                SELECT t.name AS thread, sl.name, SUM(MIN(sl.ts + sl.dur, w.e) - MAX(sl.ts, w.s)) / 1e6 AS ms
+                FROM w, slice sl JOIN thread_track tt ON sl.track_id = tt.id JOIN thread t USING (utid)
+                JOIN process p USING (upid)
+                WHERE p.name GLOB '{PKG}*' AND t.tid != p.pid AND sl.depth <= 2
+                  AND sl.ts < w.e AND sl.ts + sl.dur > w.s
+                GROUP BY t.name, sl.name ORDER BY ms DESC LIMIT 10""")
+            print("  Aktiv in anderen App-Threads während der längsten Schlafphase:")
+            for r in busy:
+                print(f"    - {r.thread}: `{r.name[:90]}` {r.ms:.0f} ms")
         print("  Teuerste Unter-Slices nach Eigenzeit:")
         for r in inner:
             print(f"  - `{r.name[:90]}`: {r.n}×, Eigenzeit {r.self_ms:.0f} ms")
