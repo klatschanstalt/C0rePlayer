@@ -1,0 +1,64 @@
+name: README-Screenshots
+
+# Waehlt README-Screenshots aus den Roborazzi-Bildern eines CI-Laufs (Artefakt design-screenshots),
+# skaliert sie nach docs/screenshots/ und pusht NUR docs/screenshots/** auf einen eigenen Branch.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'ID eines CI-Laufs mit Artefakt design-screenshots'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+  pull-requests: write
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RUN_ID: ${{ inputs.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Tests der Auswahl-Logik
+        run: python3 -I -m unittest discover -s scripts/readme -p 'test_*.py'
+
+      - name: Screenshots laden
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: design-screenshots
+          path: shots
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Pillow installieren
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install pillow
+
+      - name: Auswahl und Skalierung
+        run: .venv/bin/python scripts/readme/select_screenshots.py --screenshots shots --out docs/screenshots
+
+      - name: Branch committen und pushen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch="assets/readme-screenshots-${RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add docs/screenshots
+          if git diff --cached --quiet; then
+            echo "Keine Aenderungen an docs/screenshots"
+            exit 0
+          fi
+          git commit -m "docs: README-Screenshots aus CI-Lauf ${RUN_ID}"
+          git push origin "$branch"
+          gh pr create --base "${GITHUB_REF_NAME}" --head "$branch" \
+            --title "docs: README-Screenshots (Lauf ${RUN_ID})" \
+            --body "Automatisch erzeugte Screenshots aus CI-Lauf ${RUN_ID}." || true
