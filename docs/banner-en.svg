@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="C0rePlayer - Premium IPTV player for Android">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#05070D"/>
+      <stop offset="0.5" stop-color="#0A1224"/>
+      <stop offset="1" stop-color="#0B3D91"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#1F6BFF" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#1F6BFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3D8BFF" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#3D8BFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowC" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#1F6BFF" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#1F6BFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.15"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="360" fill="url(#bg)"/>
+  <ellipse cx="220" cy="180" rx="360" ry="240" fill="url(#glowA)"/>
+  <ellipse cx="1000" cy="60" rx="380" ry="220" fill="url(#glowB)"/>
+  <ellipse cx="1120" cy="330" rx="340" ry="190" fill="url(#glowC)"/>
+  <circle cx="190" cy="180" r="100" fill="url(#glass)" stroke="url(#rim)" stroke-width="2"/>
+  <circle cx="190" cy="180" r="84" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5"/>
+  <path d="M172 140 L172 220 L238 180 Z" fill="#FFFFFF" fill-opacity="0.95" stroke="#FFFFFF" stroke-opacity="0.95" stroke-width="6" stroke-linejoin="round"/>
+  <g font-family="Inter, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif">
+    <text x="340" y="170" font-size="100" font-weight="700" fill="#FFFFFF">C0rePlayer</text>
+    <text x="344" y="232" font-size="44" fill="#CFE3FF">Premium IPTV player for Android</text>
+    <text x="344" y="290" font-size="44" fill="#CFE3FF">Liquid Glass · BYOC · Ad-free</text>
+  </g>
+</svg>

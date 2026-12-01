@@ -1,0 +1,73 @@
+name: README-Vorschau
+
+# Rendert README.md und README.en.md über die GitHub-Markdown-API und erzeugt Screenshots
+# in Handy- (390 px) und Desktop-Breite (1280 px) – zur Prüfung auf abgeschnittene Inhalte.
+on:
+  pull_request:
+    paths:
+      - 'README*.md'
+      - 'docs/banner*.svg'
+      - 'docs/screenshots/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Rendern und Screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p preview
+          npm init -y >/dev/null
+          npm install --no-save playwright@1.49.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          for f in README.md README.en.md; do
+            python3 - "$f" > "preview/${f%.md}.json" <<'PY'
+          import json, sys
+          print(json.dumps({"text": open(sys.argv[1], encoding="utf-8").read(), "mode": "gfm",
+                            "context": "${{ github.repository }}"}))
+          PY
+            gh api markdown --input "preview/${f%.md}.json" > "preview/${f%.md}.body.html"
+            {
+              echo '<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">'
+              echo "<base href=\"file://$PWD/\">"
+              echo '<style>body{margin:0;background:#0d1117;color:#e6edf3;font:16px -apple-system,Segoe UI,Helvetica,Arial,sans-serif}.markdown-body{box-sizing:border-box;max-width:980px;margin:0 auto;padding:16px}img{max-width:100%}table{display:block;width:max-content;max-width:100%;overflow:auto;border-collapse:collapse}td,th{border:1px solid #30363d;padding:6px 13px}pre{overflow:auto;background:#161b22;padding:16px}a{color:#4493f8}</style></head><body><article class=markdown-body>'
+              cat "preview/${f%.md}.body.html"
+              echo '</article></body></html>'
+            } > "preview/${f%.md}.html"
+          done
+          cat > shot.js <<'JS'
+          const { chromium } = require('playwright');
+          (async () => {
+            const b = await chromium.launch({ args: ['--allow-file-access-from-files'] });
+            for (const f of ['README', 'README.en']) {
+              for (const [n, w] of [['mobile', 390], ['desktop', 1280]]) {
+                const p = await b.newPage({ viewport: { width: w, height: 900 }, deviceScaleFactor: 1 });
+                await p.goto('file://' + process.cwd() + '/preview/' + f + '.html');
+                await p.waitForTimeout(1000);
+                const o = await p.evaluate(() => {
+                  const W = document.documentElement.clientWidth;
+                  return [...document.querySelectorAll('.markdown-body *')]
+                    .filter(e => e.getBoundingClientRect().right > W + 1 && !e.closest('pre,table'))
+                    .slice(0, 10).map(e => e.tagName + ':' + (e.getAttribute('src') || e.textContent || '').trim().slice(0, 50));
+                });
+                console.log(`${f} ${n} Überlauf: ${JSON.stringify(o)}`);
+                await p.screenshot({ path: `preview/${f}-${n}.png`, fullPage: true });
+              }
+            }
+            await b.close();
+          })();
+          JS
+          node shot.js | tee preview/overflow.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: readme-preview
+          path: preview/*.png
