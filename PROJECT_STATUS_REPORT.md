@@ -20,6 +20,13 @@ Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-12-01, `main` = v2
 **Nicht durchführbar (kein Gerät auf dem VPS):** D-Pad-Fokus und Cast (`RemoteCastPlayer`) auf echter Hardware, Multicast mit neuer Join-API im echten Netz, Benachrichtigungsrecht auf Android 13+, Textfeld-Eingabe/IME auf Geräten (Robolectric-Tests grün).
 **Release:** v2.7.0 veröffentlicht über `release.yml` 46703583219 (Tag auf bf97a0f): build-release, release-gate (Emulator) und publish grün; Details im Release-Abschnitt.
 
+**Nachweise Werkzeuge & Konfiguration (2026-12-01, lokal):**
+- *Configuration Cache:* `problems=fail` aktiv; 12 Tasks über alle Varianten (Debug/Release/Benchmark, play/foss inkl. Unit-Tests, Lint, AAB) per Dry-Run: Lauf 1 „entry stored“ (24 s), Lauf 2 „entry reused“ (11 s), 0 Probleme. Warnmodus damit ersetzt.
+- *Cache-Isolation:* `GRADLE_USER_HOME=.gradle-local` (5,5 GB), gemeinsamer Cache nur read-only (`GRADLE_RO_DEP_CACHE`), `--no-daemon`, nach Läufen 0 Gradle-/Kotlin-Daemons aktiv. Cache-Pfade unverändert.
+- *Toolchain (Funktion geprüft):* Android CLI 1.1.16919734 (`cmdline-tools/latest/bin/android`, nicht im PATH; preview/analyze/skills), JDK 21.0.13, Gradle 9.9.3, NDK r28c + r30, CMake 4.1.2/Ninja, Clang 21 (NDK), FFmpeg/FFprobe 7.1.5, Node 24.22.3/npm 11.19.1/pnpm 12.25.1, jq 1.7, Playwright 1.65.1 (Chromium 159 headless gestartet; Import nur über absoluten Pfad, global installiert), ShellCheck 0.10.0 (13 Skripte + Statusline ohne Befund), Bundletool 1.18.3 (`validate` v2.7.0-AAB ok), Syft 1.57.2 (SBOM-Konvertierung; APK-Inventar liefert 0 Pakete, da R8 die Maven-Metadaten entfernt – maßgeblich ist daher die Gradle-SBOM), Grype 0.122.1, Trivy 0.76.2. ADB 1.0.41 vorhanden, Server nicht gestartet (Daemon-Verbot). Keine globalen Installationen.
+- *Skills:* alle 16 unter `.claude/skills/` mit gültigem Frontmatter erkannt (Claude Code und `android skills list`), lokale Referenzen auflösbar (einzige Ausnahme: Beispielpfad im android-cli-Journey-Template), alle 8 Python-Skripte syntaktisch gültig, protobuf 7.36 in `.qa/venv` für r8-analyzer. Ausgeführt: play-policy-insights, r8-analyzer, android-cli, media3-cast-integration; die übrigen 12 sind Leitfäden ohne ausführbare Teile und wurden als Referenz für Lint-/API-Korrekturen genutzt. `.claude/skills/` ist nicht versioniert.
+- *Subagents:* isolated-builder (Lint/Plurals/Strings, RecordingService-Timeout – nachkorrigiert), Policy-Worker/Critic-Agenten für play-policy-insights, code-scout für Recherche; keine rekursive Delegation, lokale Builds nur durch den Haupt-Agent.
+
 ## Release
 | Version | Status | Verifikation |
 |---|---|---|
