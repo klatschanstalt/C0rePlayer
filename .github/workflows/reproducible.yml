@@ -8,6 +8,11 @@ name: Reproducible foss
 
 on:
   workflow_dispatch:
+    inputs:
+      with_ffmpeg:
+        description: 'Zusaetzlich FFmpeg-AAR zweimal bauen und vergleichen (lange Laufzeit)'
+        type: boolean
+        default: false
   schedule:
     - cron: '17 3 * * 1'
 
@@ -74,3 +79,68 @@ jobs:
             fi
           done
           exit 1
+
+  reproducible-ffmpeg:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.with_ffmpeg }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      MEDIA3_TAG: '1.11.1'
+      FFMPEG_COMMIT: '573f2b81ebd97da81def2ba762e81b0328547004'
+      NDK_VERSION: '26.1.10909125'
+      NDK_LABEL: 'r26b'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: NDK und CMake installieren
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" "cmake;3.22.1" > /dev/null
+          echo "NDK_PATH=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: FFmpeg-AAR bauen (Lauf A und B, getrennte Verzeichnisse)
+        run: |
+          set -euo pipefail
+          for r in a b; do
+            [ "$r" = b ] && sleep 65
+            WORK_DIR="$RUNNER_TEMP/ffw-$r" OUT_DIR="$RUNNER_TEMP/ffo-$r" GRADLE_USER_HOME="$RUNNER_TEMP/gradle-ff-$r" \
+              bash scripts/build-ffmpeg-extension.sh
+          done
+
+      - name: AARs und .so-Dateien vergleichen
+        run: |
+          set -euo pipefail
+          A="$RUNNER_TEMP/ffo-a/media3-decoder-ffmpeg-${MEDIA3_TAG}.aar"; B="$RUNNER_TEMP/ffo-b/media3-decoder-ffmpeg-${MEDIA3_TAG}.aar"
+          sha256sum "$A" "$B"
+          if cmp -s "$A" "$B"; then echo "Reproduzierbar: AARs sind bit-identisch."; exit 0; fi
+          echo "::error::AARs unterscheiden sich"
+          mkdir "$RUNNER_TEMP/fxa" "$RUNNER_TEMP/fxb"
+          unzip -q "$A" -d "$RUNNER_TEMP/fxa"; unzip -q "$B" -d "$RUNNER_TEMP/fxb"
+          (cd "$RUNNER_TEMP/fxa" && find . -type f | sort) | while read -r f; do
+            if [ -f "$RUNNER_TEMP/fxb/$f" ]; then
+              ha=$(sha256sum < "$RUNNER_TEMP/fxa/$f" | cut -d' ' -f1); hb=$(sha256sum < "$RUNNER_TEMP/fxb/$f" | cut -d' ' -f1)
+              if [ "$ha" != "$hb" ]; then
+                echo "ABWEICHUNG $f  $ha  $hb"
+                case "$f" in *.so)
+                  echo "  Build-ID A:"; readelf -n "$RUNNER_TEMP/fxa/$f" | grep -i 'build id' || echo "  (keine)"
+                  echo "  Build-ID B:"; readelf -n "$RUNNER_TEMP/fxb/$f" | grep -i 'build id' || echo "  (keine)" ;;
+                esac
+              fi
+            else echo "NUR IN A: $f"; fi
+          done
+          (cd "$RUNNER_TEMP/fxb" && find . -type f | sort) | while read -r f; do [ -f "$RUNNER_TEMP/fxa/$f" ] || echo "NUR IN B: $f"; done
+          exit 1
+
+      - name: foss-APK mit der AAR bauen (Pfad-Nachweis)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          AAR="$RUNNER_TEMP/ffo-a/media3-decoder-ffmpeg-${MEDIA3_TAG}.aar"
+          test -f "$AAR"
+          chmod +x gradlew
+          ./gradlew :app-mobile:assembleFossRelease -Pc0re.unsigned=true "-Pc0re.ffmpegAar=$AAR" --no-daemon --no-build-cache --no-configuration-cache

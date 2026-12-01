@@ -2,6 +2,9 @@
 
 Quelle: `gradle/libs.versions.toml` und `app-mobile/build.gradle.kts`/Modul-Buildskripte. App-Lizenz: MIT.
 Die Variante `foss` enthält weder `:core:cast` noch Google-Play-Dienste (CI: `scripts/check-foss-deps.sh`).
+**Maßgeblich ist die CI-Liste:** der CI-Schritt `Lizenzprüfung foss` (`scripts/check-licenses.py`, Allowlist/Ausnahmen in
+`docs/licenses-allowlist.txt`) erzeugt aus den aufgelösten POMs das Artefakt `licenses-foss` und die Job-Summary; unbekannte
+oder nicht freie Lizenzen brechen den Build ab. Die Tabelle unten ist nur eine manuelle Übersicht.
 Stand der Zuordnung: manuell aus den Projekt-Lizenzen; vor dem F-Droid-Antrag gegen die aufgelösten
 Maven-POMs gegenprüfen (`./gradlew :app-mobile:dependencies --configuration fossReleaseRuntimeClasspath` in der CI).
 

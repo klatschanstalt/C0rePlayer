@@ -106,3 +106,25 @@ jobs:
           name: test-reports
           path: '**/build/reports/tests/'
           retention-days: 7
+
+      - name: Lizenzpruefung foss (Unit-Test)
+        run: python3 -I -m unittest discover -s scripts/tests -p 'test_*.py'
+
+      - name: Lizenzpruefung foss (aufgeloeste Abhaengigkeiten)
+        run: |
+          ./gradlew :app-mobile:dependencies --configuration fossReleaseRuntimeClasspath -q --no-daemon > deps.txt
+          GRADLE_CACHE="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1"
+          set +e
+          python3 -I scripts/check-licenses.py deps.txt docs/licenses-allowlist.txt licenses-foss.md "$GRADLE_CACHE"
+          rc=$?
+          [ -f licenses-foss.md ] && cat licenses-foss.md >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+
+      - name: Upload Lizenzliste foss
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: licenses-foss
+          path: licenses-foss.md
+          retention-days: 30
+          if-no-files-found: ignore

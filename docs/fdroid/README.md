@@ -20,7 +20,21 @@ reine Zusatzfunktionen. Empfehlung: Beim MR erwähnen; fordern die Reviewer es, 
 - Workflow `.github/workflows/reproducible.yml` (manuell + wöchentlich) baut `assembleFossRelease` unsigniert
   (`-Pc0re.unsigned=true`) zweimal in getrennten Checkouts/Gradle-Homes und vergleicht die APKs. Der Lauf nutzt die
   foss-APK ohne FFmpeg; der F-Droid-Build baut FFmpeg separat (`scripts/build-ffmpeg-extension.sh`, Laufzeit/NDK).
-  Die Reproduzierbarkeit der FFmpeg-AAR ist damit NICHT bestätigt (offen).
+  Optional baut der Job `reproducible-ffmpeg` (nur `workflow_dispatch` mit Input `with_ffmpeg: true`, lange Laufzeit)
+  die FFmpeg-AAR zweimal in getrennten Verzeichnissen, vergleicht AAR und `.so` per sha256 (bei Abweichung Liste und
+  `readelf -n`-Build-ID) und baut danach die foss-APK mit der AAR. Das Ergebnis ist erst nach einem grünen Lauf
+  bestätigt (bisher NICHT verifiziert).
+- Das Skript nutzt `SOURCE_DATE_EPOCH` (FFmpeg-Commit-Datum), `-ffile-prefix-map`/`-fdebug-prefix-map`, `ARFLAGS=rcD`,
+  `--build-id=none` und Gradle ohne Build-Cache (als Umgebungs-Flags; ob `build_ffmpeg.sh` sie vollständig übernimmt,
+  zeigt der Reproduzierbarkeitslauf).
+
+## srclibs
+Die Vorlage bezieht die Quellen als `srclibs` (`FFmpeg@<Commit>`, `media3@1.11.1`); `scripts/build-ffmpeg-extension.sh`
+bekommt sie über `FFMPEG_SRC_DIR`/`MEDIA3_SRC_DIR` (`$$FFmpeg$$`/`$$media3$$`), klont dann nichts und prüft die Commits
+(`git rev-parse HEAD`). Ohne diese Variablen klont das Skript wie bisher. Die Bezeichner sind nicht extern geprüft:
+`FFmpeg` existiert vermutlich in fdroiddata; `media3` ggf. neu als `srclibs/media3.yml` anlegen (Vorlage:
+`metadata/srclibs/media3.yml`). Das Skript verlinkt das FFmpeg-srclib nach `jni/ffmpeg` im Media3-Checkout und
+schreibt dort Build-Artefakte (srclib-Verzeichnisse müssen beschreibbar sein).
 - Das Release-Signaturzertifikat (`release/signing-cert.sha256`) steht als `AllowedAPKSigningKeys` in der Vorlage.
   Mit `Binaries:` übernimmt F-Droid die Upstream-Signatur, wenn der F-Droid-Build bit-identisch (ohne Signatur) ist.
 
