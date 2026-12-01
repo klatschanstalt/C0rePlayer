@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -43,7 +45,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.c0replayer.core.designsystem.layout.horizontalPadding
+import com.c0replayer.core.designsystem.layout.verticalOnly
+import com.c0replayer.core.designsystem.layout.verticalPadding
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
@@ -193,17 +199,18 @@ internal fun VodBrowserContent(
         Row(
             Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .horizontalPadding(padding),
         ) {
             Column(if (twoPane) Modifier.weight(VodLayout.LIST_PANE_FRACTION) else Modifier.fillMaxWidth()) {
-                BrowserList(state, items, onSelect, onOpenItem, onUnlock, onRetry)
+                BrowserList(state, items, onSelect, onOpenItem, onUnlock, onRetry, contentPadding = padding.verticalOnly())
             }
             if (twoPane) {
-                VerticalDivider()
+                VerticalDivider(Modifier.verticalPadding(padding))
                 Box(
                     Modifier
                         .weight(1f - VodLayout.LIST_PANE_FRACTION)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .verticalPadding(padding),
                 ) {
                     if (selectedId != null) {
                         detailPane(selectedId)
@@ -230,16 +237,20 @@ private fun BrowserList(
     onOpenItem: (Long) -> Unit,
     onUnlock: () -> Unit,
     onRetry: () -> Unit,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
+    // Kategorie-Chips sind fixiert (keine Listenelemente): sie tragen das obere Padding, das Raster das untere.
+    Spacer(Modifier.height(contentPadding.calculateTopPadding()))
     CategoryChips(
         categories = state.categories,
         lockedIds = state.lockedCategoryIds,
         selection = state.selection,
         onSelect = onSelect,
     )
+    val bottomPadding = contentPadding.calculateBottomPadding()
     Box(Modifier.fillMaxSize()) {
         when (VodGridStatuses.of(state, items.itemCount, items.loadState.refresh)) {
-            VodGridStatus.LOADING -> PosterGridSkeleton()
+            VodGridStatus.LOADING -> Box(Modifier.fillMaxSize().padding(bottom = bottomPadding)) { PosterGridSkeleton() }
             VodGridStatus.NO_CONTENT -> StateContainer {
                 EmptyState(
                     icon = Icons.Filled.VideoLibrary,
@@ -276,7 +287,7 @@ private fun BrowserList(
                     ),
                 )
             }
-            VodGridStatus.CONTENT -> PosterGrid(items, onOpenItem, onRetry)
+            VodGridStatus.CONTENT -> PosterGrid(items, onOpenItem, onRetry, bottomPadding = bottomPadding)
         }
     }
 }
@@ -316,14 +327,24 @@ private fun CategoryChips(
 private val PosterMinWidth = 110.dp
 
 @Composable
-private fun PosterGrid(pagingItems: LazyPagingItems<VodItem>, onOpenItem: (Long) -> Unit, onRetry: () -> Unit) {
+private fun PosterGrid(
+    pagingItems: LazyPagingItems<VodItem>,
+    onOpenItem: (Long) -> Unit,
+    onRetry: () -> Unit,
+    bottomPadding: Dp = 0.dp,
+) {
     val spacing = C0reTheme.spacing
     val firstItem = remember { FocusRequester() }
     InitialFocus(firstItem, ready = pagingItems.itemCount > 0)
     LazyVerticalGrid(
         columns = GridCells.Adaptive(PosterMinWidth),
         state = rememberLazyGridState(),
-        contentPadding = PaddingValues(spacing.l),
+        contentPadding = PaddingValues(
+            start = spacing.l,
+            top = spacing.l,
+            end = spacing.l,
+            bottom = spacing.l + bottomPadding,
+        ),
         horizontalArrangement = Arrangement.spacedBy(spacing.m),
         verticalArrangement = Arrangement.spacedBy(spacing.l),
         modifier = Modifier.fillMaxSize(),

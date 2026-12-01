@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import com.c0replayer.core.designsystem.layout.horizontalPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -80,6 +81,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -176,7 +178,9 @@ internal fun SearchContent(
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .horizontalPadding(padding)
+                // Suchfeld und Filter sind fixiert und tragen das obere Padding; das untere geht an die Listen.
+                .padding(top = padding.calculateTopPadding()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(
@@ -236,7 +240,12 @@ internal fun SearchContent(
                 }
                 FilterRow(state, onSelectFilter)
             }
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            val bottomPadding = padding.calculateBottomPadding()
+            val scrollsList = status == SearchContentStatus.HISTORY || status == SearchContentStatus.RESULTS
+            Box(
+                Modifier.fillMaxSize().padding(bottom = if (scrollsList) 0.dp else bottomPadding),
+                contentAlignment = Alignment.TopCenter,
+            ) {
                 when (status) {
                     SearchContentStatus.INTRO -> CenteredState {
                         EmptyState(
@@ -245,7 +254,7 @@ internal fun SearchContent(
                             message = stringResource(R.string.search_intro),
                         )
                     }
-                    SearchContentStatus.HISTORY -> HistoryList(state.history, onHistoryEntry, onClearHistory)
+                    SearchContentStatus.HISTORY -> HistoryList(state.history, onHistoryEntry, onClearHistory, bottomPadding = bottomPadding)
                     SearchContentStatus.LOADING -> ResultSkeleton()
                     SearchContentStatus.ERROR -> CenteredState {
                         ErrorState(message = stringResource(R.string.search_failed), onRetry = onRetry)
@@ -264,7 +273,7 @@ internal fun SearchContent(
                             message = stringResource(R.string.search_no_results_in_category),
                         )
                     }
-                    SearchContentStatus.RESULTS -> ResultList(state.sections, onOpen)
+                    SearchContentStatus.RESULTS -> ResultList(state.sections, onOpen, bottomPadding = bottomPadding)
                 }
             }
         }
@@ -301,13 +310,23 @@ private fun FilterRow(state: SearchUiState, onSelectFilter: (SearchFilter) -> Un
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HistoryList(history: List<String>, onEntry: (String) -> Unit, onClear: () -> Unit) {
+private fun HistoryList(
+    history: List<String>,
+    onEntry: (String) -> Unit,
+    onClear: () -> Unit,
+    bottomPadding: Dp = 0.dp,
+) {
     val spacing = C0reTheme.spacing
     LazyColumn(
         modifier = Modifier
             .widthIn(max = ContentMaxWidth)
             .fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = spacing.l, vertical = spacing.s),
+        contentPadding = PaddingValues(
+            start = spacing.l,
+            top = spacing.s,
+            end = spacing.l,
+            bottom = spacing.s + bottomPadding,
+        ),
     ) {
         item(key = "header") {
             Row(
@@ -350,7 +369,7 @@ private fun HistoryList(history: List<String>, onEntry: (String) -> Unit, onClea
 }
 
 @Composable
-private fun ResultList(sections: List<SearchSection>, onOpen: (SearchResult) -> Unit) {
+private fun ResultList(sections: List<SearchSection>, onOpen: (SearchResult) -> Unit, bottomPadding: Dp = 0.dp) {
     val spacing = C0reTheme.spacing
     // Formatter einmal pro Locale statt pro Zeile.
     val locale = LocalConfiguration.current.locales[0]
@@ -359,7 +378,7 @@ private fun ResultList(sections: List<SearchSection>, onOpen: (SearchResult) -> 
         modifier = Modifier
             .widthIn(max = ContentMaxWidth)
             .fillMaxSize(),
-        contentPadding = PaddingValues(start = spacing.l, end = spacing.l, bottom = spacing.xl),
+        contentPadding = PaddingValues(start = spacing.l, end = spacing.l, bottom = spacing.xl + bottomPadding),
     ) {
         sections.forEach { section ->
             item(key = "section-${section.type}", contentType = "header") {
