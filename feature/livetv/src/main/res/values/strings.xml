@@ -78,4 +78,5 @@
     <string name="livetv_editor_empty_title">No categories</string>
     <string name="livetv_editor_empty">Categories appear here after a source has been synced.</string>
     <string name="livetv_editor_drag_hint">Long-press a row and drag to reorder, or use the arrow buttons.</string>
+    <string name="livetv_search">Search</string>
 </resources>

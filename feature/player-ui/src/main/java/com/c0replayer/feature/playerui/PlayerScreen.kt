@@ -86,14 +86,22 @@ private const val TOAST_HUD_MS = 1_200L
 
 /**
  * Vollbild-Player mit Touch-Gesten, Overlay, Tonspur-/Untertitel-Menü, Audio-Delay, PiP und Cast.
- * Beim Verlassen wird die Wiedergabe gestoppt – außer im Bild-in-Bild-Modus.
+ * Beim Verlassen läuft die Wiedergabe im Miniplayer ([MiniPlayerHost]) weiter.
  */
 @Composable
 fun PlayerScreenRoute(args: PlayerArgs, onBack: () -> Unit, onOpenMultiView: () -> Unit) {
     val viewModel: PlayerViewModel = hiltViewModel()
     LaunchedEffect(args) { viewModel.start(args) }
     LaunchedEffect(Unit) { viewModel.initializeCast() }
-    PlayerScreen(viewModel = viewModel, onBack = onBack, onOpenMultiView = onOpenMultiView)
+    PlayerScreen(
+        viewModel = viewModel,
+        onBack = onBack,
+        // Multi-View nutzt eigene Player: Einzelwiedergabe vorher beenden (kein Miniplayer dahinter).
+        onOpenMultiView = {
+            viewModel.stopPlayback()
+            onOpenMultiView()
+        },
+    )
 }
 
 @Composable
@@ -166,10 +174,8 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
     DisposableEffect(viewModel) {
         viewModel.pipState.setPlayerVisible(true)
         onDispose {
+            // Wiedergabe läuft weiter: der In-App-Miniplayer übernimmt (gestoppt wird nur über dessen Schließen).
             viewModel.pipState.setPlayerVisible(false)
-            // Hintergrundwiedergabe: laufende Wiedergabe über MediaSession/Dienst weiterführen.
-            val keepPlaying = settings.backgroundPlayback && playback.isPlaying
-            if (!viewModel.pipState.inPictureInPicture.value && !keepPlaying) viewModel.stopPlayback()
         }
     }
 

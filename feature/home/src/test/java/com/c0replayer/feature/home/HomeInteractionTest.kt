@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.designsystem.theme.C0reThemeMode
+import com.c0replayer.core.data.source.SourceSummary
 import com.c0replayer.core.model.Channel
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -27,7 +28,12 @@ class HomeInteractionTest {
 
     private fun string(id: Int): String = ApplicationProvider.getApplicationContext<android.content.Context>().getString(id)
 
-    private fun show(state: HomeUiState, onPlayChannel: (Long) -> Unit = {}, onOpenSettings: () -> Unit = {}) {
+    private fun show(
+        state: HomeUiState,
+        onPlayChannel: (Long) -> Unit = {},
+        onOpenSettings: () -> Unit = {},
+        onSelectSource: (Long?) -> Unit = {},
+    ) {
         composeRule.setContent {
             C0reTheme(themeMode = C0reThemeMode.LIGHT, dynamicColor = false, oledBlack = false, glassEnabled = false) {
                 HomeContent(
@@ -38,6 +44,7 @@ class HomeInteractionTest {
                     onOpenVod = {},
                     onOpenSettings = onOpenSettings,
                     onRetry = {},
+                    onSelectSource = onSelectSource,
                 )
             }
         }
@@ -64,5 +71,23 @@ class HomeInteractionTest {
 
         composeRule.onNodeWithText("Favorite Test Channel", substring = true).performClick()
         assertThat(played).containsExactly(7L)
+    }
+
+    @Test
+    fun sourcePill_opensPlaylistSheet_andSelectionIsReported() {
+        val selected = mutableListOf<Long?>()
+        val source = SourceSummary(
+            id = 3, name = "My Test Source", type = "M3U", lastSyncMs = 0L,
+            channelCount = 1, movieCount = 0, seriesCount = 0,
+        )
+        show(
+            HomeUiState(isLoading = false, hasSources = true, nowMs = 1_800_000_000_000L, sources = listOf(source)),
+            onSelectSource = { selected += it },
+        )
+
+        composeRule.onNodeWithText(string(R.string.home_all_playlists)).performClick()
+        composeRule.onNodeWithText(string(R.string.home_playlists_title)).assertIsDisplayed()
+        composeRule.onNodeWithText("My Test Source").performClick()
+        assertThat(selected).containsExactly(3L)
     }
 }

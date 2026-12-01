@@ -11,7 +11,10 @@ import com.c0replayer.core.model.VodItem
 import com.c0replayer.core.model.WatchProgress
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
 /** Welche Titel ein VOD-Raster seitenweise lädt. */
@@ -27,9 +30,13 @@ sealed interface VodPageQuery {
 class VodRepository @Inject constructor(
     private val vodDao: VodDao,
     private val progressDao: WatchProgressDao,
+    private val activeSource: ActiveSourceIdSource = ActiveSourceIdSource.All,
 ) {
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun recentlyAdded(kind: ContentKind, limit: Int = 30): Flow<List<VodItem>> =
-        vodDao.observeRecentlyAdded(kind, limit).map { list -> list.map { it.asModel() } }
+        activeSource.activeSourceId.distinctUntilChanged()
+            .flatMapLatest { sid -> vodDao.observeRecentlyAddedFor(kind, sid, limit) }
+            .map { list -> list.map { it.asModel() } }
 
     fun byCategory(categoryId: Long): Flow<List<VodItem>> = vodDao.observeByCategory(categoryId).map { list -> list.map { it.asModel() } }
 
@@ -40,9 +47,9 @@ class VodRepository @Inject constructor(
     fun pagingSource(query: VodPageQuery): PagingSource<Int, VodItemEntity> = when (query) {
         is VodPageQuery.RecentlyAdded ->
             if (query.excludedCategoryIds.isEmpty()) {
-                vodDao.pagingRecentlyAdded(query.kind)
+                vodDao.pagingRecentlyAddedFor(query.kind, activeSource.currentSourceId)
             } else {
-                vodDao.pagingRecentlyAddedExcluding(query.kind, query.excludedCategoryIds.toList())
+                vodDao.pagingRecentlyAddedExcludingFor(query.kind, activeSource.currentSourceId, query.excludedCategoryIds.toList())
             }
         is VodPageQuery.InCategory -> vodDao.pagingByCategory(query.categoryId)
     }

@@ -8,8 +8,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,9 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.c0replayer.core.datastore.ThemeMode
-import com.c0replayer.core.designsystem.component.GlassChip
-import com.c0replayer.core.designsystem.component.GlassSegmentedTabs
-import com.c0replayer.core.designsystem.component.GlassSlider
+import com.c0replayer.core.designsystem.component.GlassRadioRow
 import com.c0replayer.core.designsystem.component.GlassSwitch
 import com.c0replayer.core.designsystem.component.GlassTextField
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
@@ -215,50 +211,22 @@ internal fun InfoPill(text: String, accent: Boolean, modifier: Modifier = Modifi
 
 @Composable
 internal fun SliderRow(title: String, value: Float, range: ClosedFloatingPointRange<Float>, label: String, steps: Int = 0, onChange: (Float) -> Unit) {
-    var local by remember(value) { mutableStateOf(value) }
-    Column(Modifier.padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.m)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-        }
-        GlassSlider(
-            value = local,
-            onValueChange = { local = it },
-            onValueChangeFinished = { onChange(local) },
-            valueRange = range,
-            steps = steps,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
+    StepperRow(title, value, range, label, steps, onChange)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun <T> ChoiceRow(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    Column(
-        Modifier.padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.m),
-        verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
-    ) {
-        Text(title, style = MaterialTheme.typography.bodyLarge)
-        val labels = options.map { it.second }
-        if (options.size <= 3 && labels.sumOf { it.length } <= SEGMENT_MAX_CHARS) {
-            GlassSegmentedTabs(
-                tabs = labels,
-                selected = options.indexOfFirst { it.first == selected }.coerceAtLeast(0),
-                onSelect = { onSelect(options[it].first) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s), verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
-                options.forEach { (value, label) ->
-                    GlassChip(selected = value == selected, onClick = { onSelect(value) }, label = label)
-                }
-            }
+    Column(Modifier.selectableGroup()) {
+        Text(
+            title,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.m),
+        )
+        options.forEach { (value, label) ->
+            GlassRadioRow(label = label, selected = value == selected, onClick = { onSelect(value) })
         }
     }
 }
-
-private const val SEGMENT_MAX_CHARS = 30
 
 @Composable
 internal fun LanguageRow(label: String, value: String?, onChange: (String?) -> Unit) {

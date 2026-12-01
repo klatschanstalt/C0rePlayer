@@ -35,7 +35,10 @@ import com.c0replayer.core.player.recording.RecordingController
 import com.c0replayer.core.player.recording.RecordingRequest
 import com.c0replayer.core.player.recording.RecordingStore
 import com.c0replayer.core.player.engine.TrackOption
+import com.c0replayer.core.player.pip.MiniPlayerState
 import com.c0replayer.core.player.pip.PictureInPictureState
+import com.c0replayer.core.player.pip.PipLogic
+import com.c0replayer.core.player.pip.PlaybackTarget
 import com.c0replayer.core.datastore.ParentalSession
 import com.c0replayer.feature.playerui.gesture.ChannelZap
 import com.c0replayer.feature.playerui.gesture.ZapHistory
@@ -73,6 +76,8 @@ data class PlayerArgs(
     val programId: Long = 0,
     val progressKey: String? = null,
 )
+
+internal fun PlayerArgs.toTarget() = PlaybackTarget(channelId, vodId, episodeId, programId, progressKey)
 
 /** Zustand außerhalb der Engine: Auflösung der Argumente und EPG-Infos für Live-Sender. */
 data class PlayerScreenState(
@@ -114,6 +119,7 @@ class PlayerViewModel @Inject constructor(
     parentalSession: ParentalSession,
     private val profileRepository: ProfileRepository,
     val pipState: PictureInPictureState,
+    private val miniPlayerState: MiniPlayerState,
     /** Nur für Texte der MediaSession-Metadaten (Benachrichtigung/Sperrbildschirm), die als fertige Strings benötigt werden. */
     @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
@@ -175,7 +181,30 @@ class PlayerViewModel @Inject constructor(
     fun start(args: PlayerArgs) {
         if (startedArgs == args) return
         startedArgs = args
-        resolveAndPlay(args)
+        // Rückkehr aus dem Miniplayer: laufenden Stream übernehmen statt neu zu laden.
+        if (PipLogic.canAdopt(miniPlayerState.activeTarget.value, args.toTarget(), manager.state.value.request != null)) {
+            adoptRunning(args)
+        } else {
+            resolveAndPlay(args)
+        }
+    }
+
+    private fun adoptRunning(args: PlayerArgs) {
+        _screen.value = PlayerScreenState()
+        if (args.channelId != 0L && args.programId == 0L) {
+            viewModelScope.launch {
+                val channel = try {
+                    liveRepository.getChannel(args.channelId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                } ?: return@launch
+                zapHistory.onPlayed(channel.id)
+                _screen.update { it.copy(channel = channel) }
+                channel.epgChannelId?.let(::observeEpg)
+            }
+        }
     }
 
     fun initializeCast() = castManager.initialize()
@@ -257,6 +286,7 @@ class PlayerViewModel @Inject constructor(
                     }
                     try {
                         manager.play(result.request)
+                        miniPlayerState.setActiveTarget(args.toTarget())
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -536,6 +566,7 @@ class PlayerViewModel @Inject constructor(
         resolveJob?.cancel()
         epgJob?.cancel()
         manager.stop()
+        miniPlayerState.setActiveTarget(null)
         startedArgs = null
     }
 

@@ -77,12 +77,21 @@ fun LiveTvRoute(
     onPlayChannel: (Long) -> Unit,
     onPlayCatchup: (channelId: Long, programId: Long) -> Unit,
     onOpenCategoryEditor: () -> Unit,
+    onOpenSearch: () -> Unit,
+    requestedTab: LiveTvTab? = null,
+    onRequestedTabHandled: () -> Unit = {},
     viewModel: LiveTvViewModel = hiltViewModel(),
     epgViewModel: EpgViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val pinRequest by viewModel.pinRequest.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(LiveTvTab.CHANNELS) }
+    LaunchedEffect(requestedTab) {
+        if (requestedTab != null) {
+            tab = requestedTab
+            onRequestedTabHandled()
+        }
+    }
     var details by remember { mutableStateOf<Pair<Channel, EpgProgram>?>(null) }
 
     LiveTvContent(
@@ -95,6 +104,8 @@ fun LiveTvRoute(
         onLockAgain = viewModel::lockAgain,
         onOpenCategoryEditor = onOpenCategoryEditor,
         onRetry = viewModel::retry,
+        onOpenSearch = onOpenSearch,
+        profileSlot = { ProfileSwitcherSlot(viewModel.profileSwitch) },
         guide = {
             val loaded by epgViewModel.loadedChannels.collectAsStateWithLifecycle()
             val programs by epgViewModel.programs.collectAsStateWithLifecycle()
@@ -160,6 +171,8 @@ fun LiveTvContent(
     onRetry: () -> Unit,
     guide: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSearch: () -> Unit = {},
+    profileSlot: @Composable () -> Unit = {},
 ) {
     val startFocus = remember { FocusRequester() }
     val inputMode = LocalInputModeManager.current.inputMode
@@ -178,6 +191,7 @@ fun LiveTvContent(
                 GlassTopBar(
                     title = stringResource(R.string.livetv_nav_label),
                     actions = {
+                        Row(modifier = Modifier.padding(end = C0reTheme.spacing.l - C0reTheme.spacing.s), verticalAlignment = Alignment.CenterVertically) {
                         if (state.unlocked && state.lockedCategoryIds.isNotEmpty()) {
                             GlassIconButton(
                                 icon = Icons.Filled.LockOpen,
@@ -192,6 +206,14 @@ fun LiveTvContent(
                             onClick = onOpenCategoryEditor,
                             modifier = Modifier.c0reFocusIndication(shape = CircleShape),
                         )
+                        GlassIconButton(
+                            icon = C0reIcons.Search,
+                            contentDescription = stringResource(R.string.livetv_search),
+                            onClick = onOpenSearch,
+                            modifier = Modifier.c0reFocusIndication(shape = CircleShape),
+                        )
+                        profileSlot()
+                        }
                     },
                 )
                 GlassSegmentedTabs(

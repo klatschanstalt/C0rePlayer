@@ -3,6 +3,7 @@ package com.c0replayer.feature.vod
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.paging.PagingData
@@ -34,16 +35,16 @@ class VodInteractionTest {
         VodItem(id = 6, sourceId = 1, remoteId = "m6", kind = ContentKind.MOVIE, title = "Unique Movie Six", year = 2025),
     )
 
-    private fun show(onOpenItem: (Long) -> Unit = {}, onSelectKind: (ContentKind) -> Unit = {}) {
+    private fun show(onOpenItem: (Long) -> Unit = {}, onOpenSearch: () -> Unit = {}, kind: ContentKind = ContentKind.MOVIE) {
         composeRule.setContent {
             C0reTheme(themeMode = C0reThemeMode.LIGHT, dynamicColor = false, oledBlack = false, glassEnabled = false) {
                 val paging = flowOf(PagingData.from(items)).collectAsLazyPagingItems()
                 VodBrowserContent(
-                    state = VodBrowserUiState(isLoading = false),
+                    state = VodBrowserUiState(kind = kind, isLoading = false),
                     items = paging,
                     twoPane = false,
                     selectedId = null,
-                    onSelectKind = onSelectKind,
+                    onOpenSearch = onOpenSearch,
                     onSelect = {},
                     onOpenItem = onOpenItem,
                     onOpenDownloads = {},
@@ -64,13 +65,28 @@ class VodInteractionTest {
         assertThat(opened).containsExactly(6L)
     }
 
+    private fun text(id: Int): String =
+        androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(id)
+
     @Test
-    fun seriesTabClick_reportsKind() {
-        val kinds = mutableListOf<ContentKind>()
-        show(onSelectKind = { kinds += it })
-        composeRule.onNodeWithText(
-            androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(R.string.vod_tab_series),
-        ).performClick()
-        assertThat(kinds).containsExactly(ContentKind.SERIES)
+    fun searchButton_opensSearch() {
+        var opened = 0
+        show(onOpenSearch = { opened++ })
+        composeRule.onNodeWithContentDescription(text(R.string.vod_search)).performClick()
+        assertThat(opened).isEqualTo(1)
+    }
+
+    @Test
+    fun title_followsFixedKind() {
+        show(kind = ContentKind.SERIES)
+        composeRule.onNodeWithText(text(R.string.vod_tab_series)).assertIsDisplayed()
+    }
+
+    @Test
+    fun kindArgument_isParsedLeniently() {
+        assertThat(VodBrowserKinds.parse("SERIES")).isEqualTo(ContentKind.SERIES)
+        assertThat(VodBrowserKinds.parse("series")).isEqualTo(ContentKind.SERIES)
+        assertThat(VodBrowserKinds.parse("MOVIE")).isEqualTo(ContentKind.MOVIE)
+        assertThat(VodBrowserKinds.parse(null)).isEqualTo(ContentKind.MOVIE)
     }
 }

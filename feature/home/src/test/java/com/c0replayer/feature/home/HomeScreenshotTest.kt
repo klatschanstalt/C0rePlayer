@@ -1,6 +1,15 @@
 package com.c0replayer.feature.home
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.c0replayer.core.data.source.SourceSummary
+import com.c0replayer.core.data.sync.SyncPhase
+import com.c0replayer.core.data.sync.SyncStatus
+import com.c0replayer.core.designsystem.component.GlassSheetFrame
+import com.c0replayer.core.designsystem.component.ProfileChoice
+import com.c0replayer.core.designsystem.component.ProfileSwitcherButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.ChannelProgram
 import com.c0replayer.core.model.ContentKind
@@ -51,6 +60,36 @@ class HomeScreenshotTest {
     @Test @Config(qualifiers = ScreenSizes.PHONE)
     fun error_phone_dark() = shot("error", "phone", ShotTheme.DARK, HomeUiState(isLoading = false, isError = true))
 
+    @Test @Config(qualifiers = ScreenSizes.PHONE)
+    fun playlistsSheet_phone_dark() = composeRule.captureScreen("playlists_sheet", "phone", ShotTheme.DARK) {
+        GlassSheetFrame(title = { Text(stringResource(R.string.home_playlists_title), style = MaterialTheme.typography.headlineSmall) }) {
+            PlaylistsSheetContent(sources = listOf(sampleSource), activeSourceId = sampleSource.id, onSelect = {}, onInfo = {}, onAdd = {}, onDismiss = {})
+        }
+    }
+
+    @Test @Config(qualifiers = ScreenSizes.PHONE)
+    fun playlistDetailSheet_phone_dark() = composeRule.captureScreen("playlist_detail_sheet", "phone", ShotTheme.DARK) {
+        GlassSheetFrame(title = { Text(sampleSource.name, style = MaterialTheme.typography.headlineSmall) }) {
+            PlaylistDetailSheetContent(source = sampleSource, onReload = {}, onManage = {})
+        }
+    }
+
+    @Test @Config(qualifiers = ScreenSizes.PHONE)
+    fun syncSheet_phone_dark() = composeRule.captureScreen("sync_sheet", "phone", ShotTheme.DARK) {
+        GlassSheetFrame(title = { Text(stringResource(R.string.home_sync_title), style = MaterialTheme.typography.headlineSmall) }) {
+            SyncSheetContent(
+                sourceId = sampleSource.id,
+                status = SyncStatus.Running(sampleSource.id, sampleSource.name, SyncPhase.CHANNELS, 120),
+                onDone = {},
+            )
+        }
+    }
+
+    private val sampleSource = SourceSummary(
+        id = 1, name = "Sample Playlist", type = "M3U", lastSyncMs = 1_800_000_000_000L,
+        channelCount = 120, movieCount = 40, seriesCount = 12,
+    )
+
     private fun home(size: String, theme: ShotTheme) = shot("home", size, theme, HomeFakes.content)
 
     private fun shot(screen: String, size: String, theme: ShotTheme, state: HomeUiState) =
@@ -63,6 +102,7 @@ class HomeScreenshotTest {
                 onOpenVod = {},
                 onOpenSettings = {},
                 onRetry = {},
+                profileSlot = { ProfileSwitcherButton(active = ProfileChoice(1L, "Sample Profile", isKids = false), onClick = {}) },
             )
         }
 }

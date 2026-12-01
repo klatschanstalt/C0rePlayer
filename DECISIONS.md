@@ -120,3 +120,9 @@ Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenst
 - Blur nur über Haze (API 31+, GlassCapability, nicht bei Low-RAM/reduzierter Bewegung); über der Videofläche kein Blur.
 - Alte Markenfarben (Indigo/Coral/LiveRed) als @Deprecated-Aliase auf Blautöne behalten, um Kompatibilität zu wahren.
 - Bildrate: höchster Display-Modus gleicher Auflösung außerhalb von Player/MultiView; der Player behält seine eigene Bildratenanpassung.
+
+## 2026-12-01 · Navigation, Miniplayer, Vorlage (v2.2.0)
+- Strukturvorlage des Nutzers übernommen, eigene Gestaltung/Identität beibehalten; VPN/DVR bewusst nicht (CLAUDE.md).
+- Player stoppt beim Verlassen nicht mehr, sondern wechselt in den Miniplayer; Stopp nur über Schließen.
+- PiP-Eligibility: Puffern zählt als aktiv; onUserLeaveHint als Fallback ab allen API-Stufen.
+- Löschen von Playlists nur in den Einstellungen (nicht im Startseiten-Sheet), um Fehlbedienung zu vermeiden.

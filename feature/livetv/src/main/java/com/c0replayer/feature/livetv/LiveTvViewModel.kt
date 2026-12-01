@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.data.profile.ProfileRepository
+import com.c0replayer.core.data.profile.ProfileSwitchController
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.datastore.ParentalSession
 import com.c0replayer.core.datastore.PinCheck
@@ -56,6 +57,9 @@ class LiveTvViewModel @Inject constructor(
     private val clock: Clock,
     profileRepository: ProfileRepository,
 ) : ViewModel() {
+
+    /** Profilwechsel (Avatar in der Top-Bar). */
+    val profileSwitch = ProfileSwitchController(profileRepository, viewModelScope)
 
     private val selected = MutableStateFlow<Long?>(null)
     private val retry = MutableStateFlow(0)

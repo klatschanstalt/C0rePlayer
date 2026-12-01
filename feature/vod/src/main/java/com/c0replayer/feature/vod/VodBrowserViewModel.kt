@@ -1,5 +1,6 @@
 package com.c0replayer.feature.vod
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
@@ -8,7 +9,9 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
 import com.c0replayer.core.data.profile.ProfileRepository
+import com.c0replayer.core.data.profile.ProfileSwitchController
 import com.c0replayer.core.database.entity.asModel
+import com.c0replayer.core.database.repository.ActiveSourceIdSource
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.VodRepository
 import com.c0replayer.core.datastore.ParentalSession
@@ -66,12 +69,18 @@ class VodBrowserViewModel @Inject constructor(
     private val liveRepository: LiveRepository,
     private val parentalSession: ParentalSession,
     private val profileRepository: ProfileRepository,
+    private val activeSource: ActiveSourceIdSource,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+
+    /** Profilwechsel (Avatar in der Top-Bar). */
+    val profileSwitch = ProfileSwitchController(profileRepository, viewModelScope)
 
     private val _pinRequest = MutableStateFlow<VodPinRequest?>(null)
     val pinRequest: StateFlow<VodPinRequest?> = _pinRequest.asStateFlow()
 
-    private val kind = MutableStateFlow(ContentKind.MOVIE)
+    /** Fester Typ dieser Seite (Filme bzw. Serien), aus dem Navigationsargument `kind`. */
+    private val kind = MutableStateFlow(VodBrowserKinds.parse(savedStateHandle.get<String>(KIND_ARG)))
     private val selections = MutableStateFlow<Map<ContentKind, VodSelection>>(emptyMap())
 
     private val content: Flow<BrowserContent> = kind.flatMapLatest { k ->
@@ -93,11 +102,13 @@ class VodBrowserViewModel @Inject constructor(
     }.distinctUntilChanged()
 
     /** Titel des Rasters seitenweise (Room-PagingSource), überlebt Konfigurationswechsel über [cachedIn]. */
-    val items: Flow<PagingData<VodItem>> = combine(kind, selection, content) { k, sel, c ->
-        VodBrowserFilter.pageQuery(k, sel, c.restrictedIds, c.lockedIds)
-    }
+    val items: Flow<PagingData<VodItem>> = combine(
+        combine(kind, selection, content) { k, sel, c -> VodBrowserFilter.pageQuery(k, sel, c.restrictedIds, c.lockedIds) },
+        // Bei Wechsel der aktiven Playlist wird der Pager neu aufgebaut (die Quelle liest currentSourceId je Fabrik-Aufruf).
+        activeSource.activeSourceId.distinctUntilChanged(),
+    ) { query, sourceId -> query to sourceId }
         .distinctUntilChanged()
-        .flatMapLatest { query ->
+        .flatMapLatest { (query, _) ->
             if (query == null) {
                 flowOf(PagingData.empty<VodItem>())
             } else {
@@ -118,10 +129,6 @@ class VodBrowserViewModel @Inject constructor(
             isLoading = false,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VodBrowserUiState())
-
-    fun selectKind(newKind: ContentKind) {
-        kind.value = newKind
-    }
 
     /** Gesperrte Kategorie gewählt und Tresor zu → PIN abfragen, sonst direkt auswählen. */
     fun select(selection: VodSelection) {
@@ -153,7 +160,16 @@ class VodBrowserViewModel @Inject constructor(
 
     fun lockAgain() = parentalSession.lock()
 
-    private companion object {
-        const val PAGE_SIZE = 60
+    companion object {
+        /** Name des Navigationsarguments (Property-Name der Route im App-Modul). */
+        const val KIND_ARG = "kind"
+        private const val PAGE_SIZE = 60
     }
+}
+
+/** Reine Auswertung des Navigationsarguments (JVM-testbar). */
+object VodBrowserKinds {
+    /** `SERIES` ergibt Serien, alles andere (auch fehlend) Filme. */
+    fun parse(arg: String?): ContentKind =
+        if (arg.equals(ContentKind.SERIES.name, ignoreCase = true)) ContentKind.SERIES else ContentKind.MOVIE
 }

@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +60,7 @@ fun C0reShell(
     modifier: Modifier = Modifier,
     navigationVisible: Boolean = true,
     requestInitialFocus: Boolean = false,
+    overlay: @Composable (Modifier) -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val glass = rememberGlassState()
@@ -81,6 +84,17 @@ fun C0reShell(
     Box(modifier.fillMaxSize()) {
         AmbientBackground(Modifier.fillMaxSize().glassSource(glass)) {
             content(contentPadding)
+        }
+        if (navigationVisible) {
+            // Miniplayer: über dem Inhalt, direkt oberhalb der Navigationsleiste (Rail: rechts daneben).
+            val railInsets = if (layout == NavLayout.Rail) Modifier.navigationBarsPadding() else Modifier
+            overlay(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .then(railInsets)
+                    .padding(contentPadding)
+                    .padding(horizontal = C0reTheme.spacing.m, vertical = C0reTheme.spacing.s),
+            )
         }
         when (layout) {
             NavLayout.BottomBar -> AnimatedVisibility(

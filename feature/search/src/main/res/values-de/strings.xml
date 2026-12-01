@@ -25,4 +25,5 @@
     <string name="search_no_results_title">Keine Treffer</string>
     <string name="search_loading">Suche läuft</string>
     <string name="search_history_entry">Erneut nach „%1$s“ suchen</string>
+    <string name="search_back">Zurück</string>
 </resources>

@@ -51,6 +51,9 @@ Nicht verifiziert: echte Geräte (Foldables, TV-Hardware, D-Pad-Bedienung), echt
 ## Wartung v2.0.1 (CI 46473486537 grün; Profil-Generierung 46473107182 grün)
 Favoriten pro Profil (DB v5), 19 Compose-UI-Tests (Paket-5-Abnahme nun erfüllt), Baseline-Profil-Generierung auf CI. Gerätetests offen.
 
+## v2.2.0 (CI 46554275837 grün)
+Miniplayer, PiP-Fix, Profilwechsel in Top-Bars, getrennte Filme/Serien-Navigation, Startseite/Einstellungen nach Nutzervorlage, aktive Playlist. Visuell geprüft anhand Roborazzi (inkl. Playlist-Sheets). Gerätetest offen: PiP auf realen Geräten/ROMs, Miniplayer-Gesten.
+
 ## v2.1.0 – Redesign „C0re Liquid Glass“ (CI 46534380898 grün)
 Designsystem v2 und alle Screens neu gestaltet; drei QA-Runden anhand der Roborazzi-Screenshots (Phone/Tablet/TV, Light/Dark/OLED; Vorher-Lauf 46499693831, Nachher 46534380898): Farbregel durchgehend eingehalten, Kontrast-, Überlappungs- und Breitenfehler behoben. Offen: Gerätetests (Blur, 120 Hz, Haptik, TV-Fokus), kleine Textreste am Rand schmaler EPG-Zellen.
 

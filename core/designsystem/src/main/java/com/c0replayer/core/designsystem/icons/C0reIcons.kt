@@ -8,6 +8,8 @@ import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChildCare
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -73,4 +76,7 @@ object C0reIcons {
     val Warning: ImageVector get() = Icons.Rounded.ErrorOutline
     val Epg: ImageVector get() = Icons.Rounded.CalendarMonth
     val Category: ImageVector get() = Icons.Rounded.Category
+    val Check: ImageVector get() = Icons.Rounded.Check
+    val Kids: ImageVector get() = Icons.Rounded.ChildCare
+    val Series: ImageVector get() = Icons.Rounded.VideoLibrary
 }

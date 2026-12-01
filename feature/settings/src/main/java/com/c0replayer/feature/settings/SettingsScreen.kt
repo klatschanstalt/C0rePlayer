@@ -87,6 +87,7 @@ import com.c0replayer.core.designsystem.component.GlassSnackbarHost
 import com.c0replayer.core.designsystem.component.GlassTopBar
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
 import com.c0replayer.core.designsystem.glass.GlassSurface
+import com.c0replayer.core.designsystem.component.GlassHeaderBar
 import com.c0replayer.core.designsystem.icons.C0reIcons
 import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.designsystem.theme.C0reTransitions
@@ -432,19 +433,24 @@ fun SettingsContent(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val twoPane = maxWidth >= SETTINGS_TWO_PANE_MIN_WIDTH_DP.dp
         val current = selected ?: if (twoPane) SettingsSection.APPEARANCE else null
+        var sourceDetailId by rememberSaveable { mutableStateOf<Long?>(null) }
+        val detailSource = state.sources.firstOrNull { it.id == sourceDetailId }
+        LaunchedEffect(detailSource) { if (detailSource == null) sourceDetailId = null }
+        val showDetail = current == SettingsSection.SOURCES && detailSource != null
         val showBack = !twoPane && current != null
+        val goBack: () -> Unit = { if (showDetail) sourceDetailId = null else onSelect(null) }
         val motion = C0reTheme.motion
-        BackHandler(enabled = showBack) { onSelect(null) }
+        BackHandler(enabled = showBack) { goBack() }
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
-                GlassTopBar(
-                    title = stringResource(if (showBack && current != null) current.titleRes() else R.string.settings_nav_label),
-                    navigationIcon = if (showBack) {
-                        { GlassIconButton(C0reIcons.Back, stringResource(R.string.settings_back), { onSelect(null) }) }
-                    } else {
-                        null
+                GlassHeaderBar(
+                    title = when {
+                        showBack && showDetail && detailSource != null -> detailSource.name
+                        showBack && current != null -> stringResource(current.titleRes())
+                        else -> stringResource(R.string.settings_nav_label)
                     },
+                    onBack = if (showBack) goBack else null,
                 )
             },
             snackbarHost = snackbarHost,
@@ -454,7 +460,8 @@ fun SettingsContent(
                 Row(contentModifier) {
                     SectionList(
                         selected = current,
-                        onSelect = onSelect,
+                        onSelect = { sourceDetailId = null; onSelect(it) },
+                        appVersion = diagnostics.appVersion,
                         modifier = Modifier.width(360.dp).fillMaxHeight(),
                     )
                     VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -472,6 +479,8 @@ fun SettingsContent(
                             actions = actions,
                             sdkInt = sdkInt,
                             showHeading = true,
+                            sourceDetail = detailSource,
+                            onSourceDetail = { sourceDetailId = it?.id },
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -490,7 +499,7 @@ fun SettingsContent(
                     label = "settingsNav",
                 ) { section ->
                     if (section == null) {
-                        SectionList(selected = null, onSelect = onSelect, modifier = Modifier.fillMaxSize())
+                        SectionList(selected = null, onSelect = onSelect, appVersion = diagnostics.appVersion, modifier = Modifier.fillMaxSize())
                     } else {
                         SettingsPage(
                             section = section,
@@ -500,6 +509,8 @@ fun SettingsContent(
                             actions = actions,
                             sdkInt = sdkInt,
                             showHeading = false,
+                            sourceDetail = detailSource,
+                            onSourceDetail = { sourceDetailId = it?.id },
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -524,22 +535,7 @@ internal fun SettingsSection.titleRes(): Int = when (this) {
     SettingsSection.ABOUT -> R.string.settings_section_about
 }
 
-@StringRes
-private fun SettingsSection.summaryRes(): Int = when (this) {
-    SettingsSection.APPEARANCE -> R.string.settings_section_appearance_summary
-    SettingsSection.PLAYBACK -> R.string.settings_section_playback_summary
-    SettingsSection.SUBTITLES -> R.string.settings_section_subtitles_summary
-    SettingsSection.SOURCES -> R.string.settings_section_sources_summary
-    SettingsSection.EPG_SYNC -> R.string.settings_section_epg_sync_summary
-    SettingsSection.PARENTAL -> R.string.settings_section_parental_summary
-    SettingsSection.PROFILES -> R.string.settings_section_profiles_summary
-    SettingsSection.SERVICES -> R.string.settings_section_services_summary
-    SettingsSection.STORAGE -> R.string.settings_section_storage_summary
-    SettingsSection.ADVANCED -> R.string.settings_section_advanced_summary
-    SettingsSection.ABOUT -> R.string.settings_section_about_summary
-}
-
-private fun SettingsSection.icon(): ImageVector = when (this) {
+internal fun SettingsSection.icon(): ImageVector = when (this) {
     SettingsSection.APPEARANCE -> Icons.Rounded.Palette
     SettingsSection.PLAYBACK -> C0reIcons.Play
     SettingsSection.SUBTITLES -> C0reIcons.Subtitles
@@ -553,49 +549,6 @@ private fun SettingsSection.icon(): ImageVector = when (this) {
     SettingsSection.ABOUT -> C0reIcons.Info
 }
 
-/** Gruppierung der Bereichsliste in iOS-artige Sektionen. */
-private val SECTION_GROUPS: List<List<SettingsSection>> = listOf(
-    listOf(SettingsSection.APPEARANCE, SettingsSection.PLAYBACK, SettingsSection.SUBTITLES),
-    listOf(SettingsSection.SOURCES, SettingsSection.EPG_SYNC),
-    listOf(SettingsSection.PARENTAL, SettingsSection.PROFILES, SettingsSection.SERVICES),
-    listOf(SettingsSection.STORAGE, SettingsSection.ADVANCED, SettingsSection.ABOUT),
-)
-
-@Composable
-private fun SectionList(selected: SettingsSection?, onSelect: (SettingsSection) -> Unit, modifier: Modifier) {
-    val startFocus = remember { FocusRequester() }
-    val inputMode = LocalInputModeManager.current.inputMode
-    // Startfokus nur bei D-Pad/Tastatur, damit Touch-Geraete keinen Fokusrahmen zeigen.
-    LaunchedEffect(Unit) {
-        if (inputMode == InputMode.Keyboard) runCatching { startFocus.requestFocus() }
-    }
-    val shape = rowShape()
-    LazyColumn(modifier, contentPadding = PaddingValues(top = C0reTheme.spacing.s, bottom = C0reTheme.spacing.xxl)) {
-        items(SECTION_GROUPS, key = { group -> group.first().name }) { group ->
-            GlassGroup(
-                rows = group.map<SettingsSection, @Composable () -> Unit> { section ->
-                    {
-                        val isSelected = section == selected
-                        val focusTarget = if (selected == null) section == SettingsSection.APPEARANCE else isSelected
-                        RowLayout(
-                            title = stringResource(section.titleRes()),
-                            subtitle = stringResource(section.summaryRes()),
-                            icon = section.icon(),
-                            trailing = { ChevronIcon() },
-                            modifier = Modifier
-                                .settingRow(shape)
-                                .then(if (focusTarget) Modifier.focusRequester(startFocus) else Modifier)
-                                .then(if (isSelected) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)) else Modifier)
-                                .clickable(role = Role.Button) { onSelect(section) }
-                                .semantics { this.selected = isSelected },
-                        )
-                    }
-                },
-            )
-        }
-    }
-}
-
 @Composable
 private fun SettingsPage(
     section: SettingsSection,
@@ -605,8 +558,20 @@ private fun SettingsPage(
     actions: SettingsActions,
     sdkInt: Int,
     showHeading: Boolean,
+    sourceDetail: SourceConfig?,
+    onSourceDetail: (SourceConfig?) -> Unit,
     modifier: Modifier,
 ) {
+    if (section == SettingsSection.SOURCES && sourceDetail != null) {
+        SourceDetailPage(
+            source = sourceDetail,
+            status = state.syncStatus,
+            actions = actions,
+            onBack = if (showHeading) ({ onSourceDetail(null) }) else null,
+            modifier = modifier,
+        )
+        return
+    }
     val keys = visibleSettings(section, state.preferences, state.sources.size, sdkInt)
     val groups = remember(keys) { settingGroups(keys) }
     LazyColumn(modifier, contentPadding = PaddingValues(top = C0reTheme.spacing.s, bottom = C0reTheme.spacing.xxl)) {
@@ -621,7 +586,8 @@ private fun SettingsPage(
                 )
             }
         }
-        groups.forEach { group -> groupItems(group, state, diagnostics, crashReport, actions) }
+        groups.forEach { group -> groupItems(group, state, diagnostics, crashReport, actions, onSourceDetail) }
+        if (section == SettingsSection.ABOUT) helpAndChangelogItems()
     }
 }
 
@@ -631,6 +597,7 @@ private fun LazyListScope.groupItems(
     diagnostics: DiagnosticsInfo,
     crashReport: String?,
     actions: SettingsActions,
+    onSourceDetail: (SourceConfig?) -> Unit,
 ) {
     val first = group.first()
     when (first) {
@@ -653,15 +620,8 @@ private fun LazyListScope.groupItems(
                     }),
                 )
             }
-            items(state.sources, key = { "source-${it.id}" }) { source ->
-                SourceCard(
-                    source = source,
-                    status = state.syncStatus,
-                    onEdit = { actions.editSource(source) },
-                    onSync = { actions.syncSource(source) },
-                    onShare = { actions.shareSourceQr(source) },
-                    onDelete = { actions.deleteSource(source) },
-                )
+            if (state.sources.isNotEmpty()) {
+                item(key = "source-list") { SourceListSection(state.sources, onOpen = { onSourceDetail(it) }) }
             }
         }
         SettingKey.PROFILE_LIST -> item(key = first.name) {

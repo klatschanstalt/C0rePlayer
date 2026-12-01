@@ -37,6 +37,18 @@ import com.c0replayer.core.designsystem.component.GlassButton
 import com.c0replayer.core.designsystem.component.GlassButtonStyle
 import com.c0replayer.core.designsystem.component.GlassChip
 import com.c0replayer.core.designsystem.component.GlassIconButton
+import com.c0replayer.core.designsystem.component.ChecklistState
+import com.c0replayer.core.designsystem.component.GlassChecklistContent
+import com.c0replayer.core.designsystem.component.GlassDropdownPill
+import com.c0replayer.core.designsystem.component.GlassHeaderBar
+import com.c0replayer.core.designsystem.component.GlassInfoRow
+import com.c0replayer.core.designsystem.component.GlassNavRow
+import com.c0replayer.core.designsystem.component.GlassRadioRow
+import com.c0replayer.core.designsystem.component.GlassSearchBar
+import com.c0replayer.core.designsystem.component.GlassSection
+import com.c0replayer.core.designsystem.component.GlassSectionDivider
+import com.c0replayer.core.designsystem.component.GlassStepper
+import com.c0replayer.core.designsystem.component.GlassToggleRow
 import com.c0replayer.core.designsystem.component.GlassNavBar
 import com.c0replayer.core.designsystem.component.GlassNavItem
 import com.c0replayer.core.designsystem.component.GlassNavRail
@@ -123,6 +135,12 @@ class DesignGalleryScreenshotTest {
     @Test fun navigation_dark() = capture("navigation", Variant.DARK) { NavigationPage() }
 
     @Test fun navigation_oled() = capture("navigation", Variant.OLED) { NavigationPage() }
+
+    @Test fun layout_light() = capture("layout", Variant.LIGHT) { LayoutPage() }
+
+    @Test fun layout_dark() = capture("layout", Variant.DARK) { LayoutPage() }
+
+    @Test fun layout_oled() = capture("layout", Variant.OLED) { LayoutPage() }
 
     private fun capture(page: String, variant: Variant, content: @Composable () -> Unit) {
         composeRule.setContent {
@@ -354,6 +372,43 @@ private fun SheetPage() {
             "Second row",
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(C0reTheme.spacing.l),
+        )
+    }
+}
+
+@Composable
+private fun LayoutPage() {
+    var toggle by remember { mutableStateOf(true) }
+    var choice by remember { mutableStateOf(1) }
+    Column(
+        modifier = Modifier.padding(horizontal = C0reTheme.spacing.l),
+        verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m),
+    ) {
+        GlassHeaderBar(title = "Settings", onBack = {}, modifier = Modifier.padding(horizontal = 0.dp))
+        GlassSearchBar(placeholder = "Search channels, movies", onClick = {})
+        GlassDropdownPill(label = "All categories", onClick = {})
+        GlassSection(title = "PLAYBACK", footnote = "Applies to all profiles.") {
+            GlassNavRow(label = "Language", onClick = {}, icon = C0reIcons.Subtitles, trailingText = "English")
+            GlassSectionDivider()
+            GlassToggleRow(label = "Autoplay", checked = toggle, onCheckedChange = { toggle = it }, icon = C0reIcons.Play)
+            GlassSectionDivider()
+            GlassRadioRow(label = "Low", selected = choice == 0, onClick = { choice = 0 })
+            GlassSectionDivider()
+            GlassRadioRow(label = "High", selected = choice == 1, onClick = { choice = 1 })
+            GlassSectionDivider()
+            GlassStepper(value = "+250 ms", onDecrement = {}, onIncrement = {})
+        }
+        GlassSection(title = "STATUS") {
+            GlassInfoRow(icon = C0reIcons.Info, label = "Status", value = "ACTIVE")
+        }
+        GlassChecklistContent(
+            steps = listOf(
+                "Connected" to ChecklistState.Done,
+                "Loading channels" to ChecklistState.Running,
+                "Loading guide" to ChecklistState.Pending,
+                "Artwork" to ChecklistState.Failed,
+            ),
+            animateSpinner = false,
         )
     }
 }
