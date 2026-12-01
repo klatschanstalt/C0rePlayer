@@ -192,13 +192,12 @@ Real-time full-text search (SQLite FTS5) across channels, EPG programs, movies a
 ### Security & privacy
 
 - Credentials encrypted with Android Keystore (AES-GCM); no tokens or credentials in stored URLs or the database
-- Unified redirect protection (HTTPS→HTTP blocked, sensitive headers stripped, max. 10 redirects)
-- `FLAG_SECURE` on sensitive screens, hardened network security configuration
+- Redirect protection, `FLAG_SECURE` on sensitive screens, hardened network security configuration (details: [SECURITY.md](SECURITY.md))
 - No ads, no tracking, no account; encrypted backup with rollback on failure
 
 ### Performance
 
-- Baseline Profile: cold start median 692 → 651 ms (−5.9 %) in an emulator run
+- Measured values and limits: [PROJECT_STATUS_REPORT.md](PROJECT_STATUS_REPORT.md)
 - Streaming parsers for playlists >100,000 lines and XMLTV >100 MB; Room batches of 1,000
 - Viewport culling in the EPG grid
 
@@ -284,7 +283,7 @@ flowchart TB
 | Retrofit | 3.0.0 |
 | Coil | 3.6.3 |
 | Haze (glass blur) | 2.1.0 |
-| Roborazzi | 1.79.0 (screenshot tests) |
+| Roborazzi | 1.80.0 (screenshot tests) |
 
 Versions are taken from `gradle/libs.versions.toml`. Details: [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md).
 

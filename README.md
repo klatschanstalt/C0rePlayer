@@ -192,13 +192,12 @@ Echtzeit-Volltextsuche (SQLite FTS5) über Sender, EPG-Sendungen, Filme und Seri
 ### Sicherheit & Datenschutz
 
 - Zugangsdaten per Android Keystore (AES-GCM) verschlüsselt; keine Tokens/Zugangsdaten in gespeicherten URLs oder der Datenbank
-- Einheitlicher Weiterleitungsschutz (HTTPS→HTTP blockiert, sensible Header entfernt, max. 10 Weiterleitungen)
-- `FLAG_SECURE` auf sensiblen Bildschirmen, gehärtete Netzwerk-Sicherheitskonfiguration
+- Weiterleitungsschutz, `FLAG_SECURE` auf sensiblen Bildschirmen, gehärtete Netzwerk-Sicherheitskonfiguration (Details: [SECURITY.md](SECURITY.md))
 - Keine Werbung, kein Tracking, kein Konto; verschlüsseltes Backup mit Rollback bei Fehlern
 
 ### Performance
 
-- Baseline-Profil: Kaltstart-Median 692 → 651 ms (−5,9 %) im Emulator-Lauf
+- Gemessene Werte und Grenzen: [PROJECT_STATUS_REPORT.md](PROJECT_STATUS_REPORT.md)
 - Streaming-Parser für Playlists >100.000 Zeilen und XMLTV >100 MB; Room-Batches à 1.000
 - Viewport-Culling im EPG-Raster
 
@@ -284,7 +283,7 @@ flowchart TB
 | Retrofit | 3.0.0 |
 | Coil | 3.6.3 |
 | Haze (glass blur) | 2.1.0 |
-| Roborazzi | 1.79.0 (Screenshot-Tests) |
+| Roborazzi | 1.80.0 (Screenshot-Tests) |
 
 Versionen stammen aus `gradle/libs.versions.toml`. Details: [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md).
 
