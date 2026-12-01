@@ -43,7 +43,8 @@ Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-12-01, `main` = v2
 - *TV (foss, Android TV):* Leanback-Eintrag, Onboarding nur per D-Pad (Fokus „Later“, DPAD_CENTER), Startfokus „Home“, D-Pad wechselt über 6 Fokusziele (Rail, Suche, Aktion), Zurück ohne Absturz.
 - *Perfetto (android-profiler-Triage, `scripts/trace_summary.py`):* kein Datenverlust; `bindApplication` 47 ms, `MainActivity.onCreate` ≈ 106 ms, Composition 30–77 ms. Längster Frame (erster Frame, ≈ 2,1 s): Main-Thread schläft, während der RenderThread in `flush commands` (≈ 1,8 s) hängt – Software-GL (SwiftShader) des GPU-losen Emulators, kein blockierender App-Code. Belastbare Start-/Jank-Werte nur auf echter Hardware.
 - *Benchmark-Build* jetzt `profileable` (Release unverändert).
-- *Nicht im Emulator testbar:* Cast (kein Empfänger), Multicast-UDP (Emulator-NAT ohne Multicast) – weiterhin Gerätetest durch den Nutzer.
+- *Multicast/UDP/RTP:* `UdpStreamDataSourceTest` mit echten Sockets – Unicast-TS, RTP-Entpackung, Multicast-Gruppenbeitritt und Empfang, fehlender Port. In CI ausgeführt (ci.yml 46755345241: 723 Tests, 0 Fehler, 0 übersprungen); auf dem VPS übersprungen, da der Host Multicast nicht lokal zustellt (auch ohne App-Code geprüft). Offen bleibt der Test im echten IPTV-Netz (IGMP über Router/WLAN, `MulticastLock`).
+- *Nicht im Emulator testbar:* Cast (kein Empfänger) – Gerätetest durch den Nutzer.
 
 ## Release
 | Version | Status | Verifikation |
