@@ -99,6 +99,21 @@ jobs:
           path: app-mobile/build/outputs/apk/*/debug/*.apk
           retention-days: 14
 
+      # Übersprungene Tests sichtbar machen (z. B. Multicast-Test, der nur bei lokaler Multicast-Zustellung läuft).
+      - name: Testübersicht
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as E
+          t = f = s = 0; skipped = []
+          for p in glob.glob('**/build/test-results/**/TEST-*.xml', recursive=True):
+              r = E.parse(p).getroot()
+              t += int(r.get('tests')); f += int(r.get('failures')) + int(r.get('errors')); s += int(r.get('skipped'))
+              skipped += [f"{c.get('classname')}.{c.get('name')}" for c in r.iter('testcase') if c.find('skipped') is not None]
+          print(f"### Unit-Tests: {t}, Fehler: {f}, übersprungen: {s}")
+          for n in sorted(set(skipped)): print(f"- übersprungen: `{n}`")
+          PY
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
