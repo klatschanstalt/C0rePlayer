@@ -77,9 +77,9 @@ journey_phone() {
   if [ -n "${pin:-}" ]; then
     adb shell input tap $pin; idle 2
     local repeat_field h b
-    repeat_field="$(find_ui "$(dump pin-dialog)" text "Repeat new PIN")"
+    repeat_field="$(find_ui "$(dump pin-dialog)" lastclass android.widget.EditText)"
     if [ -n "$repeat_field" ]; then
-      adb shell input tap $repeat_field; idle 2
+      adb shell input tap $repeat_field; idle 3
       shot 05-pin-dialog-ime
       ui="$(dump pin-dialog-ime)"
       h="$(adb shell wm size | tr -d '\r' | awk -F'x' 'NR==1{print $NF}')"
@@ -91,7 +91,7 @@ journey_phone() {
       fi
       adb shell input keyevent KEYCODE_BACK; idle 1; adb shell input keyevent KEYCODE_BACK; idle 1
     else
-      bad "PIN-Dialog ohne Feld \"Repeat new PIN\""
+      bad "PIN-Dialog ohne Eingabefeld"
     fi
   else
     bad "Eintrag \"Set PIN\" in den Einstellungen nicht gefunden"

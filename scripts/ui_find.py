@@ -4,6 +4,7 @@
 Nutzung:
   ui_find.py <ui.xml> text <Text>        → Mittelpunkt "x y" des ersten Knotens mit genau/teilweise diesem Text
   ui_find.py <ui.xml> class <Klasse>     → Mittelpunkt des ersten Knotens dieser Klasse
+  ui_find.py <ui.xml> lastclass <Klasse> → Mittelpunkt des letzten (untersten) Knotens dieser Klasse
   ui_find.py <ui.xml> focused            → "text|desc|bounds" des fokussierten Knotens (leer, wenn keiner)
   ui_find.py <ui.xml> value <Klasse>     → Text des ersten Knotens dieser Klasse
 Exit 1, wenn nichts gefunden wurde. Nur Standardbibliothek.
@@ -36,6 +37,11 @@ def main() -> int:
             if n.get("class") == arg:
                 print(center(n.get("bounds")))
                 return 0
+    elif mode == "lastclass":
+        hits = [n for n in nodes if n.get("class") == arg]
+        if hits:
+            print(center(hits[-1].get("bounds")))
+            return 0
     elif mode == "value":
         for n in nodes:
             if n.get("class") == arg:
