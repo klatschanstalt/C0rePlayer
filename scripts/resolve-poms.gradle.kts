@@ -4,11 +4,13 @@
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import javax.xml.parsers.DocumentBuilderFactory
 
-gradle.rootProject {
+// Task im App-Modul registrieren: Gradle verlangt, dass eine Konfiguration im eigenen Projekt aufgeloest wird.
+gradle.allprojects {
+    if (path != ":app-mobile") return@allprojects
     tasks.register("resolveFossPoms") {
         notCompatibleWithConfigurationCache("Init-Script, nur CI")
         doLast {
-            val app = project(":app-mobile")
+            val app = project
             val classpath = app.configurations.getByName("fossReleaseRuntimeClasspath")
             val queue = ArrayDeque<Triple<String, String, String>>()
             classpath.incoming.resolutionResult.allComponents
