@@ -7,6 +7,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.ViewModel
+import com.c0replayer.core.player.pip.PictureInPictureState
+import com.c0replayer.feature.playerui.MiniPlayerHost
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -43,6 +49,12 @@ import com.c0replayer.feature.livetv.editor.CategoryEditorRoute as CategoryEdito
  * im Querformat und immer auf Android TV ([rememberNavLayout]). Vollbild-Ziele (Player, Detail, Editor) blenden die
  * Navigation aus. Beim ersten Start ohne Quellen erscheint darüber das Onboarding.
  */
+/** Reicht den PiP-Zustand (Singleton) an die Shell durch, damit im PiP-Fenster nur das Video sichtbar ist. */
+@HiltViewModel
+class ShellViewModel @Inject constructor(pip: PictureInPictureState) : ViewModel() {
+    val inPictureInPicture: StateFlow<Boolean> = pip.inPictureInPicture
+}
+
 @Composable
 fun C0reApp(navController: NavHostController = rememberNavController()) {
     val backStack by navController.currentBackStackEntryAsState()
@@ -55,6 +67,8 @@ fun C0reApp(navController: NavHostController = rememberNavController()) {
     val onboarding by onboardingViewModel.state.collectAsStateWithLifecycle()
     val showOnboarding = onboarding == OnboardingState.Show
     val tv = isTelevision()
+    val shellViewModel: ShellViewModel = hiltViewModel()
+    val inPip by shellViewModel.inPictureInPicture.collectAsStateWithLifecycle()
 
     Box(Modifier.fillMaxSize()) {
         C0reShell(
@@ -62,7 +76,23 @@ fun C0reApp(navController: NavHostController = rememberNavController()) {
             destinations = TopLevelDestination.entries,
             selected = selected ?: TopLevelDestination.HOME.takeIf { destination == null },
             onSelect = { navController.navigateTopLevel(it) },
-            navigationVisible = showNavigation,
+            navigationVisible = showNavigation && !inPip,
+            overlay = { modifier ->
+                MiniPlayerHost(
+                    onExpand = { t ->
+                        navController.navigate(
+                            PlayerRoute(
+                                channelId = t.channelId ?: 0,
+                                vodId = t.vodId ?: 0,
+                                episodeId = t.episodeId ?: 0,
+                                programId = t.programId ?: 0,
+                                progressKey = t.progressKey,
+                            ),
+                        )
+                    },
+                    modifier = modifier,
+                )
+            },
             requestInitialFocus = tv && !showOnboarding,
         ) { padding ->
             AppNavHost(navController, padding)
@@ -88,6 +118,19 @@ fun NavHostController.navigateTopLevel(top: TopLevelDestination) {
     }
 }
 
+/** Filme/Serien: gleiche Oberfläche, der feste Typ kommt aus dem Routen-Argument `kind` (SavedStateHandle). */
+@Composable
+private fun VodBrowser(navController: NavHostController) {
+    VodBrowserRoute(
+        onOpenDetail = { navController.navigate(VodDetailRoute(it)) },
+        onOpenDownloads = { navController.navigate(DownloadsRoute) },
+        onOpenSearch = { navController.navigate(SearchRoute()) },
+        // List-Detail (breite Fenster): Wiedergabe direkt aus dem eingebetteten Detailbereich.
+        onPlayMovie = { navController.navigate(PlayerRoute(vodId = it)) },
+        onPlayEpisode = { navController.navigate(PlayerRoute(episodeId = it)) },
+    )
+}
+
 @Composable
 private fun AppNavHost(navController: NavHostController, padding: PaddingValues) {
     // Fläche der Glas-Navigation: Inhalt endet davor; die Insets darunter gelten als verbraucht, damit Scaffolds der
@@ -110,6 +153,7 @@ private fun AppNavHost(navController: NavHostController, padding: PaddingValues)
                 onResume = { navController.navigate(PlayerRoute(progressKey = it.contentKey)) },
                 onOpenVod = { navController.navigate(VodDetailRoute(it)) },
                 onOpenSettings = { navController.navigateTopLevel(TopLevelDestination.SETTINGS) },
+                onOpenSearch = { navController.navigate(SearchRoute()) },
             )
         }
         composable<LiveTvRoute> {
@@ -117,18 +161,12 @@ private fun AppNavHost(navController: NavHostController, padding: PaddingValues)
                 onPlayChannel = { navController.navigate(PlayerRoute(channelId = it)) },
                 onPlayCatchup = { channelId, programId -> navController.navigate(PlayerRoute(channelId = channelId, programId = programId)) },
                 onOpenCategoryEditor = { navController.navigate(CategoryEditorRoute) },
+                onOpenSearch = { navController.navigate(SearchRoute()) },
             )
         }
         composable<CategoryEditorRoute> { CategoryEditorScreen(onBack = navController::popBackStack) }
-        composable<VodRoute> {
-            VodBrowserRoute(
-                onOpenDetail = { navController.navigate(VodDetailRoute(it)) },
-                onOpenDownloads = { navController.navigate(DownloadsRoute) },
-                // List-Detail (breite Fenster): Wiedergabe direkt aus dem eingebetteten Detailbereich.
-                onPlayMovie = { navController.navigate(PlayerRoute(vodId = it)) },
-                onPlayEpisode = { navController.navigate(PlayerRoute(episodeId = it)) },
-            )
-        }
+        composable<MoviesRoute> { VodBrowser(navController) }
+        composable<SeriesRoute> { VodBrowser(navController) }
         composable<VodDetailRoute> { entry ->
             val route = entry.toRoute<VodDetailRoute>()
             VodDetailScreen(

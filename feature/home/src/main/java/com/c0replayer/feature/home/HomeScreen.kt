@@ -88,6 +88,8 @@ import com.c0replayer.core.designsystem.component.ErrorState
 import com.c0replayer.core.designsystem.component.GlassButton
 import com.c0replayer.core.designsystem.component.GlassButtonStyle
 import com.c0replayer.core.designsystem.component.GlassChip
+import com.c0replayer.core.designsystem.component.GlassIconButton
+import com.c0replayer.core.designsystem.icons.C0reIcons
 import com.c0replayer.core.designsystem.component.GlassTopBar
 import com.c0replayer.core.designsystem.component.pressScale
 import com.c0replayer.core.designsystem.glass.glassHighlight
@@ -111,6 +113,7 @@ fun HomeRoute(
     onResume: (WatchProgress) -> Unit,
     onOpenVod: (Long) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenSearch: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -122,6 +125,8 @@ fun HomeRoute(
         onOpenVod = onOpenVod,
         onOpenSettings = onOpenSettings,
         onRetry = viewModel::retry,
+        onOpenSearch = onOpenSearch,
+        profileSlot = { ProfileSwitcherSlot(viewModel.profileSwitch) },
     )
 }
 
@@ -135,11 +140,25 @@ internal fun HomeContent(
     onOpenVod: (Long) -> Unit,
     onOpenSettings: () -> Unit,
     onRetry: () -> Unit,
+    onOpenSearch: () -> Unit = {},
+    profileSlot: @Composable () -> Unit = {},
 ) {
     AmbientBackground(Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = Color.Transparent,
-        topBar = { GlassTopBar(title = stringResource(R.string.home_app_title)) },
+        topBar = {
+            GlassTopBar(
+                title = stringResource(R.string.home_app_title),
+                actions = {
+                    GlassIconButton(
+                        icon = C0reIcons.Search,
+                        contentDescription = stringResource(R.string.home_search),
+                        onClick = onOpenSearch,
+                    )
+                    profileSlot()
+                },
+            )
+        },
     ) { padding ->
         Box(
             Modifier

@@ -1,5 +1,6 @@
 package com.c0replayer.feature.vod
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
@@ -8,6 +9,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
 import com.c0replayer.core.data.profile.ProfileRepository
+import com.c0replayer.core.data.profile.ProfileSwitchController
 import com.c0replayer.core.database.entity.asModel
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.VodRepository
@@ -66,12 +68,17 @@ class VodBrowserViewModel @Inject constructor(
     private val liveRepository: LiveRepository,
     private val parentalSession: ParentalSession,
     private val profileRepository: ProfileRepository,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+
+    /** Profilwechsel (Avatar in der Top-Bar). */
+    val profileSwitch = ProfileSwitchController(profileRepository, viewModelScope)
 
     private val _pinRequest = MutableStateFlow<VodPinRequest?>(null)
     val pinRequest: StateFlow<VodPinRequest?> = _pinRequest.asStateFlow()
 
-    private val kind = MutableStateFlow(ContentKind.MOVIE)
+    /** Fester Typ dieser Seite (Filme bzw. Serien), aus dem Navigationsargument `kind`. */
+    private val kind = MutableStateFlow(VodBrowserKinds.parse(savedStateHandle.get<String>(KIND_ARG)))
     private val selections = MutableStateFlow<Map<ContentKind, VodSelection>>(emptyMap())
 
     private val content: Flow<BrowserContent> = kind.flatMapLatest { k ->
@@ -119,10 +126,6 @@ class VodBrowserViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VodBrowserUiState())
 
-    fun selectKind(newKind: ContentKind) {
-        kind.value = newKind
-    }
-
     /** Gesperrte Kategorie gewählt und Tresor zu → PIN abfragen, sonst direkt auswählen. */
     fun select(selection: VodSelection) {
         val state = uiState.value
@@ -153,7 +156,16 @@ class VodBrowserViewModel @Inject constructor(
 
     fun lockAgain() = parentalSession.lock()
 
-    private companion object {
-        const val PAGE_SIZE = 60
+    companion object {
+        /** Name des Navigationsarguments (Property-Name der Route im App-Modul). */
+        const val KIND_ARG = "kind"
+        private const val PAGE_SIZE = 60
     }
+}
+
+/** Reine Auswertung des Navigationsarguments (JVM-testbar). */
+object VodBrowserKinds {
+    /** `SERIES` ergibt Serien, alles andere (auch fehlend) Filme. */
+    fun parse(arg: String?): ContentKind =
+        if (arg.equals(ContentKind.SERIES.name, ignoreCase = true)) ContentKind.SERIES else ContentKind.MOVIE
 }

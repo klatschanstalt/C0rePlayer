@@ -71,4 +71,5 @@
     <string name="livetv_editor_empty_title">Keine Kategorien</string>
     <string name="livetv_editor_empty">Kategorien erscheinen hier, sobald eine Quelle abgeglichen wurde.</string>
     <string name="livetv_editor_drag_hint">Zeile lange drücken und ziehen, um die Reihenfolge zu ändern – oder die Pfeiltasten nutzen.</string>
+    <string name="livetv_search">Suchen</string>
 </resources>

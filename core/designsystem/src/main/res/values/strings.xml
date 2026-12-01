@@ -7,4 +7,16 @@
     <string name="c0re_live">LIVE</string>
     <string name="c0re_show_all">Show all</string>
     <string name="c0re_progress_watched">%1$d%% watched</string>
+    <string name="c0re_profile_switch">Switch profile</string>
+    <string name="c0re_profile_active">Active profile: %1$s</string>
+    <string name="c0re_profile_default_name">Default</string>
+    <string name="c0re_profile_sheet_title">Who is watching?</string>
+    <string name="c0re_profile_close">Close</string>
+    <string name="c0re_profile_pin_title">Enter parent PIN</string>
+    <string name="c0re_profile_pin_label">PIN</string>
+    <string name="c0re_profile_pin_confirm">Switch</string>
+    <string name="c0re_profile_pin_cancel">Cancel</string>
+    <string name="c0re_profile_pin_required">Leaving a kids profile needs the parent PIN.</string>
+    <string name="c0re_profile_pin_wrong">That PIN does not match. Please try again.</string>
+    <string name="c0re_profile_pin_locked">Too many attempts. Please try again later.</string>
 </resources>

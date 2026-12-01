@@ -89,4 +89,5 @@
     <string name="vod_recording_protected">Protected stream – not recorded</string>
     <string name="vod_recording_stop">Stop recording</string>
     <string name="vod_recording_delete_title">Delete recording?</string>
+    <string name="vod_search">Search</string>
 </resources>

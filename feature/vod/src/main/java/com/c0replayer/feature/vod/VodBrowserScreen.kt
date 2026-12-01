@@ -57,9 +57,8 @@ import com.c0replayer.core.designsystem.component.GlassButton
 import com.c0replayer.core.designsystem.component.GlassButtonStyle
 import com.c0replayer.core.designsystem.component.GlassChip
 import com.c0replayer.core.designsystem.component.GlassIconButton
-import com.c0replayer.core.designsystem.component.GlassSegmentedTabs
-import com.c0replayer.core.designsystem.component.GlassTopBar
 import com.c0replayer.core.designsystem.icons.C0reIcons
+import com.c0replayer.core.designsystem.component.GlassTopBar
 import com.c0replayer.core.designsystem.component.ErrorState
 import com.c0replayer.core.designsystem.component.POSTER_ASPECT_RATIO
 import com.c0replayer.core.designsystem.component.PosterCard
@@ -80,6 +79,7 @@ import com.c0replayer.core.model.VodItem
 fun VodBrowserRoute(
     onOpenDetail: (vodId: Long) -> Unit,
     onOpenDownloads: () -> Unit,
+    onOpenSearch: () -> Unit,
     onPlayMovie: ((vodId: Long) -> Unit)? = null,
     onPlayEpisode: ((episodeId: Long) -> Unit)? = null,
 ) {
@@ -96,7 +96,8 @@ fun VodBrowserRoute(
             items = items,
             twoPane = twoPane,
             selectedId = selectedId,
-            onSelectKind = viewModel::selectKind,
+            onOpenSearch = onOpenSearch,
+            profileSlot = { ProfileSwitcherSlot(viewModel.profileSwitch) },
             onSelect = viewModel::select,
             onOpenItem = { id -> if (twoPane) selectedId = id else onOpenDetail(id) },
             onOpenDownloads = onOpenDownloads,
@@ -138,8 +139,6 @@ private fun VodDetailPane(vodId: Long, onPlayMovie: (Long) -> Unit, onPlayEpisod
 
 private const val DETAIL_PANE_KEY = "vod-detail-pane"
 
-private val tabs = listOf(ContentKind.MOVIE to R.string.vod_tab_movies, ContentKind.SERIES to R.string.vod_tab_series)
-
 /**
  * Zustandslose Oberfläche des VOD-Browsers (testbar mit Fake-State).
  *
@@ -152,7 +151,7 @@ internal fun VodBrowserContent(
     items: LazyPagingItems<VodItem>,
     twoPane: Boolean,
     selectedId: Long?,
-    onSelectKind: (ContentKind) -> Unit,
+    onOpenSearch: () -> Unit,
     onSelect: (VodSelection) -> Unit,
     onOpenItem: (Long) -> Unit,
     onOpenDownloads: () -> Unit,
@@ -160,11 +159,12 @@ internal fun VodBrowserContent(
     onLockAgain: () -> Unit,
     onRetry: () -> Unit,
     detailPane: @Composable (Long) -> Unit,
+    profileSlot: @Composable () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
             GlassTopBar(
-                title = stringResource(R.string.vod_nav_label),
+                title = stringResource(if (state.kind == ContentKind.SERIES) R.string.vod_tab_series else R.string.vod_tab_movies),
                 actions = {
                     if (state.unlocked && state.lockedCategoryIds.isNotEmpty()) {
                         GlassIconButton(
@@ -178,6 +178,12 @@ internal fun VodBrowserContent(
                         contentDescription = stringResource(R.string.vod_downloads),
                         onClick = onOpenDownloads,
                     )
+                    GlassIconButton(
+                        icon = C0reIcons.Search,
+                        contentDescription = stringResource(R.string.vod_search),
+                        onClick = onOpenSearch,
+                    )
+                    profileSlot()
                 },
             )
         },
@@ -188,7 +194,7 @@ internal fun VodBrowserContent(
                 .padding(padding),
         ) {
             Column(if (twoPane) Modifier.weight(VodLayout.LIST_PANE_FRACTION) else Modifier.fillMaxWidth()) {
-                BrowserList(state, items, onSelectKind, onSelect, onOpenItem, onUnlock, onRetry)
+                BrowserList(state, items, onSelect, onOpenItem, onUnlock, onRetry)
             }
             if (twoPane) {
                 VerticalDivider()
@@ -218,20 +224,11 @@ internal fun VodBrowserContent(
 private fun BrowserList(
     state: VodBrowserUiState,
     items: LazyPagingItems<VodItem>,
-    onSelectKind: (ContentKind) -> Unit,
     onSelect: (VodSelection) -> Unit,
     onOpenItem: (Long) -> Unit,
     onUnlock: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    GlassSegmentedTabs(
-        tabs = tabs.map { stringResource(it.second) },
-        selected = tabs.indexOfFirst { it.first == state.kind }.coerceAtLeast(0),
-        onSelect = { onSelectKind(tabs[it].first) },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s),
-    )
     CategoryChips(
         categories = state.categories,
         lockedIds = state.lockedCategoryIds,

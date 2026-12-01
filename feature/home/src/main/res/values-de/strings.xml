@@ -21,4 +21,5 @@
     <string name="home_more_actions">Weitere Aktionen</string>
     <string name="home_empty_title">Noch nichts zu sehen</string>
     <string name="home_starts_at">%1$s · %2$s</string>
+    <string name="home_search">Suchen</string>
 </resources>

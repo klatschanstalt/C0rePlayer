@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.data.profile.ProfileRepository
+import com.c0replayer.core.data.profile.ProfileSwitchController
 import com.c0replayer.core.data.recommendation.Recommender
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.SourceRepository
@@ -75,6 +76,9 @@ class HomeViewModel @Inject constructor(
     private val clock: Clock,
     private val profileRepository: ProfileRepository,
 ) : ViewModel() {
+
+    /** Profilwechsel (Avatar in der Top-Bar). */
+    val profileSwitch = ProfileSwitchController(profileRepository, viewModelScope)
 
     /** Minütlicher Takt, damit "Jetzt live" und Fortschrittsbalken aktuell bleiben. */
     private val minuteTicker = flow {

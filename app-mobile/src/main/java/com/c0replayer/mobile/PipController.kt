@@ -17,6 +17,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.c0replayer.core.player.engine.C0rePlayerManager
 import com.c0replayer.core.player.pip.PictureInPictureState
+import com.c0replayer.core.player.pip.PipLogic
 import com.c0replayer.core.player.service.C0rePlaybackService
 import androidx.core.content.ContextCompat
 import com.google.common.util.concurrent.ListenableFuture
@@ -29,7 +30,7 @@ import kotlinx.coroutines.launch
 /**
  * Systemweites Picture-in-Picture für den Vollbild-Player:
  * - Android 12+: Auto-Enter über [PictureInPictureParams.Builder.setAutoEnterEnabled], solange der Player sichtbar ist und spielt.
- * - Android 10/11: manueller Wechsel in [onUserLeaveHint].
+ * - Android 10/11 (und als Fallback ab 12): manueller Wechsel in [onUserLeaveHint].
  * - Expliziter PiP-Button im Player über [PictureInPictureState.requestEnter].
  * Zusätzlich wird die MediaSession verbunden, damit PiP-Fenster, Benachrichtigung und Sperrbildschirm Steuerelemente zeigen.
  */
@@ -42,6 +43,7 @@ class PipController(
 ) {
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var autoEnter = false
+    private var autoEnterPref = true
     private var isPlaying = false
     private var isLive = false
     private var receiverRegistered = false
@@ -94,11 +96,15 @@ class PipController(
         scope.launch {
             registerReceiver()
             combine(pipState.playerVisible, playerManager.state, pipState.aspectRatio) { visible, state, aspect ->
-                PipUiState(visible && state.request != null && state.isPlaying, state.request != null, aspect, state.isPlaying, state.isLive)
+                PipUiState(
+                    PipLogic.eligible(visible, state.request != null, state.isPlaying, state.isBuffering),
+                    state.request != null, aspect, state.isPlaying, state.isLive,
+                )
             }.distinctUntilChanged().collect { (eligible, hasMedia, aspect, playing, live) ->
                 isPlaying = playing
                 isLive = live
-                autoEnter = eligible && autoEnterEnabled()
+                autoEnterPref = runCatching { autoEnterEnabled() }.getOrDefault(true)
+                autoEnter = eligible && autoEnterPref
                 applyParams(aspect)
                 if (hasMedia) connectSession()
             }
@@ -116,7 +122,7 @@ class PipController(
         val live: Boolean,
     )
 
-    private fun params(aspect: Pair<Int, Int>): PictureInPictureParams {
+    private fun params(aspect: Pair<Int, Int>, withActions: Boolean = true): PictureInPictureParams {
         val (w, h) = aspect
         // Android erlaubt nur Seitenverhältnisse zwischen 1:2,39 und 2,39:1.
         val ratio = Rational(w, h).let { r ->
@@ -129,23 +135,35 @@ class PipController(
         }
         return PictureInPictureParams.Builder()
             .setAspectRatio(ratio)
-            .setActions(PipActions.forState(isPlaying, isLive).map(::remoteAction))
+            .apply { if (withActions) setActions(PipActions.forState(isPlaying, isLive).map(::remoteAction)) }
             .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setAutoEnterEnabled(autoEnter).setSeamlessResizeEnabled(true) }
             .build()
     }
 
     private fun applyParams(aspect: Pair<Int, Int>) {
-        runCatching { activity.setPictureInPictureParams(params(aspect)) }
+        // Schlägt das Setzen mit Aktionen fehl (z. B. Icon/Aktionsanzahl), ohne Aktionen erneut versuchen –
+        // sonst bliebe Auto-Enter dauerhaft aus.
+        runCatching { activity.setPictureInPictureParams(params(aspect)) }.onFailure {
+            runCatching { activity.setPictureInPictureParams(params(aspect, withActions = false)) }
+        }
     }
 
     fun enter() {
         if (playerManager.state.value.request == null) return
-        runCatching { activity.enterPictureInPictureMode(params(pipState.aspectRatio.value)) }
+        runCatching { activity.enterPictureInPictureMode(params(pipState.aspectRatio.value)) }.onFailure {
+            runCatching { activity.enterPictureInPictureMode(params(pipState.aspectRatio.value, withActions = false)) }
+        }
     }
 
-    /** Android 10/11 kennen kein Auto-Enter – dort beim Verlassen der App manuell wechseln. */
+    /**
+     * Android 10/11 kennen kein Auto-Enter; ab Android 12 dient dies als Fallback, falls Auto-Enter nicht greift
+     * (Parameter zu spät gesetzt, Hersteller-Abweichung). Der Zustand wird live gelesen, nicht aus dem Cache.
+     */
     fun onUserLeaveHint() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && autoEnter) enter()
+        if (activity.isInPictureInPictureMode) return
+        val state = playerManager.state.value
+        val eligible = PipLogic.eligible(pipState.playerVisible.value, state.request != null, state.isPlaying, state.isBuffering)
+        if (eligible && autoEnterPref) enter()
     }
 
     private fun connectSession() {

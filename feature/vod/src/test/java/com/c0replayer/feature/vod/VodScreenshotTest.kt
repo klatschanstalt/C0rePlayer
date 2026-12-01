@@ -139,7 +139,7 @@ private fun BrowserFixture(state: VodBrowserUiState, items: List<VodItem>) {
             items = paging,
             twoPane = twoPane,
             selectedId = if (twoPane) items.firstOrNull()?.id else null,
-            onSelectKind = {},
+            onOpenSearch = {},
             onSelect = {},
             onOpenItem = {},
             onOpenDownloads = {},
