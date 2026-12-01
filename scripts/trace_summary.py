@@ -88,6 +88,19 @@ def main() -> int:
             GROUP BY ts.state ORDER BY ms DESC""")
         print(f"- Längster Frame ({worst[0].ms:.0f} ms), Main-Thread-Zustände darin: "
               + ", ".join(f"{r.state} {r.ms:.0f} ms" for r in st))
+        sleeps = rows(tp, f"""
+            SELECT ts.dur / 1e6 AS ms, ts.blocked_function AS fn, wt.name AS waker, wp.name AS waker_proc,
+                   (SELECT GROUP_CONCAT(name, ' > ') FROM (
+                        SELECT ws.name FROM slice ws JOIN thread_track wtt ON ws.track_id = wtt.id
+                        WHERE wtt.utid = ts.waker_utid AND ws.ts <= ts.ts + ts.dur AND ws.ts + ws.dur >= ts.ts + ts.dur
+                        ORDER BY ws.depth)) AS waker_slices
+            FROM slice f JOIN thread_track tt ON f.track_id = tt.id JOIN thread_state ts ON ts.utid = tt.utid
+            LEFT JOIN thread wt ON wt.utid = ts.waker_utid LEFT JOIN process wp ON wp.upid = wt.upid
+            WHERE f.id = {worst[0].id} AND ts.state = 'S' AND ts.ts >= f.ts AND ts.ts < f.ts + f.dur
+            ORDER BY ts.dur DESC LIMIT 3""")
+        for r in sleeps:
+            print(f"  Schlafphase {r.ms:.0f} ms, geweckt von `{r.waker}` ({r.waker_proc}); "
+                  f"Funktion: {r.fn or '?'}; Weck-Thread in: {(r.waker_slices or '-')[:200]}")
         print("  Teuerste Unter-Slices nach Eigenzeit:")
         for r in inner:
             print(f"  - `{r.name[:90]}`: {r.n}×, Eigenzeit {r.self_ms:.0f} ms")
