@@ -32,6 +32,24 @@ def main() -> int:
             print("- App-Start: im Trace nicht erkannt")
     except Exception as e:  # Stdlib-Modul fehlt in alten Trace-Processor-Versionen
         print(f"- App-Start: nicht auswertbar ({type(e).__name__})")
+    try:
+        brk = rows(tp, f"""
+            INCLUDE PERFETTO MODULE android.startup.startups;
+            SELECT s.name, COUNT(*) AS n, SUM(s.dur) / 1e6 AS total, MAX(s.dur) / 1e6 AS longest
+            FROM android_startups st
+            JOIN android_startup_processes sp USING (startup_id)
+            JOIN process p ON p.upid = sp.upid
+            JOIN thread t ON t.upid = p.upid AND t.tid = p.pid
+            JOIN thread_track tt ON tt.utid = t.utid
+            JOIN slice s ON s.track_id = tt.id AND s.ts BETWEEN st.ts AND st.ts + st.dur
+            WHERE st.package = '{PKG}' AND s.depth <= 1
+            GROUP BY s.name ORDER BY total DESC LIMIT 10""")
+        if brk:
+            print("- Main-Thread im Startfenster (teuerste Slices):")
+            for r in brk:
+                print(f"  - `{r.name[:80]}`: {r.n}×, gesamt {r.total:.0f} ms, längster {r.longest:.0f} ms")
+    except Exception as e:
+        print(f"- Start-Aufschlüsselung: nicht auswertbar ({type(e).__name__}: {str(e)[:120]})")
     diag = rows(tp, f"""
         SELECT (SELECT COUNT(*) FROM process WHERE name GLOB '{PKG}*') AS procs,
                (SELECT COUNT(*) FROM thread JOIN process USING (upid) WHERE process.name GLOB '{PKG}*') AS threads,

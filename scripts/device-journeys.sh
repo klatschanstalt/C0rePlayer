@@ -90,9 +90,10 @@ journey_phone() {
 buffers { size_kb: 65536 fill_policy: DISCARD }
 data_sources { config { name: "linux.ftrace" ftrace_config {
   ftrace_events: "sched/sched_switch" ftrace_events: "power/suspend_resume" ftrace_events: "sched/sched_wakeup"
+  ftrace_events: "task/task_newtask" ftrace_events: "task/task_rename" ftrace_events: "sched/sched_process_exit"
   atrace_categories: "am" atrace_categories: "wm" atrace_categories: "gfx" atrace_categories: "view"
   atrace_categories: "dalvik" atrace_categories: "input" atrace_apps: "com.c0replayer.mobile" } } }
-data_sources { config { name: "linux.process_stats" } }
+data_sources { config { name: "linux.process_stats" process_stats_config { scan_all_processes_on_start: true proc_stats_poll_ms: 1000 } } }
 duration_ms: 15000
 CFG
   idle 1
