@@ -30,6 +30,8 @@ ime_shown() { adb shell dumpsys input_method | grep -qE 'mInputShown=true|isInpu
 adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard > /dev/null 2>&1
+# System-ANR-Dialoge des Emulators (z. B. „Pixel Launcher isn't responding“) würden die App verdecken.
+adb shell settings put global hide_error_dialogs 1 > /dev/null 2>&1; idle 5
 adb uninstall "$PKG" > /dev/null 2>&1
 adb install -g "$APK" > "$OUT/install.txt" 2>&1 && ok "Installation" || { bad "Installation"; cat "$OUT/install.txt"; exit 1; }
 adb logcat -c
@@ -85,7 +87,7 @@ journey_phone() {
   # Perfetto-Systemtrace während Kaltstart + Scrollen, dazu Frame-Statistik.
   adb shell am force-stop "$PKG"
   adb shell perfetto --background --txt -o /data/misc/perfetto-traces/c0re.pftrace -c - > /dev/null 2>&1 <<'CFG'
-buffers { size_kb: 32768 fill_policy: RING_BUFFER }
+buffers { size_kb: 65536 fill_policy: DISCARD }
 data_sources { config { name: "linux.ftrace" ftrace_config {
   ftrace_events: "sched/sched_switch" ftrace_events: "power/suspend_resume" ftrace_events: "sched/sched_wakeup"
   atrace_categories: "am" atrace_categories: "wm" atrace_categories: "gfx" atrace_categories: "view"

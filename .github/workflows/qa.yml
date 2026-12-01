@@ -14,6 +14,7 @@ on:
       - 'scripts/device-journeys.sh'
       - 'scripts/ui_find.py'
       - 'scripts/trace_summary.py'
+      - 'app-mobile/build.gradle.kts'
 
 permissions:
   contents: read
