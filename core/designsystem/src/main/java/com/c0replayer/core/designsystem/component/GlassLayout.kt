@@ -266,9 +266,11 @@ private fun Modifier.rowBase(enabled: Boolean): Modifier = this
 
 private fun Modifier.rowFocus(): Modifier = c0reFocusIndication(shape = RowShape, borderWidth = 2.dp, focusedScale = 1f)
 
+private val RowVerticalPadding = 8.dp
+
 private fun Modifier.rowPadding(): Modifier = this
     .heightIn(min = RowMinHeight)
-    .padding(horizontal = RowInset, vertical = C0reTheme.spacing.s)
+    .padding(horizontal = RowInset, vertical = RowVerticalPadding)
 
 /** Navigationszeile: Icon, Text, optionaler Wert, Chevron. */
 @Composable
