@@ -21,12 +21,12 @@ reine Zusatzfunktionen. Empfehlung: Beim MR erwähnen; fordern die Reviewer es, 
   (`-Pc0re.unsigned=true`) zweimal in getrennten Checkouts/Gradle-Homes und vergleicht die APKs. Der Lauf nutzt die
   foss-APK ohne FFmpeg; der F-Droid-Build baut FFmpeg separat (`scripts/build-ffmpeg-extension.sh`, Laufzeit/NDK).
   Optional baut der Job `reproducible-ffmpeg` (nur `workflow_dispatch` mit Input `with_ffmpeg: true`, lange Laufzeit)
-  die FFmpeg-AAR zweimal in getrennten Verzeichnissen, vergleicht AAR und `.so` per sha256 (bei Abweichung Liste und
-  `readelf -n`-Build-ID) und baut danach die foss-APK mit der AAR. Das Ergebnis ist erst nach einem grünen Lauf
-  bestätigt (bisher NICHT verifiziert).
+  die FFmpeg-AAR zweimal nacheinander im gleichen Pfad (wie F-Droid), vergleicht AAR und `.so` per sha256 (bei
+  Abweichung Diagnose) und baut danach die foss-APK mit der AAR. **Verifiziert:** Lauf 46594329202 – foss-APK und
+  FFmpeg-AAR bit-identisch.
 - Das Skript nutzt `SOURCE_DATE_EPOCH` (FFmpeg-Commit-Datum), `-ffile-prefix-map`/`-fdebug-prefix-map`, `ARFLAGS=rcD`,
-  `--build-id=none` und Gradle ohne Build-Cache (als Umgebungs-Flags; ob `build_ffmpeg.sh` sie vollständig übernimmt,
-  zeigt der Reproduzierbarkeitslauf).
+  `--build-id=none` und Gradle ohne Build-Cache. Für den JNI-Wrapper (Media3-CMake) werden die Flags direkt in die
+  `CMakeLists.txt` des Media3-Checkouts geschrieben, da AGP-CMake Umgebungs-Flags ignoriert.
 
 ## srclibs
 Die Vorlage bezieht die Quellen als `srclibs` (`FFmpeg@<Commit>`, `media3@1.11.1`); `scripts/build-ffmpeg-extension.sh`
