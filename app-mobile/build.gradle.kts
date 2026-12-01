@@ -111,6 +111,8 @@ android {
         create("benchmark") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
+            // <profileable android:shell="true">: Perfetto/Macrobenchmark sehen App-Slices; Release bleibt unverändert.
+            isProfileable = true
             matchingFallbacks += listOf("release")
             proguardFiles("benchmark-rules.pro")
         }
