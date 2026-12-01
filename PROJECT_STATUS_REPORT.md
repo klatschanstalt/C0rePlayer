@@ -51,6 +51,9 @@ Nicht verifiziert: echte Geräte (Foldables, TV-Hardware, D-Pad-Bedienung), echt
 ## Wartung v2.0.1 (CI 46473486537 grün; Profil-Generierung 46473107182 grün)
 Favoriten pro Profil (DB v5), 19 Compose-UI-Tests (Paket-5-Abnahme nun erfüllt), Baseline-Profil-Generierung auf CI. Gerätetests offen.
 
+## v2.3.0 – Android 17 (CI 46568534150 grün)
+targetSdk 37; Berechtigung „Lokales Netzwerk“ mit Erklärung, Status in den Einstellungen. Übrige Android-17-Änderungen geprüft, ohne Handlungsbedarf. Gerätetest auf Android 17 offen (Berechtigungsdialog, Heimnetz, Multicast, Tablet-Hochformat).
+
 ## v2.2.0 (CI 46554275837 grün)
 Miniplayer, PiP-Fix, Profilwechsel in Top-Bars, getrennte Filme/Serien-Navigation, Startseite/Einstellungen nach Nutzervorlage, aktive Playlist. Visuell geprüft anhand Roborazzi (inkl. Playlist-Sheets). Gerätetest offen: PiP auf realen Geräten/ROMs, Miniplayer-Gesten.
 

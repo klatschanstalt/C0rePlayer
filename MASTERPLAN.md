@@ -79,5 +79,21 @@ Vorher/Nachher: APK-Größe, Methodenanzahl, Kaltstart (Macrobenchmark auf CI-Em
 Audit (`security-audit`/`security-verify`), `network_security_config` (Klartext begründet), Abhängigkeits-CVE-Prüfung, Gesamtprüfung gegen Abschlusskriterien, README/Docs final.
 **Abnahme:** Audit ohne kritische/hohe Befunde, CVE-Prüfung dokumentiert, Docs final (Abschlussprüfung in PROJECT_STATUS_REPORT.md).
 
+### ☐ 13 – Build-Varianten `play` / `foss`
+`play` mit Google Cast und vorgebauter FFmpeg-AAR; `foss` ohne Google-Play-Dienste/Cast (No-op hinter Schnittstelle) und mit aus Quellcode gebautem FFmpeg. CI-Prüfung: keine proprietären Abhängigkeiten im `foss`-Abhängigkeitsbaum. Gleiche Paket-ID/Signatur.
+**Abnahme:** beide Varianten bauen in der CI, Abhängigkeits-Check grün.
+
+### ☐ 14 – Google Play
+AAB (`bundlePlayRelease`) in release.yml, CI-Check 16-KB-Seitenausrichtung aller `.so`, Datenschutzerklärung (docs/), Vorlagen für Datensicherheits-Formular, Berechtigungs-Begründungen, Altersfreigabe; Store-Text mit klarem BYOC-Hinweis.
+**Abnahme:** AAB als Artefakt, 16-KB-Check grün. Konto, Signatur-Entscheidung und Upload durch den Nutzer.
+
+### ☐ 15 – F-Droid
+Keine Binärdateien im `foss`-Build, FFmpeg per Skript aus fester Version mit Prüfsumme, reproduzierbarer Build, Tag-basierte Updates, Vorlage `metadata/com.c0replayer.mobile.yml`, Lizenzprüfung aller Abhängigkeiten.
+**Abnahme:** `foss`-Build aus sauberem Checkout reproduzierbar. Aufnahme-Antrag durch den Nutzer.
+
+### ☐ 16 – Fastlane-Metadaten
+`fastlane/metadata/android/{de-DE,en-US}/` (Titel, Kurz-/Langbeschreibung, Changelogs je versionCode aus CHANGELOG), Icon, Feature-Grafik, Screenshots Phone/Tablet/TV aus Roborazzi mit Beispieldaten.
+**Abnahme:** Struktur vollständig und von F-Droid/Play lesbar.
+
 ## Externe Grenzen
 Nicht in CI prüfbar (Gerätetest durch Nutzer): Hardware-Decoder, HDR/Dolby Vision, Audio-Passthrough, Bildwiederholraten, reale Provider, reale TV-Geräte, Akkuverbrauch. Kostenpflichtige Dienste oder neue Signaturschlüssel nur nach Rückfrage.
