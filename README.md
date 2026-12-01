@@ -13,7 +13,6 @@
   <img src="https://img.shields.io/badge/Keine%20Werbung%20%C2%B7%20Kein%20Tracking-FFFFFF?labelColor=0A1224&color=FFFFFF" alt="Keine Werbung, kein Tracking">
 </p>
 
-# C0rePlayer
 
 **Inhalt**
 

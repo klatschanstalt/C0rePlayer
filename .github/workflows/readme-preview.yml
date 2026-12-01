@@ -38,7 +38,7 @@ jobs:
             {
               echo '<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">'
               echo "<base href=\"file://$PWD/\">"
-              echo '<style>body{margin:0;background:#0d1117;color:#e6edf3;font:16px -apple-system,Segoe UI,Helvetica,Arial,sans-serif}.markdown-body{box-sizing:border-box;max-width:980px;margin:0 auto;padding:16px}img{max-width:100%}table{display:block;width:max-content;max-width:100%;overflow:auto;border-collapse:collapse}td,th{border:1px solid #30363d;padding:6px 13px}pre{overflow:auto;background:#161b22;padding:16px}a{color:#4493f8}</style></head><body><article class=markdown-body>'
+              echo '<style>body{margin:0;background:#0d1117;color:#e6edf3;font:16px -apple-system,Segoe UI,Helvetica,Arial,sans-serif}.markdown-body{box-sizing:border-box;max-width:980px;margin:0 auto;padding:16px}img{max-width:100%}table{display:block;width:max-content;max-width:100%;overflow:auto;border-collapse:collapse}td,th{border:1px solid #30363d;padding:6px 13px}pre{overflow:auto;background:#161b22;padding:16px}a{color:#4493f8}.markdown-alert{border-left:4px solid #8957e5;padding:8px 16px;margin:16px 0}.markdown-alert-title{font-weight:600;display:flex;gap:8px;align-items:center;color:#ab7df8}.markdown-alert svg{fill:currentColor}</style></head><body><article class=markdown-body>'
               cat "preview/${f%.md}.body.html"
               echo '</article></body></html>'
             } > "preview/${f%.md}.html"
