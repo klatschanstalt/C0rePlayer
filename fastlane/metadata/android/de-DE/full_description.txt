@@ -32,6 +32,7 @@ BEDIENUNG UND DATENSCHUTZ
 • Zugangsdaten werden verschlüsselt gespeichert; verschlüsseltes Backup
 • Keine Werbung, keine Käufe, kein Konto, kein VPN-Client
 • Oberfläche auf Deutsch und Englisch
+• Datenschutzerklärung: https://c0re.pw/privacy/
 
 VARIANTEN
 Es gibt zwei Varianten mit gleicher Paket-ID und Signatur: play (mit Google Cast und FFmpeg-Audiodecodern) und foss (ohne Google-Dienste, ohne proprietäre Abhängigkeiten). Der Funktionsumfang ist sonst gleich.

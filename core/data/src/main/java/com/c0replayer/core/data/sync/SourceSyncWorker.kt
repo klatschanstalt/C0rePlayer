@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.c0replayer.core.model.WidgetUpdater
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
@@ -24,15 +25,21 @@ class SourceSyncWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val repository: SourceSyncRepository,
+    private val widgetUpdater: WidgetUpdater,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         promoteToForeground()
         val sourceId = inputData.getLong(KEY_SOURCE_ID, 0)
-        val ok = if (sourceId > 0) {
-            repository.sync(sourceId).also { repository.cleanupEpg() }
-        } else {
-            repository.syncAll()
+        val ok = try {
+            if (sourceId > 0) {
+                repository.sync(sourceId).also { repository.cleanupEpg() }
+            } else {
+                repository.syncAll()
+            }
+        } finally {
+            // Sender/Favoriten können sich auch bei Teilfehlern geändert haben; Widget ohne laufende UI aktualisieren.
+            refreshWidget()
         }
         return when {
             ok -> Result.success()
@@ -42,6 +49,16 @@ class SourceSyncWorker @AssistedInject constructor(
     }
 
     override suspend fun getForegroundInfo(): ForegroundInfo = SyncNotifications.foregroundInfo(applicationContext)
+
+    private suspend fun refreshWidget() {
+        try {
+            widgetUpdater.refresh()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Widget-Aktualisierung darf das Ergebnis des Abgleichs nie beeinflussen.
+        }
+    }
 
     private suspend fun promoteToForeground() {
         try {

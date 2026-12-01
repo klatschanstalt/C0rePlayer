@@ -1,0 +1,1 @@
+The favourites widget now stays up to date on its own: after a background sync, a profile switch or changed favourites, even when the app is closed, after a restart or an update. New "Privacy policy" entry in Settings › Diagnostics & about. Lists now scroll edge to edge behind the system bars while first and last entries stay fully visible.

@@ -1,360 +1,324 @@
-<p align="center"><b>🇩🇪 Deutsch</b> · <a href="README.en.md">🇬🇧 English</a></p>
-
-<p align="center"><img src="docs/banner.svg" alt="C0rePlayer – Premium-IPTV-Player für Android" width="100%"></p>
+<p align="center"><b>English</b> &nbsp;·&nbsp; <a href="README.de.md">Deutsch</a></p>
 
 <p align="center">
-  <a href="https://github.com/klatschanstalt/C0rePlayer/releases/latest"><img src="https://img.shields.io/github/v/release/klatschanstalt/C0rePlayer?label=release&labelColor=0A1224&color=1F6BFF&logo=github&logoColor=white" alt="Release"></a>
-  <img src="https://img.shields.io/badge/Android-10%E2%80%9317-1F6BFF?labelColor=0A1224&logo=android&logoColor=white" alt="Android 10-17">
-  <a href="https://github.com/klatschanstalt/C0rePlayer/blob/main/LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-3D8BFF?labelColor=0A1224" alt="MIT"></a>
-  <a href="https://github.com/klatschanstalt/C0rePlayer/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/klatschanstalt/C0rePlayer/ci.yml?branch=main&label=CI&labelColor=0A1224&color=1F6BFF" alt="CI"></a>
-  <br>
-  <img src="https://img.shields.io/badge/Kotlin-Compose-3D8BFF?labelColor=0A1224&logo=kotlin&logoColor=white" alt="Kotlin Compose">
-  <img src="https://img.shields.io/badge/F--Droid-ready-1F6BFF?labelColor=0A1224" alt="F-Droid ready">
-  <img src="https://img.shields.io/badge/Keine%20Werbung%20%C2%B7%20Kein%20Tracking-FFFFFF?labelColor=0A1224&color=FFFFFF" alt="Keine Werbung, kein Tracking">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/hero-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/brand/hero-light.svg">
+    <img src="docs/brand/hero-dark.svg" alt="C0rePlayer: Liquid Glass IPTV and media player for Android phones, tablets, foldables and Android TV" width="100%">
+  </picture>
 </p>
 
+<h3 align="center">Your content. One beautiful player.</h3>
 
-**Inhalt**
+<p align="center">
+  A free, ad-free IPTV and media player for Android phones, tablets, foldables and Android TV.<br>
+  Bring your own playlists and media servers. No account, no ads, no tracking.
+</p>
 
-- [Screenshots](#galerie)
-- [Highlights](#highlights)
-- [Alle Funktionen](#funktionen)
-- [Varianten & Download](#download)
-- [Schnellstart](#schnellstart)
-- [Technik](#technik)
-- [Datenschutz](#datenschutz)
-- [Mitwirken](#mitwirken)
-- [Lizenz](#lizenz)
-- [FAQ](#faq)
+<p align="center">
+  <a href="https://github.com/klatschanstalt/C0rePlayer/releases/latest"><img src="https://img.shields.io/github/v/release/klatschanstalt/C0rePlayer?label=release&labelColor=0A1224&color=1F6BFF&logo=github&logoColor=white" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Android-10%2B-1F6BFF?labelColor=0A1224&logo=android&logoColor=white" alt="Android 10 and newer">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3D8BFF?labelColor=0A1224" alt="MIT license"></a>
+  <a href="https://github.com/klatschanstalt/C0rePlayer/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/klatschanstalt/C0rePlayer/ci.yml?branch=main&label=CI&labelColor=0A1224&color=1F6BFF" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/no%20ads%20%C2%B7%20no%20tracking-0A1224?labelColor=0A1224&color=3D8BFF" alt="No ads, no tracking">
+</p>
 
----
+<p align="center">
+  <a href="https://github.com/klatschanstalt/C0rePlayer/releases/latest"><b>⬇️ Download latest APK</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://c0re.pw"><b>🌐 c0re.pw</b></a>
+  &nbsp;·&nbsp;
+  <a href="#quick-start">Quick start</a>
+  &nbsp;·&nbsp;
+  <a href="#faq">FAQ</a>
+</p>
 
-**C0rePlayer** ist ein kostenloser, werbefreier Player für IPTV-Playlists und Medienserver auf Android-Smartphones, Tablets, Foldables und Android TV. Eine App passt sich jedem Bildschirm und jeder Eingabe an: Touch, D-Pad, Fernbedienung und Tastatur. Sie vereint einen schnellen Media3-Player, ein flüssiges EPG-Raster, Profile mit Jugendschutz und ein gläsernes Design in Blau, Schwarz und Weiß mit Light-, Dark- und OLED-Theme. Kein Konto, keine Werbung, kein Tracking.
+<p align="center">
+  <img src="docs/brand/devices.png" alt="C0rePlayer on a phone, a tablet and an Android TV screen" width="92%">
+</p>
 
 > [!IMPORTANT]
-> **Bring Your Own Content (BYOC):** C0rePlayer enthält **keine Sender, Playlists, Filme, Serien oder Streams** und bietet selbst keine Inhalte an. Die App startet leer. Hinterlege nur eigene, legale Quellen (z. B. eigene M3U-Playlist, Xtream-Konto oder selbst gehosteten Plex-/Jellyfin-/Emby-Server). DRM und Kopierschutz werden nie umgangen.
+> **Bring Your Own Content (BYOC).** C0rePlayer ships with **no channels, playlists, movies, series or streams** and provides no content. The app starts empty; you add only sources you are allowed to use. DRM and copy protection are never bypassed.
 
 ---
 
-<a id="galerie"></a>
+## Why C0rePlayer
 
-## 🖼️ Screenshots
-
-### Smartphone
-
-<p align="center"><img src="docs/screenshots/phone-home-dark.png" width="30%" alt="Start"> <img src="docs/screenshots/phone-livetv.png" width="30%" alt="Live-TV"> <img src="docs/screenshots/phone-epg.png" width="30%" alt="EPG"></p>
-
-<p align="center"><sub>Start · Live-TV · EPG</sub></p>
-
-<p align="center"><img src="docs/screenshots/phone-player.png" width="30%" alt="Player"> <img src="docs/screenshots/phone-player-menu.png" width="30%" alt="Wiedergabe (VOD)"> <img src="docs/screenshots/phone-vod.png" width="30%" alt="Filme & Serien"></p>
-
-<p align="center"><sub>Player · Wiedergabe (VOD) · Filme & Serien</sub></p>
-
-<p align="center"><img src="docs/screenshots/phone-vod-detail.png" width="30%" alt="Details"> <img src="docs/screenshots/phone-search.png" width="30%" alt="Suche"> <img src="docs/screenshots/phone-playlists.png" width="30%" alt="Meine Playlists"></p>
-
-<p align="center"><sub>Details · Suche · Meine Playlists</sub></p>
-
-<p align="center"><img src="docs/screenshots/phone-sync.png" width="30%" alt="Synchronisieren"> <img src="docs/screenshots/phone-settings.png" width="30%" alt="Einstellungen"> <img src="docs/screenshots/phone-onboarding.png" width="30%" alt="Onboarding"></p>
-
-<p align="center"><sub>Synchronisieren · Einstellungen · Onboarding</sub></p>
-
-### Tablet & Android TV
-
-<p align="center"><img src="docs/screenshots/tablet-home.png" width="48%" alt="Tablet"> <img src="docs/screenshots/tablet-epg.png" width="48%" alt="Tablet EPG"></p>
-
-<p align="center"><sub>Tablet · Tablet EPG</sub></p>
-
-<p align="center"><img src="docs/screenshots/tv-home.png" width="48%" alt="Android TV"> <img src="docs/screenshots/tv-livetv.png" width="48%" alt="Android TV Live"></p>
-
-<p align="center"><sub>Android TV · Android TV Live</sub></p>
-
-### Hell / Dunkel
-
-<p align="center"><img src="docs/screenshots/phone-home-dark.png" width="48%" alt="Dunkel"> <img src="docs/screenshots/phone-home-light.png" width="48%" alt="Hell"></p>
-
-<p align="center"><sub>Dunkel · Hell</sub></p>
-
-<p align="center"><img src="docs/screenshots/phone-appearance.png" width="48%" alt="Darstellung"> <img src="docs/screenshots/design-glass-light.png" width="48%" alt="Glas-Komponenten (hell)"></p>
-
-<p align="center"><sub>Darstellung · Glas-Komponenten (hell)</sub></p>
-
-<sub>Die Screenshots stammen aus den UI-Tests der App und zeigen Platzhalterdaten.</sub>
+<table>
+  <tr>
+    <td width="33%" valign="top"><b>🌐 One app, every screen</b><br>The same APK adapts to phone, tablet, foldable and Android TV: touch, D-pad, remote and keyboard, split-screen and system Picture-in-Picture.</td>
+    <td width="33%" valign="top"><b>🔌 Many sources, one library</b><br>M3U/M3U8, Xtream Codes, Plex, Jellyfin, Emby, Stremio and XMLTV guides, searchable together.</td>
+    <td width="33%" valign="top"><b>🆓 Everything is free</b><br>No paywall, no subscription, no ads, no account. Multi-View, catch-up, downloads and the rest are all included.</td>
+  </tr>
+  <tr>
+    <td valign="top"><b>⚡ Built for huge lists</b><br>Streaming parsers read playlists with more than 100,000 lines and XMLTV files over 100 MB without loading them into memory.</td>
+    <td valign="top"><b>🔒 Private by design</b><br>Credentials are encrypted on the device, there is no analytics, and the app only talks to the sources you configure.</td>
+    <td valign="top"><b>🪟 Liquid Glass design</b><br>A glassy blue/black/white interface in light, dark and OLED themes, with a reduced-motion option.</td>
+  </tr>
+</table>
 
 ---
 
-<a id="highlights"></a>
+## Screenshots
 
-## ✨ Highlights
+<p align="center">
+  <img src="docs/screenshots/phone-home-dark.png" width="23%" alt="Home with continue watching, favorites and TV guide">
+  <img src="docs/screenshots/phone-livetv.png" width="23%" alt="Live TV with categories and channels">
+  <img src="docs/screenshots/phone-epg.png" width="23%" alt="2D EPG grid">
+  <img src="docs/screenshots/phone-player.png" width="23%" alt="Player">
+</p>
+<p align="center"><sub>Home · Live TV · EPG · Player</sub></p>
 
-- 🎬 **Filme & Serien:** getrennte Browser, Details, Staffeln, Offline-Downloads
-- 📺 **Live-TV:** Kategorien, Favoriten, Catch-up, Erinnerungen
-- 🗓️ **EPG:** flüssiges 2D-Raster mit Viewport-Culling und Jetzt-Linie
-- 🔒 **Jugendschutz:** Profile, Kinderprofil, PIN
-- ⚡ **Schnell:** Streaming-Parser für riesige Playlists, Baseline-Profil
-- 🌗 **Liquid Glass:** Blau/Schwarz/Weiß, Hell, Dunkel, OLED, 90/120 Hz
-- 📡 **Viele Quellen:** M3U, Xtream, Plex, Jellyfin, Emby, Stremio, XMLTV
-- 🧒 **Kinderprofil:** eingeschränkte Inhalte, PIN zum Verlassen
-- 🪟 **Multi-View & PiP:** bis zu 4 Streams, System-PiP, In-App-Miniplayer
+<p align="center">
+  <img src="docs/screenshots/tablet-epg.png" width="48%" alt="EPG grid on a tablet">
+  <img src="docs/screenshots/tv-livetv.png" width="48%" alt="Live TV on Android TV">
+</p>
+<p align="center"><sub>Tablet EPG · Android TV Live TV</sub></p>
+
+<details>
+<summary><b>More screenshots</b></summary>
+<br>
+<p align="center">
+  <img src="docs/screenshots/phone-vod.png" width="23%" alt="Movies and series browser">
+  <img src="docs/screenshots/phone-vod-detail.png" width="23%" alt="Movie details">
+  <img src="docs/screenshots/phone-search.png" width="23%" alt="Search">
+  <img src="docs/screenshots/phone-player-menu.png" width="23%" alt="Playback menu">
+</p>
+<p align="center">
+  <img src="docs/screenshots/phone-playlists.png" width="23%" alt="My playlists">
+  <img src="docs/screenshots/phone-sync.png" width="23%" alt="Sync">
+  <img src="docs/screenshots/phone-settings.png" width="23%" alt="Settings">
+  <img src="docs/screenshots/phone-onboarding.png" width="23%" alt="Onboarding">
+</p>
+<p align="center">
+  <img src="docs/screenshots/phone-home-dark.png" width="23%" alt="Dark theme">
+  <img src="docs/screenshots/phone-home-light.png" width="23%" alt="Light theme">
+  <img src="docs/screenshots/phone-appearance.png" width="23%" alt="Appearance settings">
+  <img src="docs/screenshots/design-glass-light.png" width="23%" alt="Glass components in the light theme">
+</p>
+<p align="center"><sub>Movies &amp; series · Details · Search · Playback menu · My playlists · Sync · Settings · Onboarding · Dark · Light · Appearance · Glass components</sub></p>
+</details>
+
+<sub>Screenshots are rendered from the app's own UI tests with placeholder data.</sub>
 
 ---
 
-<a id="funktionen"></a>
+## Features
 
-## 🧩 Alle Funktionen
+<table>
+  <tr>
+    <td align="center" width="20%"><img src="docs/brand/icon-live.svg" width="56" alt="Live TV icon"><br><b>Live TV &amp; EPG</b></td>
+    <td align="center" width="20%"><img src="docs/brand/icon-vod.svg" width="56" alt="Movies and series icon"><br><b>Movies &amp; series</b></td>
+    <td align="center" width="20%"><img src="docs/brand/icon-player.svg" width="56" alt="Player icon"><br><b>Player</b></td>
+    <td align="center" width="20%"><img src="docs/brand/icon-devices.svg" width="56" alt="Devices icon"><br><b>Devices</b></td>
+    <td align="center" width="20%"><img src="docs/brand/icon-privacy.svg" width="56" alt="Privacy icon"><br><b>Privacy</b></td>
+  </tr>
+</table>
 
-Alle Funktionen sind kostenlos, ohne Paywall und ohne Abo. Hardware-abhängige Funktionen sind entsprechend gekennzeichnet.
+### 📺 Live TV & EPG
 
-### Quellen & Import
+- Smooth 2D EPG grid with a live "now" line
+- Categories: rename, sort, hide and PIN-lock; channel favorites
+- Catch-up/timeshift (Xtream, Flussonic, shift) where the source supports it
+- Program reminders and live sport/event carousels derived from the EPG
+- Local recording of unprotected streams
 
-| Funktion | Details |
+### 🎬 Movies & series
+
+- Separate movie and series browsers across all sources, details, season/episode matrix
+- Continue watching per profile and offline downloads
+- Real-time full-text search across channels, EPG programs, movies and series
+
+### ▶️ Player
+
+- Media3/ExoPlayer with gestures (brightness, volume, seek, double-tap), audio track and subtitle menu
+- Audio delay from -2000 ms to +2000 ms, playback speed, sleep timer, zoom modes
+- Multi-View with up to 4 streams, system Picture-in-Picture, in-app mini player, background audio
+- Automatic reconnect with exponential backoff, without closing the player
+- HDR and Dolby Vision where the device supports it; Google Cast in the play variant
+
+### 📱 Devices
+
+- Android 10 or newer; phone, tablet, foldable, Android TV / Google TV (Leanback launcher entry)
+- Touch, D-pad, remote and keyboard; split-screen; portrait and landscape
+- Favorites widget, app shortcuts and deep links
+- German and English interface
+
+### 🔐 Privacy
+
+- Profiles including a kids profile; PIN protection for categories and for leaving the kids profile
+- Credentials encrypted with the Android Keystore; encrypted backup
+- No ads, no analytics, no account, no VPN client
+
+<details>
+<summary><b>Full feature list</b></summary>
+
+#### Sources & import
+
+| Feature | Details |
 |:---|:---|
-| M3U / M3U8 | Streaming-Parser für sehr große Listen, Encoding-Erkennung, `.xz`-Unterstützung |
-| Xtream Codes | Live, Filme, Serien |
-| Plex · Jellyfin · Emby · Stremio | Direkte Einbindung eigener Server und Add-ons |
-| XMLTV (EPG) | Streaming-Parser (kein DOM), `.xz`, manueller Zeitversatz |
-| Importbericht & Duplikate | Zusammenfassung nach jedem Import, Duplikaterkennung |
-| Aktive Playlist | Inhalte optional auf eine Quelle beschränken (Standard: alle) |
-| QR-Übertragung | Quellen zwischen Geräten übertragen, optional ohne Zugangsdaten |
-| Backup | Verschlüsseltes Backup und Wiederherstellung mit Rückfallpunkt |
-| Auto-Sync | Hintergrund-Abgleich via WorkManager, Intervall und WLAN-Filter wählbar |
+| M3U / M3U8 | Streaming parser for very large lists, encoding detection, `.xz` support |
+| Xtream Codes | Live, movies, series |
+| Plex · Jellyfin · Emby · Stremio | Direct integration of your own servers and add-ons |
+| XMLTV (EPG) | Streaming parser (no DOM), `.xz`, manual time offset |
+| Import report & duplicates | Summary after each import, duplicate detection |
+| Active playlist | Optionally restrict content to one source (default: all) |
+| QR transfer | Move sources between devices, optionally without credentials |
+| Backup | Encrypted backup and restore with rollback point |
+| Auto-Sync | Background sync via WorkManager, selectable interval and Wi-Fi filter |
 
-### Startseite
+#### Home
 
-- Playlist-Umschalter und Suchleiste
-- Weiterschauen
-- Favoriten-Kacheln
-- Kompakter TV-Führer mit „Alle anzeigen“
-- „Für dich“: lokale Empfehlungen
-- Profil-Avatar mit schnellem Wechsel
-- Sheets „Meine Playlists“, Playlist-Details mit Serverinfos und Sync-Checkliste
+- Playlist switcher and search bar, continue watching, favorite tiles
+- Compact TV guide with "Show all", local "For you" recommendations
+- Profile avatar with quick switching
+- Sheets for "My playlists", playlist details with server info, and a sync checklist
 
-### Live-TV & EPG
+#### Player details
 
-- 2D-EPG-Raster mit Viewport-Culling und Jetzt-Linie
-- Kategorien, Favoriten, Kategorie-Editor (umbenennen, sortieren, ausblenden, PIN-Sperre)
-- Catch-up/Timeshift (Xtream, Flussonic, Shift), sofern die Quelle es bietet
-- Sendungs-Erinnerungen (Benachrichtigungen)
-- Live-Sport-/Event-Carousels aus dem EPG
-
-### Filme & Serien
-
-- Getrennte Film- und Serien-Browser über alle Quellen
-- Detailansichten, Staffel-/Episoden-Matrix
-- Offline-Downloads (Media3 DownloadManager)
-- Fortschritt und „Weiterschauen“, pro Profil
-
-### Suche
-
-Echtzeit-Volltextsuche (SQLite FTS5) über Sender, EPG-Sendungen, Filme und Serien.
-
-### Player
-
-| Funktion | Details |
+| Feature | Details |
 |:---|:---|
-| Media3 / ExoPlayer | Gesten: Helligkeit, Lautstärke, Spulen, Doppeltipp Play/Pause; Tonspur- und Untertitel-Menü |
-| FFmpeg-Audio (Variante play) | Software-Decoder für AC-3/E-AC-3/DTS/MP2 |
-| Qualität, Geschwindigkeit, Sleep-Timer | Qualitätsauswahl, Wiedergabegeschwindigkeit, Sleep-Timer |
-| Pinch-Zoom, Smart-Zapping | Zoom-Modi, Wechsel zum letzten Kanal |
-| Audio-Delay | -2000 ms bis +2000 ms |
-| Untertitel | Eingebettete Spuren, Styling, Suche über OpenSubtitles mit eigenem API-Key |
-| Statistik-Overlay | Technische Stream-Infos |
-| Multi-View 2×2 | Bis zu 4 Streams mit Decoder-Schutz (Hardware-abhängig) |
-| PiP | System-Bild-im-Bild mit Aktionen; schwebender In-App-Miniplayer |
-| Hintergrundwiedergabe | Ton läuft über MediaSession-Dienst weiter |
-| Aufnahme | Nur lokale Aufnahme ungeschützter Streams |
-| Cast | Google Cast (Variante play, geräteabhängig) |
-| HDR / Dolby Vision | Erkennung und Wiedergabe, wo das Gerät es unterstützt |
-| Bildratenanpassung | Anpassung der Display-Bildwiederholrate (geräteabhängig) |
-| Reconnect & Failover | Reconnect mit Exponential-Backoff ohne Player-Neustart; Stream-Failover |
-| Multicast | UDP/RTP-Multicast (benötigt Berechtigung „Lokales Netzwerk“) |
+| FFmpeg audio (play variant) | Software decoders for AC-3/E-AC-3/DTS/MP2 |
+| Quality, speed, sleep timer | Quality selection, playback speed, sleep timer |
+| Pinch zoom, smart zapping | Zoom modes, last-channel switching |
+| Subtitles | Embedded tracks, styling, search via OpenSubtitles with your own API key |
+| Statistics overlay | Technical stream info |
+| Multi-View 2×2 | Up to 4 streams with decoder protection (hardware-dependent) |
+| PiP | System Picture-in-Picture with actions; in-app floating mini player |
+| Recording | Local recording of unprotected streams only |
+| Frame-rate matching | Display refresh-rate adaption (device-dependent) |
+| Reconnect & failover | Exponential-backoff reconnect; stream failover |
+| Multicast | UDP/RTP multicast (needs local network permission) |
 
-### Profile & Jugendschutz
+#### Integration & design
 
-- Mehrere Profile, Kinderprofil mit eingeschränkten Inhalten
-- PIN-Schutz für Kategorien und zum Verlassen des Kinderprofils
-- Fortschritt und Favoriten werden pro Profil geführt
+- Android 17 (targetSdk 37) including the "Local network" permission flow
+- Trakt sign-in and scrobbling (optional, your own API key)
+- Notifications for reminders and downloads
+- "C0re Glass" Liquid Glass design system; light, dark and OLED themes; 90/120 Hz friendly
+- Adaptive layouts with full D-pad focus
 
-### Design
+Hardware-dependent features are marked as such; their availability varies by device.
 
-- Designsystem „C0re Glass“ (Liquid Glass) in Blau/Schwarz/Weiß
-- Light-, Dark- und OLED-Theme
-- Animationen mit Option für reduzierte Bewegung; 90/120-Hz-tauglich
-- Adaptive Layouts für Phone, Tablet, Foldable und TV; Split-Screen; vollständiger D-Pad-Fokus
-- Oberfläche auf Deutsch und Englisch
-
-### Android-Integration
-
-- Android 17 (targetSdk 37) inkl. Ablauf für die Berechtigung „Lokales Netzwerk“
-- Favoriten-Widget, App-Shortcuts, Deep Links (`c0replayer://`)
-- Trakt-Anmeldung und Scrobbling (optional, eigener API-Key)
-- Benachrichtigungen für Erinnerungen und Downloads
-
-### Sicherheit & Datenschutz
-
-- Zugangsdaten per Android Keystore (AES-GCM) verschlüsselt; keine Tokens/Zugangsdaten in gespeicherten URLs oder der Datenbank
-- Weiterleitungsschutz, `FLAG_SECURE` auf sensiblen Bildschirmen, gehärtete Netzwerk-Sicherheitskonfiguration (Details: [SECURITY.md](SECURITY.md))
-- Keine Werbung, kein Tracking, kein Konto; verschlüsseltes Backup mit Rollback bei Fehlern
-
-### Performance
-
-- Gemessene Werte und Grenzen: [PROJECT_STATUS_REPORT.md](PROJECT_STATUS_REPORT.md)
-- Streaming-Parser für Playlists >100.000 Zeilen und XMLTV >100 MB; Room-Batches à 1.000
-- Viewport-Culling im EPG-Raster
+</details>
 
 ---
 
-<a id="download"></a>
+## Sources
 
-## 📥 Varianten & Download
+| | | |
+|:---|:---|:---|
+| **M3U / M3U8** playlists | **Xtream Codes** accounts | **XMLTV** guides |
+| **Plex** | **Jellyfin** | **Emby** |
+| **Stremio** add-ons | Auto-sync in the background | QR transfer between devices |
 
-Beide Varianten haben dieselbe Paket-ID `com.c0replayer.mobile` und Signatur; der Funktionsumfang ist ansonsten gleich. Downloads: [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
+You add your own, legal sources. C0rePlayer does not provide any.
 
-| Merkmal | GitHub | foss | Play | F-Droid |
-|:---|:---:|:---:|:---:|:---:|
-| Cast | ✓ | – | ✓ | – |
-| FFmpeg-Audio | ✓ | Quellb. | ✓ | Quellb. |
-| Google-Dienste | Cast | – | Cast | – |
-| Status | verfügbar | verfügbar | geplant | geplant |
+---
 
-- `C0rePlayer-android.apk` (Variante play)
-- `C0rePlayer-android-foss.apk` (Variante foss)
-- `C0rePlayer-play.aab` (Google Play), F-Droid baut foss aus dem Quellcode
+## Download
 
-### Download prüfen
+**[⬇️ Download latest APK](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** from GitHub Releases. Updates install over the existing app; sources and settings are kept.
 
-Releases enthalten `SHA256SUMS`, das R8-Mapping, eine Abhängigkeitsliste und einen Herkunftsnachweis.
+> Google Play and F-Droid: planned.
+
+| Variant | File | Notes |
+|:---|:---|:---|
+| **play** | `C0rePlayer-android.apk` | Google Cast and FFmpeg audio decoders |
+| **foss** | `C0rePlayer-android-foss.apk` | No Google services, no proprietary dependencies |
+
+Both variants share the package ID `com.c0replayer.mobile` and the same signature. Otherwise the feature set is the same.
+
+<details>
+<summary><b>Verify your download</b></summary>
+
+Each release includes `SHA256SUMS`, a dependency list and a build provenance attestation.
 
 ```bash
-sha256sum -c SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
 gh attestation verify C0rePlayer-android.apk --repo klatschanstalt/C0rePlayer
 ```
 
-SHA-256-Fingerabdruck des Signaturzertifikats (öffentlicher Wert):
+Signing certificate SHA-256 fingerprint (public value):
 
 ```text
 639236bef7bc2e844a9ea65205ac204e639d2236fc16c42f7884dedbba2fd374
 ```
 
----
-
-<a id="schnellstart"></a>
-
-## 🚀 Schnellstart
-
-1. **Installieren:** `C0rePlayer-android.apk` von den [Releases](https://github.com/klatschanstalt/C0rePlayer/releases/latest) laden und öffnen (einmalig „Installation unbekannter Apps“ für den Browser erlauben). Updates werden über die bestehende App installiert; Quellen und Einstellungen bleiben erhalten.
-2. **Quelle hinzufügen:** *Einstellungen → Quellen* (oder das Onboarding) öffnen und eigene M3U-/Xtream-/Plex-/Jellyfin-/Emby-/Stremio-Quelle und optional einen XMLTV-Guide hinzufügen.
-3. **Schauen:** Sender, Film oder Serie wählen oder danach suchen.
-
-**Systemanforderungen:** Android 10 oder neuer (API 29–37), Smartphone, Tablet, Foldable oder Android TV / Google TV; Cast benötigt die Variante play und Google-Dienste auf dem Gerät.
-
----
-
-<a id="technik"></a>
-
-## 🛠️ Technik
-
-Modulare Clean Architecture; das Diagramm zeigt die wichtigsten Abhängigkeiten (vereinfacht).
-
-```mermaid
-flowchart TB
-  APP[app-mobile] --> FEAT[feature:*]
-  FEAT --> DS[core:designsystem]
-  FEAT --> DATA[core:data]
-  FEAT --> PLAYER[core:player]
-  DATA --> NET[core:network]
-  DATA --> PARS[core:parsers]
-  DATA --> DB[core:database]
-  DATA --> STORE[core:datastore]
-  NET & PARS & DB & STORE & PLAYER --> MODEL[core:model]
-  DATA & PLAYER --> COMMON[core:common]
-```
-
-<sub>feature:* = home, livetv, vod, search, player-ui, settings</sub>
-
-| Bereich | Technologie |
-|:---|:---|
-| Kotlin | 2.4.21 |
-| Android Gradle Plugin | 9.5.3 |
-| Jetpack Compose | BOM 2026.11.01, Material 3 |
-| Media3 / ExoPlayer | 1.11.1 |
-| Room (FTS5) | 2.8.5 |
-| Hilt | 2.60.1 |
-| OkHttp | 5.5.1 |
-| Retrofit | 3.0.0 |
-| Coil | 3.6.3 |
-| Haze (glass blur) | 2.1.0 |
-| Roborazzi | 1.80.0 (Screenshot-Tests) |
-
-Versionen stammen aus `gradle/libs.versions.toml`. Details: [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md).
-
-### Bauen
-
-**Über CI:** Kein lokales Gradle nötig. GitHub Actions baut und testet jeden Push/PR (`ci.yml`: Unit-Tests, Debug-APK, Lint, Screenshots); Releases (`release.yml`, Tag `v*`) werden signiert und veröffentlicht. Die Debug-APK liegt als Artefakt im jeweiligen CI-Lauf. Der manuelle Workflow `perf.yml` misst Kaltstart, APK-Größe und Methodenanzahl.
-
-<details>
-<summary><strong>Optional: lokal bauen (JDK 21 + Android SDK)</strong></summary>
-
-```bash
-git clone https://github.com/klatschanstalt/C0rePlayer.git
-cd C0rePlayer
-cp secrets.properties.example secrets.properties   # optional: eigene API-Keys
-./gradlew :app-mobile:assemblePlayDebug --no-daemon
-```
-
-**Varianten:** `play` (Google Cast und vorgebaute FFmpeg-Audio-Erweiterung) und `foss` (ohne Google-Play-Dienste/Cast; gleiche Paket-ID und Signatur, z. B. für F-Droid). `foss` bindet FFmpeg nur ein, wenn eine selbst gebaute AAR per `-Pc0re.ffmpegAar=<Pfad>` übergeben wird (Bauskript: `scripts/build-ffmpeg-extension.sh`); ohne sie fehlen die Software-Audio-Decoder (AC-3/DTS/…), die App läuft trotzdem. F-Droid-Details: [docs/fdroid/README.md](docs/fdroid/README.md).
-
 </details>
 
-### Qualität
+---
 
-- Unit-Tests, Robolectric-Tests und Roborazzi-Screenshot-Tests (Light/Dark/OLED, Phone/Tablet/TV)
-- Android Lint, Lizenzprüfung gegen eine Allowlist, Prüfung auf proprietäre Abhängigkeiten in `foss`
-- Reproduzierbare Builds, geprüft in `reproducible.yml`; Prüfung der 16-KB-Seitenausrichtung
-- Release-Gate: Prüfung von Tag/Version/Paket-ID/Signatur sowie Emulator-Installation (frisch und als Update)
+## Quick start
+
+1. **Install.** Download the APK from [Releases](https://github.com/klatschanstalt/C0rePlayer/releases/latest) and open it. Allow "Install unknown apps" for your browser once.
+2. **Add a source.** Open *Settings → Sources* (or the onboarding) and add your own M3U, Xtream, Plex, Jellyfin, Emby or Stremio source, optionally with an XMLTV guide.
+3. **Watch.** Pick a channel, movie or series, or search for it.
+
+**Requirements:** Android 10 or newer, on a phone, tablet, foldable or Android TV / Google TV. Cast needs the play variant and Google services on the device.
 
 ---
 
-<a id="datenschutz"></a>
+## Privacy & security
 
-## 🔐 Datenschutz
+C0rePlayer has no ads, no analytics and no account. Credentials and API keys stay encrypted on your device. The app only contacts the sources and services you configure, for example your playlist server, or OpenSubtitles and Trakt with your own key.
 
-C0rePlayer hat keine Werbung, keine Analyse und kein Konto. Zugangsdaten und API-Keys bleiben verschlüsselt auf deinem Gerät; die App kontaktiert nur die von dir eingerichteten Quellen und Dienste (z. B. dein Playlist-Server, OpenSubtitles oder Trakt mit eigenem Key). Details: [docs/privacy-policy.md](docs/privacy-policy.md) und [SECURITY.md](SECURITY.md).
-
----
-
-<a id="mitwirken"></a>
-
-## 🤝 Mitwirken
-
-Fehlerberichte und Ideen sind als [Issues](https://github.com/klatschanstalt/C0rePlayer/issues) willkommen. Pull Requests: ein Thema pro Branch, die CI muss grün sein; siehe [AGENTS.md](AGENTS.md) und [CHANGELOG.md](CHANGELOG.md). Keine echten Playlist-URLs, Zugangsdaten oder API-Keys in Issues oder Code.
+- Privacy policy: **[c0re.pw/privacy](https://c0re.pw/privacy/)**
+- Security model and how to report a vulnerability: **[SECURITY.md](SECURITY.md)**
 
 ---
 
-<a id="lizenz"></a>
+## FAQ
 
-## 📄 Lizenz
+<details>
+<summary><b>Why are there no channels?</b></summary>
+C0rePlayer is a player, not a content provider. You bring your own playlists and servers.
+</details>
 
-Dieses Projekt steht unter der **[MIT-Lizenz](LICENSE)**.
+<details>
+<summary><b>What does BYOC mean?</b></summary>
+Bring Your Own Content: the app starts empty and you add only sources you are allowed to use.
+</details>
 
-**FFmpeg-Hinweis:** Für AC-3/E-AC-3/DTS/MP2 nutzt die Variante play die Media3-FFmpeg-Audio-Erweiterung, separat unter der **LGPL** gebaut. Der Build ist im Workflow `ffmpeg-extension.yml` nachvollziehbar. Die App enthält keine DRM-Umgehung.
+<details>
+<summary><b>play or foss?</b></summary>
+Same package ID, signature and features, except: play adds Google Cast and the FFmpeg audio decoders; foss has no Google services and no proprietary dependencies.
+</details>
+
+<details>
+<summary><b>Does it run on Android TV?</b></summary>
+Yes. The same APK supports Android TV / Google TV with a Leanback launcher entry and D-pad focus. Behavior can vary by device.
+</details>
+
+<details>
+<summary><b>Is it really free?</b></summary>
+Yes: no purchases, no subscription, no ads, no account.
+</details>
 
 ---
 
-<a id="faq"></a>
+## Support & community
 
-## ❓ FAQ
+- 💬 Questions and ideas: [Discussions](https://github.com/klatschanstalt/C0rePlayer/discussions)
+- 🐞 Bugs and feature requests: [Issues](https://github.com/klatschanstalt/C0rePlayer/issues) (never post playlist URLs or credentials)
+- 🛡️ Security reports: [private advisory](https://github.com/klatschanstalt/C0rePlayer/security/advisories/new)
+- More: [SUPPORT.md](SUPPORT.md)
 
-**Warum gibt es keine Sender?**  
-C0rePlayer ist ein Player, kein Inhalteanbieter. Mitgelieferte Sender oder Playlists wären rechtlich problematisch; du bringst deine eigenen mit.
+## Support the project
 
-**Was ist BYOC?**  
-Bring Your Own Content: Die App startet leer, und du fügst nur Quellen hinzu, die du nutzen darfst.
+C0rePlayer is free and stays free. If you like it:
 
-**play oder foss?**  
-Gleiche Paket-ID, Signatur und Funktionen, außer: play bringt Google Cast und die FFmpeg-Audiodecoder mit; foss hat keine Google-Dienste und keine proprietären Abhängigkeiten.
+- ⭐ star the repository
+- 📣 tell friends who would enjoy it
+- 🐞 report bugs and share ideas
+- 🤝 contribute code, translations or documentation
 
-**Läuft die App auf Android TV?**  
-Ja, dieselbe APK unterstützt Android TV / Google TV mit Leanback-Launcher-Eintrag und D-Pad-Fokus. Das Verhalten kann je nach Gerät variieren.
+## Contributing
 
-**Ist sie wirklich kostenlos?**  
-Ja: keine Käufe, kein Abo, keine Werbung, kein Konto.
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the build setup and PR rules, and [docs/architecture.md](docs/architecture.md) for the project structure.
+
+## License
+
+[MIT License](LICENSE).
+
+**FFmpeg notice:** for AC-3/E-AC-3/DTS/MP2 the play variant uses the Media3 FFmpeg audio extension, built separately under the **LGPL**. The build is traceable in the `ffmpeg-extension.yml` workflow. The app contains no DRM circumvention.

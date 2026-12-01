@@ -388,4 +388,7 @@
         <item quantity="one">Add-on: unnamed (%1$d catalog)</item>
         <item quantity="other">Add-on: unnamed (%1$d catalogs)</item>
     </plurals>
+    <string name="settings_privacy_title">Privacy</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="settings_privacy_policy_summary">Opens c0re.pw in your browser</string>
 </resources>

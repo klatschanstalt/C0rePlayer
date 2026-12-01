@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Aktivieren: git config core.hooksPath .githooks
+set -e
+scripts/check-public-tree.sh >/dev/null
+if command -v gitleaks >/dev/null 2>&1; then gitleaks git --staged --no-banner --redact -c .gitleaks.toml . ; fi

@@ -32,6 +32,7 @@ CONTROLS AND PRIVACY
 • Credentials are stored encrypted; encrypted backup
 • No ads, no purchases, no account, no VPN client
 • Interface in German and English
+• Privacy policy: https://c0re.pw/privacy/
 
 VARIANTS
 There are two variants with the same package ID and signature: play (with Google Cast and FFmpeg audio decoders) and foss (no Google services, no proprietary dependencies). Otherwise the feature set is the same.

@@ -24,7 +24,6 @@ import com.c0replayer.core.designsystem.theme.C0reBrand
 import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.model.Channel
-import com.c0replayer.core.model.ProfileFilter
 import com.c0replayer.mobile.R
 import com.c0replayer.mobile.link.DeepLinks
 import com.c0replayer.mobile.link.deepLinkIntent
@@ -32,7 +31,6 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.flow.first
 
 /** Zugriff auf Repositories ohne Hilt-Injection (Receiver/Glance werden vom System erzeugt). */
 @EntryPoint
@@ -52,11 +50,11 @@ class FavoritesWidget : GlanceAppWidget() {
 
     private suspend fun load(context: Context): List<Channel> {
         val entry = EntryPointAccessors.fromApplication(context.applicationContext, FavoritesWidgetEntryPoint::class.java)
-        val locked = entry.liveRepository().lockedCategoryIds().first()
-        val profile = entry.profileRepository().activeProfile.first()
-        val favorites = entry.liveRepository().favorites().first()
-            .filterNot { ProfileFilter.isBlocked(it.categoryId, locked, profile) }
-        return FavoritesSelection.select(favorites, locked)
+        return FavoritesLoader(
+            favorites = entry.liveRepository().favorites(),
+            lockedCategoryIds = entry.liveRepository().lockedCategoryIds(),
+            activeProfile = entry.profileRepository().activeProfile,
+        ).load()
     }
 
     @Composable

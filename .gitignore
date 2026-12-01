@@ -51,3 +51,12 @@ deps.txt
 # Arbeitsdateien von Analyse-Skills (z. B. r8-analyzer)
 /tmp/
 /.scratch/
+
+# Interne Projekt- und Agentendateien: nur lokal, nie öffentlich (scripts/check-public-tree.sh prüft das in CI)
+/CLAUDE.md
+/AGENTS.md
+/.claude/
+/.internal/
+/MASTERPLAN.md
+/PROJECT_STATUS_REPORT.md
+/DECISIONS.md
