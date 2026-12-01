@@ -25,6 +25,13 @@ class UserPreferencesRepository @Inject constructor(
 
     val activeProfileId: Flow<Long> = store.data.map { it.activeProfileId }.distinctUntilChanged()
 
+    /** Aktive Quelle; null = alle Quellen. */
+    val activeSourceId: Flow<Long?> = store.data.map { p -> p.activeSourceId.takeIf { it > 0L } }.distinctUntilChanged()
+
+    suspend fun setActiveSourceId(id: Long?) {
+        store.updateData { it.copy(activeSourceId = id?.takeIf { v -> v > 0L } ?: 0L) }
+    }
+
     suspend fun setActiveProfile(id: Long) {
         store.updateData { it.copy(activeProfileId = id) }
     }

@@ -1,5 +1,7 @@
 package com.c0replayer.core.data.di
 
+import com.c0replayer.core.data.source.ActiveSourceRepository
+import com.c0replayer.core.database.repository.ActiveSourceIdSource
 import com.c0replayer.core.data.profile.ProfileRepositoryActiveIdSource
 import com.c0replayer.core.data.sync.SourceContentResolver
 import com.c0replayer.core.database.repository.ActiveProfileIdSource
@@ -22,4 +24,7 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindActiveProfileIdSource(impl: ProfileRepositoryActiveIdSource): ActiveProfileIdSource
+
+    @Binds
+    abstract fun bindActiveSourceIdSource(impl: ActiveSourceRepository): ActiveSourceIdSource
 }

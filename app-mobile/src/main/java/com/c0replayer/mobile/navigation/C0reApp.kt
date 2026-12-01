@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.c0replayer.core.player.pip.PictureInPictureState
 import com.c0replayer.feature.playerui.MiniPlayerHost
@@ -42,6 +44,7 @@ import com.c0replayer.feature.vod.DownloadsRoute as DownloadsScreen
 import com.c0replayer.feature.vod.VodBrowserRoute
 import com.c0replayer.feature.vod.VodDetailRoute as VodDetailScreen
 import com.c0replayer.feature.livetv.LiveTvRoute as LiveTvScreenRoute
+import com.c0replayer.feature.livetv.LiveTvTab
 import com.c0replayer.feature.livetv.editor.CategoryEditorRoute as CategoryEditorScreen
 
 /**
@@ -136,6 +139,8 @@ private fun AppNavHost(navController: NavHostController, padding: PaddingValues)
     // Fläche der Glas-Navigation: Inhalt endet davor; die Insets darunter gelten als verbraucht, damit Scaffolds der
     // Feature-Module die Systemleiste nicht doppelt einrechnen.
     val motion = C0reTheme.motion
+    // Einmaliger Wunsch der Startseite: Live-TV direkt im EPG-Tab öffnen.
+    var pendingLiveTab by remember { mutableStateOf<LiveTvTab?>(null) }
     NavHost(
         navController,
         startDestination = HomeRoute,
@@ -154,6 +159,11 @@ private fun AppNavHost(navController: NavHostController, padding: PaddingValues)
                 onOpenVod = { navController.navigate(VodDetailRoute(it)) },
                 onOpenSettings = { navController.navigateTopLevel(TopLevelDestination.SETTINGS) },
                 onOpenSearch = { navController.navigate(SearchRoute()) },
+                onOpenGuide = {
+                    pendingLiveTab = LiveTvTab.GUIDE
+                    navController.navigateTopLevel(TopLevelDestination.LIVE)
+                },
+                onAddSource = { navController.navigateTopLevel(TopLevelDestination.SETTINGS) },
             )
         }
         composable<LiveTvRoute> {
@@ -162,6 +172,8 @@ private fun AppNavHost(navController: NavHostController, padding: PaddingValues)
                 onPlayCatchup = { channelId, programId -> navController.navigate(PlayerRoute(channelId = channelId, programId = programId)) },
                 onOpenCategoryEditor = { navController.navigate(CategoryEditorRoute) },
                 onOpenSearch = { navController.navigate(SearchRoute()) },
+                requestedTab = pendingLiveTab,
+                onRequestedTabHandled = { pendingLiveTab = null },
             )
         }
         composable<CategoryEditorRoute> { CategoryEditorScreen(onBack = navController::popBackStack) }
@@ -187,6 +199,7 @@ private fun AppNavHost(navController: NavHostController, padding: PaddingValues)
                 onPlayChannel = { navController.navigate(PlayerRoute(channelId = it)) },
                 onPlayCatchup = { channelId, programId -> navController.navigate(PlayerRoute(channelId = channelId, programId = programId)) },
                 onOpenVod = { navController.navigate(VodDetailRoute(it)) },
+                onBack = { navController.popBackStack() },
             )
         }
         composable<SettingsRoute> {

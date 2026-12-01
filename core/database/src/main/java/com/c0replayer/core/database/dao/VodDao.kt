@@ -17,6 +17,24 @@ interface VodDao {
     @Query("SELECT * FROM vod_items WHERE kind = :kind ORDER BY addedAt DESC LIMIT :limit")
     fun observeRecentlyAdded(kind: ContentKind, limit: Int = 30): Flow<List<VodItemEntity>>
 
+    @Query(
+        "SELECT * FROM vod_items WHERE kind = :kind AND (:sourceId IS NULL OR sourceId = :sourceId) " +
+            "ORDER BY addedAt DESC LIMIT :limit",
+    )
+    fun observeRecentlyAddedFor(kind: ContentKind, sourceId: Long?, limit: Int = 30): Flow<List<VodItemEntity>>
+
+    @Query(
+        "SELECT * FROM vod_items WHERE kind = :kind AND (:sourceId IS NULL OR sourceId = :sourceId) " +
+            "ORDER BY addedAt DESC, id DESC",
+    )
+    fun pagingRecentlyAddedFor(kind: ContentKind, sourceId: Long?): PagingSource<Int, VodItemEntity>
+
+    @Query(
+        "SELECT * FROM vod_items WHERE kind = :kind AND (:sourceId IS NULL OR sourceId = :sourceId) " +
+            "AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds)) ORDER BY addedAt DESC, id DESC",
+    )
+    fun pagingRecentlyAddedExcludingFor(kind: ContentKind, sourceId: Long?, excludedCategoryIds: List<Long>): PagingSource<Int, VodItemEntity>
+
     @Query("SELECT * FROM vod_items WHERE categoryId = :categoryId ORDER BY title COLLATE NOCASE")
     fun observeByCategory(categoryId: Long): Flow<List<VodItemEntity>>
 

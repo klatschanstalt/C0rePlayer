@@ -6,6 +6,10 @@ import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.data.profile.ProfileSwitchController
 import com.c0replayer.core.data.recommendation.Recommender
+import com.c0replayer.core.data.source.ActiveSourceRepository
+import com.c0replayer.core.data.source.SourceSummary
+import com.c0replayer.core.data.sync.SourceSyncRepository
+import com.c0replayer.core.data.sync.SyncStatus
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.SourceRepository
 import com.c0replayer.core.database.repository.VodRepository
@@ -47,6 +51,9 @@ data class HomeUiState(
     /** „Für dich“: lokale Empfehlungen; leer, solange es weniger als [Recommender.MIN_RESULTS] Treffer gibt. */
     val recommendations: List<VodItem> = emptyList(),
     val nowMs: Long = 0,
+    /** Alle Quellen mit Kennzahlen (Playlist-Sheet) und die aktive Quelle (`null` = alle Playlists). */
+    val sources: List<SourceSummary> = emptyList(),
+    val activeSourceId: Long? = null,
     /** Laden ist fehlgeschlagen (z. B. Datenbankfehler); „Erneut versuchen“ startet die Abfragen neu. */
     val isError: Boolean = false,
 ) {
@@ -75,7 +82,19 @@ class HomeViewModel @Inject constructor(
     sourceRepository: SourceRepository,
     private val clock: Clock,
     private val profileRepository: ProfileRepository,
+    private val activeSourceRepository: ActiveSourceRepository,
+    private val syncRepository: SourceSyncRepository,
 ) : ViewModel() {
+
+    val syncStatus: StateFlow<SyncStatus> = syncRepository.status
+
+    fun selectSource(id: Long?) {
+        viewModelScope.launch { activeSourceRepository.setActiveSource(id) }
+    }
+
+    fun syncSource(id: Long) {
+        viewModelScope.launch { syncRepository.sync(id) }
+    }
 
     /** Profilwechsel (Avatar in der Top-Bar). */
     val profileSwitch = ProfileSwitchController(profileRepository, viewModelScope)
@@ -126,7 +145,11 @@ class HomeViewModel @Inject constructor(
             sourceRepository.sources(),
             events,
             media,
-        ) { sources, eventList, m -> buildState(sources.isNotEmpty(), eventList, m) }
+            activeSourceRepository.sources,
+            activeSourceRepository.activeSourceId,
+        ) { sources, eventList, m, summaries, activeId ->
+            buildState(sources.isNotEmpty(), eventList, m).copy(sources = summaries, activeSourceId = activeId)
+        }
             .onStart { emit(HomeUiState()) }
             .catch { error ->
                 if (error is CancellationException) throw error

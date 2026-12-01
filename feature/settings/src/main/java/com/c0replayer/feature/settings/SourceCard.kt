@@ -135,7 +135,7 @@ private fun ImportChips(report: SyncReport) {
 }
 
 @StringRes
-private fun phaseLabel(phase: SyncPhase): Int = when (phase) {
+internal fun phaseLabel(phase: SyncPhase): Int = when (phase) {
     SyncPhase.CONNECTING -> R.string.settings_phase_connecting
     SyncPhase.CHANNELS -> R.string.settings_phase_channels
     SyncPhase.MOVIES -> R.string.settings_phase_movies

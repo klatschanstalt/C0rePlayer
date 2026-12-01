@@ -78,12 +78,20 @@ fun LiveTvRoute(
     onPlayCatchup: (channelId: Long, programId: Long) -> Unit,
     onOpenCategoryEditor: () -> Unit,
     onOpenSearch: () -> Unit,
+    requestedTab: LiveTvTab? = null,
+    onRequestedTabHandled: () -> Unit = {},
     viewModel: LiveTvViewModel = hiltViewModel(),
     epgViewModel: EpgViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val pinRequest by viewModel.pinRequest.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(LiveTvTab.CHANNELS) }
+    LaunchedEffect(requestedTab) {
+        if (requestedTab != null) {
+            tab = requestedTab
+            onRequestedTabHandled()
+        }
+    }
     var details by remember { mutableStateOf<Pair<Channel, EpgProgram>?>(null) }
 
     LiveTvContent(

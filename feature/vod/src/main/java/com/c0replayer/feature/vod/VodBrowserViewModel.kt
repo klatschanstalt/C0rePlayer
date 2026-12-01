@@ -11,6 +11,7 @@ import androidx.paging.map
 import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.data.profile.ProfileSwitchController
 import com.c0replayer.core.database.entity.asModel
+import com.c0replayer.core.database.repository.ActiveSourceIdSource
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.VodRepository
 import com.c0replayer.core.datastore.ParentalSession
@@ -68,6 +69,7 @@ class VodBrowserViewModel @Inject constructor(
     private val liveRepository: LiveRepository,
     private val parentalSession: ParentalSession,
     private val profileRepository: ProfileRepository,
+    private val activeSource: ActiveSourceIdSource,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -100,11 +102,13 @@ class VodBrowserViewModel @Inject constructor(
     }.distinctUntilChanged()
 
     /** Titel des Rasters seitenweise (Room-PagingSource), überlebt Konfigurationswechsel über [cachedIn]. */
-    val items: Flow<PagingData<VodItem>> = combine(kind, selection, content) { k, sel, c ->
-        VodBrowserFilter.pageQuery(k, sel, c.restrictedIds, c.lockedIds)
-    }
+    val items: Flow<PagingData<VodItem>> = combine(
+        combine(kind, selection, content) { k, sel, c -> VodBrowserFilter.pageQuery(k, sel, c.restrictedIds, c.lockedIds) },
+        // Bei Wechsel der aktiven Playlist wird der Pager neu aufgebaut (die Quelle liest currentSourceId je Fabrik-Aufruf).
+        activeSource.activeSourceId.distinctUntilChanged(),
+    ) { query, sourceId -> query to sourceId }
         .distinctUntilChanged()
-        .flatMapLatest { query ->
+        .flatMapLatest { (query, _) ->
             if (query == null) {
                 flowOf(PagingData.empty<VodItem>())
             } else {

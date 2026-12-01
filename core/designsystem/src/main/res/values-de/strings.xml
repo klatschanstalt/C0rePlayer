@@ -18,4 +18,7 @@
     <string name="c0re_profile_pin_required">Zum Verlassen eines Kinderprofils wird die Eltern-PIN benötigt.</string>
     <string name="c0re_profile_pin_wrong">Die PIN stimmt nicht. Bitte erneut versuchen.</string>
     <string name="c0re_profile_pin_locked">Zu viele Versuche. Bitte später erneut versuchen.</string>
+    <string name="c0re_back">Zurück</string>
+    <string name="c0re_decrease">Verringern</string>
+    <string name="c0re_increase">Erhöhen</string>
 </resources>

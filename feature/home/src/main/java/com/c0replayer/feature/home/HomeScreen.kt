@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Sync
@@ -90,8 +95,10 @@ import com.c0replayer.core.designsystem.component.GlassButtonStyle
 import com.c0replayer.core.designsystem.component.GlassChip
 import com.c0replayer.core.designsystem.component.GlassIconButton
 import com.c0replayer.core.designsystem.icons.C0reIcons
-import com.c0replayer.core.designsystem.component.GlassTopBar
+import com.c0replayer.core.designsystem.component.GlassDropdownPill
+import com.c0replayer.core.designsystem.component.GlassSearchBar
 import com.c0replayer.core.designsystem.component.pressScale
+import androidx.compose.material3.TextButton
 import com.c0replayer.core.designsystem.glass.glassHighlight
 import com.c0replayer.core.designsystem.haptics.rememberC0reHaptics
 import com.c0replayer.core.designsystem.theme.C0reBrand
@@ -103,6 +110,7 @@ import com.c0replayer.core.designsystem.component.SectionHeader
 import com.c0replayer.core.designsystem.component.SkeletonBox
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
 import com.c0replayer.core.designsystem.theme.C0reTheme
+import com.c0replayer.core.data.sync.SyncStatus
 import com.c0replayer.core.model.ChannelProgram
 import com.c0replayer.core.model.WatchProgress
 import java.time.format.DateTimeFormatter
@@ -114,9 +122,12 @@ fun HomeRoute(
     onOpenVod: (Long) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenGuide: () -> Unit = {},
+    onAddSource: () -> Unit = onOpenSettings,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val syncStatus by viewModel.syncStatus.collectAsStateWithLifecycle()
     HomeContent(
         state = state,
         onPlayChannel = onPlayChannel,
@@ -126,6 +137,11 @@ fun HomeRoute(
         onOpenSettings = onOpenSettings,
         onRetry = viewModel::retry,
         onOpenSearch = onOpenSearch,
+        onOpenGuide = onOpenGuide,
+        onAddSource = onAddSource,
+        syncStatus = syncStatus,
+        onSelectSource = viewModel::selectSource,
+        onSyncSource = viewModel::syncSource,
         profileSlot = { ProfileSwitcherSlot(viewModel.profileSwitch) },
     )
 }
@@ -141,22 +157,26 @@ internal fun HomeContent(
     onOpenSettings: () -> Unit,
     onRetry: () -> Unit,
     onOpenSearch: () -> Unit = {},
+    onOpenGuide: () -> Unit = {},
+    onAddSource: () -> Unit = onOpenSettings,
+    syncStatus: SyncStatus = SyncStatus.Idle,
+    onSelectSource: (Long?) -> Unit = {},
+    onSyncSource: (Long) -> Unit = {},
     profileSlot: @Composable () -> Unit = {},
 ) {
+    var sheet by remember { mutableStateOf<HomeSheet>(HomeSheet.None) }
     AmbientBackground(Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            GlassTopBar(
-                title = stringResource(R.string.home_app_title),
-                actions = {
-                    GlassIconButton(
-                        icon = C0reIcons.Search,
-                        contentDescription = stringResource(R.string.home_search),
-                        onClick = onOpenSearch,
-                    )
-                    profileSlot()
-                },
+            HomeHeader(
+                activeName = state.sources.firstOrNull { it.id == state.activeSourceId }?.name
+                    ?: stringResource(R.string.home_all_playlists),
+                onPillClick = { sheet = HomeSheet.Playlists },
+                onAddSource = onAddSource,
+                onOpenSettings = onOpenSettings,
+                onOpenSearch = onOpenSearch,
+                profileSlot = profileSlot,
             )
         },
     ) { padding ->
@@ -186,10 +206,91 @@ internal fun HomeContent(
                         message = stringResource(R.string.home_empty),
                     )
                 }
-                HomeStatus.CONTENT -> HomeSections(state, onPlayChannel, onResume, onRemoveProgress, onOpenVod)
+                HomeStatus.CONTENT -> HomeSections(state, onPlayChannel, onResume, onRemoveProgress, onOpenVod, onOpenGuide)
             }
         }
     }
+    }
+    when (val current = sheet) {
+        HomeSheet.None -> Unit
+        HomeSheet.Playlists -> PlaylistsSheet(
+            sources = state.sources,
+            activeSourceId = state.activeSourceId,
+            onSelect = onSelectSource,
+            onInfo = { sheet = HomeSheet.Detail(it) },
+            onAdd = { sheet = HomeSheet.None; onAddSource() },
+            onDismiss = { sheet = HomeSheet.None },
+        )
+        is HomeSheet.Detail -> state.sources.firstOrNull { it.id == current.id }?.let { source ->
+            PlaylistDetailSheet(
+                source = source,
+                onReload = { onSyncSource(source.id); sheet = HomeSheet.Sync(source.id) },
+                onManage = { sheet = HomeSheet.None; onOpenSettings() },
+                onDismiss = { sheet = HomeSheet.None },
+            )
+        }
+        is HomeSheet.Sync -> SyncSheet(current.id, syncStatus, onDone = { sheet = HomeSheet.None })
+    }
+}
+
+/** Welches Sheet der Startseite offen ist. */
+private sealed interface HomeSheet {
+    data object None : HomeSheet
+    data object Playlists : HomeSheet
+    data class Detail(val id: Long) : HomeSheet
+    data class Sync(val id: Long) : HomeSheet
+}
+
+/** Kopf: Quellen-Pille, Profil, Menü und darunter die Suchleiste. */
+@Composable
+private fun HomeHeader(
+    activeName: String,
+    onPillClick: () -> Unit,
+    onAddSource: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenSearch: () -> Unit,
+    profileSlot: @Composable () -> Unit,
+) {
+    val spacing = C0reTheme.spacing
+    var menuOpen by remember { mutableStateOf(false) }
+    Column(
+        Modifier
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(horizontal = spacing.l, vertical = spacing.s),
+        verticalArrangement = Arrangement.spacedBy(spacing.s),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.s)) {
+            GlassDropdownPill(
+                label = activeName,
+                onClick = onPillClick,
+                modifier = Modifier.weight(1f, fill = false),
+                leading = { Icon(Icons.Outlined.LiveTv, contentDescription = null) },
+            )
+            Spacer(Modifier.weight(1f))
+            profileSlot()
+            Box {
+                GlassIconButton(
+                    icon = Icons.Filled.MoreVert,
+                    contentDescription = stringResource(R.string.home_more_actions),
+                    onClick = { menuOpen = true },
+                )
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.home_add_playlist)) },
+                        onClick = { menuOpen = false; onAddSource() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.home_settings_menu)) },
+                        onClick = { menuOpen = false; onOpenSettings() },
+                    )
+                }
+            }
+        }
+        GlassSearchBar(
+            placeholder = stringResource(R.string.home_search_placeholder),
+            onClick = onOpenSearch,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -200,6 +301,7 @@ private fun HomeSections(
     onResume: (WatchProgress) -> Unit,
     onRemoveProgress: (WatchProgress) -> Unit,
     onOpenVod: (Long) -> Unit,
+    onOpenGuide: () -> Unit,
 ) {
     // Formatter einmal pro Locale, nicht pro Karte bzw. Rekomposition.
     val locale = LocalConfiguration.current.locales[0]
@@ -222,35 +324,13 @@ private fun HomeSections(
     var order = 0
     val heroOrder = if (hero != null) order++ else 0
     val favoritesOrder = order++
+    val guideOrder = order++
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = C0reTheme.spacing.s, bottom = C0reTheme.spacing.xxl),
         verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.xl),
     ) {
-        if (hero != null) {
-            item(key = "hero", contentType = "hero") {
-                StaggerIn(order = heroOrder) {
-                    HeroBanner(
-                        progress = hero,
-                        onClick = { onResume(hero) },
-                        modifier = Modifier.padding(horizontal = C0reTheme.spacing.l).then(Modifier.focusRequester(firstFocus)),
-                    )
-                }
-            }
-        }
-        section(R.string.home_section_continue_watching, state.continueWatching.drop(1), requesterFor(0), order = order++, key = { it.contentKey }) { item, mod ->
-            ContinueCard(item, onClick = { onResume(item) }, onRemove = { onRemoveProgress(item) }, modifier = mod)
-        }
-        section(R.string.home_section_for_you, state.recommendations, requesterFor(1), order = order++, key = { "rec-${it.id}" }) { item, mod ->
-            PosterCard(title = item.title, imageModel = item.posterUrl, onClick = { onOpenVod(item.id) }, subtitle = item.year?.toString(), width = posterWidth, modifier = mod)
-        }
-        section(R.string.home_section_live_now, state.liveEvents, requesterFor(2), order = order++, key = { "live-${it.program.id}" }) { event, mod ->
-            EventTile(event, state.nowMs, live = true, timeFormat = timeFormat, onClick = { onPlayChannel(event.channel.id) }, modifier = mod)
-        }
-        section(R.string.home_section_upcoming, state.upcomingEvents, requesterFor(3), order = order++, key = { "up-${it.program.id}" }) { event, mod ->
-            EventTile(event, state.nowMs, live = false, timeFormat = timeFormat, onClick = { onPlayChannel(event.channel.id) }, modifier = mod)
-        }
         if (state.favorites.isNotEmpty()) {
             item(key = "section-favorites", contentType = "favorites") {
                 StaggerIn(order = favoritesOrder) {
@@ -273,6 +353,33 @@ private fun HomeSections(
                 }
             }
         }
+        if (hero != null) {
+            item(key = "hero", contentType = "hero") {
+                StaggerIn(order = heroOrder) {
+                    HeroBanner(
+                        progress = hero,
+                        onClick = { onResume(hero) },
+                        modifier = Modifier.padding(horizontal = C0reTheme.spacing.l).then(Modifier.focusRequester(firstFocus)),
+                    )
+                }
+            }
+        }
+        section(R.string.home_section_continue_watching, state.continueWatching.drop(1), requesterFor(0), order = order++, key = { it.contentKey }) { item, mod ->
+            ContinueCard(item, onClick = { onResume(item) }, onRemove = { onRemoveProgress(item) }, modifier = mod)
+        }
+        section(R.string.home_section_for_you, state.recommendations, requesterFor(1), order = order++, key = { "rec-${it.id}" }) { item, mod ->
+            PosterCard(title = item.title, imageModel = item.posterUrl, onClick = { onOpenVod(item.id) }, subtitle = item.year?.toString(), width = posterWidth, modifier = mod)
+        }
+        if (state.liveEvents.isNotEmpty()) {
+            item(key = "section-tv-guide", contentType = "guide") {
+                StaggerIn(order = guideOrder) {
+                    TvGuideSection(state.liveEvents.take(GUIDE_ROWS), state.nowMs, timeFormat, onPlayChannel, onOpenGuide)
+                }
+            }
+        }
+        section(R.string.home_section_upcoming, state.upcomingEvents, requesterFor(3), order = order++, key = { "up-${it.program.id}" }) { event, mod ->
+            EventTile(event, state.nowMs, live = false, timeFormat = timeFormat, onClick = { onPlayChannel(event.channel.id) }, modifier = mod)
+        }
         section(R.string.home_section_new_movies, state.newMovies, requesterFor(5), order = order++, key = { it.id }) { item, mod ->
             PosterCard(title = item.title, imageModel = item.posterUrl, onClick = { onOpenVod(item.id) }, subtitle = item.year?.toString(), width = posterWidth, modifier = mod)
         }
@@ -282,6 +389,7 @@ private fun HomeSections(
     }
 }
 
+private const val GUIDE_ROWS = 6
 private const val WIDE_DP = 840
 private const val STAGGER_MS = 70L
 private const val STAGGER_MAX = 6
@@ -628,3 +736,68 @@ private fun SkeletonRow(cardWidth: Dp, cardAspect: Float) {
 }
 
 private const val SKELETON_CARDS = 4
+
+/** TV-Führer: kompakte Zeilen mit Logo, Sender + Uhrzeit, laufender Sendung und Fortschritt. */
+@Composable
+private fun TvGuideSection(
+    events: List<ChannelProgram>,
+    nowMs: Long,
+    timeFormat: DateTimeFormatter,
+    onPlayChannel: (Long) -> Unit,
+    onShowAll: () -> Unit,
+) {
+    val spacing = C0reTheme.spacing
+    Column(Modifier.padding(horizontal = spacing.l), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.home_section_tv_guide),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onShowAll) { Text(stringResource(R.string.home_show_all)) }
+        }
+        events.forEach { event ->
+            val program = event.program
+            val time = LocalizedTimeFormat.format(timeFormat, program.startMs)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.medium)
+                    .clickable { onPlayChannel(event.channel.id) }
+                    .padding(vertical = spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.m),
+            ) {
+                Box(
+                    Modifier.size(48.dp).clip(MaterialTheme.shapes.small).background(placeholderBrush()),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (event.channel.logoUrl != null) {
+                        AsyncImage(
+                            model = event.channel.logoUrl,
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize().padding(4.dp),
+                        )
+                    } else {
+                        Icon(Icons.Outlined.LiveTv, contentDescription = null)
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        stringResource(R.string.home_starts_at, event.channel.name, time),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(program.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    ProgressStrip(
+                        progress = TimeFormat.progress(program.startMs, program.endMs, nowMs),
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)),
+                    )
+                }
+            }
+        }
+    }
+}

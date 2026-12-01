@@ -93,6 +93,8 @@ import com.c0replayer.core.designsystem.theme.C0reBrand
 import com.c0replayer.core.designsystem.component.GlassButton
 import com.c0replayer.core.designsystem.component.GlassButtonStyle
 import com.c0replayer.core.designsystem.component.GlassChip
+import com.c0replayer.core.designsystem.component.GlassIconButton
+import com.c0replayer.core.designsystem.icons.C0reIcons
 import com.c0replayer.core.designsystem.component.GlassTextField
 import com.c0replayer.core.designsystem.component.pressScale
 import com.c0replayer.core.designsystem.glass.glassHighlight
@@ -104,7 +106,7 @@ import com.c0replayer.core.model.SearchResultType
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun SearchRoute(onPlayChannel: (channelId: Long) -> Unit, onPlayCatchup: (channelId: Long, programId: Long) -> Unit, onOpenVod: (vodId: Long) -> Unit) {
+fun SearchRoute(onPlayChannel: (channelId: Long) -> Unit, onPlayCatchup: (channelId: Long, programId: Long) -> Unit, onOpenVod: (vodId: Long) -> Unit, onBack: (() -> Unit)? = null) {
     val viewModel: SearchViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val queryText by viewModel.queryText.collectAsStateWithLifecycle()
@@ -134,6 +136,7 @@ fun SearchRoute(onPlayChannel: (channelId: Long) -> Unit, onPlayCatchup: (channe
         onHistoryEntry = viewModel::useHistoryEntry,
         onClearHistory = viewModel::clearHistory,
         onRetry = viewModel::retry,
+        onBack = onBack,
     )
 }
 
@@ -155,6 +158,7 @@ internal fun SearchContent(
     onClearHistory: () -> Unit,
     onRetry: () -> Unit,
     autoFocusSearchField: Boolean = true,
+    onBack: (() -> Unit)? = null,
 ) {
     val focusRequester = remember { FocusRequester() }
     var initialFocusDone by rememberSaveable { mutableStateOf(false) }
@@ -176,32 +180,48 @@ internal fun SearchContent(
                 .padding(padding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            GlassTextField(
-                value = queryText,
-                onValueChange = onQueryChange,
-                modifier = Modifier
+            Row(
+                Modifier
                     .widthIn(max = ContentMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = spacing.l, vertical = spacing.m)
-                    .focusRequester(focusRequester),
-                placeholder = stringResource(R.string.search_placeholder),
-                leadingIcon = Icons.Filled.Search,
-                trailingContent = if (queryText.isNotEmpty()) {
-                    {
-                        IconButton(onClick = onClear, modifier = Modifier.c0reFocusIndication(shape = CircleShape)) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.search_clear_input))
+                    .padding(horizontal = spacing.l, vertical = spacing.m),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.s),
+            ) {
+                if (onBack != null) {
+                    GlassIconButton(
+                        icon = C0reIcons.Back,
+                        contentDescription = stringResource(R.string.search_back),
+                        onClick = onBack,
+                    )
+                }
+                GlassTextField(
+                    value = queryText,
+                    onValueChange = onQueryChange,
+                    modifier = Modifier
+                        .widthIn(max = ContentMaxWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.l, vertical = spacing.m)
+                        .focusRequester(focusRequester),
+                    placeholder = stringResource(R.string.search_placeholder),
+                    leadingIcon = Icons.Filled.Search,
+                    trailingContent = if (queryText.isNotEmpty()) {
+                        {
+                            IconButton(onClick = onClear, modifier = Modifier.c0reFocusIndication(shape = CircleShape)) {
+                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.search_clear_input))
+                            }
                         }
-                    }
-                } else {
-                    null
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = {
-                    onSubmit()
-                    keyboard?.hide()
-                    focusManager.clearFocus()
-                }),
-            )
+                    } else {
+                        null
+                    },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = {
+                        onSubmit()
+                        keyboard?.hide()
+                        focusManager.clearFocus()
+                    }),
+                )
+            }
 
             val status = SearchContentStatuses.of(state)
             if (status != SearchContentStatus.INTRO && status != SearchContentStatus.HISTORY) {

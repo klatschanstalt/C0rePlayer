@@ -65,4 +65,6 @@ data class UserPreferences(
     val expertMode: Boolean = false,
     /** Aktives Profil (v3, Standardprofil = 1). Neu, daher mit Default. */
     val activeProfileId: Long = 1L,
+    /** Aktive Quelle/Playlist; 0 = alle Quellen. Neu, daher mit Default. */
+    val activeSourceId: Long = 0L,
 )

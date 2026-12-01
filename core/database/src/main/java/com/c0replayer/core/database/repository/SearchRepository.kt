@@ -10,19 +10,22 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 
 /** Echtzeit-Suche über alle FTS-Indizes gleichzeitig (Sender, EPG-Sendungen, Filme, Serien). */
 @Singleton
 class SearchRepository @Inject constructor(
     private val searchDao: SearchDao,
+    private val activeSource: ActiveSourceIdSource = ActiveSourceIdSource.All,
 ) {
     suspend fun search(query: String, nowMs: Long, limitPerType: Int = 30): SearchResults {
         val match = TextNormalizer.toFtsQuery(query) ?: return SearchResults(query)
+        val sid = activeSource.activeSourceId.first()
         return coroutineScope {
-            val channels = async { searchDao.searchChannels(match, limitPerType) }
-            val programs = async { searchDao.searchPrograms(match, nowMs, limitPerType) }
-            val movies = async { searchDao.searchVod(match, ContentKind.MOVIE, limitPerType) }
-            val series = async { searchDao.searchVod(match, ContentKind.SERIES, limitPerType) }
+            val channels = async { searchDao.searchChannels(match, limitPerType, sid) }
+            val programs = async { searchDao.searchPrograms(match, nowMs, limitPerType, sid) }
+            val movies = async { searchDao.searchVod(match, ContentKind.MOVIE, limitPerType, sid) }
+            val series = async { searchDao.searchVod(match, ContentKind.SERIES, limitPerType, sid) }
             SearchResults(
                 query = query,
                 channels = channels.await().map {
