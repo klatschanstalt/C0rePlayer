@@ -140,3 +140,9 @@ Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenst
 - Sync-Aktivierung transaktional; leere Antworten behalten den Bestand (lieber veraltete als verlorene Bibliothek).
 - Restore: verschlüsselter Snapshot + Marker, Rollback in NonCancellable, Recovery beim Start.
 - Offen aus dem Audit: CP-06 (FFmpeg-Pinning) → Paket 13, CP-07/CP-08 (Release-Gate, Tag-/Signaturprüfung) → Paket 14, CP-09 Gerätetests durch den Nutzer.
+
+## 2026-12-01 · Build-Varianten play/foss, Cast entkoppelt, FFmpeg-Pinning (Paket 13, CP-06)
+- Produkt-Flavors `play`/`foss` (Dimension `distribution`) in `:app-mobile`; gleiche Paket-ID/Signatur, Debug behält `.debug`-Suffix. Update-Kompatibilität bleibt erhalten, `C0rePlayer-android.apk` ist weiter die play-Variante.
+- Cast: Schnittstelle `CastController` in `:core:player`, Google-Implementierung in `:core:cast`; Bindung über flavor-spezifische Hilt-Module. Der Geräte-Dialog nutzt nur die Schnittstelle (`CastRoute`, Discovery), `core:player` und `feature:player-ui` kennen kein GMS. `foss` bindet `NoOpCastController`; CI bricht ab, wenn GMS/Firebase/Play-Dienste/media3-cast im foss-Klassenpfad auftauchen.
+- FFmpeg: `play` nutzt die geprüfte vorgebaute AAR; `foss` baut aus Quellcode (`-Pc0re.ffmpegAar`). Fehlt sie, laufen Wiedergabe und Hardware-Decoder unverändert, nur Software-Audio-Decoder fehlen.
+- CP-06: Build auf Media3-Tag + festen FFmpeg-Commit (573f2b81…, release/6.0) + NDK-Eingabe (Standard r26b; r28+ später evaluieren) gepinnt. Releases `ffmpeg-media3-<media3>-<sha7>-<ndk>` sind unveränderlich (kein Löschen/Überschreiben, Abbruch bei vorhandenem Tag). Beigelegt: BUILD-INFO (Commit, Decoder, configure-Flags, NDK), LGPL-/Apache-Texte, NOTICE. Die App lädt über `app-mobile/libs/media3-decoder-ffmpeg.tag`; bis ein neuer Build existiert bleibt `ffmpeg-media3-1.11.1`. Nach einem neuen Build Tag-Datei und SHA-256 gemeinsam aktualisieren.

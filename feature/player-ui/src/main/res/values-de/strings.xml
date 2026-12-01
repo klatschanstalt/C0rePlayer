@@ -41,7 +41,6 @@
     <string name="playerui_cast_manage">Cast-Sitzung verwalten</string>
     <string name="playerui_cast_to_device">Auf Gerät streamen</string>
     <string name="playerui_cast_session">Cast-Sitzung</string>
-    <string name="playerui_cast_unavailable">Google Cast ist auf diesem Gerät nicht verfügbar.</string>
     <string name="playerui_cast_connected_to">Verbunden mit %1$s.</string>
     <string name="playerui_cast_searching">Suche nach Geräten im WLAN …</string>
     <string name="playerui_cast_disconnect">Trennen</string>

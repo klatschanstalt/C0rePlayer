@@ -1,4 +1,4 @@
-package com.c0replayer.core.player.cast
+package com.c0replayer.core.cast
 
 import android.content.Context
 import android.util.Log
@@ -7,6 +7,10 @@ import androidx.media3.cast.SessionAvailabilityListener
 import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.mediarouter.media.MediaRouter
+import com.c0replayer.core.player.cast.CastController
+import com.c0replayer.core.player.cast.CastError
+import com.c0replayer.core.player.cast.CastRoute
 import com.c0replayer.core.player.engine.C0rePlayerManager
 import com.google.android.gms.cast.framework.CastContext
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -15,15 +19,6 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-
-/** Gründe, warum ein Inhalt nicht auf das Cast-Gerät übertragen werden konnte (Lokalisierung in der UI). */
-enum class CastError {
-    /** MPEG-TS bzw. Live-Stream ohne erkennbares Format – vom Default Media Receiver nicht abspielbar. */
-    UNSUPPORTED_FORMAT,
-
-    /** Übergabe an das Cast-Gerät ist fehlgeschlagen (z. B. Sitzung während der Übergabe getrennt). */
-    TRANSFER_FAILED,
-}
 
 /** Ergebnis der Formatprüfung für Cast. */
 sealed interface CastMimeResult {
@@ -44,30 +39,35 @@ sealed interface CastMimeResult {
 class CastManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val playerManager: C0rePlayerManager,
-) {
+) : CastController {
     private var castPlayer: CastPlayer? = null
+    private var routeCallback: MediaRouter.Callback? = null
+    private var routeMap: Map<String, MediaRouter.RouteInfo> = emptyMap()
 
     /** `true`, solange tatsächlich ein Inhalt an das Cast-Gerät übergeben wurde. */
     private var transferred = false
 
     private val _available = MutableStateFlow(false)
-    val isAvailable: StateFlow<Boolean> = _available.asStateFlow()
+    override val isAvailable: StateFlow<Boolean> = _available.asStateFlow()
 
     private val _casting = MutableStateFlow(false)
-    val isCasting: StateFlow<Boolean> = _casting.asStateFlow()
+    override val isCasting: StateFlow<Boolean> = _casting.asStateFlow()
 
     private val _lastError = MutableStateFlow<CastError?>(null)
 
     /** Letzter Cast-Fehler; die UI zeigt ihn an und quittiert ihn mit [clearError]. */
-    val lastError: StateFlow<CastError?> = _lastError.asStateFlow()
+    override val lastError: StateFlow<CastError?> = _lastError.asStateFlow()
 
-    fun clearError() {
+    private val _routes = MutableStateFlow<List<CastRoute>>(emptyList())
+    override val routes: StateFlow<List<CastRoute>> = _routes.asStateFlow()
+
+    override fun clearError() {
         _lastError.value = null
     }
 
     /** Muss auf dem Main-Thread aufgerufen werden (z. B. in Activity.onCreate). */
     @Suppress("DEPRECATION")
-    fun initialize() {
+    override fun initialize() {
         if (castPlayer != null) return
         val castContext = runCatching { CastContext.getSharedInstance(context) }.getOrNull() ?: return
         castPlayer = runCatching {
@@ -140,7 +140,45 @@ class CastManager @Inject constructor(
             .onFailure { Log.w(TAG, "Cast-Sitzung konnte nicht beendet werden", it) }
     }
 
-    fun release() {
+    override fun startDiscovery() {
+        if (routeCallback != null) return
+        val selector = runCatching { CastContext.getSharedInstance(context).mergedSelector }.getOrNull() ?: return
+        val router = MediaRouter.getInstance(context.applicationContext)
+        fun refresh() {
+            val found = router.routes.filter { it.isEnabled && !it.isDefault && it.matchesSelector(selector) }
+            routeMap = found.associateBy { it.id }
+            _routes.value = found.map { CastRoute(it.id, it.name, it.description) }
+        }
+        val callback = object : MediaRouter.Callback() {
+            override fun onRouteAdded(router: MediaRouter, route: MediaRouter.RouteInfo) = refresh()
+            override fun onRouteRemoved(router: MediaRouter, route: MediaRouter.RouteInfo) = refresh()
+            override fun onRouteChanged(router: MediaRouter, route: MediaRouter.RouteInfo) = refresh()
+        }
+        routeCallback = callback
+        router.addCallback(selector, callback, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
+        refresh()
+    }
+
+    override fun stopDiscovery() {
+        val callback = routeCallback ?: return
+        routeCallback = null
+        runCatching { MediaRouter.getInstance(context.applicationContext).removeCallback(callback) }
+        routeMap = emptyMap()
+        _routes.value = emptyList()
+    }
+
+    override fun selectRoute(routeId: String) {
+        routeMap[routeId]?.select()
+    }
+
+    override fun connectedRouteName(): String? =
+        runCatching { MediaRouter.getInstance(context.applicationContext).selectedRoute }
+            .getOrNull()?.takeIf { !it.isDefault }?.name
+
+    override fun stopCasting() = endCastSession()
+
+    override fun release() {
+        stopDiscovery()
         castPlayer?.setSessionAvailabilityListener(null)
         castPlayer?.release()
         castPlayer = null

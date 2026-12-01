@@ -34,7 +34,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
-import com.c0replayer.core.player.cast.CastManager
+import com.c0replayer.core.player.cast.CastController
 import com.c0replayer.core.player.engine.C0rePlayerManager
 import com.c0replayer.core.player.pip.PictureInPictureState
 import kotlinx.coroutines.flow.first
@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var preferences: UserPreferencesRepository
     @Inject lateinit var pipState: PictureInPictureState
     @Inject lateinit var playerManager: C0rePlayerManager
-    @Inject lateinit var castManager: CastManager
+    @Inject lateinit var castController: CastController
     @Inject lateinit var crashReports: CrashReportStore
     @Inject lateinit var deepLinkGate: DeepLinkGate
     @Inject lateinit var launcherIntegration: LauncherIntegration
@@ -184,7 +184,7 @@ class MainActivity : ComponentActivity() {
         localNetwork.detach()
         pipController.release()
         if (isFinishing && !isChangingConfigurations) {
-            castManager.release()
+            castController.release()
             playerManager.release()
         }
         super.onDestroy()

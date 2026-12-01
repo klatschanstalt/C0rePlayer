@@ -1,4 +1,4 @@
-package com.c0replayer.core.player.cast
+package com.c0replayer.core.cast
 
 import android.content.Context
 import com.google.android.gms.cast.CastMediaControlIntent

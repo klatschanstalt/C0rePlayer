@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.c0re.android.compose)
     alias(libs.plugins.c0re.android.hilt)
     alias(libs.plugins.kotlin.serialization)
-    // Screenshot-Tests (Shell, Onboarding); Bilder nur mit recordRoborazziDebug.
+    // Screenshot-Tests (Shell, Onboarding); Bilder nur mit recordRoborazziPlayDebug.
     alias(libs.plugins.roborazzi)
 }
 
@@ -37,6 +37,25 @@ android {
         applicationId = "com.c0replayer.mobile"
         versionCode = 10
         versionName = "2.4.0"
+    }
+
+    // Verteilungsvarianten (gleiche Paket-ID/Signatur, versionNameSuffix leer):
+    // - play: GitHub-/Play-Variante mit Google Cast (:core:cast) und vorgebauter FFmpeg-AAR.
+    // - foss: ohne Google-Play-Dienste (kein :core:cast/GMS), FFmpeg nur über -Pc0re.ffmpegAar=<Pfad>.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("String", "DISTRIBUTION", "\"play\"")
+        }
+        create("foss") {
+            dimension = "distribution"
+            buildConfigField("String", "DISTRIBUTION", "\"foss\"")
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     testOptions {
@@ -129,12 +148,27 @@ dependencies {
     debugImplementation(platform(libs.androidx.compose.bom))
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
+    // Google Cast (media3-cast, play-services-cast) nur in der Variante play; foss bleibt GMS-frei
+    // (geprüft von scripts/check-foss-deps.sh in ci.yml). Hilt-Bindung je Variante in src/play bzw. src/foss.
+    add("playImplementation", project(":core:cast"))
+
     // FFmpeg-Audio-Erweiterung (AC-3/E-AC-3/DTS/TrueHD/MP2 per Software), siehe DECISIONS.md.
-    // Wird von DefaultRenderersFactory (EXTENSION_RENDERER_MODE_ON) per Reflection gefunden. Fehlt das AAR
-    // (lokaler Build ohne CI-Download), baut die App ohne Software-Audio-Decoder.
-    val ffmpegAar = file("libs/media3-decoder-ffmpeg-${libs.versions.media3.get()}.aar")
-    if (ffmpegAar.isFile) {
-        implementation(files(ffmpegAar))
-        implementation(libs.media3.decoder)
+    // Wird von DefaultRenderersFactory (EXTENSION_RENDERER_MODE_ON) per Reflection gefunden. Fehlt das AAR,
+    // baut/läuft die App ohne Software-Audio-Decoder.
+    // - play: vorgebaute, per SHA-256 geprüfte AAR aus app-mobile/libs (CI lädt sie vom unveränderlichen Release-Tag).
+    // - foss: keine vorgebaute AAR; wer aus dem Quellcode baut (z. B. F-Droid, scripts/build-ffmpeg-extension.sh),
+    //   übergibt den Pfad per -Pc0re.ffmpegAar=<Pfad zur AAR>.
+    val playFfmpegAar = file("libs/media3-decoder-ffmpeg-${libs.versions.media3.get()}.aar")
+    if (playFfmpegAar.isFile) {
+        add("playImplementation", files(playFfmpegAar))
+        add("playImplementation", libs.media3.decoder.get())
+    }
+    val fossFfmpegAar = providers.gradleProperty("c0re.ffmpegAar").orNull
+        ?.takeIf { it.isNotBlank() }
+        ?.let { rootProject.file(it) }
+    if (fossFfmpegAar != null) {
+        require(fossFfmpegAar.isFile) { "c0re.ffmpegAar zeigt auf keine Datei: $fossFfmpegAar" }
+        add("fossImplementation", files(fossFfmpegAar))
+        add("fossImplementation", libs.media3.decoder.get())
     }
 }
