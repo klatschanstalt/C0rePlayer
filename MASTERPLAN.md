@@ -87,7 +87,7 @@ Audit (`security-audit`/`security-verify`), `network_security_config` (Klartext 
 AAB (`bundlePlayRelease`) in release.yml, CI-Check 16-KB-Seitenausrichtung aller `.so`, Datenschutzerklärung (docs/), Vorlagen für Datensicherheits-Formular, Berechtigungs-Begründungen, Altersfreigabe; Store-Text mit klarem BYOC-Hinweis.
 **Abnahme:** AAB als Artefakt, 16-KB-Check grün. Konto, Signatur-Entscheidung und Upload durch den Nutzer.
 
-### ☐ 15 – F-Droid
+### ☑ 15 – F-Droid (reproduzierbar, Lauf 46587443549; Aufnahme-Antrag durch Nutzer)
 Keine Binärdateien im `foss`-Build, FFmpeg per Skript aus fester Version mit Prüfsumme, reproduzierbarer Build, Tag-basierte Updates, Vorlage `metadata/com.c0replayer.mobile.yml`, Lizenzprüfung aller Abhängigkeiten.
 **Abnahme:** `foss`-Build aus sauberem Checkout reproduzierbar. Aufnahme-Antrag durch den Nutzer.
 

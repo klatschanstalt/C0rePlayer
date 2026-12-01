@@ -52,6 +52,9 @@ Nicht verifiziert: echte Geräte (Foldables, TV-Hardware, D-Pad-Bedienung), echt
 ## Wartung v2.0.1 (CI 46473486537 grün; Profil-Generierung 46473107182 grün)
 Favoriten pro Profil (DB v5), 19 Compose-UI-Tests (Paket-5-Abnahme nun erfüllt), Baseline-Profil-Generierung auf CI. Gerätetests offen.
 
+## Store-Vorbereitung (v2.6.0 + Paket 15)
+Play: AAB, 16-KB-Prüfung, Release-Validierung und Emulator-Gate (frisch + Upgrade), SHA256SUMS/Mapping/Abhängigkeitsliste, Datenschutz- und Play-Unterlagen in docs/. F-Droid: foss-Build bit-identisch reproduzierbar (Lauf 46587443549, ohne FFmpeg), fdroiddata-Vorlage in metadata/, Lizenzliste. Fastlane-Metadaten DE/EN. Offen (Nutzer): GitHub Pages für Datenschutzerklärung, Play-Konto/Signatur-Entscheidung/Upload, F-Droid-Antrag, Gerätetests. Offen (technisch): Reproduzierbarkeit der selbst gebauten FFmpeg-AAR, srclibs-Variante des F-Droid-Rezepts.
+
 ## v2.5.0 – Build-Varianten (CI 46579432332 grün)
 `play`/`foss`, Google Cast in `:core:cast`, foss-Abhängigkeitsprüfung in der CI, FFmpeg-Build gepinnt (CP-06). Offen: erster Lauf des neuen FFmpeg-Workflows (unveränderlicher Tag), danach .tag/.sha256 aktualisieren; Gerätetest foss-Variante ohne FFmpeg.
 
