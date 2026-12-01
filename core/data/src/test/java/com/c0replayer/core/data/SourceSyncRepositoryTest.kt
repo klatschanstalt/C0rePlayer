@@ -238,7 +238,7 @@ class SourceSyncRepositoryTest {
         assertThat(report.channels).isEqualTo(1)
         assertThat(report.failed).isEqualTo(2)
         assertThat(report.skipped).isEqualTo(0)
-        assertThat(report.warnings.any { it.code == SyncWarningCode.AREA_FAILED && it.area == SyncArea.LIVE }).isTrue()
+        assertThat(report.warnings.any { it.code == SyncWarningCode.SKIPPED_ENTRIES && it.area == SyncArea.LIVE }).isTrue()
     }
 
     @Test
