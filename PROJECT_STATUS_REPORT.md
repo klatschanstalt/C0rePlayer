@@ -34,9 +34,16 @@ Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-12-01, `main` = v2
   - *adaptive / navigation-3 / navigation-event:* abweichend per Architekturentscheidung (Navigation Compose 2 mit typsicheren Routen, eigene Glas-Shell statt NavigationSuiteScaffold, `configChanges` für unterbrechungsfreie Wiedergabe); Predictive Back aktiv, 4× `BackHandler` (Legacy-API, funktionsfähig).
   - *agp-9-upgrade:* vollständig umgesetzt (AGP 9.5.3, eingebautes Kotlin, keine Alt-Flags).
   - *testing-setup:* Unit/Robolectric/Compose-UI/Roborazzi/Migration/Macrobenchmark vorhanden; Lücken: keine instrumentierten Tests, keine State-Restoration-Tests.
-  - *android-profiler:* nicht ausführbar (benötigt Gerät/ADB-Server).
+  - *android-profiler:* ausgeführt über Perfetto in der CI-Journey (siehe Geräte-Journeys).
   `.claude/skills/` ist nicht versioniert.
 - *Subagents:* 4× code-scout für die Skill-Audits (Intent/Permission, JNI/ANR, Compose/Edge-to-Edge, Adaptive/Nav/AGP/Testing), isolated-builder (Lint/Plurals/Strings, RecordingService-Timeout – nachkorrigiert), Policy-Worker/Critic-Agenten für play-policy-insights, code-scout für Recherche; keine rekursive Delegation, lokale Builds nur durch den Haupt-Agent.
+
+**Geräte-Journeys (qa.yml `device-journeys`, CI-Emulator API 34 mit KVM; Lauf 46734836352, Freigabe des Nutzers für ADB/Emulatoren):** der VPS selbst hat kein KVM/keine CPU-Virtualisierung und kein angeschlossenes Gerät – lokal nicht ausführbar.
+- *Telefon (play, Pixel 6):* Onboarding per Touch, Suche per Deep Link, Bildschirmtastatur erscheint/übernimmt Eingabe/blendet per Zurück aus, Querformat ohne Absturz, kein Absturz/ANR. Kaltstart (Emulator ohne GPU, Richtwert) Median ≈ 1,8–2,3 s, mit `speed-profile` kaum schneller.
+- *TV (foss, Android TV):* Leanback-Eintrag, Onboarding nur per D-Pad (Fokus „Later“, DPAD_CENTER), Startfokus „Home“, D-Pad wechselt über 6 Fokusziele (Rail, Suche, Aktion), Zurück ohne Absturz.
+- *Perfetto (android-profiler-Triage, `scripts/trace_summary.py`):* kein Datenverlust; `bindApplication` 47 ms, `MainActivity.onCreate` ≈ 106 ms, Composition 30–77 ms. Längster Frame (erster Frame, ≈ 2,1 s): Main-Thread schläft, während der RenderThread in `flush commands` (≈ 1,8 s) hängt – Software-GL (SwiftShader) des GPU-losen Emulators, kein blockierender App-Code. Belastbare Start-/Jank-Werte nur auf echter Hardware.
+- *Benchmark-Build* jetzt `profileable` (Release unverändert).
+- *Nicht im Emulator testbar:* Cast (kein Empfänger), Multicast-UDP (Emulator-NAT ohne Multicast) – weiterhin Gerätetest durch den Nutzer.
 
 ## Release
 | Version | Status | Verifikation |
