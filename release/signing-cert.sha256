@@ -1,4 +1,3 @@
-# SHA-256-Fingerabdruck des Release-Signaturzertifikats (64 Hex-Zeichen, Kleinbuchstaben, ohne Doppelpunkte).
-# PLATZHALTER: Der Wert ist im Repo nicht ermittelbar. Bis zum Eintrag vergleicht release.yml mit dem
-# Vorgaenger-Release und gibt dessen Fingerabdruck als Hinweis ("Fingerabdruck des letzten Releases ...") aus.
-# Dann hier eintragen (oeffentlicher Wert, kein Geheimnis).
+# SHA-256-Fingerabdruck des Release-Signaturzertifikats (öffentlicher Wert, kein Geheimnis).
+# Ermittelt aus dem signierten Release v2.5.0.
+639236bef7bc2e844a9ea65205ac204e639d2236fc16c42f7884dedbba2fd374

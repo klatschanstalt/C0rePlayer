@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.6.0 – 2026-12-01 · Store-Vorbereitung
+### Neu
+- Google-Play-App-Bundle (`C0rePlayer-play.aab`) im Release; Prüfung der 16-KB-Seitenausrichtung für APKs und AAB.
+- Release-Absicherung: Tag/Version/Paket-ID/Signatur werden vor der Veröffentlichung geprüft; signierte App wird auf dem Emulator frisch und als Update über die Vorgängerversion installiert und gestartet.
+- Releases enthalten SHA256SUMS, R8-Mapping, Abhängigkeitsliste und Herkunftsnachweis.
+- Fastlane-Metadaten (Store-Texte DE/EN, Änderungshinweise) und Datenschutzerklärung.
+### Lieferkette
+- FFmpeg-Erweiterung aus dem unveränderlichen Build `ffmpeg-media3-1.11.1-573f2b8-r26b`.
+
 ## 2.5.0 – 2026-12-01 · Build-Varianten
 ### Neu
 - Zwei Varianten mit gleicher Paket-ID und Signatur: `play` (mit Google Cast und FFmpeg-Audiodecodern) und `foss` (ohne Google-Dienste; FFmpeg nur, wenn aus Quellcode gebaut übergeben). Releases enthalten zusätzlich `C0rePlayer-android-foss.apk`.

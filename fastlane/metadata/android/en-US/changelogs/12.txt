@@ -1,0 +1,1 @@
+Store preparation: Google Play app bundle, 16 KB page-size check, release validation and emulator gate (fresh install and upgrade), SHA256SUMS, mapping, dependency list and provenance. Fastlane store texts and privacy policy. FFmpeg extension from an immutable, pinned build.

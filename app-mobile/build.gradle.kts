@@ -35,8 +35,8 @@ android {
 
     defaultConfig {
         applicationId = "com.c0replayer.mobile"
-        versionCode = 11
-        versionName = "2.5.0"
+        versionCode = 12
+        versionName = "2.6.0"
     }
 
     // Verteilungsvarianten (gleiche Paket-ID/Signatur, versionNameSuffix leer):
