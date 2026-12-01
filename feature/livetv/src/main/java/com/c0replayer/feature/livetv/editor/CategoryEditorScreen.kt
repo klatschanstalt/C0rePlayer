@@ -65,7 +65,9 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.c0replayer.core.designsystem.layout.horizontalPadding
 import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -147,7 +149,8 @@ fun CategoryEditorContent(
             }
         },
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
+        // Hinweistexte über der Liste sind fixiert und tragen das obere Padding; das untere geht an die Liste.
+        Column(Modifier.horizontalPadding(padding).padding(top = padding.calculateTopPadding()).fillMaxSize()) {
             if (!state.isPinSet) {
                 Text(
                     stringResource(R.string.livetv_editor_pin_tip),
@@ -157,7 +160,7 @@ fun CategoryEditorContent(
                 )
             }
             if (state.categories.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding()), contentAlignment = Alignment.Center) {
                     EmptyState(
                         title = stringResource(R.string.livetv_editor_empty_title),
                         message = stringResource(R.string.livetv_editor_empty),
@@ -179,6 +182,7 @@ fun CategoryEditorContent(
                     onRename = { renaming = it },
                     onToggleHidden = onToggleHidden,
                     onToggleLocked = onToggleLocked,
+                    bottomPadding = padding.calculateBottomPadding(),
                 )
             }
         }
@@ -203,6 +207,7 @@ private fun ReorderableCategoryList(
     onRename: (Category) -> Unit,
     onToggleHidden: (Category) -> Unit,
     onToggleLocked: (Category) -> Unit,
+    bottomPadding: Dp = 0.dp,
 ) {
     // Arbeitskopie während des Ziehens (und bis die Datenbank die neue Reihenfolge liefert). Alle in der
     // Geste gelesenen Werte liegen in stabilen State-Objekten, weil pointerInput nur mit der ID neu startet.
@@ -230,7 +235,12 @@ private fun ReorderableCategoryList(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = C0reTheme.spacing.s, vertical = C0reTheme.spacing.s),
+        contentPadding = PaddingValues(
+            start = C0reTheme.spacing.s,
+            top = C0reTheme.spacing.s,
+            end = C0reTheme.spacing.s,
+            bottom = C0reTheme.spacing.s + bottomPadding,
+        ),
         verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.xs),
     ) {
         itemsIndexed(items, key = { _, category -> category.id }, contentType = { _, _ -> "CategoryEditorScreen-items" }) { index, category ->

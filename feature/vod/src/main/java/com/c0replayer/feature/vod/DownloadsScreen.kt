@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import com.c0replayer.core.designsystem.layout.horizontalPadding
+import com.c0replayer.core.designsystem.layout.verticalPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -113,13 +115,13 @@ internal fun DownloadsContent(
             )
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(Modifier.fillMaxSize().horizontalPadding(padding)) {
             when {
                 state.isLoading -> LoadingIndicator(
                     label = stringResource(R.string.vod_downloads_loading),
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier = Modifier.align(Alignment.Center).verticalPadding(padding),
                 )
-                state.isEmpty -> StateContainer {
+                state.isEmpty -> StateContainer(Modifier.verticalPadding(padding)) {
                     EmptyState(
                         icon = Icons.Filled.DownloadForOffline,
                         title = stringResource(R.string.vod_downloads_empty_title),
@@ -128,7 +130,10 @@ internal fun DownloadsContent(
                 }
                 else -> LazyColumn(
                     modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.TopCenter),
-                    contentPadding = PaddingValues(vertical = C0reTheme.spacing.s),
+                    contentPadding = PaddingValues(
+                        top = padding.calculateTopPadding() + C0reTheme.spacing.s,
+                        bottom = padding.calculateBottomPadding() + C0reTheme.spacing.s,
+                    ),
                 ) {
                     if (state.recordings.isNotEmpty()) {
                         item(key = "recordings-header") { SectionHeader(stringResource(R.string.vod_recordings)) }

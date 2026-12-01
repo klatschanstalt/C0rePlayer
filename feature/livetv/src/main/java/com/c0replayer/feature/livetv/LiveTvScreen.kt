@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import com.c0replayer.core.designsystem.layout.horizontalPadding
+import com.c0replayer.core.designsystem.layout.verticalOnly
+import com.c0replayer.core.designsystem.layout.verticalPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -227,9 +230,14 @@ fun LiveTvContent(
             }
         },
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
+        // EPG-Raster behält das volle Container-Padding; die Kanalliste nur horizontal (vertikal als contentPadding).
+        val containerModifier = when (tab) {
+            LiveTvTab.CHANNELS -> Modifier.horizontalPadding(padding)
+            LiveTvTab.GUIDE -> Modifier.padding(padding)
+        }
+        Box(containerModifier.fillMaxSize()) {
             when (tab) {
-                LiveTvTab.CHANNELS -> ChannelList(state, onSelectCategory, onPlayChannel, onToggleFavorite, onOpenCategoryEditor, onRetry)
+                LiveTvTab.CHANNELS -> ChannelList(state, onSelectCategory, onPlayChannel, onToggleFavorite, onOpenCategoryEditor, onRetry, contentPadding = padding.verticalOnly())
                 LiveTvTab.GUIDE -> guide()
             }
         }
@@ -244,20 +252,26 @@ private fun ChannelList(
     onToggleFavorite: (Channel) -> Unit,
     onOpenCategoryEditor: () -> Unit,
     onRetry: () -> Unit,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     when {
-        state.isLoading -> ChannelListSkeleton()
-        state.loadFailed -> CenteredState {
-            ErrorState(message = stringResource(R.string.livetv_load_error), onRetry = onRetry)
+        state.isLoading -> Box(Modifier.fillMaxSize().verticalPadding(contentPadding)) { ChannelListSkeleton() }
+        state.loadFailed -> Box(Modifier.fillMaxSize().verticalPadding(contentPadding)) {
+            CenteredState {
+                ErrorState(message = stringResource(R.string.livetv_load_error), onRetry = onRetry)
+            }
         }
-        state.categories.isEmpty() && state.channels.isEmpty() -> CenteredState {
-            EmptyState(
-                title = stringResource(R.string.livetv_empty_title),
-                message = stringResource(R.string.livetv_no_channels),
-                icon = Icons.Outlined.LiveTv,
-            )
+        state.categories.isEmpty() && state.channels.isEmpty() -> Box(Modifier.fillMaxSize().verticalPadding(contentPadding)) {
+            CenteredState {
+                EmptyState(
+                    title = stringResource(R.string.livetv_empty_title),
+                    message = stringResource(R.string.livetv_no_channels),
+                    icon = Icons.Outlined.LiveTv,
+                )
+            }
         }
-        else -> Column(Modifier.fillMaxSize()) {
+        // Kategorie-Chips sind fixiert (keine Listenelemente): sie tragen das obere Padding, die Liste das untere.
+        else -> Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
             CategoryChips(state, onSelectCategory)
             val selectedCategory = state.categories.firstOrNull { it.id == state.selectedCategoryId }
             when {
@@ -287,7 +301,12 @@ private fun ChannelList(
                 }
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s),
+                    contentPadding = PaddingValues(
+                        start = C0reTheme.spacing.l,
+                        end = C0reTheme.spacing.l,
+                        top = C0reTheme.spacing.s,
+                        bottom = C0reTheme.spacing.s + contentPadding.calculateBottomPadding(),
+                    ),
                     verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
                 ) {
                     items(state.channels, key = { it.id }, contentType = { "LiveTvScreen-channels" }) { channel ->

@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import com.c0replayer.core.designsystem.layout.horizontalPadding
+import com.c0replayer.core.designsystem.layout.verticalOnly
+import com.c0replayer.core.designsystem.layout.verticalPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -185,14 +188,16 @@ internal fun HomeContent(
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .horizontalPadding(padding),
         ) {
+            // Nicht scrollende Zustände behalten das volle vertikale Padding.
+            val fixedModifier = Modifier.fillMaxSize().verticalPadding(padding)
             when (state.status) {
-                HomeStatus.LOADING -> HomeSkeleton()
-                HomeStatus.ERROR -> CenteredState {
+                HomeStatus.LOADING -> Box(fixedModifier) { HomeSkeleton() }
+                HomeStatus.ERROR -> Box(fixedModifier) { CenteredState {
                     ErrorState(message = stringResource(R.string.home_error_message), onRetry = onRetry)
-                }
-                HomeStatus.NO_SOURCES -> CenteredState {
+                } }
+                HomeStatus.NO_SOURCES -> Box(fixedModifier) { CenteredState {
                     EmptyState(
                         icon = Icons.Outlined.LiveTv,
                         title = stringResource(R.string.home_welcome_title),
@@ -200,15 +205,15 @@ internal fun HomeContent(
                         actionLabel = stringResource(R.string.home_add_source),
                         onAction = onOpenSettings,
                     )
-                }
-                HomeStatus.EMPTY -> CenteredState {
+                } }
+                HomeStatus.EMPTY -> Box(fixedModifier) { CenteredState {
                     EmptyState(
                         icon = Icons.Outlined.Sync,
                         title = stringResource(R.string.home_empty_title),
                         message = stringResource(R.string.home_empty),
                     )
-                }
-                HomeStatus.CONTENT -> HomeSections(state, onPlayChannel, onResume, onRemoveProgress, onOpenVod, onOpenGuide)
+                } }
+                HomeStatus.CONTENT -> HomeSections(state, onPlayChannel, onResume, onRemoveProgress, onOpenVod, onOpenGuide, contentPadding = padding.verticalOnly())
             }
         }
     }
@@ -304,6 +309,7 @@ private fun HomeSections(
     onRemoveProgress: (WatchProgress) -> Unit,
     onOpenVod: (Long) -> Unit,
     onOpenGuide: () -> Unit,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     // Formatter einmal pro Locale, nicht pro Karte bzw. Rekomposition.
     val locale = LocalConfiguration.current.locales[0]
@@ -329,7 +335,10 @@ private fun HomeSections(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = C0reTheme.spacing.s, bottom = C0reTheme.spacing.xxl),
+        contentPadding = PaddingValues(
+            top = contentPadding.calculateTopPadding() + C0reTheme.spacing.s,
+            bottom = contentPadding.calculateBottomPadding() + C0reTheme.spacing.xxl,
+        ),
         verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.xl),
     ) {
         section(R.string.home_section_continue_watching, state.continueWatching, requesterFor(0), order = continueOrder, key = { it.contentKey }) { item, mod ->
