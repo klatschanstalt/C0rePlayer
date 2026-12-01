@@ -14,13 +14,13 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$OUT"
 REPORT="$OUT/journey.md"
 FAIL=0
-N=0
 echo "# Journey: $MODE ($(basename "$APK"))" > "$REPORT"
 
 ok()   { echo "- ✅ $*" | tee -a "$REPORT"; }
 bad()  { echo "- ❌ $*" | tee -a "$REPORT"; FAIL=1; }
 info() { echo "  - $*" | tee -a "$REPORT"; }
-dump() { N=$((N + 1)); adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui-$N-$1.xml" > /dev/null 2>&1; echo "$OUT/ui-$N-$1.xml"; }
+# Dateiname aus Zeitstempel: dump() läuft in $(…)-Subshells, ein Zähler würde dort nicht hochzählen.
+dump() { local f; f="$OUT/ui-$(date +%s%N | cut -c1-13)-$1.xml"; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$f" > /dev/null 2>&1; echo "$f"; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null; }
 find_ui() { python3 -I "$HERE/ui_find.py" "$@"; }
 idle() { sleep "${1:-2}"; }
@@ -37,11 +37,11 @@ adb logcat -c
 journey_phone() {
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; idle 6
   local ui; ui="$(dump onboarding)"
-  if find_ui "$ui" text "Welcome to C0rePlayer" > /dev/null; then ok "Onboarding erscheint beim ersten Start (leere App, BYOC)"; else bad "Onboarding nicht sichtbar"; fi
+  if find_ui "$ui" text "Later" > /dev/null; then ok "Onboarding erscheint beim ersten Start (leere App, BYOC)"; else bad "Onboarding nicht sichtbar"; fi
   shot 01-onboarding
   local later; later="$(find_ui "$ui" text "Later")" && adb shell input tap $later; idle 3
   ui="$(dump home)"
-  if find_ui "$ui" text "Welcome to C0rePlayer" > /dev/null; then bad "Onboarding schließt nicht per Touch (Later)"; else ok "Onboarding per Touch geschlossen"; fi
+  if find_ui "$ui" text "Later" > /dev/null; then bad "Onboarding schließt nicht per Touch (Later)"; else ok "Onboarding per Touch geschlossen"; fi
   shot 02-home
 
   # Bildschirmtastatur: Suche über Deep Link öffnen, Feld antippen, IME prüfen, tippen, ausblenden.
@@ -95,6 +95,7 @@ duration_ms: 15000
 CFG
   idle 1
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; idle 4
+  local settings; settings="$(find_ui "$(dump perf-home)" text "Settings")" && adb shell input tap $settings; idle 3
   adb shell dumpsys gfxinfo "$PKG" reset > /dev/null 2>&1
   for _ in 1 2 3; do adb shell input swipe 540 1600 540 600 300; idle 1; adb shell input swipe 540 600 540 1600 300; idle 1; done
   adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfxinfo.txt" 2>&1
@@ -118,7 +119,7 @@ journey_tv() {
   # Onboarding nur per D-Pad: bis "Later" fokussiert ist navigieren, dann DPAD_CENTER.
   local ui f i
   ui="$(dump tv-onboarding)"
-  if find_ui "$ui" text "Welcome to C0rePlayer" > /dev/null; then
+  if find_ui "$ui" text "Later" > /dev/null; then
     for i in $(seq 1 12); do
       f="$(find_ui "$(dump tv-focus)" focused)"
       [[ "$f" == Later\|* ]] && break
@@ -128,7 +129,7 @@ journey_tv() {
     if [[ "$f" == Later\|* ]]; then
       ok "Later per D-Pad fokussierbar"
       adb shell input keyevent KEYCODE_DPAD_CENTER; idle 3
-      if find_ui "$(dump tv-after-onboarding)" text "Welcome to C0rePlayer" > /dev/null; then bad "DPAD_CENTER schließt Onboarding nicht"; else ok "Onboarding per DPAD_CENTER geschlossen"; fi
+      if find_ui "$(dump tv-after-onboarding)" text "Later" > /dev/null; then bad "DPAD_CENTER schließt Onboarding nicht"; else ok "Onboarding per DPAD_CENTER geschlossen"; fi
     else
       bad "Later per D-Pad nicht erreichbar (letzter Fokus: ${f:-keiner})"
     fi
