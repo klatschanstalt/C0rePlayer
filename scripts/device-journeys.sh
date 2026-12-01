@@ -64,6 +64,37 @@ journey_phone() {
     bad "Suchfeld nicht gefunden"
   fi
 
+  # Glas-Dialog mit Textfeldern (PIN festlegen): unterstes Feld antippen, es muss oberhalb der Tastatur bleiben.
+  adb shell input keyevent KEYCODE_BACK; idle 1
+  local nav pin i
+  nav="$(find_ui "$(dump settings-nav)" text "Settings")" && adb shell input tap $nav; idle 3
+  for i in 1 2 3 4 5 6 7 8; do
+    pin="$(find_ui "$(dump "settings-$i")" text "Set PIN")" && break
+    adb shell input swipe 540 1800 540 900 400; idle 1
+  done
+  if [ -n "${pin:-}" ]; then
+    adb shell input tap $pin; idle 2
+    local repeat_field h b
+    repeat_field="$(find_ui "$(dump pin-dialog)" text "Repeat new PIN")"
+    if [ -n "$repeat_field" ]; then
+      adb shell input tap $repeat_field; idle 2
+      shot 05-pin-dialog-ime
+      ui="$(dump pin-dialog-ime)"
+      h="$(adb shell wm size | tr -d '\r' | awk -F'x' 'NR==1{print $NF}')"
+      b="$(find_ui "$ui" focused | sed -E 's/.*\]\[[0-9]+,([0-9]+)\]$/\1/')"
+      if ime_shown && [ -n "$b" ] && [ "$b" -le $((h * 62 / 100)) ]; then
+        ok "Glas-Dialog: fokussiertes PIN-Feld bleibt über der Tastatur (Unterkante $b von $h px)"
+      else
+        bad "Glas-Dialog: PIN-Feld evtl. von der Tastatur verdeckt (Unterkante ${b:-?} von ${h:-?} px, IME $(ime_shown && echo sichtbar || echo nicht sichtbar))"
+      fi
+      adb shell input keyevent KEYCODE_BACK; idle 1; adb shell input keyevent KEYCODE_BACK; idle 1
+    else
+      bad "PIN-Dialog ohne Feld \"Repeat new PIN\""
+    fi
+  else
+    bad "Eintrag \"Set PIN\" in den Einstellungen nicht gefunden"
+  fi
+
   # Drehung bei laufender App (configChanges: Activity bleibt bestehen).
   adb shell settings put system accelerometer_rotation 0
   adb shell settings put system user_rotation 1; idle 3; shot 04-landscape
