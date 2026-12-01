@@ -113,7 +113,9 @@ jobs:
       - name: Lizenzpruefung foss (aufgeloeste Abhaengigkeiten)
         run: |
           ./gradlew :app-mobile:dependencies --configuration fossReleaseRuntimeClasspath -q --no-daemon > deps.txt
-          GRADLE_CACHE="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1"
+          ./gradlew --init-script scripts/resolve-poms.gradle.kts resolveFossPoms --no-daemon -q
+          GRADLE_CACHE="$(cat gradle-cache-dir.txt)"
+          echo "Gradle-Cache: $GRADLE_CACHE"
           set +e
           python3 -I scripts/check-licenses.py deps.txt docs/licenses-allowlist.txt licenses-foss.md "$GRADLE_CACHE"
           rc=$?

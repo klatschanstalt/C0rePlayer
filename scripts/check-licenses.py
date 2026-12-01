@@ -161,6 +161,8 @@ def main(argv):
     deps_txt, allow, out_md = argv[1:4]
     cache = argv[4] if len(argv) > 4 else os.path.join(
         os.environ.get("GRADLE_USER_HOME", os.path.expanduser("~/.gradle")), "caches/modules-2/files-2.1")
+    if not Path(cache).is_dir():
+        print(f"Warnung: Cache-Verzeichnis nicht vorhanden: {cache}", file=sys.stderr)
     deps = parse_deps(Path(deps_txt).read_text(encoding="utf-8"))
     if not deps:
         print("Keine Abhaengigkeiten erkannt")

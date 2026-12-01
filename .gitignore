@@ -43,3 +43,5 @@ app-mobile/libs/*.aar
 # Python
 __pycache__/
 *.pyc
+gradle-cache-dir.txt
+deps.txt
