@@ -84,7 +84,6 @@ fun GlassNavBar(
                             item = item,
                             selected = index == selected,
                             onClick = { onSelect(index) },
-                            shape = shape,
                             modifier = Modifier.weight(1f).height(NavBarItemHeight),
                         )
                     }
@@ -120,7 +119,6 @@ fun GlassNavRail(
                             item = item,
                             selected = index == selected,
                             onClick = { onSelect(index) },
-                            shape = shape,
                             modifier = Modifier.fillMaxWidth().height(NavRailItemHeight),
                         )
                     }
@@ -135,15 +133,13 @@ private fun NavItemContent(
     item: GlassNavItem,
     selected: Boolean,
     onClick: () -> Unit,
-    shape: Shape,
     modifier: Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
-    @Suppress("UNUSED_VARIABLE") val unusedShape = shape
     val itemShape: Shape = SmoothCornerShape(C0reTheme.radii.l)
     val tint by animateColorAsState(
-        if (selected) colors.primary else colors.onSurfaceVariant,
+        if (selected) colors.selectedOnIndicator() else colors.onSurfaceVariant,
         C0reTheme.motion.effects(),
         label = "c0reNavTint",
     )

@@ -1,6 +1,7 @@
 package com.c0replayer.feature.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.c0replayer.core.data.sync.SyncFailureKind
 import com.c0replayer.core.data.sync.SyncStatus
@@ -19,5 +20,7 @@ internal fun syncFailureText(failed: SyncStatus.Failed): String = syncFailureTex
 internal fun syncWarningText(warning: SyncWarning): String {
     val area = warning.areaRes()?.let { stringResource(it) }
     val failure = warning.failure?.let { syncFailureText(it, warning.detail) }
-    return stringResource(warning.messageRes(), *warning.formatArgs(area, failure))
+    val args = warning.formatArgs(area, failure)
+    val quantity = warning.pluralQuantity()
+    return if (quantity != null) pluralStringResource(warning.messageRes(), quantity, *args) else stringResource(warning.messageRes(), *args)
 }

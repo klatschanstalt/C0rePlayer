@@ -23,7 +23,6 @@
     <string name="playerui_epg_next">Danach: %1$s %2$s</string>
     <string name="playerui_tracks">Tonspur &amp; Untertitel</string>
     <string name="playerui_audio_delay">Audio-Verzögerung</string>
-    <string name="playerui_aspect_ratio">Seitenverhältnis: %1$s</string>
     <string name="playerui_pip">Bild-in-Bild</string>
     <string name="playerui_multiview">Multi-View</string>
     <string name="playerui_percent">%1$d %%</string>

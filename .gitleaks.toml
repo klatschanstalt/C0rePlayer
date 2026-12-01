@@ -1,0 +1,18 @@
+# gitleaks-Konfiguration (scripts/security-scan.sh). Erweitert die Standardregeln; Ausnahmen nur für geprüfte
+# Fehlalarme, jeweils begründet.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Geprüfte Fehlalarme"
+# F-Droid-Rezept: SHA-256 des ÖFFENTLICHEN Signaturzertifikats (kein Geheimnis, von F-Droid verlangt).
+regexTarget = "line"
+regexes = ['''AllowedAPKSigningKeys:\s*[0-9a-f]{64}''']
+# Lokale, git-ignorierte Werkzeug-Caches und Berichte (JDK-Konfiguration der Android CLI u. a.).
+paths = [
+  '''^\.android-home/''',
+  '''^\.gradle-local/''',
+  '''^\.gradle/''',
+  '''^\.qa/''',
+  '''(^|/)build/''',
+]

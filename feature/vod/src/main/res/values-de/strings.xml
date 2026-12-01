@@ -1,10 +1,8 @@
 <resources>
-    <string name="vod_nav_label">Filme &amp; Serien</string>
     <string name="vod_back">Zurück</string>
     <string name="vod_cancel">Abbrechen</string>
     <string name="vod_delete">Löschen</string>
     <string name="vod_retry">Erneut versuchen</string>
-    <string name="vod_locked">Gesperrt</string>
 
     <string name="vod_tab_movies">Filme</string>
     <string name="vod_tab_series">Serien</string>
@@ -31,7 +29,6 @@
     <string name="vod_detail_resume_episode">Fortsetzen %1$s (%2$s)</string>
     <string name="vod_detail_download">Herunterladen</string>
     <string name="vod_detail_download_again">Erneut herunterladen</string>
-    <string name="vod_detail_episodes_loading">Episoden werden geladen …</string>
     <string name="vod_detail_no_episodes">Für diese Serie sind keine Episoden verfügbar.</string>
     <string name="vod_detail_episodes_failed">Episoden konnten nicht von der Quelle geladen werden.</string>
     <string name="vod_detail_specials">Specials</string>

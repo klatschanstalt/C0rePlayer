@@ -57,8 +57,7 @@ internal class HttpEngine(
     /** Öffnet den Antwort-Stream, reicht ihn an [block] weiter und schließt ihn anschließend zuverlässig. */
     suspend fun <R> stream(request: Request, block: suspend (InputStream) -> R): R =
         executeChecked(request).use { response ->
-            val body = response.body ?: throw IOException("Leere Antwort")
-            body.byteStream().use { block(it) }
+            response.body.byteStream().use { block(it) }
         }
 
     /** Führt den Request aus; Nicht-2xx-Antworten werden geschlossen und als [HttpStatusException] geworfen. */
@@ -85,7 +84,7 @@ internal suspend fun Call.await(): Response = suspendCancellableCoroutine { cont
     enqueue(
         object : Callback {
             override fun onResponse(call: Call, response: Response) {
-                continuation.resume(response) { _ -> response.close() }
+                continuation.resume(response) { _, value, _ -> value.close() }
             }
 
             override fun onFailure(call: Call, e: IOException) {

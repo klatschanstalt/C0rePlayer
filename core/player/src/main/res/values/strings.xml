@@ -5,6 +5,8 @@
     <string name="recording_channel_name">Recordings</string>
     <string name="recording_channel_description">Shows running recordings</string>
     <string name="recording_preparing">Starting recording …</string>
+    <string name="recording_timeout_title">Recording stopped</string>
+    <string name="recording_timeout_text">The system time limit for background data transfers was reached. The recording was saved up to this point.</string>
     <string name="recording_stop_all">Stop all</string>
     <plurals name="recording_active">
         <item quantity="one">Recording</item>

@@ -23,7 +23,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +43,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -203,6 +207,9 @@ fun GlassChip(
     val contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface
     Row(
         modifier = modifier
+            // Sichtbar 36 dp, Touch-Fläche 48 dp (Android-Richtlinie): reserviert den Platz, Compose erweitert den
+            // Treffbereich des selectable-Elements in diese Fläche.
+            .minimumInteractiveComponentSize()
             .defaultMinSize(minHeight = 36.dp)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .pressScale(interaction)
@@ -262,7 +269,22 @@ internal fun BoxScope.SlidingGlassIndicator(
     }
 }
 
-private const val INDICATOR_ALPHA = 0.22f
+internal const val INDICATOR_ALPHA = 0.22f
+
+/** Anteil von `onPrimaryContainer` am ausgewählten Text (siehe [selectedOnIndicator]): hell abdunkeln, dunkel aufhellen. */
+private const val SELECTED_ON_INDICATOR_LIGHT = 0.4f
+private const val SELECTED_ON_INDICATOR_DARK = 0.2f
+
+/**
+ * Text-/Icon-Farbe für das ausgewählte Element auf dem [SlidingGlassIndicator] (Navigation, Segment-Tabs).
+ * Reines `primary` auf dem 22-%-Indikator erreicht hell nur ~3,6:1 und dunkel ~4,49:1; die Mischung Richtung
+ * `onPrimaryContainer` bleibt im Blau und hält WCAG AA (4,5:1) ein (ColorContrastTest).
+ */
+internal fun ColorScheme.selectedOnIndicator(): Color = lerp(
+    primary,
+    onPrimaryContainer,
+    if (background.luminance() > 0.5f) SELECTED_ON_INDICATOR_LIGHT else SELECTED_ON_INDICATOR_DARK,
+)
 
 /** Segmentierte Tabs im Glas-Pill mit federndem Indikator. */
 @Composable
@@ -287,7 +309,7 @@ fun GlassSegmentedTabs(
                 val isSelected = index == selected
                 val interaction = remember { MutableInteractionSource() }
                 val textColor by animateColorAsState(
-                    if (isSelected) colors.primary else colors.onSurfaceVariant,
+                    if (isSelected) colors.selectedOnIndicator() else colors.onSurfaceVariant,
                     C0reTheme.motion.effects(),
                     label = "c0reSegmentText",
                 )

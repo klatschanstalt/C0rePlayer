@@ -21,7 +21,7 @@ class SmartReconnectTest {
     private val dataSpec = DataSpec(Uri.parse("https://stream.example.invalid/live.m3u8"))
 
     private fun info(exception: IOException, errorCount: Int) = LoadErrorInfo(
-        LoadEventInfo(LoadEventInfo.getNewId(), dataSpec, 0L),
+        LoadEventInfo.Builder(LoadEventInfo.getNewId(), dataSpec, 0L).build(),
         MediaLoadData(C.DATA_TYPE_MEDIA),
         exception,
         errorCount,

@@ -70,7 +70,7 @@ class LauncherIntegration @Inject constructor(
         runCatching {
             val limit = ShortcutPlanner.dynamicLimit(ShortcutManagerCompat.getMaxShortcutCountPerActivity(context))
             val shortcuts = channels.take(limit).map { channel ->
-                ShortcutInfoCompat.Builder(context, "channel_${channel.id}")
+                ShortcutInfoCompat.Builder(context, channelShortcutId(channel.id))
                     .setShortLabel(channel.name.take(LABEL_MAX))
                     .setLongLabel(channel.name.take(LONG_LABEL_MAX))
                     .setIcon(IconCompat.createWithResource(context, R.drawable.ic_shortcut_livetv))
@@ -89,3 +89,6 @@ class LauncherIntegration @Inject constructor(
         const val LONG_LABEL_MAX = 48
     }
 }
+
+/** ID des dynamischen Shortcuts eines Senders (auch für [ShortcutManagerCompat.reportShortcutUsed]). */
+internal fun channelShortcutId(channelId: Long): String = "channel_$channelId"

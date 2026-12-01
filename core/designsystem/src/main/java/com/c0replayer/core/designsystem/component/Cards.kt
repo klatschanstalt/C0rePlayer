@@ -66,7 +66,9 @@ fun PosterCard(
         modifier = modifier
             .width(width)
             .c0reFocusIndication(shape = shape)
-            // Nur das Poster wird beschnitten – ein Clip der ganzen Spalte würde Titel/Untertitel an den Ecken abschneiden.
+            // Clip vor clickable: Fokus-/Ripple-Fläche folgt der Kartenform (sonst eckiges Overlay bei D-Pad-Fokus).
+            // Der Textblock hält dafür Abstand zu den abgerundeten Ecken und zum Fokusrahmen.
+            .clip(shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { if (progressText != null) stateDescription = progressText },
         verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
@@ -110,7 +112,9 @@ fun PosterCard(
                 )
             }
         }
-        Column(modifier = Modifier.padding(horizontal = C0reTheme.spacing.xxs)) {
+        Column(
+            modifier = Modifier.padding(start = C0reTheme.spacing.s, end = C0reTheme.spacing.s, bottom = C0reTheme.spacing.xs),
+        ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
@@ -238,7 +242,12 @@ fun SectionHeader(
         )
         if (onAction != null) {
             TextButton(onClick = onAction) {
-                Text(text = actionLabel ?: stringResource(R.string.c0re_show_all), style = MaterialTheme.typography.labelLarge)
+                // Liegt oft über dem Ambient-Verlauf: abgedunkelte Akzentfarbe hält WCAG AA (reines primary ~3,6:1).
+                Text(
+                    text = actionLabel ?: stringResource(R.string.c0re_show_all),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.selectedOnIndicator(),
+                )
             }
         }
     }

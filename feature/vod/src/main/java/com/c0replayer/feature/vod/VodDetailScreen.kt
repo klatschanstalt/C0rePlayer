@@ -58,7 +58,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.c0replayer.core.common.time.TimeFormat
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.c0replayer.core.designsystem.component.EmptyState
 import com.c0replayer.core.designsystem.component.GlassButton
 import com.c0replayer.core.designsystem.component.GlassButtonStyle
@@ -236,7 +237,7 @@ private fun Hero(item: VodItem) {
     val spacing = C0reTheme.spacing
     val background = MaterialTheme.colorScheme.background
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val heroHeight = min(min(maxWidth * HERO_ASPECT, HeroMaxHeight), LocalConfiguration.current.screenHeightDp.dp * HERO_MAX_SCREEN_FRACTION)
+        val heroHeight = min(min(maxWidth * HERO_ASPECT, HeroMaxHeight), with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } * HERO_MAX_SCREEN_FRACTION)
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box {
             ArtworkImage(

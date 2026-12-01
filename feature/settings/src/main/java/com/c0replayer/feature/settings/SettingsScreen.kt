@@ -450,8 +450,8 @@ fun SettingsContent(
             topBar = {
                 GlassHeaderBar(
                     title = when {
-                        showBack && showDetail && detailSource != null -> detailSource.name
-                        showBack && current != null -> stringResource(current.titleRes())
+                        showBack && showDetail -> detailSource.name
+                        showBack -> stringResource(current.titleRes())
                         else -> stringResource(R.string.settings_nav_label)
                     },
                     onBack = if (showBack) goBack else null,

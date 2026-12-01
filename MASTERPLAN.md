@@ -95,5 +95,13 @@ Keine Binärdateien im `foss`-Build, FFmpeg per Skript aus fester Version mit Pr
 `fastlane/metadata/android/{de-DE,en-US}/` (Titel, Kurz-/Langbeschreibung, Changelogs je versionCode aus CHANGELOG), Icon, Feature-Grafik, Screenshots Phone/Tablet/TV aus Roborazzi mit Beispieldaten.
 **Abnahme:** Struktur vollständig und von F-Droid/Play lesbar.
 
+### ☑ 17 – QA-Umgebung, Previews, SBOM (PR #49; CI 46648019756, QA 46648019602, Repro 46648038300 grün)
+Lokaler begrenzter Gradle-Wrapper, strikter Configuration Cache, Compose-Previews mit automatischer Layoutprüfung, Warnungsabbau, SBOM/Grype/gitleaks, `qa.yml`. Details: DECISIONS.md (2026-12-01).
+**Abnahme:** CI und QA grün; Release-Dispatch 46637393431: R8/AAB/Signatur unter strengem Configuration Cache erfolgreich, Abbruch erwartungsgemäß am versionCode-Gate (kein Versionssprung).
+
+### ☑ 18 – Folgepunkte aus Paket 17 (PR #49, CI 46648019756 grün)
+Textfelder auf `TextFieldState`/`BasicSecureTextField` (API `value`/`onValueChange` bleibt), restliche Plurals, GlassChip-Touchziel 48 dp, Kontrast „Alle anzeigen“, Lint-Rest, Abhängigkeits-Updates. R8-Keep-Regeln geprüft (98 % Optimierung) – kein Handlungsbedarf. Französisch: bewusst nicht übersetzt (Fallback EN).
+**Offen:** Gerätetests (IME/D-Pad, Cast, Multicast).
+
 ## Externe Grenzen
 Nicht in CI prüfbar (Gerätetest durch Nutzer): Hardware-Decoder, HDR/Dolby Vision, Audio-Passthrough, Bildwiederholraten, reale Provider, reale TV-Geräte, Akkuverbrauch. Kostenpflichtige Dienste oder neue Signaturschlüssel nur nach Rückfrage.

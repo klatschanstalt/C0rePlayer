@@ -38,9 +38,9 @@ private const val FADE_DISTANCE_PX = 96f
 @Composable
 fun GlassTopBar(
     title: String,
+    modifier: Modifier = Modifier,
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
-    modifier: Modifier = Modifier,
     scrollBehavior: TopAppBarScrollBehavior? = null,
     glassState: GlassState? = null,
 ) {

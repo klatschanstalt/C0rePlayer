@@ -11,7 +11,6 @@
     <string name="livetv_no_channels">Keine Sender vorhanden. Füge in den Einstellungen eine Quelle hinzu.</string>
     <string name="livetv_locked_category">Gesperrte Kategorie</string>
     <string name="livetv_favorites">Favoriten</string>
-    <string name="livetv_locked">Gesperrt</string>
     <string name="livetv_category_locked_hint">Diese Kategorie ist per PIN gesperrt.</string>
     <string name="livetv_no_favorites">Tippe auf den Stern neben einem Sender oder drücke ihn lange.</string>
     <string name="livetv_category_empty">Keine Sender in dieser Kategorie.</string>

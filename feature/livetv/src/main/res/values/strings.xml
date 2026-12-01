@@ -12,7 +12,6 @@
     <string name="livetv_no_channels">No channels available. Add a source in the settings.</string>
     <string name="livetv_locked_category">Locked category</string>
     <string name="livetv_favorites">Favorites</string>
-    <string name="livetv_locked">Locked</string>
     <string name="livetv_category_locked_hint">This category is locked with a PIN.</string>
     <string name="livetv_no_favorites">Tap the star next to a channel or long-press it.</string>
     <string name="livetv_category_empty">No channels in this category.</string>

@@ -72,7 +72,7 @@ class MultiViewController @Inject constructor(
 
     fun focusAudio(slot: Int) {
         val current = _state.value
-        current.slots.forEach { it?.player?.volume = if (it?.index == slot) 1f else 0f }
+        current.slots.forEach { it?.player?.volume = if (it.index == slot) 1f else 0f }
         _state.value = current.copy(audioFocusSlot = slot)
     }
 

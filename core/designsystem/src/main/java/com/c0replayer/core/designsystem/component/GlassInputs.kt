@@ -21,7 +21,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.BasicSecureTextField
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +37,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +69,6 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.c0replayer.core.designsystem.focus.c0reFocusIndication
 import com.c0replayer.core.designsystem.glass.GlassDefaults
@@ -295,7 +301,13 @@ private const val GLOW_RADIUS_DP = 22
 private const val GLOW_ALPHA = 0.3f
 private const val KEY_STEPS = 20
 
-/** Glas-Eingabefeld mit Label, Platzhalter, Icons und blauem Fokus-Glow. Fehler: Icon + Text statt Rot. */
+/**
+ * Glas-Eingabefeld mit Label, Platzhalter, Icons und blauem Fokus-Glow. Fehler: Icon + Text statt Rot.
+ *
+ * Intern state-basiert (`TextFieldState`, Compose-Foundation-Textfeld-API); nach außen bleibt `value`/`onValueChange`,
+ * damit Aufrufer ihren Zustand (ViewModel, Eingabefilter) unverändert führen. Externe Änderungen von [value] werden
+ * übernommen, Nutzereingaben über [onValueChange] gemeldet. [secure] blendet die Eingabe aus (BasicSecureTextField).
+ */
 @Composable
 fun GlassTextField(
     value: String,
@@ -311,8 +323,8 @@ fun GlassTextField(
     supportingText: String? = null,
     singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    onImeAction: (() -> Unit)? = null,
+    secure: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
@@ -321,6 +333,50 @@ fun GlassTextField(
     val shape: Shape = SmoothCornerShape(C0reTheme.radii.m)
     val glassStyle = GlassDefaults.style(GlassThickness.Thin)
     val accent = if (isError) colors.error else colors.primary
+
+    val state = rememberTextFieldState(value)
+    val currentValue by rememberUpdatedState(value)
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    // Von außen gesetzter Wert (z. B. gefilterte Eingabe, Zurücksetzen) → Feld übernimmt ihn.
+    LaunchedEffect(value) {
+        if (state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(value)
+    }
+    // Nutzereingaben → onValueChange (nur echte Abweichungen, kein Echo des übernommenen Werts).
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.collect { text ->
+            if (text != currentValue) currentOnValueChange(text)
+        }
+    }
+    val imeHandler = onImeAction?.let { action -> KeyboardActionHandler { action() } }
+    val textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface)
+    val decorator = TextFieldDecorator { inner ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .glassEffect(null, glassStyle, shape)
+                .border(
+                    width = 2.dp,
+                    color = if (isError) colors.error else colors.primary.copy(alpha = glow),
+                    shape = shape,
+                )
+                .glassHighlight(shape = shape, glowAlpha = { glow })
+                .padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m),
+        ) {
+            if (leadingIcon != null) {
+                Icon(leadingIcon, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (state.text.isEmpty() && placeholder != null) {
+                    Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+                }
+                inner()
+            }
+            trailingContent?.invoke()
+        }
+    }
     Column(modifier = modifier.alpha(if (enabled) 1f else DISABLED_ALPHA)) {
         if (label != null) {
             Text(
@@ -330,48 +386,35 @@ fun GlassTextField(
                 modifier = Modifier.padding(start = C0reTheme.spacing.xs, bottom = C0reTheme.spacing.xs),
             )
         }
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled,
-            readOnly = readOnly,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
-            cursorBrush = SolidColor(colors.primary),
-            keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
-            singleLine = singleLine,
-            visualTransformation = visualTransformation,
-            interactionSource = interaction,
-            decorationBox = { inner ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .glassEffect(null, glassStyle, shape)
-                        .border(
-                            width = 2.dp,
-                            color = if (isError) colors.error else colors.primary.copy(alpha = glow),
-                            shape = shape,
-                        )
-                        .glassHighlight(shape = shape, glowAlpha = { glow })
-                        .padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.s),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m),
-                ) {
-                    if (leadingIcon != null) {
-                        Icon(leadingIcon, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                    }
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                        if (value.isEmpty() && placeholder != null) {
-                            Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
-                        }
-                        inner()
-                    }
-                    trailingContent?.invoke()
-                }
-            },
-        )
+        if (secure) {
+            // Passwörter/PINs: immer einzeilig; zuletzt getipptes Zeichen kurz sichtbar (Plattform-Standard).
+            BasicSecureTextField(
+                state = state,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled,
+                readOnly = readOnly,
+                textStyle = textStyle,
+                cursorBrush = SolidColor(colors.primary),
+                keyboardOptions = keyboardOptions,
+                onKeyboardAction = imeHandler,
+                interactionSource = interaction,
+                decorator = decorator,
+            )
+        } else {
+            BasicTextField(
+                state = state,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled,
+                readOnly = readOnly,
+                textStyle = textStyle,
+                cursorBrush = SolidColor(colors.primary),
+                keyboardOptions = keyboardOptions,
+                onKeyboardAction = imeHandler,
+                lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
+                interactionSource = interaction,
+                decorator = decorator,
+            )
+        }
         if (supportingText != null) {
             Text(
                 text = supportingText,

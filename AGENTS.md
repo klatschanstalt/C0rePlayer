@@ -3,7 +3,7 @@
 Gilt für jeden Agenten (Claude Code Sub-Agents, `isolated-builder`, Codex o. Ä.), der an C0rePlayer arbeitet. Verbindlich ist zusätzlich `CLAUDE.md` (Sektion 0 hat Vorrang).
 
 1. **Isolation:** ausschließlich `/Projects/C0rePlayer`; keine Dateien außerhalb lesen/schreiben; kein Wissen aus anderen Projekten/Sessions übernehmen.
-2. **Kein lokales Gradle:** keine `./gradlew`-Aufrufe. Verifikation erfolgt nur über GitHub Actions durch den Haupt-Agenten.
+2. **Kein lokales Gradle:** keine `./gradlew`- oder `scripts/gradle-local.sh`-Aufrufe. Verifikation (lokal begrenzt per `scripts/gradle-local.sh` bzw. GitHub Actions) macht ausschließlich der Haupt-Agent.
 3. **Zuständigkeit:** Jeder Agent erhält ein klar abgegrenztes Modul-/Dateiset. Dateien außerhalb nur lesen. Keine rekursive Delegation.
 4. **Git:** keine Pushes, Merges, Tags oder Force-Operationen. Commits nur auf ausdrückliche Anweisung des Haupt-Agenten.
 5. **Sicherheit:** keine echten Zugangsdaten, Server-IPs, Playlist-URLs oder API-Keys in Code/Tests (Platzhalter `*.example.invalid`). Keine DRM-Umgehung.

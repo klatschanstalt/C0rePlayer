@@ -26,8 +26,14 @@ Keine offenen Sicherheitsbefunde (Stand v2.0.0, Details in `PROJECT_STATUS_REPOR
 - QR-Transfer im Klartext nur für nachweislich tokenfreie Adressen.
 
 ## Release-Integrität (Paket 14, CP-07/CP-08)
-- `release.yml` prüft vor der Veröffentlichung: Tag `v<major>.<minor>.<patch>` == versionName, versionCode > Vorgänger-Release, Paket-ID, Signaturzertifikat (SHA-256 gegen `release/signing-cert.sha256`, solange dort ein Platzhalter steht: gegen das Vorgänger-Release), identisches Zertifikat für play-APK, foss-APK, AAB und Universal-APK.
+- `release.yml` prüft vor der Veröffentlichung: Tag `v<major>.<minor>.<patch>` == versionName, versionCode > Vorgänger-Release, Paket-ID, Signaturzertifikat (SHA-256 gegen `release/signing-cert.sha256`, eingetragen und am 2026-12-01 gegen das v2.6.0-Release geprüft), identisches Zertifikat für play-APK, foss-APK, AAB und Universal-APK.
 - Assets: `SHA256SUMS`, Build-Provenance (`actions/attest-build-provenance`, SHA-gepinnt), separate R8-Mappings, SBOM-Mindestersatz (aufgelöste Laufzeit-Abhängigkeiten, Text).
 - Schreibrechte nur im Job `publish`; Actions dort auf Commit-SHA gepinnt. Build und Tests laufen ohne Schreibrechte.
 - 16-KB-Seiten: `scripts/check-16kb.sh` (CI und Release). Release-Gate: Emulator-Smoke und Upgrade-Test (`release-gate.yml`).
 - Datenschutzerklärung und Play-Unterlagen: `docs/`.
+
+## SBOM und Schwachstellenprüfung (seit 2026-12-01)
+- `scripts/security-scan.sh`: SBOM aus den **tatsächlich aufgelösten** Gradle-Runtime-Graphen (foss/play Release, transitiv, SHA-256 je Artefakt) plus native `.so` des Release-APK; CycloneDX 1.6 und SPDX 2.3 (Syft). CVEs per Grype (vorhandene DB, kein Auto-Update), optional Trivy-Gegenprüfung, Secrets per gitleaks (`.gitleaks.toml`, Historie + Arbeitsverzeichnis). Berichte nur lokal in `.qa/security/`.
+- In CI: `qa.yml` (R8-Konfigurationsanalyse, SBOM-Artefakt).
+- Grenzen: Native Bibliotheken (FFmpeg-JNI, AndroidX-.so) sind nur mit Hash inventarisiert, nicht CVE-geprüft; FFmpeg-Stand siehe `app-mobile/libs/media3-decoder-ffmpeg.tag`. Null Treffer bedeuten nur „keine bekannte CVE in den Datenbanken zum Prüfzeitpunkt“.
+- Transitive Untergrenzen per Gradle-Constraint (aktuell Guava ≥ 33.8.0-android wegen GHSA-xxph-c9ww-hj94, behoben ab 33.7.2).

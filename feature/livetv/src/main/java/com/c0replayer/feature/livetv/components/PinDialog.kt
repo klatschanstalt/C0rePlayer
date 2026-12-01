@@ -1,6 +1,5 @@
 package com.c0replayer.feature.livetv.components
 
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +24,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.c0replayer.core.common.time.LocalizedTimeFormat
 import com.c0replayer.core.datastore.PinCheck
 import com.c0replayer.core.designsystem.haptics.rememberC0reHaptics
@@ -84,9 +82,9 @@ fun PinDialog(
             label = stringResource(R.string.livetv_pin_label),
             leadingIcon = C0reIcons.Lock,
             singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
+            secure = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { if (canSubmit) onSubmit(pin) }),
+            onImeAction = { if (canSubmit) onSubmit(pin) },
             isError = failed,
             supportingText = supporting,
             modifier = Modifier

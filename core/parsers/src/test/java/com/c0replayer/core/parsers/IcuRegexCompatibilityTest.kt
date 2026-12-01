@@ -39,7 +39,7 @@ class IcuRegexCompatibilityTest {
     }
 
     private fun projectRoot(): File {
-        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
+        var dir: File? = File(requireNotNull(System.getProperty("user.dir"))).absoluteFile
         while (dir != null && !File(dir, "settings.gradle.kts").exists()) dir = dir.parentFile
         return checkNotNull(dir) { "Projektwurzel nicht gefunden" }
     }

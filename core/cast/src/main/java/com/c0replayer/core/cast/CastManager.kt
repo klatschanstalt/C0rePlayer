@@ -2,7 +2,7 @@ package com.c0replayer.core.cast
 
 import android.content.Context
 import android.util.Log
-import androidx.media3.cast.CastPlayer
+import androidx.media3.cast.RemoteCastPlayer
 import androidx.media3.cast.SessionAvailabilityListener
 import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
@@ -27,7 +27,7 @@ sealed interface CastMimeResult {
 }
 
 /**
- * Google Cast über Media3 [CastPlayer]. Beim Verbinden wird der aktuelle Inhalt samt Position auf das
+ * Google Cast über Media3 [RemoteCastPlayer]. Beim Verbinden wird der aktuelle Inhalt samt Position auf das
  * Cast-Gerät übertragen und lokal pausiert; beim Trennen wird lokal an der Cast-Position fortgesetzt.
  * Geräte ohne Google Play-Dienste werden toleriert (Cast ist dann einfach nicht verfügbar).
  *
@@ -40,7 +40,7 @@ class CastManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val playerManager: C0rePlayerManager,
 ) : CastController {
-    private var castPlayer: CastPlayer? = null
+    private var castPlayer: RemoteCastPlayer? = null
     private var routeCallback: MediaRouter.Callback? = null
     private var routeMap: Map<String, MediaRouter.RouteInfo> = emptyMap()
 
@@ -65,13 +65,17 @@ class CastManager @Inject constructor(
         _lastError.value = null
     }
 
-    /** Muss auf dem Main-Thread aufgerufen werden (z. B. in Activity.onCreate). */
-    @Suppress("DEPRECATION")
+    /**
+     * Muss auf dem Main-Thread aufgerufen werden (z. B. in Activity.onCreate).
+     * Media3 1.11: `RemoteCastPlayer` ersetzt den veralteten Konstruktor `CastPlayer(CastContext)`; die Übergabe
+     * lokal ↔ Cast bleibt hier (Formatprüfung, Position, Live), daher kein `CastPlayer` mit lokalem Player.
+     */
     override fun initialize() {
         if (castPlayer != null) return
-        val castContext = runCatching { CastContext.getSharedInstance(context) }.getOrNull() ?: return
+        // Ohne Google-Play-Dienste (kein CastContext) bleibt Cast deaktiviert, statt beim Bauen zu scheitern.
+        runCatching { CastContext.getSharedInstance(context) }.getOrNull() ?: return
         castPlayer = runCatching {
-            CastPlayer(castContext).apply {
+            RemoteCastPlayer.Builder(context).build().apply {
                 setSessionAvailabilityListener(object : SessionAvailabilityListener {
                     override fun onCastSessionAvailable() = transferToCast()
                     override fun onCastSessionUnavailable() = transferToLocal()

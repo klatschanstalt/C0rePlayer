@@ -38,8 +38,8 @@ fun EpgDayBar(
     days: List<EpgDay>,
     selectedIndex: Int,
     onSelectDay: (EpgDay) -> Unit,
-    onNow: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onNow: (() -> Unit)? = null,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val dateFormat = remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEdMMM"), locale) }

@@ -18,7 +18,7 @@ class AudioDelayProcessorTest {
     private fun processor(delayMs: Int) = AudioDelayProcessor().apply {
         delayMs.let { this.delayMs = it }
         configure(format)
-        flush()
+        flush(AudioProcessor.StreamMetadata.DEFAULT)
     }
 
     private fun frames(count: Int, value: Short = 1000): ByteBuffer {
@@ -87,7 +87,7 @@ class AudioDelayProcessorTest {
     fun flush_reappliesDelayAfterSeek() {
         val p = processor(20) // 960 Frames
         p.process(frames(10))
-        p.flush()
+        p.flush(AudioProcessor.StreamMetadata.DEFAULT)
         assertThat(p.process(frames(10)).size).isEqualTo((960 + 10) * 2)
     }
 
@@ -99,7 +99,7 @@ class AudioDelayProcessorTest {
         assertThat(p.delayMs).isEqualTo(100)
 
         p.configure(format)
-        p.flush()
+        p.flush(AudioProcessor.StreamMetadata.DEFAULT)
         val out = p.process(frames(10))
         assertThat(out.size).isEqualTo((4800 + 10) * 2)
         assertThat(out.take(4800 * 2).all { it == 0.toShort() }).isTrue()

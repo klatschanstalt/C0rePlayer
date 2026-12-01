@@ -66,7 +66,7 @@ class SafeRedirectPolicyTest {
             server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/b"))
             server.enqueue(MockResponse().setBody("ok"))
             TestSupport.okHttp.newCall(Request.Builder().url(server.url("/a")).build()).execute().use {
-                assertThat(it.body?.string()).isEqualTo("ok")
+                assertThat(it.body.string()).isEqualTo("ok")
             }
             repeat(SafeRedirectPolicy.MAX_REDIRECTS + 2) {
                 server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/loop"))

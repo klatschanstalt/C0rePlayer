@@ -15,8 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import com.c0replayer.core.data.trakt.TraktLoginState
 import com.c0replayer.core.designsystem.component.GlassButton
 import com.c0replayer.core.designsystem.component.GlassButtonStyle
@@ -43,7 +41,7 @@ internal fun PinField(label: String, value: String, onChange: (String) -> Unit) 
         value = value,
         onValueChange = { onChange(it.filter(Char::isDigit).take(8)) },
         label = label,
-        visualTransformation = PasswordVisualTransformation(),
+        secure = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
     )
 }
@@ -101,7 +99,7 @@ internal fun CredentialsDialog(title: String, hint: String, fields: List<Pair<St
                     value = values.value[index],
                     onValueChange = { v -> values.value = values.value.toMutableList().also { it[index] = v } },
                     label = label,
-                    visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+                    secure = secret,
                 )
             }
             Text(
@@ -157,7 +155,7 @@ internal fun TraktDialog(
                         clientSecret,
                         { clientSecret = it },
                         label = stringResource(R.string.settings_trakt_client_secret),
-                        visualTransformation = PasswordVisualTransformation(),
+                        secure = true,
                     )
                     GlassButton(onClick = { onSaveClient(clientId, clientSecret) }, enabled = clientId.isNotBlank(), style = GlassButtonStyle.Secondary) {
                         Text(stringResource(R.string.settings_trakt_save_client))

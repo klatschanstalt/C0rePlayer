@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.7.0 – 2026-12-01 · Qualität & Zugänglichkeit
+### Verbessert
+- D-Pad-Fokus auf Karten, Programm-(EPG-)Zellen und Mini-Player sauber abgerundet, ohne überlappenden Text.
+- Besserer Kontrast für ausgewählte Tabs und „Alle anzeigen“; größere Filter-Chips (48 dp).
+- Korrekte Einzahl/Mehrzahl in Meldungen (Deutsch/Englisch).
+- Eingabefelder modernisiert; Passwort-/PIN-Felder sicher maskiert.
+- Sender-Shortcuts lernen aus der Nutzung.
+### Behoben
+- Aufnahmen enden bei der Android-15-Zeitbegrenzung für Hintergrunddienste sauber.
+### Sicherheit
+- Guava auf mindestens 33.8.0 angehoben (GHSA-xxph-c9ww-hj94); vollständige SBOM sowie Secret- und CVE-Prüfung.
+### Intern
+- Aktuelle Media3-/Material3-APIs, strikter Gradle Configuration Cache, Compose-Previews, Glance 1.2.0.
+
 ## 2.6.0 – 2026-12-01 · Store-Vorbereitung
 ### Neu
 - Google-Play-App-Bundle (`C0rePlayer-play.aab`) im Release; Prüfung der 16-KB-Seitenausrichtung für APKs und AAB.

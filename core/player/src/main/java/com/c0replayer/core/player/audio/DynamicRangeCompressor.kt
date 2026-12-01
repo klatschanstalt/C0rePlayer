@@ -1,6 +1,7 @@
 package com.c0replayer.core.player.audio
 
 import androidx.media3.common.C
+import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
@@ -94,7 +95,7 @@ class DynamicRangeCompressor : BaseAudioProcessor() {
         return staticGainLinear(envelope)
     }
 
-    override fun onFlush() {
+    override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
         envelope = 0f
     }
 

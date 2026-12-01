@@ -1,10 +1,8 @@
 <resources>
     <string name="home_nav_label">Home</string>
-    <string name="home_app_title" translatable="false">C0rePlayer</string>
     <string name="home_empty">No content yet. As soon as your sources are synced, live events, favorites and new movies will appear here.</string>
     <string name="home_section_continue_watching">Continue watching</string>
     <string name="home_section_for_you">For you</string>
-    <string name="home_section_live_now">Live now</string>
     <string name="home_section_upcoming">Coming up</string>
     <string name="home_section_favorites">Favorites</string>
     <string name="home_section_new_movies">New movies</string>
@@ -22,7 +20,6 @@
     <string name="home_more_actions">More actions</string>
     <string name="home_empty_title">Nothing here yet</string>
     <string name="home_starts_at">%1$s · %2$s</string>
-    <string name="home_search">Search</string>
     <string name="home_all_playlists">All playlists</string>
     <string name="home_playlists_title">My playlists</string>
     <string name="home_playlist_info">Details for %1$s</string>
@@ -52,7 +49,23 @@
     <string name="home_sync_step_content">Fetch channels, movies and series</string>
     <string name="home_sync_step_epg">Load EPG</string>
     <string name="home_sync_step_save">Save</string>
-    <string name="home_sync_report">%1$d channels, %2$d movies, %3$d series, %4$d programs imported.</string>
+    <string name="home_sync_report">%1$s, %2$s, %3$s, %4$s imported.</string>
+    <plurals name="home_count_channels">
+        <item quantity="one">%d channel</item>
+        <item quantity="other">%d channels</item>
+    </plurals>
+    <plurals name="home_count_movies">
+        <item quantity="one">%d movie</item>
+        <item quantity="other">%d movies</item>
+    </plurals>
+    <plurals name="home_count_series">
+        <item quantity="one">%d series</item>
+        <item quantity="other">%d series</item>
+    </plurals>
+    <plurals name="home_count_programs">
+        <item quantity="one">%d programme</item>
+        <item quantity="other">%d programmes</item>
+    </plurals>
     <string name="home_sync_failed">Synchronization failed: %1$s</string>
     <string name="home_done">Done</string>
 </resources>

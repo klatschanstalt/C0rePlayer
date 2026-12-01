@@ -24,7 +24,7 @@ class ApiHttpClientTest {
             server.start()
             val client = ApiHttpClient.derive(TestSupport.okHttp)
             client.newCall(Request.Builder().url(server.url("/a")).build()).execute().use {
-                assertThat(it.body?.string()).isEqualTo("ok")
+                assertThat(it.body.string()).isEqualTo("ok")
             }
         }
     }

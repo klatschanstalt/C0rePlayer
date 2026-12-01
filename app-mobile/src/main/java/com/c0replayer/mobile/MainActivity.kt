@@ -1,5 +1,7 @@
 package com.c0replayer.mobile
 
+import com.c0replayer.mobile.link.channelShortcutId
+import androidx.core.content.pm.ShortcutManagerCompat
 import android.Manifest
 import android.content.Intent
 import android.content.res.Configuration
@@ -199,7 +201,11 @@ class MainActivity : ComponentActivity() {
     /** Unbekannte oder ungültige Links werden still ignoriert. */
     private fun handleDeepLink(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
-        DeepLinks.parse(intent.dataString)?.let { pendingDeepLink = it }
+        DeepLinks.parse(intent.dataString)?.let { link ->
+            pendingDeepLink = link
+            // Nutzung melden, damit der Launcher häufig genutzte Sender-Shortcuts bevorzugt vorschlägt.
+            if (link is DeepLink.Channel) runCatching { ShortcutManagerCompat.reportShortcutUsed(this, channelShortcutId(link.id)) }
+        }
     }
 
     private fun handleIntent(intent: Intent?) {

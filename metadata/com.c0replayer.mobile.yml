@@ -1,4 +1,3 @@
-# Vorlage fuer gitlab.com/fdroid/fdroiddata (metadata/com.c0replayer.mobile.yml). Siehe docs/fdroid/README.md.
 Categories:
   - Multimedia
 License: MIT
@@ -8,14 +7,11 @@ SourceCode: https://github.com/klatschanstalt/C0rePlayer
 IssueTracker: https://github.com/klatschanstalt/C0rePlayer/issues
 Changelog: https://github.com/klatschanstalt/C0rePlayer/releases
 
-# Keine AntiFeatures (Begruendung in docs/fdroid/README.md): kein Tracking, keine Werbung, keine proprietaeren
-# Bibliotheken in der foss-Variante, BYOC (keine vorinstallierten Dienste). Trakt/OpenSubtitles nur optional
-# mit eigenem Nutzerschluessel.
-
 AutoName: C0rePlayer
 
 RepoType: git
 Repo: https://github.com/klatschanstalt/C0rePlayer.git
+Binaries: https://github.com/klatschanstalt/C0rePlayer/releases/download/v%v/C0rePlayer-android-foss.apk
 
 Builds:
   - versionName: 2.6.0
@@ -27,24 +23,42 @@ Builds:
       - apt-get install -y cmake make yasm
     gradle:
       - foss
-    rm:
-      - app-mobile/libs
-    ndk: r26b
-    # Quellen kommen als srclibs (kein Netzwerk-Klon im Build); das Skript prueft die Commits.
-    # srclib media3: siehe metadata/srclibs/media3.yml (ggf. im fdroiddata-MR neu anlegen).
     srclibs:
       - FFmpeg@573f2b81ebd97da81def2ba762e81b0328547004
       - media3@1.11.1
-    prebuild:
-      - cd .. && MEDIA3_TAG=1.11.1 FFMPEG_COMMIT=573f2b81ebd97da81def2ba762e81b0328547004 MEDIA3_SRC_DIR=$$media3$$ FFMPEG_SRC_DIR=$$FFmpeg$$ NDK_PATH=$$NDK$$ NDK_LABEL=r26b WORK_DIR=$PWD/../c0re-ffmpeg-work OUT_DIR=$PWD/ffmpeg-out bash scripts/build-ffmpeg-extension.sh
+    rm:
+      - app-mobile/libs
+    prebuild: cd .. && MEDIA3_TAG=1.11.1 FFMPEG_COMMIT=573f2b81ebd97da81def2ba762e81b0328547004
+      MEDIA3_SRC_DIR=$$media3$$ FFMPEG_SRC_DIR=$$FFmpeg$$ NDK_PATH=$$NDK$$ NDK_LABEL=r26b
+      WORK_DIR=$PWD/../c0re-ffmpeg-work OUT_DIR=$PWD/ffmpeg-out bash scripts/build-ffmpeg-extension.sh
+    ndk: r26b
+    gradleprops:
+      - c0re.ffmpegAar=ffmpeg-out/media3-decoder-ffmpeg-1.11.1.aar
+
+  - versionName: 2.7.0
+    versionCode: 13
+    commit: v2.7.0
+    subdir: app-mobile
+    sudo:
+      - apt-get update
+      - apt-get install -y cmake make yasm
+    gradle:
+      - foss
+    srclibs:
+      - FFmpeg@573f2b81ebd97da81def2ba762e81b0328547004
+      - media3@1.11.1
+    rm:
+      - app-mobile/libs
+    prebuild: cd .. && MEDIA3_TAG=1.11.1 FFMPEG_COMMIT=573f2b81ebd97da81def2ba762e81b0328547004
+      MEDIA3_SRC_DIR=$$media3$$ FFMPEG_SRC_DIR=$$FFmpeg$$ NDK_PATH=$$NDK$$ NDK_LABEL=r26b
+      WORK_DIR=$PWD/../c0re-ffmpeg-work OUT_DIR=$PWD/ffmpeg-out bash scripts/build-ffmpeg-extension.sh
+    ndk: r26b
     gradleprops:
       - c0re.ffmpegAar=ffmpeg-out/media3-decoder-ffmpeg-1.11.1.aar
 
 AllowedAPKSigningKeys: 639236bef7bc2e844a9ea65205ac204e639d2236fc16c42f7884dedbba2fd374
 
-Binaries: https://github.com/klatschanstalt/C0rePlayer/releases/download/v%v/C0rePlayer-android-foss.apk
-
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 2.6.0
-CurrentVersionCode: 12
+CurrentVersion: 2.7.0
+CurrentVersionCode: 13
