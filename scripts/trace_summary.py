@@ -70,6 +70,20 @@ def main() -> int:
         print("- Teuerste Main-Thread-Slices:")
         for r in top:
             print(f"  - `{r.name[:80]}`: {r.n}×, gesamt {r.total:.0f} ms, längster {r.longest:.0f} ms")
+    # Aufschlüsselung des längsten Main-Thread-Frames: teuerste Unter-Slices (exklusive Zeit) aller Ebenen.
+    worst = rows(tp, f"""
+        SELECT s.id, s.dur / 1e6 AS ms FROM slice s JOIN thread_track tt ON s.track_id = tt.id
+        JOIN thread t USING (utid) JOIN process p USING (upid)
+        WHERE p.name GLOB '{PKG}*' AND t.tid = p.pid AND s.name LIKE 'Choreographer#doFrame%'
+        ORDER BY s.dur DESC LIMIT 1""")
+    if worst:
+        inner = rows(tp, f"""
+            SELECT d.name, COUNT(*) AS n,
+                   SUM(d.dur - COALESCE((SELECT SUM(c.dur) FROM slice c WHERE c.parent_id = d.id), 0)) / 1e6 AS self_ms
+            FROM descendant_slice({worst[0].id}) d GROUP BY d.name ORDER BY self_ms DESC LIMIT 12""")
+        print(f"- Längster Frame ({worst[0].ms:.0f} ms), teuerste Unter-Slices nach Eigenzeit:")
+        for r in inner:
+            print(f"  - `{r.name[:90]}`: {r.n}×, Eigenzeit {r.self_ms:.0f} ms")
     long_frames = rows(tp, f"""
         SELECT COUNT(*) AS n FROM slice s JOIN thread_track tt ON s.track_id = tt.id
         JOIN thread t USING (utid) JOIN process p USING (upid)
