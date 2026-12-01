@@ -29,6 +29,10 @@ import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.data.profile.ProfileResult
 import com.c0replayer.core.model.Profile
 import com.c0replayer.core.data.sync.SourceConnectionTester
+import com.c0replayer.core.common.net.LocalNetworkAddress
+import com.c0replayer.core.common.net.LocalNetworkPolicy
+import com.c0replayer.core.common.AppError
+import com.c0replayer.core.common.R as CommonR
 import com.c0replayer.core.data.transfer.SourceTransfer
 import com.c0replayer.core.data.sync.SourceSessions
 import com.c0replayer.core.data.sync.SyncScheduler
@@ -80,6 +84,8 @@ data class SettingsUiState(
     val profiles: List<Profile> = emptyList(),
     val activeProfileId: Long = Profile.DEFAULT_ID,
     val backupBusy: Boolean = false,
+    /** Android 17: `null` = nicht relevant (API < 37), sonst Status der Local-Network-Berechtigung. */
+    val localNetworkGranted: Boolean? = null,
 )
 
 private data class BaseState(
@@ -112,6 +118,7 @@ class SettingsViewModel @Inject constructor(
     private val crashReports: CrashReportStore,
     private val profileRepository: ProfileRepository,
     private val backupManager: BackupManager,
+    private val localNetwork: com.c0replayer.core.common.net.LocalNetworkGate,
 ) : ViewModel() {
 
     /** Letzter lokal gespeicherter Absturz-/Fehlerbericht (nur Anzeige/Teilen, kein Upload). */
@@ -143,7 +150,8 @@ class SettingsViewModel @Inject constructor(
             base.sources, base.status, base.preferences, pin, !osKey.isNullOrBlank(), traktCfg, traktConn,
             base.profiles, base.preferences.activeProfileId,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
+    }.combine(localNetwork.status) { s, ln -> s.copy(localNetworkGranted = ln) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     /** Einmalige Snackbar-Meldung als sprachneutraler [UiText] (Auflösung erst in der UI). */
     private val _message = MutableStateFlow<UiText?>(null)
@@ -171,15 +179,26 @@ class SettingsViewModel @Inject constructor(
     fun testConnection(draft: SourceDraft) {
         viewModelScope.launch {
             _testing.value = true
+            localNetwork.ensureFor(draft.url.trim())
             val secret = draft.secret.ifBlank { if (draft.id != 0L) storedSecret(draft) else "" }
             val result = connectionTester.test(draft.type, draft.url.trim(), draft.username.trim(), secret)
             _message.value = when (result) {
                 is AppResult.Success -> UiText.Raw(result.data)
-                is AppResult.Error -> UiText.of(R.string.settings_msg_connection_failed, result.message)
+                is AppResult.Error ->
+                    if (result.message == LocalNetworkPolicy.DENIED_MESSAGE || deniedLocalFailure(draft.url.trim(), result.error)) {
+                        UiText.of(CommonR.string.local_network_error)
+                    } else {
+                        UiText.of(R.string.settings_msg_connection_failed, result.message)
+                    }
             }
             _testing.value = false
         }
     }
+
+    /** Timeout/Netzwerkfehler bei lokalem Ziel ohne Berechtigung (Android 17) ist kein Serverfehler. */
+    private fun deniedLocalFailure(url: String, error: AppError): Boolean =
+        localNetwork.status.value == false && LocalNetworkAddress.isLocalUrl(url) &&
+            (error is AppError.Timeout || error is AppError.Network)
 
     private suspend fun storedSecret(draft: SourceDraft): String {
         val creds = secureStorage.credentials(draft.id) ?: return ""
@@ -188,6 +207,7 @@ class SettingsViewModel @Inject constructor(
 
     fun saveSource(draft: SourceDraft) {
         viewModelScope.launch {
+            localNetwork.ensureFor(draft.url.trim())
             val existing = if (draft.id != 0L) sources.get(draft.id) else null
             val config = SourceConfig(
                 id = draft.id,
@@ -281,11 +301,23 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun sync(sourceId: Long) {
-        viewModelScope.launch { syncRepository.sync(sourceId) }
+        viewModelScope.launch {
+            sources.get(sourceId)?.let { localNetwork.ensureFor(it.url) }
+            syncRepository.sync(sourceId)
+        }
     }
 
+    fun requestLocalNetwork() {
+        viewModelScope.launch { localNetwork.ensureGranted() }
+    }
+
+    fun openAppSettings() = localNetwork.openAppSettings()
+
     fun syncAll() {
-        viewModelScope.launch { syncRepository.syncAll() }
+        viewModelScope.launch {
+            if (uiState.value.sources.any { LocalNetworkAddress.isLocalUrl(it.url) }) localNetwork.ensureGranted()
+            syncRepository.syncAll()
+        }
     }
 
     // ------------------------------------------------------------ Präferenzen

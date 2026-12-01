@@ -10,7 +10,7 @@
     <a href="https://github.com/klatschanstalt/C0rePlayer/blob/main/LICENSE">
       <img src="https://img.shields.io/badge/Lizenz-MIT-blue.svg" alt="MIT License" />
     </a>
-    <img src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white" alt="Android 10+" />
+    <img src="https://img.shields.io/badge/Android-10%E2%80%9317-3DDC84?logo=android&logoColor=white" alt="Android 10 bis 17 (minSdk 29, targetSdk 37)" />
     <img src="https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.1" />
     <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
   </p>

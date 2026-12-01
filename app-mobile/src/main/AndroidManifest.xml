@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 17: Zugriff auf Geraete im lokalen Netz (NAS, Plex/Jellyfin im Heimnetz, Multicast) -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <!-- Eine APK für Phone, Tablet und Android TV: Touch und Leanback sind optional. -->
     <uses-feature

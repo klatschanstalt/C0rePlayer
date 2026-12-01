@@ -19,6 +19,11 @@ import kotlinx.coroutines.launch
  * und Hintergrund-Audio. Nutzt den Haupt-Player des [C0rePlayerManager] und folgt ihm, falls er neu
  * gebaut wird, damit die Session nie einen freigegebenen Player hält.
  *
+ * Android 17 (Background-Audio-Hardening): Wiedergabe/AudioFocus im Hintergrund nur mit while-in-use-faehigem
+ * Vordergrunddienst. Wiedergabe wird deshalb ausschliesslich aus der sichtbaren Activity gestartet (PlayerViewModel);
+ * Hintergrund-Worker (Erinnerungen) zeigen nur eine Benachrichtigung, der Start erfolgt erst nach Klick.
+ * Der Dienst bleibt bei transienten Fehlern (Reconnect) im Vordergrund.
+ *
  * Der Service ist (für System-UI/Bluetooth) exportiert; Verbindungen werden daher in
  * [SessionCallback.onConnect] auf die eigene App, das System und von Media3 als vertrauenswürdig
  * eingestufte Controller beschränkt.

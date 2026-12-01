@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0 – 2026-12-01
+### Neu
+- Volle Unterstützung für Android 17 (targetSdk 37).
+- Lokales Netzwerk: Vor dem ersten Zugriff auf Server/Streams im Heimnetz (Plex/Jellyfin/Emby, lokale Playlists, Multicast) fragt die App die neue Berechtigung „Lokales Netzwerk“ mit kurzer Erklärung an; Status und Freigabe unter Einstellungen › Quellen.
+### Geprüft (ohne Änderung nötig)
+- Hintergrund-Audio-Härtung (Media3-MediaSessionService), Widget-Bitmap-Limit, Reflection/native Bibliotheken, Ausrichtung auf großen Bildschirmen, URI-Grants, Certificate Transparency.
+### Bekannte Grenzen
+- Sync-Fehler wegen fehlender Heimnetz-Berechtigung zeigen noch die allgemeine Fehlermeldung.
+
 ## 2.2.0 – 2026-12-01
 ### Neu
 - In-App-Miniplayer: Beim Verlassen des Players läuft der Stream mit Bild in einem schwebenden, verschiebbaren Glas-Fenster weiter (Play/Pause, Schließen, Tippen = Vollbild ohne Neuladen).

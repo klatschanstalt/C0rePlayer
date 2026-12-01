@@ -117,6 +117,8 @@ interface SettingsActions {
     fun updatePlayer(transform: (PlayerSettings) -> PlayerSettings) {}
     fun setBackgroundSync(interval: SyncInterval, wifiOnly: Boolean) {}
     fun addSource() {}
+    fun requestLocalNetwork() {}
+    fun openAppSettings() {}
     fun editSource(source: SourceConfig) {}
     fun syncSource(source: SourceConfig) {}
     fun deleteSource(source: SourceConfig) {}
@@ -229,6 +231,8 @@ fun SettingsRoute(
             override fun updatePlayer(transform: (PlayerSettings) -> PlayerSettings) = viewModel.updatePlayer(transform)
             override fun setBackgroundSync(interval: SyncInterval, wifiOnly: Boolean) = viewModel.setBackgroundSync(interval, wifiOnly)
             override fun addSource() { editing = SourceDraft() }
+            override fun requestLocalNetwork() = viewModel.requestLocalNetwork()
+            override fun openAppSettings() = viewModel.openAppSettings()
             override fun editSource(source: SourceConfig) { editing = viewModel.draftFor(source) }
             override fun syncSource(source: SourceConfig) = viewModel.sync(source.id)
             override fun deleteSource(source: SourceConfig) { deleting = source }
@@ -619,6 +623,20 @@ private fun LazyListScope.groupItems(
                         ClickRow(stringResource(R.string.settings_qr_scan), stringResource(R.string.settings_qr_scan_summary), C0reIcons.Qr, actions::scanSourceQr)
                     }),
                 )
+            }
+            state.localNetworkGranted?.let { granted ->
+                item(key = "local-network") {
+                    GlassGroup(
+                        rows = listOf({
+                            ClickRow(
+                                stringResource(if (granted) com.c0replayer.core.common.R.string.local_network_status_allowed else com.c0replayer.core.common.R.string.local_network_status_denied),
+                                stringResource(if (granted) com.c0replayer.core.common.R.string.local_network_status_summary_allowed else com.c0replayer.core.common.R.string.local_network_status_summary_denied),
+                                C0reIcons.LiveTv,
+                                if (granted) actions::openAppSettings else actions::requestLocalNetwork,
+                            )
+                        }),
+                    )
+                }
             }
             if (state.sources.isNotEmpty()) {
                 item(key = "source-list") { SourceListSection(state.sources, onOpen = { onSourceDetail(it) }) }

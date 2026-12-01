@@ -15,5 +15,7 @@ Sicherheitskorrekturen erhält jeweils das neueste Release auf der [Releases-Sei
 - **CI-Lieferkette:** Workflows laufen mit `contents: read`; `contents: write` nur im Release-/FFmpeg-Job. Drittanbieter-Actions sind auf Commit-SHAs gepinnt (Kommentar mit Version); Dependabot aktualisiert Actions und Gradle wöchentlich. Die Integrität der FFmpeg-Erweiterung sichert eine SHA256-Prüfsumme in `ci.yml`.
 - **Updates:** Releases werden in GitHub Actions gebaut und signiert; der Workflow bricht ab, wenn das Signaturzertifikat vom vorherigen Release abweicht.
 
+- **Android 17 (API 37):** Zugriff auf das lokale Netz (RFC1918, Link-Local, ULA, Multicast, `.local`/`.lan`/`.home.arpa`, Einzelnamen) braucht die Laufzeit-Berechtigung `ACCESS_LOCAL_NETWORK` (Gruppe Nearby Devices). Die App fragt erst nach einem Erklaerdialog und nur bei lokalen Zielen; Loopback ist ausgenommen. Certificate Transparency ist ab API 37 Standard; die `network_security_config` vertraut nur System-CAs (User-CAs nur Debug), daher ist keine Anpassung noetig.
+
 ## Bekannte offene Punkte
 Keine offenen Sicherheitsbefunde (Stand v2.0.0, Details in `PROJECT_STATUS_REPORT.md`, Abschlussprüfung). Funktionale Grenzen siehe `CHANGELOG.md`.

@@ -8,4 +8,17 @@
     <string name="crash_dialog_clip_label">C0rePlayer Absturzbericht</string>
     <string name="crash_dialog_copied">Bericht kopiert</string>
     <string name="crash_dialog_share_title">Bericht teilen</string>
+    <string name="local_network_title">Zugriff auf das lokale Netzwerk erlauben</string>
+    <string name="local_network_explain">Android 17 sperrt den Zugriff auf Geräte im Heimnetz standardmäßig. C0rePlayer braucht diese Berechtigung, um Quellen auf deinem NAS, Router oder Medienserver zu erreichen (z. B. Plex, Jellyfin oder Multicast-IPTV). Dabei verlassen keine Daten dein Netzwerk.</string>
+    <string name="local_network_continue">Weiter</string>
+    <string name="local_network_not_now">Nicht jetzt</string>
+    <string name="local_network_denied_title">Zugriff auf das lokale Netzwerk ist aus</string>
+    <string name="local_network_denied_text">Ohne diese Berechtigung sind Quellen und Streams im Heimnetz nicht erreichbar. Du kannst sie jederzeit in den App-Einstellungen erlauben.</string>
+    <string name="local_network_open_settings">Einstellungen öffnen</string>
+    <string name="local_network_close">Schließen</string>
+    <string name="local_network_status_allowed">Lokales Netzwerk: erlaubt</string>
+    <string name="local_network_status_denied">Lokales Netzwerk: nicht erlaubt</string>
+    <string name="local_network_status_summary_allowed">Quellen im Heimnetz sind erreichbar.</string>
+    <string name="local_network_status_summary_denied">Tippen, um den Zugriff auf Quellen im Heimnetz zu erlauben.</string>
+    <string name="local_network_error">Zugriff auf das lokale Netzwerk nicht erlaubt. Erlaube ihn in den App-Einstellungen.</string>
 </resources>

@@ -10,7 +10,7 @@ object AndroidSdk {
     // AndroidX (Compose 1.13, core 1.19, lifecycle 2.11) verlangt compileSdk 37; Laufzeitverhalten folgt TARGET.
     const val COMPILE = 37
     const val COMPILE_MINOR = 2
-    const val TARGET = 36
+    const val TARGET = 37
 
     /** Android 10 – siehe DECISIONS.md (keine Anhebung ohne technische Notwendigkeit). */
     const val MIN = 29
