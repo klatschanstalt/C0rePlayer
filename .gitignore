@@ -50,3 +50,4 @@ deps.txt
 .qa/
 # Arbeitsdateien von Analyse-Skills (z. B. r8-analyzer)
 /tmp/
+/.scratch/
