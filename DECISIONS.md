@@ -1,8 +1,9 @@
 # DECISIONS – Technische Entscheidungen
 
-Format: Datum · Entscheidung · Begründung · Konsequenz. Nur wesentliche Entscheidungen.
+Format: Datum · Entscheidung · Begründung · Konsequenz. Nur wesentliche Entscheidungen. Log: Einträge werden nicht gelöscht; überholte sind als „Überholt“ markiert. Aktuelle Werte stehen in `PROJECT_STATUS_REPORT.md`, `gradle/libs.versions.toml` und `SECURITY.md`.
 
 ## 2026-11-29 · Verifikation nur über CI
+**Überholt** durch den Eintrag 2026-12-01 „Lokale QA-Umgebung“ (lokales Gradle nur über `scripts/gradle-local.sh`; Release/R8/Benchmark bleiben lokal verboten).
 Lokale Gradle-Builds haben den Produktivserver zum Absturz gebracht. Alle Builds/Tests laufen in GitHub Actions (öffentliches Repo, kostenlos). Konsequenz: jede Änderung als Branch + PR; längere Feedback-Zyklen.
 
 ## 2026-11-29 · Android TV in derselben APK
@@ -18,10 +19,10 @@ Android kompiliert Regex mit ICU (strenger als java.util.regex, z. B. unmaskiert
 Keine technische Notwendigkeit für eine Anhebung. Effekte ab API 31 (RenderEffect-Blur) erhalten Fallbacks.
 
 ## 2026-11-29 · Toolchain Ende 2026 (Paket 2)
-Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14, Compose BOM 2026.11.01, Media3 1.11.1, Room 2.8.5, Hilt 2.60.1, OkHttp 5.5.1, Retrofit 3.0.0 – jeweils neueste stabile Version laut Maven-Metadaten (2026-11-29).
-- **Eingebautes Kotlin (AGP 9):** `org.jetbrains.kotlin.android` wird nicht mehr angewendet; KGP 2.4.21 liegt nur über `apply false` im Root auf dem Classpath.
-- **build-logic kompiliert gegen KGP 2.2.10** (`kotlinBuildLogic`): Gradles eingebettetes Kotlin kann keine 2.4-Metadaten lesen; die genutzte API (`compilerOptions`, `JvmTarget`) ist identisch.
-- **compileSdk 37.2, targetSdk 36:** AndroidX 2026 (Compose 1.13, core 1.19) verlangt compileSdk ≥ 37.1. targetSdk bleibt 36, um das Android-17-Laufzeitverhalten (u. a. Local-Network-Berechtigung für LAN-Server wie Plex/Jellyfin) bewusst in einem eigenen Schritt zu übernehmen.
+Alle Bibliotheken auf der jeweils neuesten stabilen Version laut Maven-Metadaten (Stand 2026-11-29); die aktuellen Versionen stehen nur in `gradle/libs.versions.toml` (Gradle: `gradle-wrapper.properties`).
+- **Eingebautes Kotlin (AGP 9):** `org.jetbrains.kotlin.android` wird nicht mehr angewendet; KGP liegt nur über `apply false` im Root auf dem Classpath.
+- **build-logic kompiliert gegen eine eigene Kotlin-Version** (`kotlinBuildLogic` in `gradle/libs.versions.toml`): Gradles eingebettetes Kotlin kann keine 2.4-Metadaten lesen; die genutzte API (`compilerOptions`, `JvmTarget`) ist identisch.
+- **compileSdk 37.2, targetSdk 36:** AndroidX 2026 (Compose 1.13, core 1.19) verlangt compileSdk ≥ 37.1. targetSdk 36 war als Zwischenschritt gedacht. **Überholt** durch den Eintrag 2026-12-01 „Android 17 (targetSdk 37)“.
 - **hiltViewModel** aus `hilt-lifecycle-viewmodel-compose` (Nachfolger von `hilt-navigation-compose`).
 - **Lint** über alle Module mit Baseline (`app-mobile/lint-baseline.xml`); neue Funde brechen die CI.
 - **OSV-Abhängigkeitsscan** nach Paket 12 verschoben: braucht Gradle-Dependency-Locking.
@@ -30,11 +31,11 @@ Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14, Compose BOM 2026.11.01, Medi
 Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenständig (von „Liquid Glass“ inspiriert, keine iOS-Kopie).
 - **Haze 2.1.0 (Apache-2.0)** für Hintergrundunschärfe. Seit Haze 2.0 liegt Blur im Artefakt `haze-blur` (`Modifier.hazeBlur`, `HazeBlurStyle`, `HazeColorEffect`); `hazeEffect`/`HazeStyle`/`HazeTint` existieren nicht mehr. Die Nutzung ist in `glass/HazeGlass.kt` gekapselt; öffentliche API: `rememberGlassState()`, `Modifier.glassSource()`, `Modifier.glassEffect()`, `GlassSurface`, `GlassCard`.
 - **Fallback ohne Blur** (deterministisch, gut lesbar): API < 31, `ActivityManager.isLowRamDevice`, „Animationen entfernen“ (`ANIMATOR_DURATION_SCALE == 0`) oder Nutzeroption (`C0reTheme(glassEnabled = false)`) → `surfaceContainer` mit 94 % Deckkraft, gleiche 1-dp-Lichtkante. Glas-Tönung mit Blur: Dark Weiß 8–12 %, Light Weiß 60–72 %.
-- **Farben:** Core Indigo `#6D5EF5`, Cyan `#19C3E6`, Coral `#FF7A59`, Live `#FF4D5E` (Badge-Fläche `#D3203A` für AA mit Weiß). Light: Hintergrund `#F6F7FB`, primary `#5546E0`. Dark: Hintergrund `#0B0D14`, primary `#BDB4FF` (entsättigt, nicht invertiert), tonale surfaceContainer-Stufen. OLED: Dark mit `#000000` für background/surface. Alle Text/Hintergrund-Paare ≥ 4.5:1, geprüft in `ColorContrastTest`. Dynamic Color bleibt optional (Nutzerpräferenz).
+- **Farben (Indigo/Coral/Cyan **überholt** durch den Eintrag 2026-12-01 „Redesign C0re Liquid Glass“ – nur Blau/Schwarz/Weiß/Grau):** Core Indigo `#6D5EF5`, Cyan `#19C3E6`, Coral `#FF7A59`, Live `#FF4D5E` (Badge-Fläche `#D3203A` für AA mit Weiß). Light: Hintergrund `#F6F7FB`, primary `#5546E0`. Dark: Hintergrund `#0B0D14`, primary `#BDB4FF` (entsättigt, nicht invertiert), tonale surfaceContainer-Stufen. OLED: Dark mit `#000000` für background/surface. Alle Text/Hintergrund-Paare ≥ 4.5:1, geprüft in `ColorContrastTest`. Dynamic Color bleibt optional (Nutzerpräferenz).
 - **Systemschrift** (`FontFamily.Default`) mit eigener Type-Scale statt eingebetteter Fonts: keine APK-Vergrößerung, volle Schrift-/Sprachabdeckung (inkl. CJK/Arabisch), Nutzer-Schriftgrößen bleiben wirksam.
 - **Kontinuierliche Ecken** (`SmoothCornerShape`, kubische Béziers, erbt `CornerBasedShape`) als Standard aller M3-Shapes.
 - **Branding als Vektoren** in `:core:designsystem/res/drawable` (`c0re_logo_*`, `c0re_splash_icon`, `c0re_banner`, `ic_stat_c0re`), damit Roborazzi sie rendern kann; `:app-mobile` referenziert sie (Adaptive Icon inkl. Themed Icon, Splash über `core-splashscreen`, TV-Banner).
-- **Screenshot-Tests** mit Roborazzi 1.79.0 (Robolectric, `GraphicsMode.NATIVE`, SDK 35); Bilder entstehen nur in CI per `recordRoborazziDebug` (Artefakt „design-screenshots“), `testDebugUnitTest` rendert nur.
+- **Screenshot-Tests** mit Roborazzi (Robolectric, `GraphicsMode.NATIVE`, SDK 35); Bilder entstehen nur in CI per `recordRoborazziDebug` (Artefakt „design-screenshots“), `testDebugUnitTest` rendert nur.
 
 ## 2026-11-29 · FFmpeg-Audio-Decoder (Paket 7b)
 - **Kein Jellyfin-Artefakt** (`org.jellyfin.media3:media3-ffmpeg-decoder`): GPL-3.0 (würde die MIT-App unter GPL stellen) und gegen Media3 1.9 statt 1.11 gebaut.
@@ -111,7 +112,7 @@ Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenst
 - **Klartext-HTTP bleibt erlaubt:** Viele IPTV-Anbieter und LAN-Medienserver bieten kein HTTPS; ein Zwang bräche die Kernfunktion. Ausgleich: nur System-CAs (User-CAs nur Debug), Warnhinweis bei `http://`-Quellen, Abbruch von HTTPS→HTTP-Redirects bei API-Aufrufen.
 - **API-`callTimeout` 180 s nur für API-Clients (`ApiHttpClient`):** große Xtream-/XMLTV-Antworten dauern lange, hängende Aufrufe sollen dennoch enden. Streams nutzen den Basis-Client ohne Gesamt-Timeout (Live-Streams laufen unbegrenzt).
 - **Entpack-Limits:** gzip/xz-Ausgabe max. 2 GiB, XZ-Decoder max. 256 MiB Speicher; schützt vor Dekompressionsbomben, ohne reale Listen/EPG zu begrenzen.
-- **Action-Pinning + Dependabot:** Drittanbieter-Actions auf Commit-SHAs gepinnt, Dependabot (wöchentlich) für Actions und Gradle; Workflow-Rechte minimal (`contents: read`).
+- **Action-Pinning + Dependabot:** Drittanbieter-Actions auf Commit-SHAs gepinnt, Dependabot (wöchentlich) für Actions und Gradle; Workflow-Rechte minimal: Standard `contents: read`, Schreibrechte nur in Jobs/Workflows, die schreiben müssen (Einzelheiten und aktuelle Liste: `SECURITY.md`); später vollständig auf SHA gepinnt (Eintrag 2026-12-01).
 
 
 ## 2026-12-01 · Redesign „C0re Liquid Glass“ (v2.1.0)
@@ -150,10 +151,10 @@ Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenst
 ## 2026-12-01 · Google Play, Release-Gate, Release-Validierung (Paket 14, CP-07/CP-08)
 - Release-Workflow in drei Jobs: `build-release` (read-only: Build, AAB, Validierung, 16-KB-Prüfung, SHA256SUMS), `release-gate` (wiederverwendbarer Workflow mit Emulator-Smoke und Upgrade-Test, 1x Retry), `publish` (einzige Stelle mit Schreibrechten, Provenance, Upload).
 - AAB: `bundlePlayRelease`, ABI-/Dichte-Split an, Sprach-Split aus (In-App-Sprachwahl). Asset `C0rePlayer-play.aab`; die APK `C0rePlayer-android.apk` bleibt die GitHub-Verteilung.
-- Zertifikats-Referenz: `release/signing-cert.sha256` ist ein Platzhalter, bis der Fingerabdruck des letzten Releases (Workflow-Hinweis im Log) eingetragen ist; bis dahin Fallback-Vergleich mit dem Vorgänger-Release. Vorgänger gezielt per `gh release list` (nur `vX.Y.Z`, keine Pre-Releases/ffmpeg-Tags).
+- Zertifikats-Referenz: **Überholt** – `release/signing-cert.sha256` enthält den Fingerabdruck (Quelle: `SECURITY.md`); `release.yml` prüft bei jedem Release dagegen. Vorgänger-Vergleich nur ergänzend. Vorgänger gezielt per `gh release list` (nur `vX.Y.Z`, keine Pre-Releases/ffmpeg-Tags).
 - 16 KB: arm64-v8a/x86_64 Pflicht, armeabi-v7a/x86 nur Warnung (FFmpeg-JNI dort 4 KB).
 - bundletool 1.17.2 mit festem SHA-256; SBOM als Gradle-Abhängigkeitsauflösung (kein neues Plugin).
-- Datenschutz-Link in der App: nicht ergänzt (außerhalb des Dateisets); URL `https://klatschanstalt.github.io/C0rePlayer/privacy` als Konstante in Einstellungen › Über nachrüsten.
+- Datenschutz-Link in der App: nicht ergänzt; **weiterhin offen** (im Code keine Datenschutz-URL vorhanden, siehe `MASTERPLAN.md`). Vorgesehene URL: `https://klatschanstalt.github.io/C0rePlayer/privacy` (setzt GitHub Pages voraus).
 
 ## 2026-12-01 · Lokale QA-Umgebung, Compose-Previews, SBOM (PR #49)
 - **Lokales Gradle (Freigabe des Nutzers):** nur über `scripts/gradle-local.sh` – kein Daemon, `--max-workers=2`, Heap 2,5 GB, Kotlin in-process, `flock` (ein Build), `nice`. Release/Bundle/Minify/Benchmark gesperrt (Dry-Run erlaubt). Gemessen: voller CI-Umfang ab `clean` 6–8 min, Spitze 5,4–6,1 GB System-RAM (Robolectric-Forks + Lint) bei 7,7 GB – daher keine weiteren Worker.
@@ -165,3 +166,10 @@ Eigenes Modul `:core:designsystem`; Material-3-Bedienlogik bleibt, Optik eigenst
 - **Fokus-Fix:** `clip(shape)` vor `clickable` bei fokussierbaren Karten/Zellen; Textblöcke mit Abstand zu Ecken. Kontrast ausgewählter Nav-/Tab-Elemente über `selectedOnIndicator()` (Mischung `primary`→`onPrimaryContainer`, hell 40 %, dunkel 20 %).
 - **Warnungen:** Media3/Material3/Compose-Test-Ersatz-APIs per Bytecode der eingesetzten Versionen verifiziert (Delegation identisch). Cast: `RemoteCastPlayer` + eigener Transfer bleibt (kein Umbau auf `CastPlayer` mit lokalem Player). Textfelder: `GlassTextField` intern state-basiert (`TextFieldState`, `BasicSecureTextField` bei `secure = true`), nach außen weiter `value`/`onValueChange` (Synchronisierung per `LaunchedEffect`/`snapshotFlow`), damit 26 Aufrufer samt Eingabefiltern unverändert bleiben; `keyboardActions` → `onImeAction`. Lint belassen: `InsecureBaseConfiguration` (SEC-Entscheidung Klartext), TV-Banner-Vektor (Pflichtgröße). Mehrfachzahl-Texte als Schablone mit plurals-Bausteinen. Touch-Ziele prüft nicht der Preview-Lint (CLI-Baum liefert innere Bounds), sondern `TouchTargetTest`. GlassChip: sichtbar 36 dp, Touch-Fläche 48 dp per `minimumInteractiveComponentSize()` (Nutzerentscheidung). Widget-Layouts: `tools:ignore="Overdraw"` begründet (RemoteViews ohne App-Theme). Französisch: kein `values-fr` (Nutzerentscheidung).
 - **Sicherheitswerkzeuge ohne Doppel-Scans:** Grype = CVEs der SBOM; Trivy = optionale Gegenprüfung (andere Advisory-Quelle); Trivy-Config bringt im Repo nichts (keine unterstützten IaC-Dateien) und entfällt; gitleaks = Secrets inkl. Git-Historie; Syft = SPDX-Konvertierung und APK-Inventar (findet im Dex keine Maven-Pakete → Verzeichnis-/APK-Scans sind kein Sicherheitsnachweis). Berichte in `.qa/` (git-ignoriert).
+
+## 2026-12-01 · Dokumentation nach Single Source of Truth
+- Jede Datei beschreibt nur den aktuellen, verifizierten Stand ihrer Zuständigkeit: Status → `PROJECT_STATUS_REPORT.md`; Struktur/Abläufe → `ARCHITECTURE.md`; Sicherheitsvorgaben/-maßnahmen → `SECURITY.md`; Entscheidungen (mit Datum) → `DECISIONS.md`; offener Plan → `MASTERPLAN.md`; Einstieg → README; Agentenregeln → `AGENTS.md`.
+- Historie steht nur in `CHANGELOG.md`, `DECISIONS.md` und Git. Der alte Paket-Archivplan in `MASTERPLAN.md` entfiel. Bibliotheksversionen stehen nur in `gradle/libs.versions.toml`; die README-Toolchain-Tabelle muss exakt damit übereinstimmen.
+
+## 2026-12-01 · GitHub Actions vollständig auf Commit-SHA gepinnt
+Alle Drittanbieter-`uses:`-Verweise in `.github/workflows` sind auf Commit-SHAs gepinnt (Version im Kommentar); Dependabot hält sie aktuell. Nur der lokale Verweis auf `release-gate.yml` ist ungepinnt. Standardrechte `contents: read`, Schreibrechte nur wo nötig (siehe `SECURITY.md`).

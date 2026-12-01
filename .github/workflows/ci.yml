@@ -20,10 +20,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -67,7 +67,7 @@ jobs:
 
       - name: Upload Design-Screenshots
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: design-screenshots
           path: '**/build/outputs/roborazzi/*.png'
@@ -81,7 +81,7 @@ jobs:
 
       - name: Upload Lint-Bericht
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: lint-report
           path: |
@@ -93,7 +93,7 @@ jobs:
 
       # Debug-APKs (ohne R8, Paket-ID *.debug) zum Testen parallel zur Release-Version.
       - name: Upload Debug-APKs
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: C0rePlayer-debug-apk
           path: app-mobile/build/outputs/apk/*/debug/*.apk
@@ -116,7 +116,7 @@ jobs:
 
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: test-reports
           path: '**/build/reports/tests/'
@@ -139,7 +139,7 @@ jobs:
 
       - name: Upload Lizenzliste foss
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: licenses-foss
           path: licenses-foss.md

@@ -1,6 +1,6 @@
 # ARCHITECTURE – C0rePlayer
 
-Stand: v2.0.0. Wird mit jedem Arbeitspaket aus `MASTERPLAN.md` aktualisiert.
+Struktur und Abläufe. Status: `PROJECT_STATUS_REPORT.md`; offener Plan: `MASTERPLAN.md`.
 
 ## Module
 
@@ -17,12 +17,13 @@ app-mobile ──► feature:* ──► core:data ──► core:database, core
 | `core:model` | Domain-Modelle und Schnittstellen (`ContentResolver`, `PlaybackTracker`) |
 | `core:common` | Dispatcher, `AppResult`/`AppError`, Text-Normalisierung, Absturzberichte + Schwärzung |
 | `core:data` | Quellen-Sync (M3U, Xtream, Plex, Jellyfin, Emby, Stremio, XMLTV), WorkManager-Scheduling, Verbindungstest, Stream-Auflösung, Trakt |
-| `core:database` | Room v4 (Profile, Fortschritt pro Profil; Migrationstests), FTS5 (FTS4-Fallback), Batch-Writer (1.000er-Transaktionen) |
+| `core:database` | Room Version 6 (Migrationen 1→6 in `C0reDatabase.ALL_MIGRATIONS`; Profile, Fortschritt pro Profil; Migrationstests), FTS5 (FTS4-Fallback), Batch-Writer (1.000er-Transaktionen) |
 | `core:datastore` | AES-256-GCM-verschlüsselter DataStore (Keystore), PIN (PBKDF2) |
 | `core:network` | OkHttp/Retrofit-Clients, `UrlRedactor`, tolerante JSON-Dekodierung, `ApiHttpClient` (API-`callTimeout` 180 s, Redirect-Schutz HTTPS→HTTP; Streams nutzen den Basis-Client) |
 | `core:parsers` | Streaming-M3U, XMLTV (XmlPullParser), Sport-Klassifikator, `CatchupUrlBuilder` |
 | `core:player` | Media3-Engine (`C0rePlayerManager`, `PlayerFactory`), Reconnect, Audio-Delay, Multi-View, Downloads, `MediaSessionService`, anbieterneutrale Cast-Schnittstelle `CastController` (+ `NoOpCastController`); keine GMS-/Cast-Abhängigkeit |
 | `core:cast` | Google-Cast-Implementierung von `CastController` (`CastManager`, `C0reCastOptionsProvider`; einziges Modul mit `media3-cast`/`play-services-cast`), nur in der Variante `play` eingebunden |
+| `core:designsystem` | Tokens, Glass-Komponenten (Haze, mit Fallback), Theme, Multipreview-Annotationen und `C0rePreviewTheme` |
 | `feature:*` | home, livetv (EPG-Grid, Kategorien-Editor), vod, search, player-ui, settings |
 
 ## Build-Varianten (Dimension `distribution`)
@@ -42,15 +43,34 @@ Tasks: `:app-mobile:assemblePlayDebug|assembleFossDebug`, `testPlayDebugUnitTest
 - **Absturzberichte:** `CrashReporter` (Uncaught-Handler) + `CrashReportStore` → Dialog beim nächsten Start (geschwärzt).
 
 ## Build & Auslieferung
-Convention-Plugins in `build-logic`; Versionskatalog `gradle/libs.versions.toml`. CI (`ci.yml`) für Push/PR; Release (`release.yml`) bei Tag `v*`: Tests, Signierung aus Secrets (play + foss), Zertifikatsvergleich (beide Varianten untereinander und mit dem letzten Release), GitHub-Release.
+Convention-Plugins in `build-logic`; Versionskatalog `gradle/libs.versions.toml` (einzige Quelle der Bibliotheksversionen). Workflows in `.github/workflows`:
 
-**FFmpeg-Erweiterung (CP-06):** `ffmpeg-extension.yml` (manuell) baut über `scripts/build-ffmpeg-extension.sh` aus festem Media3-Tag + festem FFmpeg-Commit + NDK-Eingabe und veröffentlicht unveränderliche Pre-Releases `ffmpeg-media3-<media3>-<ffmpeg-sha7>-<ndk>` (nie gelöscht/überschrieben) mit BUILD-INFO, LGPL-/Apache-Texten und NOTICE. Die App-CI lädt über `scripts/fetch-ffmpeg-aar.sh` vom Tag in `app-mobile/libs/media3-decoder-ffmpeg.tag` (bisher `ffmpeg-media3-1.11.1`, bis ein neuer Build existiert) und prüft `media3-decoder-ffmpeg.sha256`.
+| Workflow | Zweck |
+|---|---|
+| `ci.yml` | Push/PR: Unit-/Robolectric-/Roborazzi-Tests, Debug-APKs play/foss, Lint, Lizenz-/foss-Prüfung, Testübersicht |
+| `qa.yml` | Job `r8-and-sbom` (R8-Konfigurationsanalyse, SBOM), `emulator-smoke` (Start-Smoke play/foss), `device-journeys` (Telefon-/TV-Journeys auf dem Emulator, Perfetto-Triage) |
+| `release.yml` | Tag `v*`: `build-release` (signierte APK play/foss, AAB, Validierung, 16-KB-Prüfung, SHA256SUMS), `release-gate` (ruft `release-gate.yml`), `publish` (Provenance, GitHub-Release) |
+| `release-gate.yml` | Wiederverwendbar: Emulator-Smoke und Upgrade-Test des Release-Kandidaten |
+| `reproducible.yml` | Wöchentlich/manuell: foss-APK zweimal bauen und bitweise vergleichen (optional mit FFmpeg) |
+| `perf.yml` | Manuell: Macrobenchmark (Kaltstart, APK-Größe, Methodenanzahl) über `:baselineprofile` |
+| `ffmpeg-extension.yml` | Manuell: baut die FFmpeg-Audio-Erweiterung und veröffentlicht unveränderliche Pre-Releases |
+| `fastlane-assets.yml` | Manuell: rendert Fastlane-/Store-Bilder |
+| `readme-assets.yml` | Manuell: rendert die README-Screenshots und schreibt sie ins Repository |
+| `readme-preview.yml` | PR/manuell: Vorschau-Rendering der README |
+
+Release-Prüfungen (Tag/Version, Zertifikat, Assets): Details in `SECURITY.md`.
+
+**FFmpeg-Erweiterung:** `ffmpeg-extension.yml` baut über `scripts/build-ffmpeg-extension.sh` aus festem Media3-Tag, festem FFmpeg-Commit und NDK-Eingabe unveränderliche Pre-Releases `ffmpeg-media3-<media3>-<ffmpeg-sha7>-<ndk>` (nie gelöscht/überschrieben) mit BUILD-INFO, LGPL-/Apache-Texten und NOTICE. Die App-CI lädt über `scripts/fetch-ffmpeg-aar.sh` vom Tag in `app-mobile/libs/media3-decoder-ffmpeg.tag` und prüft `app-mobile/libs/media3-decoder-ffmpeg.sha256`.
 
 ## Qualitätssicherung lokal
-- `scripts/gradle-local.sh` (begrenzte lokale Builds), `scripts/render-previews.sh` + `scripts/preview_lint.py` (Compose-Previews aus `src/debug`, Multipreviews in `:core:designsystem`), `scripts/security-scan.sh` (SBOM/CVE/Secrets, Berichte in `.qa/`).
+- `scripts/gradle-local.sh`: einziger erlaubter lokaler Gradle-Einstieg (Regeln in `CLAUDE.md` §3).
+- `scripts/render-previews.sh` + `scripts/preview_lint.py`: Compose-Previews aus `src/debug` per Android CLI (Multipreviews in `:core:designsystem`), mit Überlappungs-/Kontrastprüfung.
+- `scripts/security-scan.sh`: SBOM, CVE-Scan, Secrets (Berichte in `.qa/`, nicht versioniert).
+- `scripts/device-journeys.sh`: Telefon-/TV-Journeys auf einem Emulator (in der CI über `qa.yml`).
+- `scripts/trace_summary.py`: fasst Perfetto-Traces (Start, Composition) zusammen.
 
-## Weitere Bausteine (v2.0.0)
-- **Designsystem:** `core:designsystem` (Tokens, Glass-Komponenten mit Fallback); adaptive Layouts und TV/D-Pad in `app-mobile`/`feature:*`.
+## Weitere Bausteine
+- **Adaptive UI:** Layouts und TV/D-Pad in `app-mobile`/`feature:*` auf Basis von `core:designsystem`.
 - **Profile & Kindersicherung:** Profile in DB v3/v4, Kinderprofil filtert PIN-gesperrte Kategorien in Live-TV, VOD, Home, Suche, Player.
 - **Backup & Transfer:** Backup-Format `C0RB` (PBKDF2 + AES-256-GCM, Export/Import über SAF); QR-Übertragung einer Quelle (ZXing, optional verschlüsselte Zugangsdaten) auf Basis derselben Krypto.
 - **Recommender:** reine Funktion in `core:data` für das lokale Carousel „Für dich“.
@@ -60,4 +80,4 @@ Convention-Plugins in `build-logic`; Versionskatalog `gradle/libs.versions.toml`
 - **Netzwerksicherheit:** `network_security_config.xml` (Klartext erlaubt, nur System-CAs; Begründung in DECISIONS.md/SECURITY.md).
 
 ## Ausblick
-Offene Grenzen und Folgeaufgaben stehen in `CHANGELOG.md` und `PROJECT_STATUS_REPORT.md`.
+Offene Punkte und Grenzen: `MASTERPLAN.md` und `PROJECT_STATUS_REPORT.md`.
