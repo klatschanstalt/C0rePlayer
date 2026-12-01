@@ -1,5 +1,4 @@
 <resources>
-    <string name="search_nav_label">Search</string>
     <string name="search_placeholder">Channels, programmes, movies, series …</string>
     <string name="search_clear_input">Clear input</string>
     <string name="search_failed">The search failed. Please try again.</string>

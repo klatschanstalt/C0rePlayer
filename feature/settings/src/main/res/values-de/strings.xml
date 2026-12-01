@@ -6,14 +6,10 @@
     <string name="settings_remove">Entfernen</string>
 
     <string name="settings_header_sources">Quellen</string>
-    <string name="settings_header_auto_sync">Automatischer Abgleich</string>
     <string name="settings_header_playback">Wiedergabe</string>
-    <string name="settings_header_tv_guide">TV-Guide</string>
     <string name="settings_header_parental">Kindersicherung</string>
     <string name="settings_header_services">Dienste (optional, kostenlos)</string>
     <string name="settings_header_appearance">Darstellung</string>
-    <string name="settings_header_storage">Speicher</string>
-    <string name="settings_header_about">Über</string>
 
     <string name="settings_add_source">Quelle hinzufügen</string>
     <string name="settings_add_source_types">M3U, Xtream Codes, Plex, Jellyfin, Emby oder Stremio</string>
@@ -180,16 +176,6 @@
     <string name="settings_section_storage">Speicher &amp; Cache</string>
     <string name="settings_section_advanced">Erweitert</string>
     <string name="settings_section_about">Diagnose &amp; Über</string>
-    <string name="settings_section_appearance_summary">Design, Farben, OLED-Schwarz, Glaseffekte</string>
-    <string name="settings_section_playback_summary">Bild-im-Bild, Spulen, Audiosprache, Reconnect</string>
-    <string name="settings_section_subtitles_summary">Sprache, Größe, Hintergrund, Kontur</string>
-    <string name="settings_section_sources_summary">Playlists, Server und Kategorien</string>
-    <string name="settings_section_epg_sync_summary">Hintergrund-Abgleich, Zeitversatz, Erinnerungen</string>
-    <string name="settings_section_parental_summary">PIN für gesperrte Kategorien</string>
-    <string name="settings_section_services_summary">OpenSubtitles und Trakt mit eigenen Schlüsseln</string>
-    <string name="settings_section_storage_summary">Downloads, Bild-Cache, EPG-Daten</string>
-    <string name="settings_section_advanced_summary">Expertenmodus: Puffer, Decoder, Tunneling</string>
-    <string name="settings_section_about_summary">Version, Gerät, Absturzbericht</string>
     <string name="settings_no_sources">Noch keine Quellen</string>
     <string name="settings_no_sources_summary">C0rePlayer enthält keine Inhalte. Füge deine eigene Playlist oder deinen Server hinzu.</string>
     <string name="settings_oled_black">OLED-Schwarz</string>
@@ -229,7 +215,6 @@
     <string name="settings_night_mode_summary">Gleicht die Lautstärke an: leise Dialoge lauter, laute Szenen leiser (nicht bei Audio-Passthrough)</string>
     <!-- Profile -->
     <string name="settings_section_profiles">Profile</string>
-    <string name="settings_section_profiles_summary">Profile und Kinderprofil</string>
     <string name="settings_profile_default_name">Standard</string>
     <string name="settings_profile_active">Aktives Profil</string>
     <string name="settings_profile_kids_label">Kinderprofil – blendet gesperrte Kategorien aus</string>
@@ -272,8 +257,14 @@
     <string name="settings_msg_backup_invalid">Das ist kein gültiges C0rePlayer-Backup</string>
     <string name="settings_msg_backup_unsupported">Dieses Backup stammt von einer neueren App-Version</string>
     <string name="settings_msg_backup_read_failed">Die Datei konnte nicht gelesen werden</string>
-    <string name="settings_msg_backup_restored">Backup wiederhergestellt (%1$d Quellen)</string>
-    <string name="settings_msg_backup_restored_partial">Backup wiederhergestellt. %1$d Quellen konnten nicht neu geladen werden; ihre Kategorie- und Favoriten-Anpassungen wurden nicht angewendet. Bitte später erneut synchronisieren.</string>
+    <plurals name="settings_msg_backup_restored">
+        <item quantity="one">Backup wiederhergestellt (%1$d Quelle)</item>
+        <item quantity="other">Backup wiederhergestellt (%1$d Quellen)</item>
+    </plurals>
+    <plurals name="settings_msg_backup_restored_partial">
+        <item quantity="one">Backup wiederhergestellt. %1$d Quelle konnte nicht neu geladen werden; ihre Kategorie- und Favoriten-Anpassungen wurden nicht angewendet. Bitte später erneut synchronisieren.</item>
+        <item quantity="other">Backup wiederhergestellt. %1$d Quellen konnten nicht neu geladen werden; ihre Kategorie- und Favoriten-Anpassungen wurden nicht angewendet. Bitte später erneut synchronisieren.</item>
+    </plurals>
 
     <!-- Importbericht -->
     <string name="settings_import_report">Importiert %1$d · übersprungen %2$d · fehlerhaft %3$d · Duplikate %4$d</string>
@@ -303,7 +294,10 @@
     <string name="settings_theme_oled">OLED</string>
     <string name="settings_chip_skipped">%1$d übersprungen</string>
     <string name="settings_chip_failed">%1$d fehlerhaft</string>
-    <string name="settings_chip_duplicates">%1$d Duplikate</string>
+    <plurals name="settings_chip_duplicates">
+        <item quantity="one">%1$d Duplikat</item>
+        <item quantity="other">%1$d Duplikate</item>
+    </plurals>
     <string name="settings_group_general">Allgemein</string>
     <string name="settings_group_profiles">Profile &amp; Jugendschutz</string>
     <string name="settings_group_integrations">Integrationen</string>
@@ -339,8 +333,17 @@
     <string name="settings_msg_test_m3u">Adresse übernommen – der Inhalt wird beim Synchronisieren geprüft.</string>
     <string name="settings_msg_test_connected">Verbunden</string>
     <string name="settings_msg_test_connected_status">Verbunden · Status: %1$s</string>
-    <string name="settings_msg_test_plex">%1$d Bibliotheken gefunden</string>
+    <plurals name="settings_msg_test_plex">
+        <item quantity="one">%1$d Bibliothek gefunden</item>
+        <item quantity="other">%1$d Bibliotheken gefunden</item>
+    </plurals>
     <string name="settings_msg_test_login">Anmeldung erfolgreich</string>
-    <string name="settings_msg_test_stremio">Addon: %1$s (%2$d Kataloge)</string>
-    <string name="settings_msg_test_stremio_unnamed">Addon: unbenannt (%1$d Kataloge)</string>
+    <plurals name="settings_msg_test_stremio">
+        <item quantity="one">Addon: %1$s (%2$d Katalog)</item>
+        <item quantity="other">Addon: %1$s (%2$d Kataloge)</item>
+    </plurals>
+    <plurals name="settings_msg_test_stremio_unnamed">
+        <item quantity="one">Addon: unbenannt (%1$d Katalog)</item>
+        <item quantity="other">Addon: unbenannt (%1$d Kataloge)</item>
+    </plurals>
 </resources>

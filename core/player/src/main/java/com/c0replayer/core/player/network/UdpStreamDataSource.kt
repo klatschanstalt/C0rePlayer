@@ -32,7 +32,7 @@ class UdpStreamDataSource(
     private val buffer = ByteArray(MAX_PACKET_SIZE)
     private val packet = DatagramPacket(buffer, 0, MAX_PACKET_SIZE)
     private var socket: DatagramSocket? = null
-    private var multicastGroup: InetAddress? = null
+    private var multicastGroup: InetSocketAddress? = null
     private var uri: Uri? = null
     private var readPosition = 0
     private var readEnd = 0
@@ -51,9 +51,10 @@ class UdpStreamDataSource(
             val address = host?.let(InetAddress::getByName)
             socket = if (address != null && address.isMulticastAddress) {
                 MulticastSocket(port).apply {
-                    @Suppress("DEPRECATION") // joinGroup(InetAddress) ist auf allen API-Stufen verfügbar
-                    joinGroup(address)
-                    multicastGroup = address
+                    // Interface null = Standard-Interface des Systems (wie das veraltete joinGroup(InetAddress)).
+                    val group = InetSocketAddress(address, port)
+                    joinGroup(group, null)
+                    multicastGroup = group
                 }
             } else {
                 // Unicast: auf dem Port lauschen; eine konkrete Adresse bindet nur, wenn sie lokal ist.
@@ -105,10 +106,7 @@ class UdpStreamDataSource(
         val current = socket
         socket = null
         try {
-            multicastGroup?.let { group ->
-                @Suppress("DEPRECATION")
-                (current as? MulticastSocket)?.leaveGroup(group)
-            }
+            multicastGroup?.let { group -> (current as? MulticastSocket)?.leaveGroup(group, null) }
         } catch (_: IOException) {
             // Socket wird ohnehin geschlossen.
         }

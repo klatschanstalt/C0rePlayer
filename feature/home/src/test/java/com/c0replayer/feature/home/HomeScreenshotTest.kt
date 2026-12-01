@@ -1,6 +1,6 @@
 package com.c0replayer.feature.home
 
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.c0replayer.core.data.source.SourceSummary
 import com.c0replayer.core.data.sync.SyncPhase
 import com.c0replayer.core.data.sync.SyncStatus

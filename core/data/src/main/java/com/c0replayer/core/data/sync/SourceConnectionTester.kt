@@ -74,7 +74,7 @@ class SourceConnectionTester @Inject constructor(
                 }
                 http.newCall(request).use { response ->
                     if (!response.isSuccessful) return@use AppResult.Error(HttpStreams.toAppError(HttpStreams.HttpStatusException(response.code)))
-                    val body = response.body ?: return@use AppResult.Error(AppError.Validation(PlaylistPlausibility.NOT_A_PLAYLIST_CODE))
+                    val body = response.body
                     val buf = ByteArray(PlaylistPlausibility.HEAD_BYTES)
                     var n = 0
                     body.byteStream().use { stream ->

@@ -135,7 +135,7 @@ class XmltvParser(
             channelId = channel,
             startMs = start + offsetMs,
             endMs = end + offsetMs,
-            title = title!!.trim(),
+            title = title.trim(),
             subtitle = subtitle,
             description = desc,
             categories = categories,

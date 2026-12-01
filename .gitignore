@@ -45,3 +45,6 @@ __pycache__/
 *.pyc
 gradle-cache-dir.txt
 deps.txt
+
+# Lokale QA-Berichte und heruntergeladene Release-Artefakte (enthalten ggf. sensible Befunde, nie committen)
+.qa/

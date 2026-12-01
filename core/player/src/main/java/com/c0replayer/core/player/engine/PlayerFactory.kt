@@ -67,10 +67,12 @@ class PlayerFactory @Inject constructor(
         val hardwareOnly = slotPlan?.decoder != DecoderPreference.SOFTWARE && settings.decoderMode == DecoderMode.HARDWARE_ONLY
 
         val renderersFactory = object : DefaultRenderersFactory(context) {
-            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
+            // Der dritte Parameter steuert die Wiedergabegeschwindigkeit über das Audio-Ausgabegerät; Media3 1.11
+            // benennt den Builder-Setter in setEnableAudioOutputPlaybackParameters um (gleiche Bedeutung).
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
                 DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
-                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
                     .setAudioProcessors(arrayOf(audioDelay, compressor))
                     .build()
         }

@@ -198,11 +198,11 @@ class SettingsViewModel @Inject constructor(
                     is ConnectionTestInfo.XtreamConnected ->
                         if (info.status.isNullOrBlank()) UiText.of(R.string.settings_msg_test_connected)
                         else UiText.of(R.string.settings_msg_test_connected_status, info.status!!)
-                    is ConnectionTestInfo.PlexLibraries -> UiText.of(R.string.settings_msg_test_plex, info.count)
+                    is ConnectionTestInfo.PlexLibraries -> UiText.Plural(R.plurals.settings_msg_test_plex, info.count)
                     ConnectionTestInfo.LoginSucceeded -> UiText.of(R.string.settings_msg_test_login)
                     is ConnectionTestInfo.StremioAddon ->
-                        if (info.name.isNullOrBlank()) UiText.of(R.string.settings_msg_test_stremio_unnamed, info.catalogs)
-                        else UiText.of(R.string.settings_msg_test_stremio, info.name!!, info.catalogs)
+                        if (info.name.isNullOrBlank()) UiText.Plural(R.plurals.settings_msg_test_stremio_unnamed, info.catalogs)
+                        else UiText.Plural(R.plurals.settings_msg_test_stremio, info.catalogs, listOf(info.name!!, info.catalogs))
                 }
                 is AppResult.Error ->
                     if (result.message == LocalNetworkPolicy.DENIED_MESSAGE || deniedLocalFailure(draft.url.trim(), result.error)) {
@@ -505,8 +505,8 @@ class SettingsViewModel @Inject constructor(
                         UiText.of(if (outcome.rolledBack) R.string.settings_msg_backup_restore_rolled_back else R.string.settings_msg_backup_restore_failed)
                     is RestoreOutcome.Success -> {
                         val summary = outcome.summary
-                        if (summary.failedSyncs > 0) UiText.of(R.string.settings_msg_backup_restored_partial, summary.failedSyncs)
-                        else UiText.of(R.string.settings_msg_backup_restored, summary.sources)
+                        if (summary.failedSyncs > 0) UiText.Plural(R.plurals.settings_msg_backup_restored_partial, summary.failedSyncs)
+                        else UiText.Plural(R.plurals.settings_msg_backup_restored, summary.sources)
                     }
                 }
             } finally {

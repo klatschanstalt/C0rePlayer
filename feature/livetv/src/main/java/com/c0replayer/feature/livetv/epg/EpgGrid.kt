@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -337,6 +338,8 @@ private fun ChannelCell(channel: Channel, modifier: Modifier, onClick: () -> Uni
         modifier
             .padding(C0reTheme.spacing.xxs)
             .c0reFocusIndication(shape = shape, focusedScale = 1f)
+            // Clip: Fokus-/Ripple-Fläche folgt der Zellform (D-Pad auf TV).
+            .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = channel.name }
@@ -402,6 +405,8 @@ private fun ProgramRow(
                     .menuKey { onLongClick(channel, program) }
                     .onFocusChanged { if (it.isFocused) onFocused(program) }
                     .c0reFocusIndication(shape = shape, focusedScale = 1f)
+                    // Clip: Fokus-/Ripple-Fläche und Text bleiben in der abgerundeten Zelle (schmale Zellen).
+                    .clip(shape)
                     .background(container, shape)
                     .then(if (airing) Modifier.border(2.dp, colors.primary, shape) else Modifier.border(0.5.dp, colors.outlineVariant, shape))
                     .combinedClickable(onClick = { onClick(channel, program) }, onLongClick = { onLongClick(channel, program) })

@@ -1,7 +1,7 @@
 package com.c0replayer.mobile.navigation
 
 import android.content.res.Configuration
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
@@ -34,10 +34,11 @@ object NavLayoutPolicy {
 @ReadOnlyComposable
 fun isTelevision(): Boolean = NavLayoutPolicy.isTelevision(LocalConfiguration.current.uiMode)
 
-/** Adaptive Entscheidung über [currentWindowAdaptiveInfo]; reagiert auf Drehen, Falten und Split-Screen. */
+/** Adaptive Entscheidung über [currentWindowAdaptiveInfoV2]; reagiert auf Drehen, Falten und Split-Screen. */
 @Composable
 fun rememberNavLayout(): NavLayout {
-    val sizeClass = currentWindowAdaptiveInfo().windowSizeClass
+    // V2: kennt zusätzlich die Breitenklassen L/XL; die hier genutzten Schwellen (MEDIUM/EXPANDED) bleiben gleich.
+    val sizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
     return NavLayoutPolicy.layoutFor(
         widthAtLeastMedium = sizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND),
         isTelevision = isTelevision(),

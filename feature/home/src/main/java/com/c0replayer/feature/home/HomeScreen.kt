@@ -73,6 +73,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -318,7 +320,7 @@ private fun HomeSections(
     ).indexOfFirst { it.isNotEmpty() }
     InitialFocus(firstFocus, ready = firstSection >= 0)
     fun requesterFor(section: Int): FocusRequester? = if (section == firstSection) firstFocus else null
-    val wide = LocalConfiguration.current.screenWidthDp >= WIDE_DP
+    val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= WIDE_DP.dp
     val posterWidth = if (wide) 152.dp else 128.dp
     var order = 0
     val continueOrder = order++
@@ -505,6 +507,8 @@ private fun ContinueCard(progress: WatchProgress, onClick: () -> Unit, onRemove:
                     if (isMenuKey && event.type == KeyEventType.KeyUp) menuOpen = true
                     isMenuKey
                 }
+                // Clip vor combinedClickable: Fokus-/Ripple-Fläche folgt der Kartenform (sonst eckiges D-Pad-Overlay).
+                .clip(shape)
                 .combinedClickable(interactionSource = cardInteraction, indication = ripple(), onClick = onClick, onLongClick = { menuOpen = true })
                 .semantics(mergeDescendants = true) {
                     customActions = listOf(CustomAccessibilityAction(removeLabel) { onRemove(); true })
@@ -544,7 +548,8 @@ private fun ContinueCard(progress: WatchProgress, onClick: () -> Unit, onRemove:
                         .padding(spacing.s),
                 )
             }
-            Column(Modifier.padding(horizontal = spacing.xxs)) {
+            // Abstand zu den abgerundeten Ecken und zum Fokusrahmen (Karte ist geclippt).
+            Column(Modifier.padding(start = spacing.s, end = spacing.s, bottom = spacing.xs)) {
                 Text(
                     progress.title,
                     maxLines = 1,

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.input.key.KeyEventType
@@ -55,7 +58,7 @@ fun AudioDelaySheet(
     nightMode: Boolean = false,
     onNightModeChange: ((Boolean) -> Unit)? = null,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
     var value by remember { mutableIntStateOf(delayMs) }
 
     fun apply(newValue: Int) {
@@ -118,6 +121,7 @@ fun AudioDelaySheet(
                     Modifier
                         .fillMaxWidth()
                         .c0reFocusIndication(shape = MaterialTheme.shapes.small, focusedScale = 1f)
+                        .clip(MaterialTheme.shapes.small)
                         .toggleable(value = nightMode, role = Role.Switch, onValueChange = onNightModeChange)
                         .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,

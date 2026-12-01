@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -72,7 +75,7 @@ fun PlaybackSheet(
     actions: PlaybackSheetActions,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(playback.sleepTimerEndsAtMs) {
         while (playback.sleepTimerEndsAtMs != null) {
@@ -170,6 +173,7 @@ fun PlaybackSheetContent(
                 Modifier
                     .fillMaxWidth()
                     .c0reFocusIndication(shape = MaterialTheme.shapes.small, focusedScale = 1f)
+                    .clip(MaterialTheme.shapes.small)
                     .toggleable(value = statsVisible, role = Role.Switch, onValueChange = { toggle() })
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

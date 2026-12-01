@@ -118,6 +118,11 @@ android {
 }
 
 dependencies {
+    // Sicherheits-Untergrenze für transitive Abhängigkeiten (Media3 → Guava 33.3.1): GHSA-xxph-c9ww-hj94 /
+    // CVE-2026-102554, behoben in 33.7.2. Constraint statt direkter Abhängigkeit – entfällt, sobald Media3 nachzieht.
+    constraints {
+        implementation(libs.guava) { because("GHSA-xxph-c9ww-hj94: Speicherallokation bei Deserialisierung") }
+    }
     implementation(project(":core:model"))
     implementation(project(":core:common"))
     implementation(project(":core:data"))

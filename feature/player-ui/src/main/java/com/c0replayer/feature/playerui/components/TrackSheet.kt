@@ -23,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -44,6 +46,7 @@ import com.c0replayer.core.designsystem.component.GlassSlider
 import com.c0replayer.core.designsystem.component.GlassSwitch
 import com.c0replayer.core.designsystem.theme.C0reBrand
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -86,11 +89,11 @@ fun TrackSheet(
     onSaveStyle: (SubtitleStyle) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
     var query by rememberSaveable { mutableStateOf(initialQuery) }
     var language by rememberSaveable { mutableStateOf(initialLanguage) }
     var style by remember { mutableStateOf(subtitleStyle) }
-    var tab by rememberSaveable { mutableStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
 
     fun updateStyle(newStyle: SubtitleStyle) {
         style = newStyle

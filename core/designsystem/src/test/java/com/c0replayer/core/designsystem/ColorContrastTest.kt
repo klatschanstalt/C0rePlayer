@@ -2,6 +2,9 @@ package com.c0replayer.core.designsystem
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import com.c0replayer.core.designsystem.component.INDICATOR_ALPHA
+import com.c0replayer.core.designsystem.component.selectedOnIndicator
 import com.c0replayer.core.designsystem.theme.C0reBrand
 import com.c0replayer.core.designsystem.theme.C0reDarkColorScheme
 import com.c0replayer.core.designsystem.theme.C0reLightColorScheme
@@ -161,6 +164,19 @@ class ColorContrastTest {
             textPairs(scheme).mapNotNull { (pair, fg, bg) ->
                 val ratio = contrast(fg, bg)
                 if (ratio < AA_NORMAL_TEXT) "$name $pair = ${"%.2f".format(ratio)}" else null
+            }
+        }
+        assertTrue("Kontrast unter 4.5:1: $failures", failures.isEmpty())
+    }
+
+    /** Ausgewählter Nav-/Tab-Text auf dem Glas-Indikator (primary 22 % über den hellsten/dunkelsten Glasflächen). */
+    @Test
+    fun selectedTextOnSlidingIndicatorMeetsWcagAa() {
+        val failures = schemes.flatMap { (name, s) ->
+            listOf(s.surface, s.surfaceContainerLow, s.surfaceContainerHighest).mapNotNull { glass ->
+                val indicator = s.primary.copy(alpha = INDICATOR_ALPHA).compositeOver(glass)
+                val ratio = contrast(s.selectedOnIndicator(), indicator)
+                if (ratio < AA_NORMAL_TEXT) "$name ${"%.2f".format(ratio)}" else null
             }
         }
         assertTrue("Kontrast unter 4.5:1: $failures", failures.isEmpty())

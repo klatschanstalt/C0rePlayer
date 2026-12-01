@@ -20,8 +20,8 @@ class HttpStreams @Inject constructor(private val client: OkHttpClient) {
         val request = Request.Builder().url(url).apply { userAgent?.let { header("User-Agent", it) } }.build()
         return newCall(request).use { response ->
             if (!response.isSuccessful) throw HttpStatusException(response.code)
-            val body = response.body ?: throw SourceSyncRepository.SyncException(SyncFailureKind.EMPTY_RESPONSE)
-            body.byteStream().use(block)
+            // OkHttp 5: body ist nie null (leere Antworten liefern einen leeren Body, den die Parser melden).
+            response.body.byteStream().use(block)
         }
     }
 

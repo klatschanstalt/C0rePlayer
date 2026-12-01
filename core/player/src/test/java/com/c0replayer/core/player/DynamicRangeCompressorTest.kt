@@ -19,7 +19,7 @@ class DynamicRangeCompressorTest {
     private fun compressor(enabled: Boolean, format: AudioProcessor.AudioFormat = pcm16) = DynamicRangeCompressor().apply {
         this.enabled = enabled
         configure(format)
-        flush()
+        flush(AudioProcessor.StreamMetadata.DEFAULT)
     }
 
     /** Konstanter Pegel (Rechteck mit wechselndem Vorzeichen), damit die Hüllkurve einschwingt. */

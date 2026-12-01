@@ -130,7 +130,7 @@ private fun ImportChips(report: SyncReport) {
     ) {
         if (report.skipped > 0) InfoPill(stringResource(R.string.settings_chip_skipped, report.skipped), accent = false)
         if (report.failed > 0) InfoPill(stringResource(R.string.settings_chip_failed, report.failed), accent = true)
-        if (report.duplicates > 0) InfoPill(stringResource(R.string.settings_chip_duplicates, report.duplicates), accent = false)
+        if (report.duplicates > 0) InfoPill(pluralStringResource(R.plurals.settings_chip_duplicates, report.duplicates, report.duplicates), accent = false)
     }
 }
 

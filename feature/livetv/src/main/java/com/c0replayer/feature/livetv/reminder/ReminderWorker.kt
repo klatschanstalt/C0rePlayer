@@ -72,7 +72,14 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             .setAutoCancel(true)
             .setContentIntent(pending)
             .build()
-        @Suppress("MissingPermission")
+        // Android 13+: ohne POST_NOTIFICATIONS verwirft das System die Benachrichtigung; explizit prüfen statt
+        // die Lint-Warnung zu unterdrücken. Die Erinnerung gilt dann als erledigt (kein Retry-Spam).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return Result.success()
+        }
         NotificationManagerCompat.from(applicationContext).notify(programId.toInt(), notification)
         return Result.success()
     }

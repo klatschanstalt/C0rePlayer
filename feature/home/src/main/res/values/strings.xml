@@ -1,10 +1,8 @@
 <resources>
     <string name="home_nav_label">Home</string>
-    <string name="home_app_title" translatable="false">C0rePlayer</string>
     <string name="home_empty">No content yet. As soon as your sources are synced, live events, favorites and new movies will appear here.</string>
     <string name="home_section_continue_watching">Continue watching</string>
     <string name="home_section_for_you">For you</string>
-    <string name="home_section_live_now">Live now</string>
     <string name="home_section_upcoming">Coming up</string>
     <string name="home_section_favorites">Favorites</string>
     <string name="home_section_new_movies">New movies</string>
@@ -22,7 +20,6 @@
     <string name="home_more_actions">More actions</string>
     <string name="home_empty_title">Nothing here yet</string>
     <string name="home_starts_at">%1$s · %2$s</string>
-    <string name="home_search">Search</string>
     <string name="home_all_playlists">All playlists</string>
     <string name="home_playlists_title">My playlists</string>
     <string name="home_playlist_info">Details for %1$s</string>

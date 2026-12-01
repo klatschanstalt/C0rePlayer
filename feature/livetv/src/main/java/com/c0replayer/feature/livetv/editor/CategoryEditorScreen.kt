@@ -7,7 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -317,7 +318,7 @@ private fun CategoryRow(
     val iconShape = MaterialTheme.shapes.extraLarge
     val moveUpLabel = stringResource(R.string.livetv_editor_move_up)
     val moveDownLabel = stringResource(R.string.livetv_editor_move_down)
-    val compact = LocalConfiguration.current.screenWidthDp < 600
+    val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < 600.dp
     val container = if (dragging) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
     Row(
         modifier = modifier

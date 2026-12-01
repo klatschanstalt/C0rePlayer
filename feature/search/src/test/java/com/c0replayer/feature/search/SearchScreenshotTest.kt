@@ -2,7 +2,7 @@ package com.c0replayer.feature.search
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.c0replayer.core.model.SearchResult
 import com.c0replayer.core.model.SearchResultType
 import com.c0replayer.core.model.SearchResults

@@ -2,8 +2,10 @@ package com.c0replayer.feature.vod
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.paging.PagingData
@@ -14,6 +16,8 @@ import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.VodItem
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,7 +32,10 @@ import org.robolectric.annotation.GraphicsMode
 class VodInteractionTest {
 
     @get:Rule
-    val composeRule = createComposeRule()
+    // Paging (collectAsLazyPagingItems) lädt über den Effekt-Kontext; mit dem v2-Standard (StandardTestDispatcher)
+    // erscheinen die Elemente im Robolectric-Test nicht. Unconfined entspricht dem bisherigen Verhalten.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val composeRule = createComposeRule(ComposeUiTestConfig(effectContext = UnconfinedTestDispatcher()))
 
     private val items = listOf(
         VodItem(id = 5, sourceId = 1, remoteId = "m5", kind = ContentKind.MOVIE, title = "Unique Movie Five", year = 2026),
@@ -61,7 +68,13 @@ class VodInteractionTest {
     fun titleClick_opensDetail() {
         val opened = mutableListOf<Long>()
         show(onOpenItem = { opened += it })
+        // v2-Testregel (StandardTestDispatcher): Paging lädt eingereiht – auf das Element warten statt auf Timing hoffen.
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Unique Movie Six", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("Unique Movie Six", substring = true).assertIsDisplayed().performClick()
+        // v2-Testregel (StandardTestDispatcher): eingereihte Klick-Coroutinen explizit abarbeiten.
+        composeRule.waitForIdle()
         assertThat(opened).containsExactly(6L)
     }
 

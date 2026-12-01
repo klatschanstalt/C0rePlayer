@@ -24,7 +24,6 @@
     <string name="playerui_epg_next">Next: %1$s %2$s</string>
     <string name="playerui_tracks">Audio &amp; subtitles</string>
     <string name="playerui_audio_delay">Audio delay</string>
-    <string name="playerui_aspect_ratio">Aspect ratio: %1$s</string>
     <string name="playerui_pip">Picture-in-picture</string>
     <string name="playerui_multiview">Multi-View</string>
     <string name="playerui_percent">%1$d%%</string>

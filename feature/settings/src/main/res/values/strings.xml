@@ -7,14 +7,10 @@
 
     <!-- Bereiche -->
     <string name="settings_header_sources">Sources</string>
-    <string name="settings_header_auto_sync">Automatic sync</string>
     <string name="settings_header_playback">Playback</string>
-    <string name="settings_header_tv_guide">TV guide</string>
     <string name="settings_header_parental">Parental controls</string>
     <string name="settings_header_services">Services (optional, free)</string>
     <string name="settings_header_appearance">Appearance</string>
-    <string name="settings_header_storage">Storage</string>
-    <string name="settings_header_about">About</string>
 
     <!-- Quellen -->
     <string name="settings_add_source">Add source</string>
@@ -200,16 +196,6 @@
     <string name="settings_section_storage">Storage &amp; cache</string>
     <string name="settings_section_advanced">Advanced</string>
     <string name="settings_section_about">Diagnostics &amp; about</string>
-    <string name="settings_section_appearance_summary">Theme, colors, OLED black, glass effects</string>
-    <string name="settings_section_playback_summary">Picture-in-picture, seeking, audio language, reconnect</string>
-    <string name="settings_section_subtitles_summary">Language, size, background, outline</string>
-    <string name="settings_section_sources_summary">Playlists, servers and categories</string>
-    <string name="settings_section_epg_sync_summary">Background sync, time offset, reminders</string>
-    <string name="settings_section_parental_summary">PIN for locked categories</string>
-    <string name="settings_section_services_summary">OpenSubtitles and Trakt with your own keys</string>
-    <string name="settings_section_storage_summary">Downloads, image cache, EPG data</string>
-    <string name="settings_section_advanced_summary">Expert mode: buffer, decoder, tunneling</string>
-    <string name="settings_section_about_summary">Version, device, crash report</string>
     <string name="settings_no_sources">No sources yet</string>
     <string name="settings_no_sources_summary">C0rePlayer contains no content. Add your own playlist or server.</string>
     <string name="settings_oled_black">OLED black</string>
@@ -249,7 +235,6 @@
     <string name="settings_night_mode_summary">Evens out loudness: quiet dialogue louder, loud scenes softer (not with audio passthrough)</string>
     <!-- Profile -->
     <string name="settings_section_profiles">Profiles</string>
-    <string name="settings_section_profiles_summary">Profiles and kids profile</string>
     <string name="settings_profile_default_name">Default</string>
     <string name="settings_profile_active">Active profile</string>
     <string name="settings_profile_kids_label">Kids profile – hides locked categories</string>
@@ -292,8 +277,14 @@
     <string name="settings_msg_backup_invalid">This is not a valid C0rePlayer backup</string>
     <string name="settings_msg_backup_unsupported">This backup was created by a newer app version</string>
     <string name="settings_msg_backup_read_failed">The file could not be read</string>
-    <string name="settings_msg_backup_restored">Backup restored (%1$d sources)</string>
-    <string name="settings_msg_backup_restored_partial">Backup restored. %1$d sources could not be reloaded; their category and favorite customizations were not applied. Sync them again later.</string>
+    <plurals name="settings_msg_backup_restored">
+        <item quantity="one">Backup restored (%1$d source)</item>
+        <item quantity="other">Backup restored (%1$d sources)</item>
+    </plurals>
+    <plurals name="settings_msg_backup_restored_partial">
+        <item quantity="one">Backup restored. %1$d source could not be reloaded; its category and favorite customizations were not applied. Sync it again later.</item>
+        <item quantity="other">Backup restored. %1$d sources could not be reloaded; their category and favorite customizations were not applied. Sync them again later.</item>
+    </plurals>
 
     <!-- Importbericht -->
     <string name="settings_import_report">Imported %1$d · skipped %2$d · failed %3$d · duplicates %4$d</string>
@@ -323,7 +314,10 @@
     <string name="settings_theme_oled">OLED</string>
     <string name="settings_chip_skipped">%1$d skipped</string>
     <string name="settings_chip_failed">%1$d failed</string>
-    <string name="settings_chip_duplicates">%1$d duplicates</string>
+    <plurals name="settings_chip_duplicates">
+        <item quantity="one">%1$d duplicate</item>
+        <item quantity="other">%1$d duplicates</item>
+    </plurals>
     <string name="settings_group_general">General</string>
     <string name="settings_group_profiles">Profiles &amp; parental controls</string>
     <string name="settings_group_integrations">Integrations</string>
@@ -359,8 +353,17 @@
     <string name="settings_msg_test_m3u">Address accepted - the content is checked during sync.</string>
     <string name="settings_msg_test_connected">Connected</string>
     <string name="settings_msg_test_connected_status">Connected - status: %1$s</string>
-    <string name="settings_msg_test_plex">%1$d libraries found</string>
+    <plurals name="settings_msg_test_plex">
+        <item quantity="one">%1$d library found</item>
+        <item quantity="other">%1$d libraries found</item>
+    </plurals>
     <string name="settings_msg_test_login">Sign-in successful</string>
-    <string name="settings_msg_test_stremio">Add-on: %1$s (%2$d catalogs)</string>
-    <string name="settings_msg_test_stremio_unnamed">Add-on: unnamed (%1$d catalogs)</string>
+    <plurals name="settings_msg_test_stremio">
+        <item quantity="one">Add-on: %1$s (%2$d catalog)</item>
+        <item quantity="other">Add-on: %1$s (%2$d catalogs)</item>
+    </plurals>
+    <plurals name="settings_msg_test_stremio_unnamed">
+        <item quantity="one">Add-on: unnamed (%1$d catalog)</item>
+        <item quantity="other">Add-on: unnamed (%1$d catalogs)</item>
+    </plurals>
 </resources>

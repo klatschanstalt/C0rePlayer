@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -207,6 +208,7 @@ private fun MiniPlayerCard(
                     )
                 }
                 .c0reFocusIndication(shape = shape)
+                .clip(shape)
                 .clickable(role = Role.Button, onClick = onExpand)
                 .semantics { contentDescription = title },
         ) {
@@ -248,6 +250,7 @@ private fun MiniIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector
         modifier = Modifier
             .size(36.dp)
             .c0reFocusIndication(shape = shape, borderWidth = 2.dp)
+            .clip(shape)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

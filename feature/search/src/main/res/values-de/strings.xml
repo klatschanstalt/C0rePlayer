@@ -1,5 +1,4 @@
 <resources>
-    <string name="search_nav_label">Suche</string>
     <string name="search_placeholder">Sender, Sendungen, Filme, Serien …</string>
     <string name="search_clear_input">Eingabe löschen</string>
     <string name="search_failed">Die Suche ist fehlgeschlagen. Bitte versuche es erneut.</string>

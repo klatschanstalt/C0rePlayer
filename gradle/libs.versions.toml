@@ -1,4 +1,5 @@
 [versions]
+guava = "33.7.2-android"
 agp = "9.5.3"
 kotlin = "2.4.21"
 # Nur für das Kompilieren von build-logic (kompatibel mit Gradles eingebettetem Kotlin); zur Laufzeit gilt "kotlin".
@@ -43,6 +44,8 @@ uiautomator = "2.4.1"
 testExtJunit = "1.3.0"
 
 [libraries]
+# Nur als Constraint (transitiv über Media3): Mindestversion wegen GHSA-xxph-c9ww-hj94 / CVE-2026-102554.
+guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
 # AndroidX Core & Lifecycle
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
