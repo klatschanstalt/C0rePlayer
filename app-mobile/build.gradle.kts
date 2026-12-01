@@ -18,6 +18,8 @@ val releaseSigning: Map<String, String>? = listOf(
     "C0RE_KEY_PASSWORD",
 ).associateWith { System.getenv(it).orEmpty() }
     .takeIf { env -> env.values.all { it.isNotBlank() } && file(env.getValue("C0RE_KEYSTORE_FILE")).isFile }
+    // -Pc0re.unsigned=true erzwingt eine unsignierte Release-APK (reproduzierbarer Build, reproducible.yml).
+    ?.takeUnless { providers.gradleProperty("c0re.unsigned").orNull == "true" }
 
 android {
     namespace = "com.c0replayer.mobile"
@@ -37,6 +39,13 @@ android {
         applicationId = "com.c0replayer.mobile"
         versionCode = 12
         versionName = "2.6.0"
+    }
+
+    // Reproduzierbarkeit (F-Droid): Der Google-verschluesselte Abhaengigkeits-Block (DEPENDENCY_INFO) ist nicht
+    // deterministisch und wird von F-Droid abgelehnt; die DSL gilt variantenuebergreifend (auch fuer das Play-AAB).
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     // Verteilungsvarianten (gleiche Paket-ID/Signatur, versionNameSuffix leer):
@@ -88,6 +97,8 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
+            // Keine Git-Metadaten (version-control-info.textproto) im APK: haengt vom Checkout ab.
+            vcsInfo { include = false }
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true

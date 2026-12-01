@@ -141,6 +141,12 @@ cp secrets.properties.example secrets.properties   # optional: eigene API-Keys
 
 ---
 
+## 📦 F-Droid
+
+Die Variante `foss` ist für F-Droid vorbereitet (MIT, GMS-frei, reproduzierbar geprüft in `reproducible.yml`). Metadaten-Vorlage: [`metadata/com.c0replayer.mobile.yml`](metadata/com.c0replayer.mobile.yml); Ablauf, AntiFeatures und Lizenzen: [docs/fdroid/README.md](docs/fdroid/README.md).
+
+---
+
 ## 🔒 Sicherheit
 
 Keine Werbung, kein Tracking; Zugangsdaten verschlüsselt (Android Keystore). Sicherheitsmodell, Meldeweg und Audit-Ergebnis: [SECURITY.md](SECURITY.md).
