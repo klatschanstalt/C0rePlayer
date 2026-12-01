@@ -1,0 +1,4 @@
+• Favoriten pro Profil (DB v5, Migration v4→v5; Backups enthalten Favoriten je Profil, ältere Backups werden dem Standardprofil zugeordnet).
+• Compose-UI-Tests der Kernflows (19 Tests: Home, Live-TV, VOD, Suche, Quellen-Editor, Player).
+• perf.yml kann ein Baseline-Profil auf dem CI-Emulator generieren (generate_profile, Artefakt baseline-prof); erste Generierung erfolgreich (9 361 Regeln), Übernahme ins Repo steht noch aus.
+• Favoriten aus neuen Backups sind für App-Versionen < 2.0.1 nicht…

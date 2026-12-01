@@ -1,0 +1,3 @@
+• Zwei Varianten mit gleicher Paket-ID und Signatur: play (mit Google Cast und FFmpeg-Audiodecodern) und foss (ohne Google-Dienste; FFmpeg nur, wenn aus Quellcode gebaut übergeben). Releases enthalten zusätzlich C0rePlayer-android-foss.apk.
+• CI prüft, dass die foss-Variante keine proprietären Abhängigkeiten (Google Play Services, Firebase, Cast) enthält.
+• FFmpeg-Erweiterung wird aus festem Commit/Tag gebaut; Releases dafür sind unveränderlich und enthalten Build-Infos sowie LGPL-Hinweise…

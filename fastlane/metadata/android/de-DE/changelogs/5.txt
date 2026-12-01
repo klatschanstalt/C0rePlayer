@@ -1,0 +1,3 @@
+• Generiertes Baseline-Profil (9 364 Regeln, CI-Emulator): Kaltstart −5,9 % (Median 692 → 651 ms, Perf-Lauf 46488409793).
+• Abhängigkeiten aktualisiert (Dependabot): xz 1.12, ZXing 3.5.4, UiAutomator 2.4.1, Kotlin-Build-Logic 2.4.21, GitHub-Actions (checkout v7, setup-java v6, upload-artifact v7, setup-gradle 6.4.1, action-gh-release 3.0.4).
+• perf.yml: generiertes Profil wird geprüft (nur ART-Regeln) und als Branch zur Übernahme bereitgestellt.

@@ -24,3 +24,10 @@ Keine offenen Sicherheitsbefunde (Stand v2.0.0, Details in `PROJECT_STATUS_REPOR
 - Keine Zugangsdaten/Tokens in Room, Download-Index, Bild-Cache-Schlüsseln oder Fortschritt; Auflösung zur Laufzeit aus dem verschlüsselten Speicher.
 - Weiterleitungen: HTTPS→HTTP blockiert, sensible Header nur an die ursprüngliche Origin, max. 10 Weiterleitungen – für alle Netzwerkpfade.
 - QR-Transfer im Klartext nur für nachweislich tokenfreie Adressen.
+
+## Release-Integrität (Paket 14, CP-07/CP-08)
+- `release.yml` prüft vor der Veröffentlichung: Tag `v<major>.<minor>.<patch>` == versionName, versionCode > Vorgänger-Release, Paket-ID, Signaturzertifikat (SHA-256 gegen `release/signing-cert.sha256`, solange dort ein Platzhalter steht: gegen das Vorgänger-Release), identisches Zertifikat für play-APK, foss-APK, AAB und Universal-APK.
+- Assets: `SHA256SUMS`, Build-Provenance (`actions/attest-build-provenance`, SHA-gepinnt), separate R8-Mappings, SBOM-Mindestersatz (aufgelöste Laufzeit-Abhängigkeiten, Text).
+- Schreibrechte nur im Job `publish`; Actions dort auf Commit-SHA gepinnt. Build und Tests laufen ohne Schreibrechte.
+- 16-KB-Seiten: `scripts/check-16kb.sh` (CI und Release). Release-Gate: Emulator-Smoke und Upgrade-Test (`release-gate.yml`).
+- Datenschutzerklärung und Play-Unterlagen: `docs/`.

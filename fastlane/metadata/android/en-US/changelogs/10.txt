@@ -1,0 +1,5 @@
+• Credentials and tokens are no longer stored in saved stream, image or download URLs
+• Unified redirect protection (HTTPS to HTTP blocked)
+• M3U refresh no longer empties the library on error pages
+• Backup restore with rollback point
+• Offline downloads are fetched again once after the update

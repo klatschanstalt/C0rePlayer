@@ -56,6 +56,10 @@ jobs:
       - name: Abhängigkeits-Prüfung foss
         run: bash scripts/check-foss-deps.sh
 
+      # 16-KB-Seiten (Google Play): arm64-v8a/x86_64 Pflicht, armeabi-v7a/x86 nur Warnung.
+      - name: 16-KB-Seitenprüfung (Debug-APKs)
+        run: bash scripts/check-16kb.sh app-mobile/build/outputs/apk/play/debug/*.apk app-mobile/build/outputs/apk/foss/debug/*.apk
+
       # Designsystem-Galerie (LIGHT/DARK/OLED) als PNGs aufnehmen; reiner Render-Lauf ohne Vergleich.
       # Alle Module mit Roborazzi-Plugin (Designsystem, Feature-Screens, App-Shell).
       - name: Design-Screenshots (Roborazzi)

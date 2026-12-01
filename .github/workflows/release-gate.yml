@@ -1,0 +1,88 @@
+name: Release-Gate
+
+# CP-07: signierte playRelease-APK auf API-34-x86_64-Emulator: Start ohne Absturz, Upgrade vom Vorgänger-Release
+# (Datenbank-Migration), UI-Smoke. Aufgerufen von release.yml; manuell mit der run_id eines release.yml-Laufs.
+on:
+  workflow_call:
+    inputs:
+      run_id:
+        description: 'Lauf-ID von release.yml (Artefakt release-dist)'
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Lauf-ID von release.yml (Artefakt release-dist)'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: release-dist
+          path: release-dist
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      # Vorgänger gezielt (kein latest, keine Pre-Releases/ffmpeg-Tags); ohne Vorgänger entfällt nur der Upgrade-Teil.
+      - name: Vorgänger-Release laden
+        run: |
+          TAG=-
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then TAG="$GITHUB_REF_NAME"; fi
+          PREV_TAG=$(bash scripts/previous-release.sh "$TAG")
+          mkdir -p previous
+          if [ -n "$PREV_TAG" ]; then
+            echo "Vorgänger: $PREV_TAG"
+            gh release download "$PREV_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'C0rePlayer-android.apk' --dir previous
+          else
+            echo "Kein Vorgänger-Release: nur Frischinstallation wird getestet."
+          fi
+
+      - name: KVM aktivieren
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emulator-Smoke (Versuch 1)
+        id: try1
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash scripts/release-gate-emulator.sh release-dist/C0rePlayer-android.apk previous/C0rePlayer-android.apk gate-results
+
+      # Retry 1x bei instabilem Emulator; schlägt auch der zweite Versuch fehl, scheitert der Job.
+      - name: Emulator-Smoke (Versuch 2)
+        id: try2
+        if: steps.try1.outcome == 'failure'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash scripts/release-gate-emulator.sh release-dist/C0rePlayer-android.apk previous/C0rePlayer-android.apk gate-results
+
+      - name: Upload Ergebnis und logcat
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-gate-results
+          path: gate-results/*
+          retention-days: 14
+          if-no-files-found: warn

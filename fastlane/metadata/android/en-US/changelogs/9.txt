@@ -1,0 +1,3 @@
+• Full support for Android 17 (targetSdk 37)
+• Local network permission is requested with a short explanation before the first access to home-network servers and streams
+• Status and grant under Settings > Sources

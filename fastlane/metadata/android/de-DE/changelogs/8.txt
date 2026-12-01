@@ -1,0 +1,4 @@
+• In-App-Miniplayer: Beim Verlassen des Players läuft der Stream mit Bild in einem schwebenden, verschiebbaren Glas-Fenster weiter (Play/Pause, Schließen, Tippen = Vollbild ohne Neuladen).
+• Navigation: Start, Live-TV, Filme, Serien, Einstellungen; Filme und Serien getrennt, Suche als Suchleiste/Lupe oben (mit Zurück).
+• Profilwechsel direkt in Start, Live-TV, Filme und Serien (Avatar oben, PIN beim Verlassen des Kinderprofils).
+• Startseite nach Nutzervorlage: Playlist-Umschalter, Suchleiste…
