@@ -103,7 +103,7 @@ jobs:
       - name: Testübersicht
         if: always()
         run: |
-          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import glob, xml.etree.ElementTree as E
           t = f = s = 0; skipped = []
           for p in glob.glob('**/build/test-results/**/TEST-*.xml', recursive=True):
