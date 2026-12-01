@@ -133,10 +133,11 @@ data class SyncWarning(
     val failure: SyncFailureKind? = null,
     val detail: String? = null,
 ) {
+    /** String- bzw. (bei [pluralQuantity] != null) Plurals-Ressource. */
     fun messageRes(): Int = when (code) {
         SyncWarningCode.PLAYLIST_NO_HEADER -> R.string.sync_warning_no_header
-        SyncWarningCode.UNSANITIZED_ENTRIES -> R.string.sync_warning_unsanitized
-        SyncWarningCode.SKIPPED_ENTRIES -> R.string.sync_warning_skipped
+        SyncWarningCode.UNSANITIZED_ENTRIES -> R.plurals.sync_warning_unsanitized
+        SyncWarningCode.SKIPPED_ENTRIES -> R.plurals.sync_warning_skipped
         SyncWarningCode.AREA_FAILED -> R.string.sync_warning_area_failed
         SyncWarningCode.EMPTY_RESPONSE_KEPT -> R.string.sync_warning_empty_kept
         SyncWarningCode.ADDON_NO_CATALOGS -> R.string.sync_warning_addon_no_catalogs
@@ -151,6 +152,12 @@ data class SyncWarning(
         SyncWarningCode.AREA_FAILED -> arrayOf(areaLabel.orEmpty(), failureLabel.orEmpty())
         SyncWarningCode.EPG_FAILED -> arrayOf(failureLabel.orEmpty())
         else -> emptyArray()
+    }
+
+    /** Mengenangabe fuer `plurals`-Ressourcen (nur bei Codes mit Zaehler), sonst `null` (dann `string`-Ressource). */
+    fun pluralQuantity(): Int? = when (code) {
+        SyncWarningCode.UNSANITIZED_ENTRIES, SyncWarningCode.SKIPPED_ENTRIES -> count
+        else -> null
     }
 
     /** Ressource des Bereichsnamens (nur bei [area] != null). */

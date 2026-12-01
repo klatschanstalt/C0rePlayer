@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -142,7 +141,7 @@ fun SourceEditorDialog(
                             { draft = draft.copy(secret = it) },
                             label = stringResource(if (draft.type == SourceType.PLEX) R.string.settings_source_plex_token else R.string.settings_source_password),
                             placeholder = if (initial.id != 0L) stringResource(R.string.settings_source_keep_unchanged) else null,
-                            visualTransformation = PasswordVisualTransformation(),
+                            secure = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             modifier = fieldModifier,
                         )

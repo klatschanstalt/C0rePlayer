@@ -4,7 +4,6 @@
 Prüft je Preview (JSON-Komponentenbaum + PNG):
   * TEXT_CLIPPED_X  – Text ragt horizontal aus dem Bild (abgeschnitten).
   * TEXT_OVERLAP    – zwei Texte überlappen sich (ohne Vorfahr-/Nachfahr-Beziehung).
-  * TOUCH_TARGET    – äußerstes klickbares Element kleiner als 40 dp sichtbar (Hinweis).
   * LOW_CONTRAST    – Kontrast Text/Hintergrund im PNG unter WCAG 4,5:1 (große Schrift 3:1); Heuristik über
                       Hintergrund-Modus und 99.-Perzentil-Vordergrund der Textfläche, daher nur Hinweis.
 
@@ -32,8 +31,6 @@ OFFSET_CONTAINERS = {"EpgGrid"}
 
 CONTRAST_TOLERANCE = 0.2
 
-INTERACTIVE_ROLES = {"Button", "Checkbox", "Switch", "RadioButton", "Tab", "DropdownList", "Carousel"}
-
 
 def walk(node, ancestors=(), clip=None, offset=False):
     """Liefert (Knoten, Vorfahren-IDs, sichtbarer Ausschnitt). Der Ausschnitt ist der Schnitt aller Vorfahren mit
@@ -47,14 +44,6 @@ def walk(node, ancestors=(), clip=None, offset=False):
         child_clip = intersect(clip, b) if clip else dict(b)
     for child in node.get("children", []) or []:
         yield from walk(child, ancestors + (id(node),), child_clip, offset)
-
-
-def padding_px(mods, dp):
-    """Padding-Modifier („start=20.0.dp, top=12.0.dp …“): Die Bounds im Baum sind bereits um das Padding verkleinert."""
-    import re
-    vals = dict(re.findall(r"(\w+)=(-?[\d.]+)\.dp", mods.get("padding", "")))
-    f = lambda *keys: next((float(vals[k]) for k in keys if k in vals), 0.0) * dp
-    return f("start", "horizontal", "all"), f("top", "vertical", "all"), f("end", "horizontal", "all"), f("bottom", "vertical", "all")
 
 
 def area(b):
@@ -102,8 +91,7 @@ def lint_preview(json_path: Path):
     width, height = data["width"], data["height"]
     dp = data.get("densityDpi", 160) / 160
     roots = data.get("components", [])
-    texts, clickables, findings = [], {}, []
-    clickable_ids = set()
+    texts, findings = [], []
     for root in roots:
         for node, anc, clip, offset in walk(root):
             b = node.get("bounds")
@@ -114,13 +102,6 @@ def lint_preview(json_path: Path):
                 visible = intersect(clip, b) if clip else dict(b)
                 if area(visible) > 0:  # vollständig weggeclippt/weggescrollt: nicht sichtbar, kein Befund
                     texts.append((node, anc, visible, clip, offset))
-            interactive = sem.get("role") in INTERACTIVE_ROLES or "OnClick" in str(sem.get("actions", ""))
-            if "clickable" in (node.get("modifiers") or {}) or interactive:
-                clickable_ids.add(id(node))
-                # Nur das äußerste klickbare Element zählt (Inhalts-Rows in Buttons sind kein eigenes Ziel).
-                if not clickable_ids.intersection(anc):
-                    key = (b["left"], b["top"], b["right"], b["bottom"])
-                    clickables.setdefault(key, node)
 
     for node, _, _, clip, _ in texts:
         b = node["bounds"]
@@ -137,14 +118,9 @@ def lint_preview(json_path: Path):
             if area(inter) / small > 0.15 and inter["top"] < height:
                 findings.append(("TEXT_OVERLAP", f'{a["semantics"]["text"]} ↔ {c["semantics"]["text"]}', inter))
 
-    # 40 dp: kleinste sichtbare Material-3-Bedienelemente; 48-dp-Touchfläche ergänzt M3 außerhalb der Bounds.
-    min_px = 40 * dp - 1
-    for b, node in clickables.items():
-        ps, pt, pe, pb = padding_px(node.get("modifiers") or {}, dp)
-        w, h = b[2] - b[0] + ps + pe, b[3] - b[1] + pt + pb
-        if 0 < b[1] < height and (w < min_px or h < min_px):
-            label = (node.get("semantics") or {}).get("text") or node.get("name")
-            findings.append(("TOUCH_TARGET", f"{label} ({w / dp:.0f}×{h / dp:.0f} dp)", dict(zip(("left", "top", "right", "bottom"), b))))
+    # Touch-Ziele werden hier bewusst NICHT geprüft: Der Komponentenbaum der Android CLI liefert innere Bounds
+    # (nach Padding, ohne äußere Layout-Modifier wie minimumInteractiveComponentSize) – das ergäbe Fehlalarme.
+    # Touch-Ziele sichern Compose-Tests mit assertTouch*IsEqualTo (z. B. core/designsystem TouchTargetTest).
 
     png = json_path.with_suffix(".png")
     if Image is not None and png.exists():

@@ -68,6 +68,8 @@ class SearchInteractionTest {
         val queries = mutableListOf<String>()
         show(SearchUiState(), onQueryChange = { queries += it })
         composeRule.onNodeWithText(string(R.string.search_placeholder)).performTextInput("abc")
+        // GlassTextField meldet Eingaben über TextFieldState/snapshotFlow; v2-Testregel arbeitet das eingereiht ab.
+        composeRule.waitForIdle()
         assertThat(queries.last()).isEqualTo("abc")
     }
 

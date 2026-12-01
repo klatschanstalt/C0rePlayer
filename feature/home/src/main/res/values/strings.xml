@@ -49,7 +49,23 @@
     <string name="home_sync_step_content">Fetch channels, movies and series</string>
     <string name="home_sync_step_epg">Load EPG</string>
     <string name="home_sync_step_save">Save</string>
-    <string name="home_sync_report">%1$d channels, %2$d movies, %3$d series, %4$d programs imported.</string>
+    <string name="home_sync_report">%1$s, %2$s, %3$s, %4$s imported.</string>
+    <plurals name="home_count_channels">
+        <item quantity="one">%d channel</item>
+        <item quantity="other">%d channels</item>
+    </plurals>
+    <plurals name="home_count_movies">
+        <item quantity="one">%d movie</item>
+        <item quantity="other">%d movies</item>
+    </plurals>
+    <plurals name="home_count_series">
+        <item quantity="one">%d series</item>
+        <item quantity="other">%d series</item>
+    </plurals>
+    <plurals name="home_count_programs">
+        <item quantity="one">%d programme</item>
+        <item quantity="other">%d programmes</item>
+    </plurals>
     <string name="home_sync_failed">Synchronization failed: %1$s</string>
     <string name="home_done">Done</string>
 </resources>

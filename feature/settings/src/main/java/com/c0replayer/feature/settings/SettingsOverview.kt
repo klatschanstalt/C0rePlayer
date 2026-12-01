@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -253,7 +254,13 @@ internal fun SourceDetailPage(
                     GlassInfoRow(
                         C0reIcons.LiveTv,
                         stringResource(R.string.settings_source_stats),
-                        stringResource(R.string.settings_source_stats_value, r.channels, r.movies, r.series, r.programs),
+                        stringResource(
+                            R.string.settings_source_stats_value,
+                            pluralStringResource(R.plurals.settings_count_channels, r.channels, r.channels),
+                            pluralStringResource(R.plurals.settings_count_movies, r.movies, r.movies),
+                            pluralStringResource(R.plurals.settings_count_series, r.series, r.series),
+                            pluralStringResource(R.plurals.settings_count_programs, r.programs, r.programs),
+                        ),
                     )
                 }
             }

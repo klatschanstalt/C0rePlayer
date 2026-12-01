@@ -14,12 +14,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.c0replayer.core.designsystem.component.GlassDialog
 import com.c0replayer.core.designsystem.component.GlassIconButton
@@ -159,7 +159,7 @@ internal fun BackupPasswordDialog(
                 value = password,
                 onValueChange = { password = it },
                 label = stringResource(R.string.settings_backup_password),
-                visualTransformation = PasswordVisualTransformation(),
+                secure = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             )
             if (confirmRepeat) {
@@ -167,7 +167,7 @@ internal fun BackupPasswordDialog(
                     value = repeat,
                     onValueChange = { repeat = it },
                     label = stringResource(R.string.settings_backup_password_repeat),
-                    visualTransformation = PasswordVisualTransformation(),
+                    secure = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 )
             }
@@ -180,7 +180,13 @@ internal fun BackupRestoreDialog(summary: com.c0replayer.core.data.backup.Backup
     GlassDialog(
         onDismiss = onDismiss,
         title = stringResource(R.string.settings_backup_restore_title),
-        text = stringResource(R.string.settings_backup_restore_message, summary.sources, summary.profiles, summary.categories, summary.favorites),
+        text = stringResource(
+            R.string.settings_backup_restore_message,
+            pluralStringResource(R.plurals.settings_count_sources, summary.sources, summary.sources),
+            pluralStringResource(R.plurals.settings_count_profiles, summary.profiles, summary.profiles),
+            pluralStringResource(R.plurals.settings_count_category_customizations, summary.categories, summary.categories),
+            pluralStringResource(R.plurals.settings_count_favorites, summary.favorites, summary.favorites),
+        ),
         confirm = { DialogConfirmButton(stringResource(R.string.settings_backup_restore_confirm), onConfirm) },
         dismiss = { DialogDismissButton(onClick = onDismiss) },
     ) {

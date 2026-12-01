@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.c0replayer.core.designsystem.R
 import com.c0replayer.core.designsystem.icons.C0reIcons
@@ -159,7 +158,7 @@ fun ProfilePinDialog(issue: ProfilePinIssue, onSubmit: (String) -> Unit, onDismi
             value = pin,
             onValueChange = { pin = ProfileSwitcherLogic.sanitizePin(it) },
             label = stringResource(R.string.c0re_profile_pin_label),
-            visualTransformation = PasswordVisualTransformation(),
+            secure = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
             modifier = Modifier.fillMaxWidth(),
         )

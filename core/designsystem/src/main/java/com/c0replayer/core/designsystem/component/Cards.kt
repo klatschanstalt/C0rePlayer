@@ -242,7 +242,12 @@ fun SectionHeader(
         )
         if (onAction != null) {
             TextButton(onClick = onAction) {
-                Text(text = actionLabel ?: stringResource(R.string.c0re_show_all), style = MaterialTheme.typography.labelLarge)
+                // Liegt oft über dem Ambient-Verlauf: abgedunkelte Akzentfarbe hält WCAG AA (reines primary ~3,6:1).
+                Text(
+                    text = actionLabel ?: stringResource(R.string.c0re_show_all),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.selectedOnIndicator(),
+                )
             }
         }
     }

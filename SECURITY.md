@@ -36,4 +36,4 @@ Keine offenen Sicherheitsbefunde (Stand v2.0.0, Details in `PROJECT_STATUS_REPOR
 - `scripts/security-scan.sh`: SBOM aus den **tatsächlich aufgelösten** Gradle-Runtime-Graphen (foss/play Release, transitiv, SHA-256 je Artefakt) plus native `.so` des Release-APK; CycloneDX 1.6 und SPDX 2.3 (Syft). CVEs per Grype (vorhandene DB, kein Auto-Update), optional Trivy-Gegenprüfung, Secrets per gitleaks (`.gitleaks.toml`, Historie + Arbeitsverzeichnis). Berichte nur lokal in `.qa/security/`.
 - In CI: `qa.yml` (R8-Konfigurationsanalyse, SBOM-Artefakt).
 - Grenzen: Native Bibliotheken (FFmpeg-JNI, AndroidX-.so) sind nur mit Hash inventarisiert, nicht CVE-geprüft; FFmpeg-Stand siehe `app-mobile/libs/media3-decoder-ffmpeg.tag`. Null Treffer bedeuten nur „keine bekannte CVE in den Datenbanken zum Prüfzeitpunkt“.
-- Transitive Untergrenzen per Gradle-Constraint (aktuell Guava ≥ 33.7.2-android wegen GHSA-xxph-c9ww-hj94).
+- Transitive Untergrenzen per Gradle-Constraint (aktuell Guava ≥ 33.8.0-android wegen GHSA-xxph-c9ww-hj94, behoben ab 33.7.2).

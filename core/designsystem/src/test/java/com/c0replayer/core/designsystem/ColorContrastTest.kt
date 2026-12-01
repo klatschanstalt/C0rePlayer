@@ -182,6 +182,18 @@ class ColorContrastTest {
         assertTrue("Kontrast unter 4.5:1: $failures", failures.isEmpty())
     }
 
+    /** „Alle anzeigen“ über dem stärksten Ambient-Fleck (hell: Azure 35 %, Sky 44 %; dunkel: Royal 30 %). */
+    @Test
+    fun accentTextOnAmbientBackgroundMeetsWcagAa() {
+        val light = listOf(C0reBrand.Azure.copy(alpha = 0.44f * 0.8f), C0reBrand.Sky.copy(alpha = 0.44f))
+            .map { it.compositeOver(C0reLightColorScheme.background) }
+        val dark = listOf(C0reBrand.Royal.copy(alpha = 0.30f), C0reBrand.DeepBlue.copy(alpha = 0.30f * 0.8f))
+            .map { it.compositeOver(C0reDarkColorScheme.background) }
+        val failures = light.map { "LIGHT" to contrast(C0reLightColorScheme.selectedOnIndicator(), it) } +
+            dark.map { "DARK" to contrast(C0reDarkColorScheme.selectedOnIndicator(), it) }
+        assertTrue("Kontrast unter 4.5:1: $failures", failures.all { it.second >= AA_NORMAL_TEXT })
+    }
+
     @Test
     fun outlineMeetsNonTextContrast() {
         schemes.forEach { (name, s) ->

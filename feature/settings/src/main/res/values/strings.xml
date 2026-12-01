@@ -268,7 +268,23 @@
     <string name="settings_backup_import_title">Open backup</string>
     <string name="settings_backup_import_hint">Enter the password that was used when the backup was created.</string>
     <string name="settings_backup_restore_title">Replace existing data?</string>
-    <string name="settings_backup_restore_message">The backup contains %1$d sources, %2$d profiles, %3$d category customizations and %4$d favorites. Existing sources, profiles and settings will be replaced and the sources reloaded.</string>
+    <string name="settings_backup_restore_message">The backup contains %1$s, %2$s, %3$s and %4$s. Existing sources, profiles and settings will be replaced and the sources reloaded.</string>
+    <plurals name="settings_count_sources">
+        <item quantity="one">%d source</item>
+        <item quantity="other">%d sources</item>
+    </plurals>
+    <plurals name="settings_count_profiles">
+        <item quantity="one">%d profile</item>
+        <item quantity="other">%d profiles</item>
+    </plurals>
+    <plurals name="settings_count_category_customizations">
+        <item quantity="one">%d category customization</item>
+        <item quantity="other">%d category customizations</item>
+    </plurals>
+    <plurals name="settings_count_favorites">
+        <item quantity="one">%d favorite</item>
+        <item quantity="other">%d favorites</item>
+    </plurals>
     <string name="settings_backup_restore_confirm">Replace</string>
     <string name="settings_backup_busy">Working…</string>
     <string name="settings_msg_backup_exported">Backup saved</string>
@@ -312,8 +328,14 @@
     <string name="settings_qr_no_camera">This device has no camera.</string>
     <string name="settings_source_cleartext_warning">Warning: this address uses http:// - the connection is unencrypted and credentials or tokens are sent in plain text. Use https:// if the server supports it.</string>
     <string name="settings_theme_oled">OLED</string>
-    <string name="settings_chip_skipped">%1$d skipped</string>
-    <string name="settings_chip_failed">%1$d failed</string>
+    <plurals name="settings_chip_skipped">
+        <item quantity="one">%1$d skipped</item>
+        <item quantity="other">%1$d skipped</item>
+    </plurals>
+    <plurals name="settings_chip_failed">
+        <item quantity="one">%1$d failed</item>
+        <item quantity="other">%1$d failed</item>
+    </plurals>
     <plurals name="settings_chip_duplicates">
         <item quantity="one">%1$d duplicate</item>
         <item quantity="other">%1$d duplicates</item>
@@ -342,7 +364,7 @@
     <string name="settings_changelog_v201_body">Favorites per profile (included in backups) and UI tests for the core flows.</string>
     <string name="settings_source_details">Details</string>
     <string name="settings_source_stats">Last import</string>
-    <string name="settings_source_stats_value">%1$d channels · %2$d movies · %3$d series · %4$d programs</string>
+    <string name="settings_source_stats_value">%1$s · %2$s · %3$s · %4$s</string>
     <string name="settings_source_sync_progress">Synchronization</string>
     <string name="settings_source_sync_failed">Synchronization failed.</string>
     <string name="settings_qr_plain_blocked">This source URL may contain secrets in its path. Only the encrypted variant (with credentials and one-time code) is available.</string>

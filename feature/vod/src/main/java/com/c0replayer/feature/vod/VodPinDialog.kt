@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.c0replayer.core.common.time.LocalizedTimeFormat
 import com.c0replayer.core.datastore.PinCheck
 import java.time.format.FormatStyle
@@ -46,7 +45,7 @@ internal fun VodPinDialog(lastResult: PinCheck?, onSubmit: (String) -> Unit, onD
             onValueChange = { value -> pin = value.filter(Char::isDigit).take(8) },
             label = stringResource(R.string.vod_pin_label),
             singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
+            secure = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
             isError = lastResult is PinCheck.Wrong || lastResult is PinCheck.LockedOut,
             supportingText = supporting,

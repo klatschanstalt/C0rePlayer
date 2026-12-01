@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -206,6 +207,9 @@ fun GlassChip(
     val contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface
     Row(
         modifier = modifier
+            // Sichtbar 36 dp, Touch-Fläche 48 dp (Android-Richtlinie): reserviert den Platz, Compose erweitert den
+            // Treffbereich des selectable-Elements in diese Fläche.
+            .minimumInteractiveComponentSize()
             .defaultMinSize(minHeight = 36.dp)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .pressScale(interaction)

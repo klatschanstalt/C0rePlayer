@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
@@ -200,7 +201,13 @@ internal fun SyncSheetContent(sourceId: Long, status: SyncStatus, onDone: () -> 
                 status is SyncStatus.Finished && status.sourceId == sourceId -> {
                     val r = status.report
                     Text(
-                        stringResource(R.string.home_sync_report, r.channels, r.movies, r.series, r.programs),
+                        stringResource(
+                            R.string.home_sync_report,
+                            pluralStringResource(R.plurals.home_count_channels, r.channels, r.channels),
+                            pluralStringResource(R.plurals.home_count_movies, r.movies, r.movies),
+                            pluralStringResource(R.plurals.home_count_series, r.series, r.series),
+                            pluralStringResource(R.plurals.home_count_programs, r.programs, r.programs),
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
