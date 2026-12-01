@@ -4,14 +4,13 @@ import android.content.Context
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
-import androidx.glance.appwidget.updateAll
 import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.database.dao.WatchProgressDao
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.ProfileFilter
+import com.c0replayer.core.model.WidgetUpdater
 import com.c0replayer.mobile.R
-import com.c0replayer.mobile.widget.FavoritesWidget
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -26,7 +25,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Hält dynamische Shortcuts (zuletzt gesehene Live-Kanäle des aktiven Profils, max. 3) und das Favoriten-Widget
- * aktuell. Läuft nur, solange die Activity sichtbar ist; es werden ausschließlich lokale Daten verwendet.
+ * aktuell. Läuft nur, solange die Activity sichtbar ist; das Widget wird zusätzlich datengetrieben über [WidgetUpdater]
+ * (Datenschicht, Sync-Worker) aktualisiert und ist so nicht auf die UI angewiesen. Nur lokale Daten.
  */
 @Singleton
 class LauncherIntegration @Inject constructor(
@@ -34,6 +34,7 @@ class LauncherIntegration @Inject constructor(
     private val liveRepository: LiveRepository,
     private val profileRepository: ProfileRepository,
     private val progressDao: WatchProgressDao,
+    private val widgetUpdater: WidgetUpdater,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start(scope: CoroutineScope) {
@@ -59,10 +60,10 @@ class LauncherIntegration @Inject constructor(
                 .collect { publish(it) }
         }
         scope.launch {
-            // Widget neu zeichnen, wenn Favoriten, Kategoriesperren oder Profil wechseln.
+            // Zusätzlich zu den Aufrufen der Datenschicht (Toggle, Sync-Worker): fängt u. a. Backup-Wiederherstellung ab.
             combine(liveRepository.favorites(), liveRepository.lockedCategoryIds(), profileRepository.activeProfile) { f, l, p -> Triple(f.map { it.id to it.name }, l, p.id) }
                 .distinctUntilChanged()
-                .collect { runCatching { FavoritesWidget().updateAll(context) } }
+                .collect { widgetUpdater.favoritesChanged() }
         }
     }
 

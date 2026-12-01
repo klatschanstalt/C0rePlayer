@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fasst einen Perfetto-Trace aus scripts/device-journeys.sh zusammen (Triage nach .claude/skills/android-profiler):
+"""Fasst einen Perfetto-Trace aus scripts/device-journeys.sh zusammen:
 Datenverlust, App-Starts, Main-Thread-Zustände und die teuersten Main-Thread-Slices der App.
 
 Nutzung (CI, benötigt `pip install perfetto`): trace_summary.py <trace.pftrace> >> journey.md

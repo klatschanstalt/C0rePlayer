@@ -25,7 +25,7 @@ import com.c0replayer.core.designsystem.component.SectionHeader
 import com.c0replayer.core.designsystem.icons.C0reIcons
 import com.c0replayer.core.designsystem.theme.C0reTheme
 
-// Deterministische Beispieldaten ohne echte Sender, Logos oder URLs (BYOC, CLAUDE.md §1).
+// Deterministische Beispieldaten ohne echte Sender, Logos oder URLs (BYOC).
 private val navItems = listOf(
     GlassNavItem(label = "Home", icon = C0reIcons.Home),
     GlassNavItem(label = "Live TV", icon = C0reIcons.LiveTv),

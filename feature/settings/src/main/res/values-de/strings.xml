@@ -368,4 +368,7 @@
         <item quantity="one">Addon: unbenannt (%1$d Katalog)</item>
         <item quantity="other">Addon: unbenannt (%1$d Kataloge)</item>
     </plurals>
+    <string name="settings_privacy_title">Datenschutz</string>
+    <string name="settings_privacy_policy">Datenschutzerklärung</string>
+    <string name="settings_privacy_policy_summary">Öffnet c0re.pw im Browser</string>
 </resources>

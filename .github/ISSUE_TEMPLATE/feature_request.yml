@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest an idea or improvement
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        C0rePlayer is free, ad-free and BYOC (no content included). It has no paywall, no VPN client and no DVR server, so requests in those areas cannot be accepted.
+        **Never post playlist URLs, server addresses or credentials.**
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and what is in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered (optional)
+  - type: dropdown
+    id: device
+    attributes:
+      label: Mainly relevant for
+      multiple: true
+      options:
+        - Phone
+        - Tablet / foldable
+        - Android TV

@@ -1,40 +1,64 @@
-# Sicherheit – C0rePlayer
+# Security Policy
 
-## Sicherheitslücken melden
-Bitte **keine öffentlichen Issues** für Sicherheitslücken. Nutze die private Meldung über GitHub („Security“ → „Report a vulnerability“) im Repository `klatschanstalt/C0rePlayer`. Wir bestätigen den Eingang so schnell wie möglich.
+## Reporting a vulnerability
 
-## Unterstützte Versionen
-Sicherheitskorrekturen erhält jeweils das neueste Release auf der [Releases-Seite](https://github.com/klatschanstalt/C0rePlayer/releases).
+Please **do not open public issues** for security problems. Report them privately through GitHub Security Advisories:
+[Report a vulnerability](https://github.com/klatschanstalt/C0rePlayer/security/advisories/new).
 
-## Sicherheitsmodell (Kurzfassung)
-- **Keine Inhalte, kein Tracking:** Die App enthält keine Werbung, keine Analyse-/Telemetrie-SDKs und überträgt keine personenbezogenen Daten an eigene Server. Netzwerkverbindungen entstehen nur zu vom Nutzer eingetragenen Quellen und optional zu Trakt/OpenSubtitles mit eigenen Schlüsseln.
-- **Zugangsdaten:** lokal mit AES-256-GCM verschlüsselt; Schlüssel im Android Keystore (nicht exportierbar). Kindersicherungs-PIN als PBKDF2-SHA256-Hash mit Salt.
-- **Protokolle/Absturzberichte:** URLs, Xtream-Pfade, Query-Parameter mit Zugangsdaten und Auth-Header werden geschwärzt. Absturzberichte verlassen das Gerät nur, wenn der Nutzer sie selbst teilt.
-- **Klartext-HTTP:** viele IPTV-Quellen bieten nur HTTP an; ein HTTPS-Zwang würde die Kernfunktion brechen. Daher `network_security_config.xml` mit `cleartextTrafficPermitted="true"`, aber nur System-CAs als Vertrauensanker (User-CAs nur in Debug-Builds). Beim Anlegen/Bearbeiten einer `http://`-Quelle zeigt die App einen Warnhinweis. HTTPS→HTTP-Redirects werden bei API-Aufrufen abgebrochen (nicht bei Streams).
-- **Netzwerk-Limits:** API-Aufrufe haben ein `callTimeout` von 180 s (abgeleiteter Client); Streaming-Datenquellen (Media3) nutzen den Basis-Client ohne Gesamt-Timeout. Entpackte gzip/xz-Playlists/EPG sind auf 2 GiB begrenzt, der XZ-Decoder auf 256 MiB Speicher.
-- **CI-Lieferkette:** Standard ist `contents: read`. Schreibrechte haben nur Jobs/Workflows, die schreiben müssen: Job `publish` in `release.yml`, Job `build` in `ffmpeg-extension.yml`, Job `profile-pr` in `perf.yml` sowie `readme-assets.yml` (Workflow-Ebene; committet README-Bilder). Alle `uses:`-Verweise auf Drittanbieter-Actions sind auf Commit-SHAs gepinnt (Kommentar mit Version; der lokale Verweis auf `release-gate.yml` ausgenommen); Dependabot aktualisiert Actions und Gradle wöchentlich.
-- **FFmpeg-Erweiterung:** Die SHA-256 der vorgebauten AAR steht in `app-mobile/libs/media3-decoder-ffmpeg.sha256` und wird von `scripts/fetch-ffmpeg-aar.sh` geprüft (CI und Release).
-- **Updates:** Releases werden in GitHub Actions gebaut und signiert; der Workflow bricht ab, wenn das Signaturzertifikat vom vorherigen Release abweicht.
+Include the affected version, steps to reproduce and the impact. We acknowledge reports as soon as possible and coordinate disclosure with you.
 
-- **Android 17 (API 37):** Zugriff auf das lokale Netz (RFC1918, Link-Local, ULA, Multicast, `.local`/`.lan`/`.home.arpa`, Einzelnamen) braucht die Laufzeit-Berechtigung `ACCESS_LOCAL_NETWORK` (Gruppe Nearby Devices). Die App fragt erst nach einem Erklärdialog und nur bei lokalen Zielen; Loopback ist ausgenommen. Certificate Transparency ist ab API 37 Standard; die `network_security_config` vertraut nur System-CAs (User-CAs nur Debug), daher ist keine Anpassung nötig.
+## Supported versions
 
-## Bekannte offene Punkte
-Keine offenen Sicherheitsbefunde; Prüfstand und Grenzen: `PROJECT_STATUS_REPORT.md` (Abschnitt Sicherheit), unten „SBOM und Schwachstellenprüfung“. Funktionale Grenzen: `MASTERPLAN.md`.
+Security fixes go into the latest release on the [Releases page](https://github.com/klatschanstalt/C0rePlayer/releases). Older versions are not patched; please update.
 
-## Zugangsdaten und Netzwerk
-- Keine Zugangsdaten/Tokens in Room, Download-Index, Bild-Cache-Schlüsseln oder Fortschritt; Auflösung zur Laufzeit aus dem verschlüsselten Speicher.
-- Weiterleitungen: HTTPS→HTTP blockiert, sensible Header nur an die ursprüngliche Origin, max. 10 Weiterleitungen – für alle Netzwerkpfade.
-- QR-Transfer im Klartext nur für nachweislich tokenfreie Adressen.
+## Privacy
 
-## Release-Integrität
-- `release.yml` prüft vor der Veröffentlichung: Tag `v<major>.<minor>.<patch>` == versionName, versionCode > Vorgänger-Release, Paket-ID, Signaturzertifikat (SHA-256 gegen `release/signing-cert.sha256`, bei jedem Release), identisches Zertifikat für play-APK, foss-APK, AAB und Universal-APK.
-- Assets: `SHA256SUMS`, Build-Provenance (`actions/attest-build-provenance`, SHA-gepinnt), separate R8-Mappings, SBOM-Mindestersatz (aufgelöste Laufzeit-Abhängigkeiten, Text).
-- Schreibrechte nur im Job `publish`; Build und Tests laufen ohne Schreibrechte.
-- 16-KB-Seiten: `scripts/check-16kb.sh` (CI und Release). Release-Gate: Emulator-Smoke und Upgrade-Test (`release-gate.yml`).
-- Datenschutzerklärung und Play-Unterlagen: `docs/`.
+The privacy policy is available at [c0re.pw/privacy](https://c0re.pw/privacy/).
 
-## SBOM und Schwachstellenprüfung
-- `scripts/security-scan.sh`: SBOM aus den **tatsächlich aufgelösten** Gradle-Runtime-Graphen (foss/play Release, transitiv, SHA-256 je Artefakt) plus native `.so` des Release-APK; CycloneDX 1.6 und SPDX 2.3 (Syft). CVEs per Grype (vorhandene DB, kein Auto-Update), optional Trivy-Gegenprüfung, Secrets per gitleaks (`.gitleaks.toml`, Historie + Arbeitsverzeichnis). Berichte nur lokal in `.qa/security/`.
-- In CI: `qa.yml` (R8-Konfigurationsanalyse, SBOM-Artefakt).
-- Grenzen: Native Bibliotheken (FFmpeg-JNI, AndroidX-.so) sind nur mit Hash inventarisiert, nicht CVE-geprüft; FFmpeg-Stand siehe `app-mobile/libs/media3-decoder-ffmpeg.tag`. Null Treffer bedeuten nur „keine bekannte CVE in den Datenbanken zum Prüfzeitpunkt“.
-- Transitive Untergrenzen per Gradle-Constraint (aktuell Guava ≥ 33.8.0-android wegen GHSA-xxph-c9ww-hj94, behoben ab 33.7.2).
+## Security model
+
+- **No content, no tracking:** the app has no ads, no analytics or telemetry SDKs and sends no personal data to servers of its own. Network connections go only to sources you add and, optionally, to Trakt and OpenSubtitles with your own keys.
+- **Credentials:** encrypted locally with AES-256-GCM; the key lives in the Android Keystore (non-exportable). The parental-control PIN is stored as a salted PBKDF2-SHA256 hash. No credentials or tokens are stored in the database, download index, image-cache keys or watch progress; they are resolved at runtime from encrypted storage.
+- **Logs and crash reports:** URLs, Xtream paths, query parameters carrying credentials and auth headers are redacted. Crash reports leave the device only if you share them yourself.
+- **Cleartext HTTP:** many IPTV sources offer HTTP only, so forcing HTTPS would break the core function. The network security configuration therefore permits cleartext traffic but trusts only system CAs as trust anchors (user CAs in debug builds only). The app warns when you add or edit an `http://` source.
+- **Redirects:** HTTPS-to-HTTP redirects are blocked for API calls; sensitive headers are sent only to the original origin; at most 10 redirects.
+- **QR transfer:** sent in clear text only for addresses known to carry no token.
+- **Network limits:** API calls have a 180 s call timeout; streaming data sources use the base client without an overall timeout. Decompressed gzip/xz playlists and EPG files are limited to 2 GiB, the XZ decoder to 256 MiB of memory.
+- **Android 17 (API 37):** access to the local network (RFC 1918, link-local, ULA, multicast, `.local`/`.lan`/`.home.arpa`, single-label names) requires the runtime permission `ACCESS_LOCAL_NETWORK`. The app asks only after an explanation and only for local targets; loopback is exempt. Certificate Transparency is the default from API 37; the app trusts system CAs only.
+- **Sensitive screens:** `FLAG_SECURE` is set on sensitive screens.
+
+## Release integrity
+
+- Releases are built and signed in GitHub Actions. Before publishing, the release workflow verifies that the tag `v<major>.<minor>.<patch>` equals the versionName, that the versionCode is higher than the previous release, the package ID, and the **signing certificate** (SHA-256 pinned against the value of the previous release; the workflow aborts on any mismatch). The play APK, foss APK, AAB and universal APK must carry the identical certificate.
+- Assets: `SHA256SUMS`, a build provenance attestation, separate R8 mappings and a software bill of materials (resolved runtime dependencies).
+- Write permissions are limited to the publishing job; build and tests run without them.
+- Release gate: emulator smoke test and upgrade test; 16 KB page-size alignment check.
+
+Verify a download:
+
+```bash
+sha256sum -c SHA256SUMS
+gh attestation verify C0rePlayer-android.apk --repo klatschanstalt/C0rePlayer
+```
+
+Signing certificate SHA-256 fingerprint (public value):
+
+```text
+639236bef7bc2e844a9ea65205ac204e639d2236fc16c42f7884dedbba2fd374
+```
+
+## Supply chain
+
+- CI uses read-only permissions by default; only the jobs that must write have write access.
+- All third-party GitHub Actions are pinned to commit SHAs; Dependabot updates Actions and Gradle dependencies weekly.
+- The SHA-256 of the prebuilt FFmpeg AAR is checked by the build scripts in CI and release.
+- Transitive dependency lower bounds are enforced with Gradle constraints (currently Guava 33.8.0-android or newer, because of GHSA-xxph-c9ww-hj94).
+
+## SBOM and vulnerability checks
+
+- The SBOM is generated from the **actually resolved** Gradle runtime graphs (foss and play release, transitive, SHA-256 per artifact) plus the native libraries of the release APK, in CycloneDX 1.6 and SPDX 2.3. Vulnerabilities are checked with Grype (optionally cross-checked with Trivy) and secrets with gitleaks over history and working tree. CI additionally runs an R8 configuration analysis and stores an SBOM artifact.
+- Limits: native libraries (FFmpeg JNI, AndroidX `.so`) are inventoried by hash only and not CVE-checked. A scan with zero findings means only "no known CVE in the databases at scan time".
+
+## Known open issues
+
+There are no open security findings at the time of writing.

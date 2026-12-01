@@ -10,6 +10,7 @@ import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.ChannelProgram
 import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.EpgProgram
+import com.c0replayer.core.model.WidgetUpdater
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,6 +29,7 @@ class LiveRepository @Inject constructor(
     private val favoriteDao: FavoriteDao,
     private val activeProfile: ActiveProfileIdSource,
     private val activeSource: ActiveSourceIdSource = ActiveSourceIdSource.All,
+    private val widgetUpdater: WidgetUpdater = WidgetUpdater.None,
 ) {
     private val profileId: Flow<Long> = activeProfile.activeProfileId.distinctUntilChanged()
     private val sourceFilter: Flow<Long?> = activeSource.activeSourceId.distinctUntilChanged()
@@ -87,15 +89,24 @@ class LiveRepository @Inject constructor(
     /** Schaltet den Favoriten-Status des Senders für das aktive Profil um; liefert den neuen Status. */
     suspend fun toggleFavorite(channelId: Long): Boolean {
         if (channelDao.getById(channelId) == null) return false
-        return favoriteDao.toggle(profileId.first(), channelId)
+        return favoriteDao.toggle(profileId.first(), channelId).also { widgetUpdater.favoritesChanged() }
     }
 
-    suspend fun setChannelHidden(channelId: Long, hidden: Boolean) = channelDao.setHidden(channelId, hidden)
+    suspend fun setChannelHidden(channelId: Long, hidden: Boolean) {
+        channelDao.setHidden(channelId, hidden)
+        widgetUpdater.favoritesChanged()
+    }
 
     // --- Kategorien-Editor ---
     suspend fun renameCategory(id: Long, name: String?) = categoryDao.rename(id, name?.trim()?.ifEmpty { null })
-    suspend fun setCategoryHidden(id: Long, hidden: Boolean) = categoryDao.setHidden(id, hidden)
-    suspend fun setCategoryLocked(id: Long, locked: Boolean) = categoryDao.setLocked(id, locked)
+    suspend fun setCategoryHidden(id: Long, hidden: Boolean) {
+        categoryDao.setHidden(id, hidden)
+        widgetUpdater.favoritesChanged()
+    }
+    suspend fun setCategoryLocked(id: Long, locked: Boolean) {
+        categoryDao.setLocked(id, locked)
+        widgetUpdater.favoritesChanged()
+    }
     suspend fun reorderCategories(orderedIds: List<Long>) = categoryDao.applyOrder(orderedIds)
 
     // --- EPG ---

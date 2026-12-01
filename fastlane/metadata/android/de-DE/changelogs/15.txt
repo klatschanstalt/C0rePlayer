@@ -1,0 +1,1 @@
+Das Favoriten-Widget bleibt jetzt von selbst aktuell: nach dem Hintergrund-Abgleich, einem Profilwechsel oder geänderten Favoriten, auch bei geschlossener App, nach einem Neustart oder Update. Neuer Eintrag „Datenschutzerklärung“ unter Einstellungen › Diagnose & Über. Listen laufen randlos hinter die Systemleisten, erster und letzter Eintrag bleiben voll sichtbar.

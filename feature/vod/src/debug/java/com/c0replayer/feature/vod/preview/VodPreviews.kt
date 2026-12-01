@@ -33,7 +33,7 @@ import com.c0replayer.feature.vod.VodDetailUiState
 import com.c0replayer.feature.vod.VodLayout
 import kotlinx.coroutines.flow.flowOf
 
-// Deterministische Beispieldaten ohne echte Titel oder URLs (BYOC, CLAUDE.md Abschnitt 1).
+// Deterministische Beispieldaten ohne echte Titel oder URLs (BYOC).
 private val categories = listOf(
     Category(id = 1, sourceId = 1, remoteId = "1", name = "Action", kind = ContentKind.MOVIE),
     Category(id = 2, sourceId = 1, remoteId = "2", name = "Family", kind = ContentKind.MOVIE),

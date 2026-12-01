@@ -9,6 +9,7 @@ import com.c0replayer.core.datastore.PinCheck
 import com.c0replayer.core.datastore.UserPreferencesRepository
 import com.c0replayer.core.model.Profile
 import com.c0replayer.core.model.ProfileFilter
+import com.c0replayer.core.model.WidgetUpdater
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -53,6 +54,7 @@ class ProfileRepository @Inject constructor(
     private val favoriteDao: FavoriteDao,
     private val preferences: UserPreferencesRepository,
     private val parentalControl: ParentalControl,
+    private val widgetUpdater: WidgetUpdater = WidgetUpdater.None,
 ) {
     val profiles: Flow<List<Profile>> = dao.observeAll().map { list -> list.map { it.asModel() } }
 
@@ -74,6 +76,7 @@ class ProfileRepository @Inject constructor(
         // Kinderprofil-Schutz aufheben, solange es aktiv ist = Verlassen des Kinderprofils.
         if (target.isKids && !isKids && isActive(id)) leaveKidsCheck(pin)?.let { return it }
         dao.update(id, ProfileNames.normalize(name), isKids)
+        widgetUpdater.favoritesChanged()
         return ProfileResult.Done
     }
 
@@ -86,6 +89,7 @@ class ProfileRepository @Inject constructor(
         favoriteDao.deleteForProfile(id)
         dao.delete(id)
         if (wasActive) preferences.setActiveProfile(Profile.DEFAULT_ID)
+        widgetUpdater.favoritesChanged()
         return ProfileResult.Done
     }
 
@@ -94,6 +98,7 @@ class ProfileRepository @Inject constructor(
         val current = activeProfile.first()
         if (ProfileFilter.switchRequiresPin(current, target)) leaveKidsCheck(pin)?.let { return it }
         preferences.setActiveProfile(id)
+        widgetUpdater.favoritesChanged()
         return ProfileResult.Done
     }
 

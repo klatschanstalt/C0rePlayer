@@ -159,6 +159,11 @@ private fun ExpandableRow(title: String, body: String) {
 
 /** Hilfe (FAQ) und Aenderungsprotokoll als aufklappbare Zeilen auf der Info-Seite. */
 internal fun LazyListScope.helpAndChangelogItems() {
+    item(key = "privacy") {
+        GlassSection(title = stringResource(R.string.settings_privacy_title)) {
+            PrivacyPolicyRow()
+        }
+    }
     item(key = "help") {
         GlassSection(title = stringResource(R.string.settings_help_title)) {
             HELP_ITEMS.forEachIndexed { i, (q, a) ->

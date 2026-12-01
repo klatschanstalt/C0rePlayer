@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Ressourcenbegrenzter lokaler Gradle-Aufruf für den VPS (7 GB RAM, 4 Kerne, geteilt mit anderen Diensten).
-# Regeln: CLAUDE.md §0/§3 – kein Daemon, isolierter GRADLE_USER_HOME, nie mehrere Builds parallel,
+# Ressourcenbegrenzter lokaler Gradle-Aufruf für Rechner mit wenig RAM.
+# Regeln: kein Daemon, isolierter GRADLE_USER_HOME, nie mehrere Builds parallel,
 # keine lokalen R8-Release-Builds (Release-Artefakte kommen aus der CI).
 #
 # Nutzung: scripts/gradle-local.sh <tasks/args …>
@@ -20,7 +20,7 @@ export ANDROID_HOME
 RO="${C0RE_RO_DEP_CACHE:-$HOME/.cache/c0re-gradle/caches}"
 if [ -d "$RO/modules-2" ]; then export GRADLE_RO_DEP_CACHE="$RO"; fi
 
-# Release-/R8-Tasks lokal blockieren (Serverabsturz, siehe CLAUDE.md §3). Dry-Run (-m) führt nichts aus und
+# Release-/R8-Tasks lokal blockieren. Dry-Run (-m) führt nichts aus und
 # ist erlaubt (Configuration-Cache-Prüfung der Release-Taskgraphen).
 DRY=0
 for a in "$@"; do case "$a" in -m|--dry-run) DRY=1 ;; esac; done

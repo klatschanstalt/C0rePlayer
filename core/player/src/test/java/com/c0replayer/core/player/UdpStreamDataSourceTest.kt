@@ -89,7 +89,7 @@ class UdpStreamDataSourceTest {
         }
     }
 
-    /** Kann dieser Host Multicast lokal zustellen? (Manche VPS/Firewalls verwerfen es; GitHub-Runner können es.) */
+    /** Kann dieser Host Multicast lokal zustellen? (Manche Hosts/Firewalls verwerfen es; GitHub-Runner können es.) */
     private fun hostSupportsLocalMulticast(): Boolean = runCatching {
         val port = freePort()
         val group = InetAddress.getByName("239.255.42.43")

@@ -37,8 +37,8 @@ android {
 
     defaultConfig {
         applicationId = "com.c0replayer.mobile"
-        versionCode = 14
-        versionName = "2.7.1"
+        versionCode = 15
+        versionName = "2.8.0"
     }
 
     // Reproduzierbarkeit (F-Droid): Der Google-verschluesselte Abhaengigkeits-Block (DEPENDENCY_INFO) ist nicht
@@ -164,6 +164,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
@@ -179,7 +180,7 @@ dependencies {
     // (geprüft von scripts/check-foss-deps.sh in ci.yml). Hilt-Bindung je Variante in src/play bzw. src/foss.
     add("playImplementation", project(":core:cast"))
 
-    // FFmpeg-Audio-Erweiterung (AC-3/E-AC-3/DTS/TrueHD/MP2 per Software), siehe DECISIONS.md.
+    // FFmpeg-Audio-Erweiterung (AC-3/E-AC-3/DTS/TrueHD/MP2 per Software), siehe docs/fdroid/README.md.
     // Wird von DefaultRenderersFactory (EXTENSION_RENDERER_MODE_ON) per Reflection gefunden. Fehlt das AAR,
     // baut/läuft die App ohne Software-Audio-Decoder.
     // - play: vorgebaute, per SHA-256 geprüfte AAR aus app-mobile/libs (CI lädt sie vom unveränderlichen Release-Tag).

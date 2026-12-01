@@ -1,5 +1,17 @@
 # Changelog
 
+Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
+
+## 2.8.0 – 2026-12-02 · Widget & Datenschutz
+### Behoben
+- Favoriten-Widget aktualisiert sich jetzt auch ohne laufende App: nach Hintergrund-Abgleich, Profilwechsel, Favoriten- oder Sperränderungen sowie nach Neustart und Update.
+### Neu
+- Eintrag „Datenschutzerklärung“ (https://c0re.pw/privacy/) unter Einstellungen › Diagnose & Über.
+### Verbessert
+- Listen laufen randlos hinter die Systemleisten; erster und letzter Eintrag bleiben voll sichtbar.
+### Intern
+- Öffentliches Repository aufgeräumt (englische/deutsche README, Community-Vorlagen), CI prüft Dateibestand und gesamte Git-Historie auf Secrets.
+
 ## 2.7.1 – 2026-12-01 · Sicherheit & Flüssigkeit
 ### Sicherheit
 - Kindersicherung: Sender aus Erinnerungs-Benachrichtigungen werden wie Deep Links geprüft (PIN-Sperre, Profilfilter); fremde Apps können gesperrte Sender nicht mehr über die Erinnerungs-Aktion starten.

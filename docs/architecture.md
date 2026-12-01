@@ -1,0 +1,76 @@
+# Architecture
+
+How C0rePlayer is structured and how its main flows work. User-facing information lives in the [README](../README.md); contribution rules in [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Modules
+
+```
+app-mobile ──► feature:* ──► core:data ──► core:database, core:datastore, core:network, core:parsers
+    │              │                         │
+    │              └──► core:player ◄────────┘ (PlaybackTracker, ContentResolver via core:model)
+    └──► core:common, core:model (used by everything)
+```
+
+| Module | Responsibility |
+|---|---|
+| `app-mobile` | Application (Hilt, WorkManager, crash reporter), `MainActivity`, glass shell (`C0reShell` with `GlassNavBar` on phones, `GlassNavRail` on tablets/TV), PiP, deep links, app shortcuts, favourites widget |
+| `core:model` | Domain models and interfaces (`ContentResolver`, `PlaybackTracker`, `WidgetUpdater`) |
+| `core:common` | Dispatchers, `AppResult`/`AppError`, text normalisation, crash reports with redaction |
+| `core:data` | Source sync (M3U, Xtream Codes, Plex, Jellyfin, Emby, Stremio, XMLTV), WorkManager scheduling, connection test, stream resolution, backup, profiles, Trakt |
+| `core:database` | Room (migrations in `C0reDatabase.ALL_MIGRATIONS`, migration tests), FTS5 full-text search with FTS4 fallback, batch writer (1,000 rows per transaction) |
+| `core:datastore` | AES-256-GCM encrypted DataStore (key in Android Keystore), parental-control PIN (PBKDF2) |
+| `core:network` | OkHttp/Retrofit clients, `UrlRedactor`, tolerant JSON decoding, `ApiHttpClient` (180 s call timeout, HTTPS→HTTP redirect protection; streams use the base client) |
+| `core:parsers` | Streaming M3U parser, XMLTV via `XmlPullParser` (no DOM), sports classifier, `CatchupUrlBuilder` |
+| `core:player` | Media3 engine (`C0rePlayerManager`, `PlayerFactory`), smart reconnect, audio delay, multi-view, downloads, recording, `MediaSessionService`, vendor-neutral `CastController` |
+| `core:cast` | Google Cast implementation of `CastController` via Media3 `RemoteCastPlayer`; only in the `play` flavour |
+| `core:designsystem` | "C0re Liquid Glass": tokens, glass components, theme, focus/motion, multipreview annotations |
+| `feature:*` | `home`, `livetv` (EPG grid, category editor), `vod`, `search`, `player-ui`, `settings` |
+| `baselineprofile` | Baseline profile generator and startup benchmark (only with `-Pc0re.perf=true`) |
+
+## Build flavours (dimension `distribution`)
+Same application ID `com.c0replayer.mobile` and the same signing certificate for both flavours; `BuildConfig.DISTRIBUTION` is `play` or `foss`.
+
+| | `play` | `foss` |
+|---|---|---|
+| Cast | `:core:cast`, Hilt binding `CastManager` → `CastController` (`app-mobile/src/play`) | `NoOpCastController` (`app-mobile/src/foss`), Cast button hidden |
+| FFmpeg audio | prebuilt AAR from `app-mobile/libs`, SHA-256 verified | only with `-Pc0re.ffmpegAar=<path>` (source build, see [docs/fdroid](fdroid/README.md)) |
+| GMS/Firebase | only via `:core:cast` | forbidden; `scripts/check-foss-deps.sh` enforces this in CI |
+
+Common tasks: `:app-mobile:assembleFossDebug`, `:app-mobile:assemblePlayDebug`, `testFossDebugUnitTest`, `lintFossDebug`. Release assets: `C0rePlayer-android.apk` (play), `C0rePlayer-android-foss.apk`, AAB and `SHA256SUMS`.
+
+## Core flows
+- **Sync:** `SyncScheduler` → `SourceSyncWorker` → `SourceSyncRepository` → parser/client → `BatchWriter` (sync token) → `removeStale`.
+- **Playback:** route → `PlayerViewModel.resolveAndPlay` → `ContentResolver` (stream URL, headers) → `C0rePlayerManager.play` → ExoPlayer; progress and Trakt scrobbling via `PlaybackTracker`.
+- **Favourites widget (Glance):** the widget loads its data itself from the database (`FavoritesLoader`), so it renders after process death, reboot and app updates. The data layer reports changes through `WidgetUpdater` (favourites, hidden/locked categories, profile switch) and the sync worker refreshes it after every sync, so updates do not depend on a running UI.
+- **Crash reports:** `CrashReporter` (uncaught handler) + `CrashReportStore` → dialog on next start, redacted, shared only by the user.
+
+## Build and delivery
+Convention plugins in `build-logic`; `gradle/libs.versions.toml` is the single source of library versions. Workflows in `.github/workflows`:
+
+| Workflow | Purpose |
+|---|---|
+| `ci.yml` | Push/PR: public-tree and secret checks, unit/Robolectric/Roborazzi tests, debug APKs, lint, licence and foss checks |
+| `qa.yml` | Manual: R8 configuration analysis, SBOM, emulator smoke tests, phone/TV journeys with Perfetto triage |
+| `release.yml` | Tag `v*`: signed APKs and AAB, validation, 16 KB page check, `SHA256SUMS`, emulator release gate, build provenance, GitHub release |
+| `release-gate.yml` | Reusable: emulator smoke and upgrade test of the release candidate |
+| `reproducible.yml` | Weekly/manual: builds the foss APK twice and compares bit by bit |
+| `perf.yml` | Manual: macrobenchmark (cold start, APK size, method count) |
+| `ffmpeg-extension.yml` | Manual: builds the FFmpeg audio extension as immutable pre-releases |
+| `fastlane-assets.yml`, `readme-assets.yml`, `readme-preview.yml` | Store/README images and README preview rendering |
+
+Release checks (tag vs. version, certificate pinning, assets) are described in [SECURITY.md](../SECURITY.md).
+
+## Further building blocks
+- **Adaptive UI:** phone, tablet, foldable and TV layouts with D-pad focus on top of `core:designsystem`.
+- **Profiles & parental control:** kids profiles hide PIN-locked categories in Live TV, VOD, Home, Search and the player.
+- **Backup & transfer:** encrypted backup format `C0RB` (PBKDF2 + AES-256-GCM, via the system file picker); QR transfer of a source.
+- **Entry points:** deep links `c0replayer://`, app shortcuts, Glance favourites widget.
+- **Recording:** `RecordingService` + `StreamRecorder` (unprotected TS/HLS only).
+- **Network security:** `network_security_config.xml` allows cleartext (many IPTV sources are HTTP-only) but trusts system CAs only; see [SECURITY.md](../SECURITY.md).
+
+## Local tooling
+- `scripts/gradle-local.sh`: resource-limited Gradle wrapper for small machines (no daemon, two workers).
+- `scripts/render-previews.sh` + `scripts/preview_lint.py`: renders Compose previews without a device and checks overlap/contrast.
+- `scripts/security-scan.sh`: SBOM (CycloneDX/SPDX), CVE scan, secret scan.
+- `scripts/check-public-tree.sh`: blocks internal or sensitive files from being committed (CI and `.githooks/pre-commit`).
+- `scripts/device-journeys.sh` + `scripts/trace_summary.py`: phone/TV journeys on an emulator and Perfetto summaries.

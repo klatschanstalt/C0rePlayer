@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas (Discussions)
+    url: https://github.com/klatschanstalt/C0rePlayer/discussions
+    about: Ask questions, share ideas and get help from the community.
+  - name: Report a security vulnerability (private)
+    url: https://github.com/klatschanstalt/C0rePlayer/security/advisories/new
+    about: Please do not open public issues for security problems.
+  - name: Website
+    url: https://c0re.pw
+    about: Project website and privacy policy.

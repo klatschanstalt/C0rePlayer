@@ -1,7 +1,7 @@
 name: QA (R8-Analyse, SBOM)
 
-# Manuell: Prüfungen, die R8 bzw. einen Release-Classpath brauchen und daher nicht lokal auf dem VPS laufen
-# (CLAUDE.md §3). Ergebnisse als Artefakte; keine Veröffentlichung, keine Signatur.
+# Manuell: Prüfungen, die R8 bzw. einen Release-Classpath brauchen (in der CI statt lokal)
+# Ergebnisse als Artefakte; keine Veröffentlichung, keine Signatur.
 on:
   workflow_dispatch:
   # Automatisch nur, wenn sich R8-Regeln, Abhängigkeiten oder die SBOM-Werkzeuge ändern.
@@ -125,7 +125,7 @@ jobs:
           if-no-files-found: warn
 
   # Geräte-Journeys (scripts/device-journeys.sh): Touch/IME/Drehung/Kaltstart/Perfetto auf dem Telefon,
-  # D-Pad-Fokus und Leanback auf Android TV. Der VPS hat kein KVM – Emulatoren laufen nur hier.
+  # D-Pad-Fokus und Leanback auf Android TV. Emulatoren laufen in der CI.
   device-journeys:
     runs-on: ubuntu-latest
     timeout-minutes: 60
