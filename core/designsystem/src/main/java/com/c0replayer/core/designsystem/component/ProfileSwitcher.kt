@@ -99,6 +99,7 @@ private fun ProfileRow(profile: ProfileChoice, active: Boolean, onClick: () -> U
 }
 
 /** Profil-Auswahl: Bottom-Sheet, auf Android TV ein Dialog. Das aktive Profil trägt ein Häkchen. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileSwitcherSheet(
     profiles: List<ProfileChoice>,
