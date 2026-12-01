@@ -25,23 +25,28 @@ def main() -> int:
     try:
         starts = rows(tp, f"""
             INCLUDE PERFETTO MODULE android.startup.startups;
-            SELECT startup_type, dur / 1e6 AS ms FROM android_startups WHERE package = '{PKG}'""")
+            SELECT package, startup_type, dur / 1e6 AS ms FROM android_startups""")
         for r in starts:
-            print(f"- App-Start ({r.startup_type}): {r.ms:.0f} ms")
+            print(f"- App-Start {r.package} ({r.startup_type}): {r.ms:.0f} ms")
         if not starts:
             print("- App-Start: im Trace nicht erkannt")
     except Exception as e:  # Stdlib-Modul fehlt in alten Trace-Processor-Versionen
         print(f"- App-Start: nicht auswertbar ({type(e).__name__})")
+    diag = rows(tp, f"""
+        SELECT (SELECT COUNT(*) FROM process WHERE name GLOB '{PKG}*') AS procs,
+               (SELECT COUNT(*) FROM thread JOIN process USING (upid) WHERE process.name GLOB '{PKG}*') AS threads,
+               (SELECT COUNT(*) FROM slice) AS slices""")[0]
+    print(f"- Trace-Inhalt: {diag.procs} App-Prozess(e), {diag.threads} App-Threads, {diag.slices} Slices gesamt")
     states = rows(tp, f"""
         SELECT ts.state, SUM(ts.dur) / 1e6 AS ms FROM thread_state ts
         JOIN thread t USING (utid) JOIN process p USING (upid)
-        WHERE p.name = '{PKG}' AND t.is_main_thread = 1 GROUP BY ts.state ORDER BY ms DESC""")
+        WHERE p.name GLOB '{PKG}*' AND t.tid = p.pid GROUP BY ts.state ORDER BY ms DESC""")
     if states:
         print("- Main-Thread-Zustände: " + ", ".join(f"{r.state} {r.ms:.0f} ms" for r in states))
     top = rows(tp, f"""
         SELECT s.name, COUNT(*) AS n, SUM(s.dur) / 1e6 AS total, MAX(s.dur) / 1e6 AS longest FROM slice s
         JOIN thread_track tt ON s.track_id = tt.id JOIN thread t USING (utid) JOIN process p USING (upid)
-        WHERE p.name = '{PKG}' AND t.is_main_thread = 1 AND s.depth = 0
+        WHERE p.name GLOB '{PKG}*' AND t.tid = p.pid AND s.depth = 0
         GROUP BY s.name ORDER BY total DESC LIMIT 8""")
     if top:
         print("- Teuerste Main-Thread-Slices:")
@@ -50,7 +55,7 @@ def main() -> int:
     long_frames = rows(tp, f"""
         SELECT COUNT(*) AS n FROM slice s JOIN thread_track tt ON s.track_id = tt.id
         JOIN thread t USING (utid) JOIN process p USING (upid)
-        WHERE p.name = '{PKG}' AND t.is_main_thread = 1 AND s.name LIKE 'Choreographer#doFrame%' AND s.dur > 100e6""")
+        WHERE p.name GLOB '{PKG}*' AND t.tid = p.pid AND s.name LIKE 'Choreographer#doFrame%' AND s.dur > 100e6""")
     print(f"- Main-Thread-Frames > 100 ms: {long_frames[0].n if long_frames else 0}")
     tp.close()
     return 0
