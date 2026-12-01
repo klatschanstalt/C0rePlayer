@@ -1,5 +1,6 @@
 package com.c0replayer.core.data.sync
 
+import com.c0replayer.core.data.R
 import com.c0replayer.core.common.AppError
 import com.c0replayer.core.common.NetworkReason
 import com.c0replayer.core.common.crash.SensitiveDataRedactor
