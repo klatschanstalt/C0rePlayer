@@ -132,7 +132,7 @@ internal fun DownloadsContent(
                 ) {
                     if (state.recordings.isNotEmpty()) {
                         item(key = "recordings-header") { SectionHeader(stringResource(R.string.vod_recordings)) }
-                        items(state.recordings, key = { "rec-" + it.id }) { recording ->
+                        items(state.recordings, key = { "rec-" + it.id }, contentType = { "DownloadsScreen-recordings" }) { recording ->
                             RecordingRow(
                                 recording = recording,
                                 onPlay = { onPlay(Recording.playerKey(recording.id)) },
@@ -144,7 +144,7 @@ internal fun DownloadsContent(
                             item(key = "downloads-header") { SectionHeader(stringResource(R.string.vod_downloads)) }
                         }
                     }
-                    items(state.downloads, key = { it.id }) { download ->
+                    items(state.downloads, key = { it.id }, contentType = { "DownloadsScreen-downloads" }) { download ->
                         DownloadRow(
                             download = download,
                             onClick = { onPlay(download.contentKey) },

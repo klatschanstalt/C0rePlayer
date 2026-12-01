@@ -233,7 +233,7 @@ private fun ReorderableCategoryList(
         contentPadding = PaddingValues(horizontal = C0reTheme.spacing.s, vertical = C0reTheme.spacing.s),
         verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.xs),
     ) {
-        itemsIndexed(items, key = { _, category -> category.id }) { index, category ->
+        itemsIndexed(items, key = { _, category -> category.id }, contentType = { _, _ -> "CategoryEditorScreen-items" }) { index, category ->
             val dragging = draggedId == category.id
             CategoryRow(
                 category = category,

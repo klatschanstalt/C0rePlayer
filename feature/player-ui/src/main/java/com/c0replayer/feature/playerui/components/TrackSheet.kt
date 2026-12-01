@@ -123,7 +123,7 @@ fun TrackSheet(
             if (playback.audioTracks.isEmpty()) {
                 item { Hint(stringResource(R.string.playerui_no_audio_tracks)) }
             } else {
-                items(playback.audioTracks, key = { "a${it.groupIndex}_${it.trackIndex}" }) { track ->
+                items(playback.audioTracks, key = { "a${it.groupIndex}_${it.trackIndex}" }, contentType = { "TrackSheet-audioTracks" }) { track ->
                     SelectableRow(track.label, selected = track.isSelected, enabled = track.isSupported) { onSelectTrack(track) }
                 }
             }
@@ -131,7 +131,7 @@ fun TrackSheet(
             }
             if (tab == 1) {
             item { SelectableRow(stringResource(R.string.playerui_subtitles_off), selected = !playback.subtitlesEnabled, onClick = onDisableSubtitles) }
-            items(playback.textTracks, key = { "t${it.groupIndex}_${it.trackIndex}" }) { track ->
+            items(playback.textTracks, key = { "t${it.groupIndex}_${it.trackIndex}" }, contentType = { "TrackSheet-textTracks" }) { track ->
                 SelectableRow(
                     track.label,
                     selected = playback.subtitlesEnabled && track.isSelected,
@@ -180,7 +180,7 @@ fun TrackSheet(
                     }
                 }
                 search.message?.let { message -> item { Hint(message.resolve(LocalResources.current)) } }
-                items(search.results, key = { "os${it.fileId}" }) { result ->
+                items(search.results, key = { "os${it.fileId}" }, contentType = { "TrackSheet-results" }) { result ->
                     SubtitleResultRow(result, downloading = search.downloadingFileId == result.fileId) { onDownload(result) }
                 }
             }

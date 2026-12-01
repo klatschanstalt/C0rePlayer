@@ -348,7 +348,7 @@ private fun HomeSections(
                             contentPadding = PaddingValues(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.xs),
                             horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
                         ) {
-                            items(state.favorites, key = { "fav-${it.id}" }) { channel ->
+                            items(state.favorites, key = { "fav-${it.id}" }, contentType = { "HomeScreen-favorites" }) { channel ->
                                 FavoriteTile(channel.name, channel.logoUrl, onClick = { onPlayChannel(channel.id) })
                             }
                         }
@@ -407,7 +407,7 @@ private fun <T> LazyListScope.section(
                 contentPadding = PaddingValues(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.xs),
                 horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m),
             ) {
-                itemsIndexed(items, key = { _, item -> key(item) }) { index, item ->
+                itemsIndexed(items, key = { _, item -> key(item) }, contentType = { _, _ -> "HomeScreen-items" }) { index, item ->
                     val modifier = if (index == 0 && requester != null) Modifier.focusRequester(requester) else Modifier
                     content(item, modifier)
                 }

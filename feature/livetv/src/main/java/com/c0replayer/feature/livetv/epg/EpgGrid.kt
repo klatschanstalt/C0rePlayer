@@ -246,7 +246,7 @@ fun EpgGrid(
                     contentPadding = PaddingValues(top = headerHeight, bottom = C0reTheme.spacing.l),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    items(channels, key = { it.id }) { channel ->
+                    items(channels, key = { it.id }, contentType = { "EpgGrid-channels" }) { channel ->
                         Row(Modifier.fillMaxWidth().height(rowHeight)) {
                             ChannelCell(channel, Modifier.width(CHANNEL_COLUMN).fillMaxHeight()) { onChannelClick(channel) }
                             ProgramRow(

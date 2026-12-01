@@ -59,7 +59,7 @@ fun EpgDayBar(
             contentPadding = PaddingValues(horizontal = C0reTheme.spacing.m, vertical = C0reTheme.spacing.xs),
             horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
         ) {
-            itemsIndexed(days, key = { _, day -> day.startMs }) { index, day ->
+            itemsIndexed(days, key = { _, day -> day.startMs }, contentType = { _, _ -> "EpgDayBar-days" }) { index, day ->
                 val label = when (day.offset) {
                     -1 -> stringResource(R.string.livetv_epg_yesterday)
                     0 -> stringResource(R.string.livetv_epg_today)

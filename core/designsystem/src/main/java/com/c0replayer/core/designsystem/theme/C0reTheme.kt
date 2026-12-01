@@ -11,6 +11,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +29,17 @@ val LocalC0reElevation = staticCompositionLocalOf { C0reElevation() }
 val LocalC0reMotion = staticCompositionLocalOf { C0reMotion() }
 val LocalC0reGlass = staticCompositionLocalOf { C0reGlass(blurEnabled = false, isDark = false) }
 val LocalC0reExtendedColors = staticCompositionLocalOf { LightExtendedColors }
+
+/**
+ * Spiegel des tatsächlich an `MaterialTheme` übergebenen Farbschemas, damit Modifier.Node-Implementierungen
+ * (`CompositionLocalConsumerModifierNode`) es lesen können (Material3 `LocalColorScheme` ist `internal`).
+ * Bewusst nicht statisch: während des animierten Theme-Wechsels entstehen pro Frame neue Instanzen; nur Nodes
+ * (Draw-Phase) lesen den Wert, es wird nichts rekomponiert.
+ */
+val LocalC0reColorScheme = compositionLocalOf { C0reLightColorScheme }
+
+/** Spiegel der an `MaterialTheme` übergebenen Shapes (siehe [LocalC0reColorScheme]). */
+val LocalC0reShapes = staticCompositionLocalOf { C0reShapes }
 
 /**
  * Wurzel-Theme „C0re Liquid Glass“ (Farbschema wechselt animiert).
@@ -76,6 +88,8 @@ fun C0reTheme(
         LocalC0reMotion provides motion,
         LocalC0reGlass provides glass,
         LocalC0reExtendedColors provides if (isDark) DarkExtendedColors else LightExtendedColors,
+        LocalC0reColorScheme provides animatedScheme,
+        LocalC0reShapes provides C0reShapes,
     ) {
         MaterialTheme(
             colorScheme = animatedScheme,
