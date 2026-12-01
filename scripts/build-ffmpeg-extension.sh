@@ -103,6 +103,21 @@ if grep -E -- '--enable-(gpl|nonfree)' <<<"$CONFIGURE_FLAGS"; then
   exit 1
 fi
 
+# Der JNI-Wrapper wird von AGP per CMake gebaut und liest CFLAGS/LDFLAGS aus der Umgebung nicht. Deshalb die
+# Reproduzierbarkeits-Flags in die CMakeLists.txt des (frisch geklonten bzw. Wegwerf-)Checkouts anhaengen
+# (CMAKE_*_FLAGS werden erst am Ende des Verzeichnisses ausgewertet, Anhaengen genuegt).
+CMAKE_FILE="$JNI_DIR/CMakeLists.txt"
+test -f "$CMAKE_FILE" || { echo "CMakeLists.txt nicht gefunden: $CMAKE_FILE" >&2; exit 1; }
+if ! grep -q 'c0re-reproducible' "$CMAKE_FILE"; then
+  cat >> "$CMAKE_FILE" <<CMAKE_EOF
+
+# c0re-reproducible
+set(CMAKE_C_FLAGS "\${CMAKE_C_FLAGS} $REPRO_FLAGS")
+set(CMAKE_CXX_FLAGS "\${CMAKE_CXX_FLAGS} $REPRO_FLAGS")
+set(CMAKE_SHARED_LINKER_FLAGS "\${CMAKE_SHARED_LINKER_FLAGS} -Wl,--build-id=none")
+CMAKE_EOF
+fi
+
 cd "$MEDIA_DIR"
 ./gradlew :lib-decoder-ffmpeg:assembleRelease --no-daemon --no-build-cache --no-configuration-cache
 AAR="$(find libraries/decoder_ffmpeg -name '*release*.aar' | head -1)"
