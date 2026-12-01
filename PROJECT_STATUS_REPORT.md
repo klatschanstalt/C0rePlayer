@@ -1,6 +1,17 @@
 # PROJECT STATUS REPORT
 
-Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-12-01, `main` = v2.3.0 (`versionCode 9`, Android 17 / targetSdk 37, PR #35). Änderungen auf offenen Branches gelten erst nach grüner CI.
+Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-12-01, `main` = v2.6.0 (`versionCode 12`, targetSdk/compileSdk 37; geprüft am Release-APK v2.6.0 per `aapt2 dump badging`). Änderungen auf offenen Branches gelten erst nach grüner CI.
+
+## QA-Umgebung, Previews, Sicherheit (PR #49, Branch `qa/devenv-preview-security`)
+**CI:** `ci.yml` 46637398187 grün (Unit-Tests, Debug-APKs play/foss, 16 KB, Roborazzi, Lint, Lizenzen), `qa.yml` 46637398440 grün. `release.yml`-Dispatch 46637393431: Release-Build (R8 play/foss, AAB, Signatur, 16-KB-Prüfung) unter strengem Configuration Cache erfolgreich; Abbruch erwartungsgemäß an der Validierung „versionCode 12 nicht größer als Vorgänger 12“ (kein Versionssprung in diesem PR, nichts veröffentlicht).
+**Lokal (VPS, `scripts/gradle-local.sh`, alle Läufe mit `configuration-cache-problems=fail`):** 714 Unit-/Robolectric-Tests, 0 Fehler; Debug-APKs play/foss; Lint play/foss; Roborazzi-Aufnahme; `dependencies`, POM- und SBOM-Init-Skripte; Release/Bundle/Benchmark per Dry-Run. Ressourcen: voller Lauf 6–8 min, Spitze 6,1 GB von 7,7 GB System-RAM.
+**Configuration Cache:** dauerhaft strikt (`org.gradle.configuration-cache.problems=fail`).
+**Compose-Previews:** 32 Funktionen → 151 PNG + Komponentenbaum-JSON per Android CLI ohne Emulator (`scripts/render-previews.sh`, App: `:app-mobile@fossDebug`). Automatische Prüfung (strikt): 0 Überlappungen/abgeschnittene Texte. Hinweise: 243 Touch-Ziele < 40 dp sichtbar (alle GlassChip, 36 dp), 29 Kontrast-Hinweise (Text unter Tastatur, deaktivierte Buttons, „Alle anzeigen“ auf Ambient-Verlauf ~3,5:1 auf Tablet/TV).
+**Durch Previews gefundene und behobene Fehler:** eckige Fokus-/Ripple-Fläche und Text über dem Fokusrahmen bei D-Pad-Fokus (PosterCard, Weiterschauen, EPG-Sender/-Sendungen, Mini-Player, Schalterzeilen); Kontrast ausgewählter Nav-/Tab-Texte (hell 3,6:1, dunkel 4,49:1 → ≥ 4,5:1, Test).
+**Warnungen:** Kotlin-Produktivcode 22 → 8 (Rest: Textfeld-API, Folgepaket 18); Test-Warnungen 15 → 0; Lint 58 → 21 (Rest begründet, DECISIONS.md).
+**Sicherheit:** SBOM CycloneDX 1.6 + SPDX 2.3 aus aufgelösten Graphen: foss 264 / play 288 Bibliotheken + 8 / 12 native `.so`. Grype (DB 2026-12-01): vorher 1 High (Guava 33.3.1, GHSA-xxph-c9ww-hj94, transitiv über Media3), nach Constraint ≥ 33.7.2 **0 bekannte CVEs**; Trivy-Gegenprüfung identisch. gitleaks: 0 Funde (130 Commits + Arbeitsverzeichnis). Release-Manifest: Backup aus, `dataExtractionRules`/`networkSecurityConfig` gesetzt, exportiert nur Launcher, Widget-Receiver, Playback-Service (Controller-Prüfung `isTrusted`) und permission-geschützte Bibliotheks-Komponenten; foss frei von GMS/Firebase/Cast. Signatur v2, Zertifikat `6392…d374` = `release/signing-cert.sha256`. Keine eigene JNI (nur vorgebaute FFmpeg-JNI). Nicht abgedeckt: CVE-Prüfung nativer Bibliotheken.
+**Distribution (v2.6.0-Artefakte):** AAB valide (bundletool 1.18.3), ABI-/Dichte-Splits, native Libs unkomprimiert mit 16-KB-Ausrichtung; Play-Download je Gerät ≈ 5,9 MB (Universal-APK 18,0 MB, foss 10,4 MB); 16 KB Pflicht-ABIs ok, 32-bit-FFmpeg 4 KB (Warnung). R8 (qa.yml): Optimierung 98,13 %, Shrinking 98,35 %, Obfuskierung bewusst aus.
+**Nicht durchführbar (kein Gerät/Emulator auf dem VPS):** D-Pad-Fokus und Cast (`RemoteCastPlayer`) auf echter Hardware, Multicast mit neuer Join-API im echten Netz, Benachrichtigungsrecht auf Android 13+, Textdarstellung auf Geräten.
 
 ## Release
 | Version | Status | Verifikation |
@@ -18,7 +29,7 @@ Enthält ausschließlich **verifizierte** Fakten. Stand: 2026-12-01, `main` = v2
 112 JVM-Testklassen (`src/test`, inkl. Robolectric) sowie 16 Dateien mit Compose-UI-Tests (Robolectric) und Roborazzi-Screenshots; keine instrumentierten Tests (`androidTest`). Grün auf `main` laut CI zu PR #35; neue Branches erst nach eigenem CI-Lauf.
 
 ## Toolchain (auf `main`)
-Gradle 9.9.3 · AGP 9.5.3 · Kotlin 2.4.21 · KSP 2.3.14 · Compose BOM 2026.11.01 · Media3 1.11.1 · Room 2.8.5 · Hilt 2.60.1 · OkHttp 5.5.1 · compileSdk 37.2 · targetSdk 36 · minSdk 29. Lint in CI (Baseline: 2 Fehler, 7 Warnungen, 1 Hinweis – Altlasten).
+Gradle 9.9.3 · AGP 9.5.3 · Kotlin 2.4.21 · KSP 2.3.14 · Compose BOM 2026.11.01 (Material3 1.5.0) · Media3 1.11.1 · Room 2.8.5 · Hilt 2.60.1 · OkHttp 5.5.1 · compileSdk 37.2 · targetSdk 37 · minSdk 29. Lokal: JDK 21.0.13, SDK `/opt/android-sdk` (Build-Tools 34–37, Plattformen 35–37.2, NDK r28c/r30, CMake 4.1.2, Ninja 1.12.1), Android CLI 1.1.16919734, bundletool 1.18.3, Syft 1.57.2, Grype 0.122.1, Trivy 0.76.2, gitleaks 8.30.1.
 
 ## PRs
 #4–#11 (Pakete 0–8) am 2026-11-30 nach `main` gemergt (CI auf main grün). Paket 9: #12, #13. Paket 10: #14. Paket 11: #15, #16. Paket 12: #17.

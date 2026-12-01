@@ -46,6 +46,9 @@ Convention-Plugins in `build-logic`; Versionskatalog `gradle/libs.versions.toml`
 
 **FFmpeg-Erweiterung (CP-06):** `ffmpeg-extension.yml` (manuell) baut über `scripts/build-ffmpeg-extension.sh` aus festem Media3-Tag + festem FFmpeg-Commit + NDK-Eingabe und veröffentlicht unveränderliche Pre-Releases `ffmpeg-media3-<media3>-<ffmpeg-sha7>-<ndk>` (nie gelöscht/überschrieben) mit BUILD-INFO, LGPL-/Apache-Texten und NOTICE. Die App-CI lädt über `scripts/fetch-ffmpeg-aar.sh` vom Tag in `app-mobile/libs/media3-decoder-ffmpeg.tag` (bisher `ffmpeg-media3-1.11.1`, bis ein neuer Build existiert) und prüft `media3-decoder-ffmpeg.sha256`.
 
+## Qualitätssicherung lokal
+- `scripts/gradle-local.sh` (begrenzte lokale Builds), `scripts/render-previews.sh` + `scripts/preview_lint.py` (Compose-Previews aus `src/debug`, Multipreviews in `:core:designsystem`), `scripts/security-scan.sh` (SBOM/CVE/Secrets, Berichte in `.qa/`).
+
 ## Weitere Bausteine (v2.0.0)
 - **Designsystem:** `core:designsystem` (Tokens, Glass-Komponenten mit Fallback); adaptive Layouts und TV/D-Pad in `app-mobile`/`feature:*`.
 - **Profile & Kindersicherung:** Profile in DB v3/v4, Kinderprofil filtert PIN-gesperrte Kategorien in Live-TV, VOD, Home, Suche, Player.

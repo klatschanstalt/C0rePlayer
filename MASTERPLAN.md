@@ -95,5 +95,15 @@ Keine Binärdateien im `foss`-Build, FFmpeg per Skript aus fester Version mit Pr
 `fastlane/metadata/android/{de-DE,en-US}/` (Titel, Kurz-/Langbeschreibung, Changelogs je versionCode aus CHANGELOG), Icon, Feature-Grafik, Screenshots Phone/Tablet/TV aus Roborazzi mit Beispieldaten.
 **Abnahme:** Struktur vollständig und von F-Droid/Play lesbar.
 
+### ☑ 17 – QA-Umgebung, Previews, SBOM (PR #49; CI 46637398187, QA 46637398440 grün)
+Lokaler begrenzter Gradle-Wrapper, strikter Configuration Cache, Compose-Previews mit automatischer Layoutprüfung, Warnungsabbau, SBOM/Grype/gitleaks, `qa.yml`. Details: DECISIONS.md (2026-12-01).
+**Abnahme:** CI und QA grün; Release-Dispatch 46637393431: R8/AAB/Signatur unter strengem Configuration Cache erfolgreich, Abbruch erwartungsgemäß am versionCode-Gate (kein Versionssprung).
+
+### ☐ 18 – Folgepakete aus Paket 17
+- Textfelder auf `TextFieldState`/`BasicSecureTextField` migrieren (26 Aufrufer, 8 Deprecation-Warnungen; UI-Tests + D-Pad/IME auf Gerät).
+- ~~R8-Keep-Regeln straffen~~ geprüft (qa.yml-Lauf 46637398440): Optimierung 98,13 %, Shrinking 98,35 %, App-Regeln < 0,8 % Wirkung, subsumierte Regeln nur in Bibliotheken → kein Handlungsbedarf.
+- GlassChip-Touchziel auf 48 dp (`minimumInteractiveComponentSize`) – Designentscheidung des Nutzers.
+- Optional: französische Übersetzung (Previews prüfen FR bereits, derzeit Fallback EN).
+
 ## Externe Grenzen
 Nicht in CI prüfbar (Gerätetest durch Nutzer): Hardware-Decoder, HDR/Dolby Vision, Audio-Passthrough, Bildwiederholraten, reale Provider, reale TV-Geräte, Akkuverbrauch. Kostenpflichtige Dienste oder neue Signaturschlüssel nur nach Rückfrage.

@@ -48,3 +48,5 @@ deps.txt
 
 # Lokale QA-Berichte und heruntergeladene Release-Artefakte (enthalten ggf. sensible Befunde, nie committen)
 .qa/
+# Arbeitsdateien von Analyse-Skills (z. B. r8-analyzer)
+/tmp/
