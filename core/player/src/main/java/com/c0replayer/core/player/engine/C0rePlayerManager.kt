@@ -696,5 +696,5 @@ class C0rePlayerManager @Inject constructor(
     }
 
     /** Wird vom CastManager genutzt, um die lokale Wiedergabe beim Session-Wechsel zu pausieren/fortzusetzen. */
-    internal fun setCasting(casting: Boolean) = _state.update { it.copy(isCasting = casting) }
+    fun setCasting(casting: Boolean) = _state.update { it.copy(isCasting = casting) }
 }

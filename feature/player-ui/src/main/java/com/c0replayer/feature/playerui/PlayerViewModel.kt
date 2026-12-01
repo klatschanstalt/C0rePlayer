@@ -24,7 +24,7 @@ import com.c0replayer.core.network.opensubtitles.OpenSubtitlesClient
 import com.c0replayer.core.network.opensubtitles.SubtitleResult
 import com.c0replayer.core.parsers.catchup.CatchupUrlBuilder
 import com.c0replayer.core.player.cast.CastError
-import com.c0replayer.core.player.cast.CastManager
+import com.c0replayer.core.player.cast.CastController
 import com.c0replayer.core.player.engine.C0rePlayerManager
 import com.c0replayer.core.player.engine.ExternalSubtitle
 import com.c0replayer.core.player.engine.PlaybackRequest
@@ -103,7 +103,7 @@ data class SubtitleSearchState(
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
     private val manager: C0rePlayerManager,
-    private val castManager: CastManager,
+    private val castManager: CastController,
     private val liveRepository: LiveRepository,
     private val vodRepository: VodRepository,
     private val progressDao: WatchProgressDao,
@@ -158,6 +158,9 @@ class PlayerViewModel @Inject constructor(
     val castError: StateFlow<CastError?> = castManager.lastError
 
     fun clearCastError() = castManager.clearError()
+
+    /** Anbieterneutrale Cast-Schnittstelle für den Geräte-Dialog (siehe [LocalCastController]). */
+    val castController: CastController get() = castManager
 
     private val _screen = MutableStateFlow(PlayerScreenState())
     val screen: StateFlow<PlayerScreenState> = _screen.asStateFlow()

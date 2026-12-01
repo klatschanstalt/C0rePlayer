@@ -37,23 +37,29 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # FFmpeg-Audio-Erweiterung aus dem Pre-Release ffmpeg-media3-<version>; Prüfsumme ist im Repo festgeschrieben.
+      # FFmpeg-Audio-Erweiterung (nur Variante play) vom unveränderlichen Tag aus app-mobile/libs/media3-decoder-ffmpeg.tag;
+      # die im Repo festgeschriebene SHA-256 bleibt das Gate.
       - name: FFmpeg-Erweiterung laden und prüfen
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          V=$(grep -oP '^media3 = "\K[^"]+' gradle/libs.versions.toml)
-          gh release download "ffmpeg-media3-$V" --repo "$GITHUB_REPOSITORY" -p "media3-decoder-ffmpeg-$V.aar" -D app-mobile/libs
-          (cd app-mobile/libs && sha256sum -c media3-decoder-ffmpeg.sha256)
+        run: bash scripts/fetch-ffmpeg-aar.sh
 
-      # Gleicher Verifikationsbefehl wie in CLAUDE.md (Abschnitt 3).
-      - name: Unit tests & Debug-APK
-        run: ./gradlew testDebugUnitTest :app-mobile:assembleDebug --no-daemon
+      # Verifikationsbefehl wie in CLAUDE.md (Abschnitt 3), seit den Varianten play/foss mit flavor-spezifischen
+      # App-Tasks (Bibliotheksmodule behalten testDebugUnitTest).
+      - name: Unit tests & Debug-APKs (play, foss)
+        run: >
+          ./gradlew testDebugUnitTest
+          :app-mobile:testPlayDebugUnitTest :app-mobile:testFossDebugUnitTest
+          :app-mobile:assemblePlayDebug :app-mobile:assembleFossDebug --no-daemon
+
+      # Die Variante foss darf weder GMS noch Firebase, Play-Dienste oder media3-cast enthalten.
+      - name: Abhängigkeits-Prüfung foss
+        run: bash scripts/check-foss-deps.sh
 
       # Designsystem-Galerie (LIGHT/DARK/OLED) als PNGs aufnehmen; reiner Render-Lauf ohne Vergleich.
       # Alle Module mit Roborazzi-Plugin (Designsystem, Feature-Screens, App-Shell).
       - name: Design-Screenshots (Roborazzi)
-        run: ./gradlew recordRoborazziDebug --no-daemon
+        run: ./gradlew recordRoborazziDebug :app-mobile:recordRoborazziPlayDebug --no-daemon
 
       - name: Upload Design-Screenshots
         if: always()
@@ -67,7 +73,7 @@ jobs:
       # Lint über App und alle Module; bekannte Altlasten stehen in app-mobile/lint-baseline.xml.
       # lint.baselines.continue: fehlt die Baseline, wird sie erzeugt statt abzubrechen.
       - name: Lint
-        run: ./gradlew :app-mobile:lintDebug -Dlint.baselines.continue=true --no-daemon
+        run: ./gradlew :app-mobile:lintPlayDebug :app-mobile:lintFossDebug -Dlint.baselines.continue=true --no-daemon
 
       - name: Upload Lint-Bericht
         if: always()
@@ -75,17 +81,18 @@ jobs:
         with:
           name: lint-report
           path: |
-            app-mobile/build/reports/lint-results-debug.html
+            app-mobile/build/reports/lint-results-playDebug.html
+            app-mobile/build/reports/lint-results-fossDebug.html
             app-mobile/lint-baseline.xml
           retention-days: 14
           if-no-files-found: ignore
 
-      # Debug-APK (ohne R8, Paket-ID *.debug) zum Testen parallel zur Release-Version.
-      - name: Upload Debug-APK
+      # Debug-APKs (ohne R8, Paket-ID *.debug) zum Testen parallel zur Release-Version.
+      - name: Upload Debug-APKs
         uses: actions/upload-artifact@v7
         with:
           name: C0rePlayer-debug-apk
-          path: app-mobile/build/outputs/apk/debug/*.apk
+          path: app-mobile/build/outputs/apk/*/debug/*.apk
           retention-days: 14
 
       - name: Upload test reports

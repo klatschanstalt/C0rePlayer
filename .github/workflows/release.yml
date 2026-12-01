@@ -30,60 +30,70 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # FFmpeg-Audio-Erweiterung aus dem Pre-Release ffmpeg-media3-<version>; Prüfsumme ist im Repo festgeschrieben.
+      # FFmpeg-Audio-Erweiterung (nur Variante play) vom unveränderlichen Tag aus app-mobile/libs/media3-decoder-ffmpeg.tag;
+      # die im Repo festgeschriebene SHA-256 bleibt das Gate.
       - name: FFmpeg-Erweiterung laden und prüfen
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          V=$(grep -oP '^media3 = "\K[^"]+' gradle/libs.versions.toml)
-          gh release download "ffmpeg-media3-$V" --repo "$GITHUB_REPOSITORY" -p "media3-decoder-ffmpeg-$V.aar" -D app-mobile/libs
-          (cd app-mobile/libs && sha256sum -c media3-decoder-ffmpeg.sha256)
+        run: bash scripts/fetch-ffmpeg-aar.sh
 
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest --no-daemon
+        run: ./gradlew testDebugUnitTest :app-mobile:testPlayDebugUnitTest :app-mobile:testFossDebugUnitTest --no-daemon
 
       - name: Keystore bereitstellen
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
         run: echo "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/release.jks"
 
-      # Signiert direkt über die signingConfig in app-mobile/build.gradle.kts.
-      - name: Build signed Release APK
+      # Signiert direkt über die signingConfig in app-mobile/build.gradle.kts (gleicher Schlüssel für beide Varianten).
+      # play = GitHub-APK wie bisher; foss = ohne Google-Play-Dienste, ohne vorgebaute FFmpeg-AAR.
+      - name: Build signed Release APKs (play, foss)
         env:
           C0RE_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
           C0RE_KEYSTORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
           C0RE_KEY_ALIAS: ${{ secrets.ALIAS }}
           C0RE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app-mobile:assembleRelease --no-daemon
+        run: ./gradlew :app-mobile:assemblePlayRelease :app-mobile:assembleFossRelease --no-daemon
 
-      - name: Rename signed APK
-        run: cp app-mobile/build/outputs/apk/release/app-mobile-release.apk app-mobile/build/outputs/apk/release/C0rePlayer-android.apk
+      - name: Rename signed APKs
+        run: |
+          mkdir -p app-mobile/build/outputs/apk/dist
+          cp app-mobile/build/outputs/apk/play/release/app-mobile-play-release.apk app-mobile/build/outputs/apk/dist/C0rePlayer-android.apk
+          cp app-mobile/build/outputs/apk/foss/release/app-mobile-foss-release.apk app-mobile/build/outputs/apk/dist/C0rePlayer-android-foss.apk
 
       # Updates lassen sich nur installieren, wenn das Zertifikat dem bisherigen Release entspricht.
+      # Beide Varianten müssen dasselbe Zertifikat wie die bisherige C0rePlayer-android.apk tragen.
       - name: Signaturzertifikat prüfen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           digest() { "$APKSIGNER" verify --print-certs "$1" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}'; }
-          NEW_SHA=$(digest app-mobile/build/outputs/apk/release/C0rePlayer-android.apk)
-          test -n "$NEW_SHA" || { echo "::error::APK ist nicht signiert"; exit 1; }
-          echo "Neues Zertifikat (SHA-256): $NEW_SHA"
+          DIST=app-mobile/build/outputs/apk/dist
+          PLAY_SHA=$(digest "$DIST/C0rePlayer-android.apk")
+          FOSS_SHA=$(digest "$DIST/C0rePlayer-android-foss.apk")
+          test -n "$PLAY_SHA" || { echo "::error::play-APK ist nicht signiert"; exit 1; }
+          test -n "$FOSS_SHA" || { echo "::error::foss-APK ist nicht signiert"; exit 1; }
+          echo "Zertifikat play (SHA-256): $PLAY_SHA"
+          echo "Zertifikat foss (SHA-256): $FOSS_SHA"
+          test "$PLAY_SHA" = "$FOSS_SHA" || { echo "::error::play und foss tragen unterschiedliche Zertifikate"; exit 1; }
           if gh release view --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release download --repo "$GITHUB_REPOSITORY" --pattern 'C0rePlayer-android.apk' --dir "$RUNNER_TEMP/previous"
             PREV_SHA=$(digest "$RUNNER_TEMP/previous/C0rePlayer-android.apk")
             echo "Letztes Release (SHA-256):   $PREV_SHA"
-            test "$NEW_SHA" = "$PREV_SHA" || { echo "::error::Signaturzertifikat weicht vom letzten Release ab"; exit 1; }
+            test "$PLAY_SHA" = "$PREV_SHA" || { echo "::error::Signaturzertifikat weicht vom letzten Release ab"; exit 1; }
           else
-            echo "Noch kein Release vorhanden – Vergleich übersprungen."
+            echo "Noch kein Release vorhanden – Vergleich mit Vorversion übersprungen."
           fi
 
       # Auch bei Probeläufen ohne Tag installierbar (gleiches Zertifikat → Update über das letzte Release).
-      - name: Upload signierte Release-APK
+      - name: Upload signierte Release-APKs
         uses: actions/upload-artifact@v7
         with:
           name: C0rePlayer-release-apk
-          path: app-mobile/build/outputs/apk/release/C0rePlayer-android.apk
+          path: |
+            app-mobile/build/outputs/apk/dist/C0rePlayer-android.apk
+            app-mobile/build/outputs/apk/dist/C0rePlayer-android-foss.apk
           retention-days: 14
 
       - name: Publish GitHub Release
@@ -92,7 +102,9 @@ jobs:
         with:
           name: "C0rePlayer ${{ github.ref_name }}"
           generate_release_notes: true
-          files: app-mobile/build/outputs/apk/release/C0rePlayer-android.apk
+          files: |
+            app-mobile/build/outputs/apk/dist/C0rePlayer-android.apk
+            app-mobile/build/outputs/apk/dist/C0rePlayer-android-foss.apk
 
       - name: Keystore entfernen
         if: always()

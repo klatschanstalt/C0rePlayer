@@ -41,18 +41,15 @@ jobs:
       - name: FFmpeg-Erweiterung laden und prüfen
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          V=$(grep -oP '^media3 = "\K[^"]+' gradle/libs.versions.toml)
-          gh release download "ffmpeg-media3-$V" --repo "$GITHUB_REPOSITORY" -p "media3-decoder-ffmpeg-$V.aar" -D app-mobile/libs
-          (cd app-mobile/libs && sha256sum -c media3-decoder-ffmpeg.sha256)
+        run: bash scripts/fetch-ffmpeg-aar.sh
 
       - name: Benchmark-APK bauen (R8 an, debug-signiert)
-        run: ./gradlew :app-mobile:assembleBenchmark -Pc0re.perf=true --no-daemon
+        run: ./gradlew :app-mobile:assemblePlayBenchmark -Pc0re.perf=true --no-daemon
 
       - name: APK-Größe und Dex-Methoden messen
         run: |
           mkdir -p perf-results
-          APK=$(ls app-mobile/build/outputs/apk/benchmark/*.apk | head -n1)
+          APK=$(ls app-mobile/build/outputs/apk/play/benchmark/*.apk | head -n1)
           AA=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/apkanalyzer 2>/dev/null | head -n1)
           {
             echo "## Perf-Messung"

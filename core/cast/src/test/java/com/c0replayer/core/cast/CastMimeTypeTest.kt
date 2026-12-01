@@ -1,8 +1,8 @@
-package com.c0replayer.core.player
+package com.c0replayer.core.cast
 
 import androidx.media3.common.MimeTypes
-import com.c0replayer.core.player.cast.CastManager.Companion.castMimeTypeFor
-import com.c0replayer.core.player.cast.CastMimeResult
+import com.c0replayer.core.cast.CastManager.Companion.castMimeTypeFor
+import com.c0replayer.core.cast.CastMimeResult
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 

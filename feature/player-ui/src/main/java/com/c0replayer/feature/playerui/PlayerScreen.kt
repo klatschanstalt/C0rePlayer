@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,6 +74,7 @@ import com.c0replayer.feature.playerui.gesture.ChannelZap
 import com.c0replayer.feature.playerui.gesture.playerGestures
 import com.c0replayer.feature.playerui.gesture.rememberDeviceLevels
 import com.c0replayer.core.player.cast.CastError
+import com.c0replayer.feature.playerui.components.LocalCastController
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -429,22 +431,24 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
             )
 
             AnimatedVisibility(visible = overlayVisible && errorMessage == null, enter = fadeIn(), exit = fadeOut()) {
-                PlayerOverlay(
-                    playback = playback,
-                    title = title,
-                    subtitle = playback.request?.subtitle,
-                    nowProgram = screen.nowProgram,
-                    nextProgram = screen.nextProgram,
-                    nowMs = nowMs,
-                    seekIncrementMs = settings.seekIncrementMs.toLong(),
-                    aspectLabel = stringResource(PlayerText.aspectLabelRes(settings.aspectMode)),
-                    castAvailable = castAvailable,
-                    isCasting = isCasting,
-                    actions = actions,
-                    playPauseFocusRequester = playPauseFocus,
-                    modifier = Modifier.onFocusChanged { overlayFocused = it.hasFocus },
-                    isRecording = isRecording,
-                )
+                CompositionLocalProvider(LocalCastController provides viewModel.castController) {
+                    PlayerOverlay(
+                        playback = playback,
+                        title = title,
+                        subtitle = playback.request?.subtitle,
+                        nowProgram = screen.nowProgram,
+                        nextProgram = screen.nextProgram,
+                        nowMs = nowMs,
+                        seekIncrementMs = settings.seekIncrementMs.toLong(),
+                        aspectLabel = stringResource(PlayerText.aspectLabelRes(settings.aspectMode)),
+                        castAvailable = castAvailable,
+                        isCasting = isCasting,
+                        actions = actions,
+                        playPauseFocusRequester = playPauseFocus,
+                        modifier = Modifier.onFocusChanged { overlayFocused = it.hasFocus },
+                        isRecording = isRecording,
+                    )
+                }
             }
 
             val showSpinner = (screen.isResolving || playback.isBuffering) && !overlayVisible && errorMessage == null

@@ -132,8 +132,10 @@ C0rePlayer/
 git clone https://github.com/klatschanstalt/C0rePlayer.git
 cd C0rePlayer
 cp secrets.properties.example secrets.properties   # optional: eigene API-Keys
-./gradlew :app-mobile:assembleDebug --no-daemon
+./gradlew :app-mobile:assemblePlayDebug --no-daemon
 ```
+
+**Varianten:** `play` (mit Google Cast und vorgebauter FFmpeg-Audio-Erweiterung, GitHub-APK `C0rePlayer-android.apk`) und `foss` (ohne Google-Play-Dienste/Cast, `C0rePlayer-android-foss.apk`, z. B. für F-Droid; gleiche Paket-ID und Signatur). Die `foss`-Variante bindet FFmpeg nur ein, wenn eine selbst gebaute AAR per `-Pc0re.ffmpegAar=<Pfad>` übergeben wird (Bauskript: `scripts/build-ffmpeg-extension.sh`); ohne sie fehlen die Software-Audio-Decoder (AC-3/DTS/…), die App läuft trotzdem.
 
 </details>
 

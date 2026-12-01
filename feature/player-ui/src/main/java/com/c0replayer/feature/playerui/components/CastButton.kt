@@ -26,26 +26,36 @@ import androidx.compose.ui.res.stringResource
 import com.c0replayer.feature.playerui.R
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.mediarouter.media.MediaRouteSelector
-import androidx.mediarouter.media.MediaRouter
 import com.c0replayer.core.designsystem.theme.OnVideoColors
-import com.google.android.gms.cast.framework.CastContext
+import com.c0replayer.core.player.cast.CastController
+import com.c0replayer.core.player.cast.CastRoute
+import com.c0replayer.core.player.cast.NoOpCastController
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.compositionLocalOf
+
+/** Cast-Schnittstelle für [CastButton]; Standard ohne Cast (Tests, Variante `foss`). */
+val LocalCastController = compositionLocalOf<CastController> { NoOpCastController }
 
 /**
- * Cast-Button als Compose-Icon. Statt `MediaRouteButton` (benötigt eine AppCompat-/`FragmentActivity`) wird
- * die Geräteauswahl direkt über [MediaRouter] in einem Compose-Dialog angeboten.
+ * Cast-Button als Compose-Icon. Nutzt ausschließlich die anbieterneutrale [CastController]-Schnittstelle
+ * (Geräteliste, Auswahl, Trennen) und blendet sich aus, solange Cast nicht verfügbar ist.
  */
 @Composable
-fun CastButton(isCasting: Boolean, modifier: Modifier = Modifier, tint: Color = OnVideoColors.Content) {
+fun CastButton(
+    isCasting: Boolean,
+    modifier: Modifier = Modifier,
+    tint: Color = OnVideoColors.Content,
+    controller: CastController = LocalCastController.current,
+) {
+    val available by controller.isAvailable.collectAsStateWithLifecycle()
+    if (!available) return
     var showDialog by remember { mutableStateOf(false) }
     IconButton(onClick = { showDialog = true }, modifier = modifier) {
         Icon(
@@ -54,31 +64,16 @@ fun CastButton(isCasting: Boolean, modifier: Modifier = Modifier, tint: Color = 
             tint = tint,
         )
     }
-    if (showDialog) CastRouteDialog(isCasting = isCasting, onDismiss = { showDialog = false })
+    if (showDialog) CastRouteDialog(controller = controller, isCasting = isCasting, onDismiss = { showDialog = false })
 }
 
 @Composable
-private fun CastRouteDialog(isCasting: Boolean, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val castContext = remember { runCatching { CastContext.getSharedInstance(context) }.getOrNull() }
-    val selector: MediaRouteSelector? = remember(castContext) { castContext?.mergedSelector }
-    val router = remember { MediaRouter.getInstance(context.applicationContext) }
-    val routes = remember { mutableStateListOf<MediaRouter.RouteInfo>() }
+private fun CastRouteDialog(controller: CastController, isCasting: Boolean, onDismiss: () -> Unit) {
+    val routes: List<CastRoute> by controller.routes.collectAsStateWithLifecycle()
 
-    DisposableEffect(router, selector) {
-        if (selector == null) return@DisposableEffect onDispose { }
-        fun refresh() {
-            routes.clear()
-            routes += router.routes.filter { it.isEnabled && !it.isDefault && it.matchesSelector(selector) }
-        }
-        val callback = object : MediaRouter.Callback() {
-            override fun onRouteAdded(router: MediaRouter, route: MediaRouter.RouteInfo) = refresh()
-            override fun onRouteRemoved(router: MediaRouter, route: MediaRouter.RouteInfo) = refresh()
-            override fun onRouteChanged(router: MediaRouter, route: MediaRouter.RouteInfo) = refresh()
-        }
-        router.addCallback(selector, callback, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
-        refresh()
-        onDispose { router.removeCallback(callback) }
+    DisposableEffect(controller) {
+        controller.startDiscovery()
+        onDispose { controller.stopDiscovery() }
     }
 
     AlertDialog(
@@ -87,8 +82,7 @@ private fun CastRouteDialog(isCasting: Boolean, onDismiss: () -> Unit) {
         title = { Text(stringResource(if (isCasting) R.string.playerui_cast_session else R.string.playerui_cast_to_device)) },
         text = {
             when {
-                selector == null -> Text(stringResource(R.string.playerui_cast_unavailable))
-                isCasting -> Text(stringResource(R.string.playerui_cast_connected_to, router.selectedRoute.name))
+                isCasting -> Text(stringResource(R.string.playerui_cast_connected_to, controller.connectedRouteName().orEmpty()))
                 routes.isEmpty() -> Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -102,7 +96,7 @@ private fun CastRouteDialog(isCasting: Boolean, onDismiss: () -> Unit) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    route.select()
+                                    controller.selectRoute(route.id)
                                     onDismiss()
                                 }
                                 .padding(vertical = 12.dp),
@@ -124,7 +118,7 @@ private fun CastRouteDialog(isCasting: Boolean, onDismiss: () -> Unit) {
         confirmButton = {
             if (isCasting) {
                 TextButton(onClick = {
-                    castContext?.sessionManager?.endCurrentSession(true)
+                    controller.stopCasting()
                     onDismiss()
                 }) { Text(stringResource(R.string.playerui_cast_disconnect)) }
             }

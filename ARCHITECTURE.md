@@ -21,8 +21,20 @@ app-mobile ──► feature:* ──► core:data ──► core:database, core
 | `core:datastore` | AES-256-GCM-verschlüsselter DataStore (Keystore), PIN (PBKDF2) |
 | `core:network` | OkHttp/Retrofit-Clients, `UrlRedactor`, tolerante JSON-Dekodierung, `ApiHttpClient` (API-`callTimeout` 180 s, Redirect-Schutz HTTPS→HTTP; Streams nutzen den Basis-Client) |
 | `core:parsers` | Streaming-M3U, XMLTV (XmlPullParser), Sport-Klassifikator, `CatchupUrlBuilder` |
-| `core:player` | Media3-Engine (`C0rePlayerManager`, `PlayerFactory`), Reconnect, Audio-Delay, Multi-View, Downloads, Cast, `MediaSessionService` |
+| `core:player` | Media3-Engine (`C0rePlayerManager`, `PlayerFactory`), Reconnect, Audio-Delay, Multi-View, Downloads, `MediaSessionService`, anbieterneutrale Cast-Schnittstelle `CastController` (+ `NoOpCastController`); keine GMS-/Cast-Abhängigkeit |
+| `core:cast` | Google-Cast-Implementierung von `CastController` (`CastManager`, `C0reCastOptionsProvider`; einziges Modul mit `media3-cast`/`play-services-cast`), nur in der Variante `play` eingebunden |
 | `feature:*` | home, livetv (EPG-Grid, Kategorien-Editor), vod, search, player-ui, settings |
+
+## Build-Varianten (Dimension `distribution`)
+Gleiche Paket-ID `com.c0replayer.mobile`, gleiche Signatur, kein `versionNameSuffix`; `BuildConfig.DISTRIBUTION` = `play`/`foss`.
+
+| | `play` | `foss` |
+|---|---|---|
+| Cast | `:core:cast` via `playImplementation`, Hilt-Bindung `CastManager` → `CastController` (`app-mobile/src/play`) | `NoOpCastController` (`app-mobile/src/foss`), Cast-Button ausgeblendet |
+| FFmpeg-Audio | vorgebaute AAR aus `app-mobile/libs` (SHA-256-geprüft, CI lädt vom Tag in `media3-decoder-ffmpeg.tag`) | nur mit `-Pc0re.ffmpegAar=<Pfad>` (Quellcode-Build, z. B. F-Droid, `scripts/build-ffmpeg-extension.sh`); sonst ohne Software-Audio-Decoder |
+| GMS/Firebase | nur über `:core:cast` | verboten; `scripts/check-foss-deps.sh` (CI) prüft `fossReleaseRuntimeClasspath` |
+
+Tasks: `:app-mobile:assemblePlayDebug|assembleFossDebug`, `testPlayDebugUnitTest|testFossDebugUnitTest`, `lintPlayDebug|lintFossDebug`, `assemblePlayRelease|assembleFossRelease`, `assemblePlayBenchmark`. Release-Assets: `C0rePlayer-android.apk` (play, unverändert) und `C0rePlayer-android-foss.apk`.
 
 ## Kernabläufe
 - **Sync:** `SyncScheduler` → `SourceSyncWorker` → `SourceSyncRepository` → Parser/Client → `BatchWriter` (syncToken) → `removeStale`.
@@ -30,7 +42,9 @@ app-mobile ──► feature:* ──► core:data ──► core:database, core
 - **Absturzberichte:** `CrashReporter` (Uncaught-Handler) + `CrashReportStore` → Dialog beim nächsten Start (geschwärzt).
 
 ## Build & Auslieferung
-Convention-Plugins in `build-logic`; Versionskatalog `gradle/libs.versions.toml`. CI (`ci.yml`) für Push/PR; Release (`release.yml`) bei Tag `v*`: Tests, Signierung aus Secrets, Zertifikatsvergleich mit letztem Release, GitHub-Release.
+Convention-Plugins in `build-logic`; Versionskatalog `gradle/libs.versions.toml`. CI (`ci.yml`) für Push/PR; Release (`release.yml`) bei Tag `v*`: Tests, Signierung aus Secrets (play + foss), Zertifikatsvergleich (beide Varianten untereinander und mit dem letzten Release), GitHub-Release.
+
+**FFmpeg-Erweiterung (CP-06):** `ffmpeg-extension.yml` (manuell) baut über `scripts/build-ffmpeg-extension.sh` aus festem Media3-Tag + festem FFmpeg-Commit + NDK-Eingabe und veröffentlicht unveränderliche Pre-Releases `ffmpeg-media3-<media3>-<ffmpeg-sha7>-<ndk>` (nie gelöscht/überschrieben) mit BUILD-INFO, LGPL-/Apache-Texten und NOTICE. Die App-CI lädt über `scripts/fetch-ffmpeg-aar.sh` vom Tag in `app-mobile/libs/media3-decoder-ffmpeg.tag` (bisher `ffmpeg-media3-1.11.1`, bis ein neuer Build existiert) und prüft `media3-decoder-ffmpeg.sha256`.
 
 ## Weitere Bausteine (v2.0.0)
 - **Designsystem:** `core:designsystem` (Tokens, Glass-Komponenten mit Fallback); adaptive Layouts und TV/D-Pad in `app-mobile`/`feature:*`.
