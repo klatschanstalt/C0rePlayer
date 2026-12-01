@@ -1,0 +1,48 @@
+# Vorlage fuer gitlab.com/fdroid/fdroiddata (metadata/com.c0replayer.mobile.yml). Siehe docs/fdroid/README.md.
+Categories:
+  - Multimedia
+License: MIT
+AuthorName: klatschanstalt
+WebSite: https://github.com/klatschanstalt/C0rePlayer
+SourceCode: https://github.com/klatschanstalt/C0rePlayer
+IssueTracker: https://github.com/klatschanstalt/C0rePlayer/issues
+Changelog: https://github.com/klatschanstalt/C0rePlayer/releases
+
+# Keine AntiFeatures (Begruendung in docs/fdroid/README.md): kein Tracking, keine Werbung, keine proprietaeren
+# Bibliotheken in der foss-Variante, BYOC (keine vorinstallierten Dienste). Trakt/OpenSubtitles nur optional
+# mit eigenem Nutzerschluessel.
+
+AutoName: C0rePlayer
+
+RepoType: git
+Repo: https://github.com/klatschanstalt/C0rePlayer.git
+
+Builds:
+  - versionName: 2.6.0
+    versionCode: 12
+    commit: v2.6.0
+    subdir: app-mobile
+    sudo:
+      - apt-get update
+      - apt-get install -y cmake make yasm
+    gradle:
+      - foss
+    rm:
+      - app-mobile/libs
+    ndk: r26b
+    # scripts/build-ffmpeg-extension.sh klont androidx/media (Tag) und FFmpeg (Commit) selbst und prueft den Commit.
+    # Falls fdroiddata stattdessen srclibs verlangt: FFmpeg@573f2b81ebd97da81def2ba762e81b0328547004 und
+    # Media3@1.11.1 als srclib anlegen (siehe docs/fdroid/README.md).
+    prebuild:
+      - cd .. && MEDIA3_TAG=1.11.1 FFMPEG_COMMIT=573f2b81ebd97da81def2ba762e81b0328547004 NDK_PATH=$$NDK$$ NDK_LABEL=r26b WORK_DIR=$PWD/../c0re-ffmpeg-work OUT_DIR=$PWD/ffmpeg-out bash scripts/build-ffmpeg-extension.sh
+    gradleprops:
+      - c0re.ffmpegAar=ffmpeg-out/media3-decoder-ffmpeg-1.11.1.aar
+
+AllowedAPKSigningKeys: 639236bef7bc2e844a9ea65205ac204e639d2236fc16c42f7884dedbba2fd374
+
+Binaries: https://github.com/klatschanstalt/C0rePlayer/releases/download/v%v/C0rePlayer-android-foss.apk
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9.]+$
+CurrentVersion: 2.6.0
+CurrentVersionCode: 12

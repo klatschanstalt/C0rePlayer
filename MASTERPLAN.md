@@ -83,7 +83,7 @@ Audit (`security-audit`/`security-verify`), `network_security_config` (Klartext 
 `play` mit Google Cast und vorgebauter FFmpeg-AAR; `foss` ohne Google-Play-Dienste/Cast (No-op hinter Schnittstelle) und mit aus Quellcode gebautem FFmpeg. CI-Prüfung: keine proprietären Abhängigkeiten im `foss`-Abhängigkeitsbaum. Gleiche Paket-ID/Signatur.
 **Abnahme:** beide Varianten bauen in der CI, Abhängigkeits-Check grün.
 
-### ☐ 14 – Google Play
+### ☑ 14 – Google Play (v2.6.0; Konto, Signatur-Entscheidung, Upload durch Nutzer)
 AAB (`bundlePlayRelease`) in release.yml, CI-Check 16-KB-Seitenausrichtung aller `.so`, Datenschutzerklärung (docs/), Vorlagen für Datensicherheits-Formular, Berechtigungs-Begründungen, Altersfreigabe; Store-Text mit klarem BYOC-Hinweis.
 **Abnahme:** AAB als Artefakt, 16-KB-Check grün. Konto, Signatur-Entscheidung und Upload durch den Nutzer.
 
@@ -91,7 +91,7 @@ AAB (`bundlePlayRelease`) in release.yml, CI-Check 16-KB-Seitenausrichtung aller
 Keine Binärdateien im `foss`-Build, FFmpeg per Skript aus fester Version mit Prüfsumme, reproduzierbarer Build, Tag-basierte Updates, Vorlage `metadata/com.c0replayer.mobile.yml`, Lizenzprüfung aller Abhängigkeiten.
 **Abnahme:** `foss`-Build aus sauberem Checkout reproduzierbar. Aufnahme-Antrag durch den Nutzer.
 
-### ☐ 16 – Fastlane-Metadaten
+### ☑ 16 – Fastlane-Metadaten (v2.6.0)
 `fastlane/metadata/android/{de-DE,en-US}/` (Titel, Kurz-/Langbeschreibung, Changelogs je versionCode aus CHANGELOG), Icon, Feature-Grafik, Screenshots Phone/Tablet/TV aus Roborazzi mit Beispieldaten.
 **Abnahme:** Struktur vollständig und von F-Droid/Play lesbar.
 

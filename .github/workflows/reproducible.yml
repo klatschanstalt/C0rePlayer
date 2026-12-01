@@ -1,0 +1,76 @@
+name: Reproducible foss
+
+# Baut :app-mobile:assembleFossRelease UNSIGNIERT zweimal in getrennten Checkouts mit getrennten Gradle-Homes
+# (ohne Build-Cache, ohne Configuration-Cache) und vergleicht die ZIP-Eintraege. Weicht ein Eintrag ab, wird er
+# aufgelistet und der Job schlaegt fehl. FFmpeg: Der F-Droid-Build baut die AAR separat
+# (scripts/build-ffmpeg-extension.sh, siehe docs/fdroid/README.md); hier wird die foss-APK ohne FFmpeg geprueft,
+# weil der NDK-/FFmpeg-Build die Laufzeit stark erhoeht.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  reproducible-foss:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Zwei saubere Checkouts
+        uses: actions/checkout@v7
+        with:
+          path: build-a
+      - uses: actions/checkout@v7
+        with:
+          path: build-b
+
+      - name: Build A (unsigniert)
+        env:
+          GRADLE_USER_HOME: ${{ runner.temp }}/gradle-a
+        working-directory: build-a
+        run: |
+          chmod +x gradlew
+          ./gradlew :app-mobile:assembleFossRelease -Pc0re.unsigned=true --no-daemon --no-build-cache --no-configuration-cache
+          cp app-mobile/build/outputs/apk/foss/release/*.apk "$RUNNER_TEMP/a.apk"
+
+      - name: Build B (unsigniert, anderer Pfad, andere Zeit)
+        env:
+          GRADLE_USER_HOME: ${{ runner.temp }}/gradle-b
+        working-directory: build-b
+        run: |
+          sleep 65
+          chmod +x gradlew
+          ./gradlew :app-mobile:assembleFossRelease -Pc0re.unsigned=true --no-daemon --no-build-cache --no-configuration-cache
+          cp app-mobile/build/outputs/apk/foss/release/*.apk "$RUNNER_TEMP/b.apk"
+
+      - name: APKs vergleichen
+        run: |
+          set -euo pipefail
+          A="$RUNNER_TEMP/a.apk"; B="$RUNNER_TEMP/b.apk"
+          sha256sum "$A" "$B"
+          if [ "$(sha256sum < "$A" | cut -d' ' -f1)" = "$(sha256sum < "$B" | cut -d' ' -f1)" ]; then
+            echo "Reproduzierbar: APKs sind bit-identisch."; exit 0
+          fi
+          echo "::error::APKs unterscheiden sich - vergleiche Eintraege"
+          mkdir "$RUNNER_TEMP/xa" "$RUNNER_TEMP/xb"
+          unzip -q "$A" -d "$RUNNER_TEMP/xa"; unzip -q "$B" -d "$RUNNER_TEMP/xb"
+          unzip -l "$A" | sed 's/^ *[0-9]* *[0-9-]* [0-9:]* *//' | sort > "$RUNNER_TEMP/la.txt"
+          unzip -l "$B" | sed 's/^ *[0-9]* *[0-9-]* [0-9:]* *//' | sort > "$RUNNER_TEMP/lb.txt"
+          echo "--- Eintragslisten-Diff"; diff "$RUNNER_TEMP/la.txt" "$RUNNER_TEMP/lb.txt" || true
+          echo "--- Abweichende Eintraege (sha256 A / B)"
+          (cd "$RUNNER_TEMP/xa" && find . -type f | sort) | while read -r f; do
+            if [ -f "$RUNNER_TEMP/xb/$f" ]; then
+              ha=$(sha256sum < "$RUNNER_TEMP/xa/$f" | cut -d' ' -f1); hb=$(sha256sum < "$RUNNER_TEMP/xb/$f" | cut -d' ' -f1)
+              [ "$ha" = "$hb" ] || echo "$f  $ha  $hb"
+            fi
+          done
+          exit 1
