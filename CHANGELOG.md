@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2.0 – 2026-12-01
+### Neu
+- In-App-Miniplayer: Beim Verlassen des Players läuft der Stream mit Bild in einem schwebenden, verschiebbaren Glas-Fenster weiter (Play/Pause, Schließen, Tippen = Vollbild ohne Neuladen).
+- Navigation: Start, Live-TV, Filme, Serien, Einstellungen; Filme und Serien getrennt, Suche als Suchleiste/Lupe oben (mit Zurück).
+- Profilwechsel direkt in Start, Live-TV, Filme und Serien (Avatar oben, PIN beim Verlassen des Kinderprofils).
+- Startseite nach Nutzervorlage: Playlist-Umschalter, Suchleiste, Weiterschauen, Favoriten-Kacheln, kompakter TV-Führer mit „Alle anzeigen“; Sheets „Meine Playlists“, Playlist-Details mit Serverinfos und Synchronisieren mit Checkliste.
+- Aktive Playlist: Inhalte optional auf eine Quelle beschränkbar (Standard: alle).
+- Einstellungen neu gegliedert: zentrierter Titel, gruppierte Bereiche, Unterseiten mit Zurück-Button, Stepper „− Wert +“, Auswahllisten, Hilfe und Änderungsprotokoll.
+### Behoben
+- Bild-im-Bild beim Minimieren startete nicht zuverlässig (Puffern zählte nicht als aktiv; Fallback über onUserLeaveHint auf allen Android-Versionen).
+- Kein Bild mehr nach Verlassen des Players bei weiterlaufendem Ton.
+
 ## 2.1.0 – 2026-12-01 · „C0re Liquid Glass“
 ### Neu
 - Vollständiges UI-Redesign im Liquid-Glass-Stil: ausschließlich Blau, Schwarz, Weiß und Grautöne (kein Lila/Gelb/Grün/Rot – auch Live, Aufnahme und Fehler sind blau bzw. neutral mit Icon+Text).
