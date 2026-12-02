@@ -7,7 +7,7 @@ Thanks for your interest. Bug reports, ideas, translations, documentation and co
 - **One topic per pull request**, on its own branch. CI must be green before merging.
 - **No real data:** never commit or post playlist URLs, server addresses, credentials, tokens or API keys, not even in tests, screenshots or issues. C0rePlayer starts empty (BYOC) and ships no content.
 - **Scope:** the app stays free, ad-free and tracking-free; no paywalls, no VPN client, no DVR server, no DRM circumvention.
-- **Docs:** `README.md` (English) and `README.de.md` (German) are always changed together.
+- **Docs:** `README.md` (German, default) and `README.en.md` (English) are always changed together.
 - **UI texts** belong in `strings.xml` for both German and English.
 - Be kind: see the [Code of Conduct](CODE_OF_CONDUCT.md).
 
