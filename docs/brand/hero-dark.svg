@@ -27,10 +27,10 @@
     <circle cx="190" cy="200" r="84" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
     <path d="M172 160 L172 240 L238 200 Z" fill="#FFFFFF" fill-opacity="0.95" stroke="#FFFFFF" stroke-opacity="0.95" stroke-width="6" stroke-linejoin="round"/>
     <g font-family="Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
-      <text x="354" y="196" font-size="104" font-weight="700" fill="#FFFFFF" letter-spacing="-1">C0rePlayer</text>
-      <text x="358" y="244" font-size="31" fill="#CFE3FF">Liquid Glass IPTV &amp; media player for Android</text>
+      <text x="354" y="184" font-size="104" font-weight="700" fill="#FFFFFF" letter-spacing="-1">C0rePlayer</text>
+      <text x="358" y="232" font-size="31" fill="#CFE3FF">Liquid Glass IPTV &amp; media player for Android</text>
       <rect x="360" y="262" width="103" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.45"/><text x="411.5" y="288" text-anchor="middle" font-size="20" fill="#E6F0FF">Phone</text><rect x="475" y="262" width="117" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.45"/><text x="533.5" y="288" text-anchor="middle" font-size="20" fill="#E6F0FF">Tablet</text><rect x="604" y="262" width="144" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.45"/><text x="676.0" y="288" text-anchor="middle" font-size="20" fill="#E6F0FF">Foldable</text><rect x="760" y="262" width="171" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.45"/><text x="845.5" y="288" text-anchor="middle" font-size="20" fill="#E6F0FF">Android TV</text>
-      <text x="358" y="346" font-size="21" fill="#CFE3FF">Bring your own content  ·  Free  ·  No ads, no tracking  ·  MIT</text>
+      <text x="358" y="348" font-size="21" fill="#CFE3FF">Bring your own content  ·  Free  ·  No ads, no tracking  ·  MIT</text>
     </g>
   </g>
 </svg>
