@@ -1,6 +1,6 @@
 name: README-Vorschau
 
-# Rendert README.md und README.de.md über die GitHub-Markdown-API und erzeugt Screenshots
+# Rendert README.md und README.en.md über die GitHub-Markdown-API und erzeugt Screenshots
 # in Handy- (390 px) und Desktop-Breite (1280 px) – zur Prüfung auf abgeschnittene Inhalte.
 on:
   pull_request:
@@ -28,7 +28,7 @@ jobs:
           npm init -y >/dev/null
           npm install --no-save playwright@1.49.1 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
-          for f in README.md README.de.md; do
+          for f in README.md README.en.md; do
             python3 - "$f" > "preview/${f%.md}.json" <<'PY'
           import json, sys
           print(json.dumps({"text": open(sys.argv[1], encoding="utf-8").read(), "mode": "gfm",
@@ -47,7 +47,7 @@ jobs:
           const { chromium } = require('playwright');
           (async () => {
             const b = await chromium.launch({ args: ['--allow-file-access-from-files'] });
-            for (const f of ['README', 'README.de']) {
+            for (const f of ['README', 'README.en']) {
               for (const [n, w] of [['mobile', 390], ['desktop', 1280]]) {
                 const p = await b.newPage({ viewport: { width: w, height: 900 }, deviceScaleFactor: 1 });
                 await p.goto('file://' + process.cwd() + '/preview/' + f + '.html');

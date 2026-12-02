@@ -1,6 +1,6 @@
 # Architecture
 
-How C0rePlayer is structured and how its main flows work. User-facing information lives in the [README](../README.md); contribution rules in [CONTRIBUTING.md](../CONTRIBUTING.md).
+How C0rePlayer is structured and how its main flows work. User-facing information lives in the README ([Deutsch](../README.md) · [English](../README.en.md)); contribution rules in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Modules
 
