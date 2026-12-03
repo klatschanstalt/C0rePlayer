@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -147,6 +148,8 @@ fun PlayerScreen(
     texts: Texts,
     onClose: () -> Unit,
     onProgress: (positionMs: Long, durationMs: Long) -> Unit,
+    extraControls: @Composable RowScope.(MpvPlayer) -> Unit = {},
+    onMiniPlayer: ((positionMs: Long) -> Unit)? = null,
 ) {
     val player = controller.player
     val state by (player?.state ?: remember { MutableStateFlow(PlayerState()) }).collectAsState()
@@ -183,7 +186,7 @@ fun PlayerScreen(
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (mode) {
-                RenderMode.Software -> SoftwareVideo(player, state, request, windowState, texts, onClose)
+                RenderMode.Software -> SoftwareVideo(player, state, request, windowState, texts, onClose, extraControls, onMiniPlayer)
                 RenderMode.Native -> SwingPanel(factory = { controller.nativeCanvas }, modifier = Modifier.fillMaxSize())
             }
             val message = libError?.let { texts.libMissing } ?: state.error
@@ -198,7 +201,7 @@ fun PlayerScreen(
         }
         if (mode == RenderMode.Native && player != null) {
             Surface(color = MaterialTheme.colorScheme.surface) {
-                Controls(player, state, request, windowState, texts, null, onClose)
+                Controls(player, state, request, windowState, texts, null, onClose, extraControls, onMiniPlayer)
             }
         }
     }
@@ -213,6 +216,8 @@ private fun SoftwareVideo(
     windowState: WindowState,
     texts: Texts,
     onClose: () -> Unit,
+    extraControls: @Composable RowScope.(MpvPlayer) -> Unit,
+    onMiniPlayer: ((positionMs: Long) -> Unit)?,
 ) {
     val renderer = player?.softwareRenderer
     var lastMove by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -260,7 +265,7 @@ private fun SoftwareVideo(
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000))))) {
-                if (player != null) Controls(player, state, request, windowState, texts, renderer, onClose)
+                if (player != null) Controls(player, state, request, windowState, texts, renderer, onClose, extraControls, onMiniPlayer)
             }
         }
     }
@@ -275,6 +280,8 @@ private fun Controls(
     texts: Texts,
     renderer: SoftwareRenderer?,
     onClose: () -> Unit,
+    extraControls: @Composable RowScope.(MpvPlayer) -> Unit,
+    onMiniPlayer: ((positionMs: Long) -> Unit)?,
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
@@ -323,6 +330,12 @@ private fun Controls(
             TextButton(onClick = player::cycleAudio) { Text("${texts.audio}: ${state.audioTrack ?: "–"}", color = textColor) }
             TextButton(onClick = player::cycleSubtitles) { Text("${texts.subtitles}: ${state.subtitleTrack ?: "–"}", color = textColor) }
             Spacer(Modifier.weight(1f))
+            extraControls(player)
+            if (onMiniPlayer != null) {
+                TextButton(onClick = { onMiniPlayer((state.positionSec * 1000).toLong()) }) {
+                    Text(texts.miniPlayer, color = textColor)
+                }
+            }
             TextButton(onClick = { windowState.toggleFullscreen() }) {
                 Text(
                     if (windowState.placement == WindowPlacement.Fullscreen) texts.exitFullscreen else texts.fullscreen,

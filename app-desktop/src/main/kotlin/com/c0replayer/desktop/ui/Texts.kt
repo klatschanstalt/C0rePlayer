@@ -14,6 +14,7 @@ class Texts(val de: Boolean = Locale.getDefault().language == "de") {
     val navMovies = t("Filme", "Movies")
     val navSeries = t("Serien", "Series")
     val navSearch = t("Suche", "Search")
+    val navGuide = t("TV-Guide", "TV guide")
     val navSources = t("Quellen", "Sources")
     val navSettings = t("Einstellungen", "Settings")
 
