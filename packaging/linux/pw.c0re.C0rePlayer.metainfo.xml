@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>pw.c0re.C0rePlayer</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>C0rePlayer</name>
+  <summary>IPTV and media player</summary>
+  <summary xml:lang="de">IPTV- und Medienplayer</summary>
+  <developer>
+    <name>klatschanstalt</name>
+  </developer>
+  <description>
+    <p>C0rePlayer is a free IPTV and media player without ads or tracking. You bring your own content: the app starts empty and ships no channels or playlists.</p>
+    <p>Features: M3U, Xtream, Plex, Jellyfin, Emby and Stremio sources, live TV with TV guide, movies and series, multi-view, recording, downloads and casting.</p>
+  </description>
+  <description xml:lang="de">
+    <p>C0rePlayer ist ein kostenloser IPTV- und Medienplayer ohne Werbung und Tracking. Du bringst deine eigenen Inhalte mit: Die App startet leer und enthält keine Sender oder Playlists.</p>
+    <p>Funktionen: M3U-, Xtream-, Plex-, Jellyfin-, Emby- und Stremio-Quellen, Live-TV mit TV-Guide, Filme und Serien, Multi-View, Aufnahme, Downloads und Cast.</p>
+  </description>
+  <launchable type="desktop-id">pw.c0re.C0rePlayer.desktop</launchable>
+  <url type="homepage">https://github.com/klatschanstalt/C0rePlayer</url>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Video</category>
+    <category>Player</category>
+  </categories>
+  <provides>
+    <binary>c0replayer</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>
