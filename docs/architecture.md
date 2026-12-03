@@ -17,7 +17,7 @@ app-desktop ──► core:parsers, core:network, core:foundation, core:model   
 | Module | Responsibility |
 |---|---|
 | `app-mobile` | Application (Hilt, WorkManager, crash reporter), `MainActivity`, glass shell (`C0reShell` with `GlassNavBar` on phones, `GlassNavRail` on tablets/TV), PiP, deep links, app shortcuts, favourites widget |
-| `app-desktop` | Windows desktop preview (experimental, not released yet): Compose Desktop window, libmpv playback via JNA (software render API or native GPU window), MSI/portable packaging, headless `--self-test` |
+| `app-desktop` | Windows app (not released yet): Compose Desktop shell with Live TV + EPG, movies, series, search, source management and settings on top of the desktop twins; manual composition root (`AppGraph`), background sync while running (`DesktopSync`); libmpv playback via JNA (GPU window or software render API) with resume; MSI/portable packaging, headless `--self-test` and screen-render tests |
 | `core:model` | Domain models and interfaces (`ContentResolver`, `PlaybackTracker`, `WidgetUpdater`); pure Kotlin/JVM |
 | `core:foundation` | Pure Kotlin/JVM core shared with the desktop app: `AppResult`/`AppError`, dispatcher qualifiers, text normalisation, URL/time helpers, crash-report formatting and redaction, local-network policy |
 | `core:common` | Android layer on top of `core:foundation`: Hilt dispatcher/clock modules, `UiText`, crash report store and handler, shared strings |

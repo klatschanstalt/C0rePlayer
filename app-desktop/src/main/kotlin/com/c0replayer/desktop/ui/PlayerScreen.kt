@@ -1,0 +1,340 @@
+package com.c0replayer.desktop.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.awt.SwingPanel
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowState
+import com.c0replayer.desktop.formatTime
+import com.c0replayer.desktop.mpv.LibMpv
+import com.c0replayer.desktop.mpv.MpvPlayer
+import com.c0replayer.desktop.mpv.PlayerState
+import com.c0replayer.desktop.mpv.RenderMode
+import com.c0replayer.desktop.mpv.SoftwareRenderer
+import com.sun.jna.Native
+import java.awt.Canvas
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** Was abgespielt werden soll – bereits aufgelöst (URL mit Zugangsdaten nur im Speicher). */
+data class PlaybackRequest(
+    val url: String,
+    val title: String,
+    val subtitle: String? = null,
+    val isLive: Boolean,
+    val userAgent: String? = null,
+    val referrer: String? = null,
+    val startPositionMs: Long = 0,
+    /** Für „Weiterschauen“; `null` bei Live-TV. */
+    val progress: ProgressTarget? = null,
+)
+
+/** Fortschrittsziel (Film/Episode) mit credential-freier URL für die Datenbank. */
+data class ProgressTarget(
+    val contentKey: String,
+    val type: com.c0replayer.core.model.ProgressType,
+    val itemId: Long,
+    val posterUrl: String?,
+    val persistentUrl: String,
+)
+
+/** Besitzt den aktiven libmpv-Player; ein Player pro Wiedergabe, beim Schließen freigegeben. */
+class PlaybackController(val lib: Result<LibMpv>) {
+    var player: MpvPlayer? by mutableStateOf(null)
+        private set
+    val nativeCanvas: Canvas by lazy { Canvas().apply { background = java.awt.Color.BLACK } }
+
+    fun start(mode: RenderMode): MpvPlayer? {
+        val mpv = lib.getOrNull() ?: return null
+        release()
+        val windowId = if (mode == RenderMode.Native) {
+            if (!nativeCanvas.isDisplayable) return null
+            Native.getComponentID(nativeCanvas)
+        } else {
+            null
+        }
+        return MpvPlayer(mpv, mode, windowId).also { player = it }
+    }
+
+    fun release() {
+        player?.close()
+        player = null
+    }
+
+    /** Tastatursteuerung während der Wiedergabe; `true`, wenn verarbeitet. */
+    fun handleKey(event: KeyEvent, windowState: WindowState, onBack: () -> Unit): Boolean {
+        if (event.type != KeyEventType.KeyDown) return false
+        val p = player
+        when (event.key) {
+            Key.Escape -> if (windowState.placement == WindowPlacement.Fullscreen) {
+                windowState.placement = WindowPlacement.Floating
+            } else {
+                onBack()
+            }
+            Key.F, Key.F11 -> windowState.toggleFullscreen()
+            Key.Spacebar -> p?.togglePause()
+            Key.DirectionLeft -> p?.seekRelative(-10)
+            Key.DirectionRight -> p?.seekRelative(10)
+            Key.DirectionUp -> p?.changeVolume(5)
+            Key.DirectionDown -> p?.changeVolume(-5)
+            Key.A -> p?.cycleAudio()
+            Key.S -> p?.cycleSubtitles()
+            else -> return false
+        }
+        return true
+    }
+}
+
+fun WindowState.toggleFullscreen() {
+    placement = if (placement == WindowPlacement.Fullscreen) WindowPlacement.Floating else WindowPlacement.Fullscreen
+}
+
+/**
+ * Vollflächiger Player. [onProgress] wird etwa alle 10 s und beim Schließen mit Position/Dauer (ms) aufgerufen.
+ */
+@Composable
+fun PlayerScreen(
+    request: PlaybackRequest,
+    controller: PlaybackController,
+    mode: RenderMode,
+    windowState: WindowState,
+    texts: Texts,
+    onClose: () -> Unit,
+    onProgress: (positionMs: Long, durationMs: Long) -> Unit,
+) {
+    val player = controller.player
+    val state by (player?.state ?: remember { MutableStateFlow(PlayerState()) }).collectAsState()
+    val libError = controller.lib.exceptionOrNull()
+
+    // Player erzeugen (bei nativer Ausgabe erst, wenn das eingebettete Fenster existiert) und laden.
+    LaunchedEffect(request, mode) {
+        if (libError != null) return@LaunchedEffect
+        var created: MpvPlayer? = null
+        for (attempt in 0 until START_ATTEMPTS) {
+            created = controller.start(mode)
+            if (created != null) break
+            delay(50)
+        }
+        created?.load(request.url, request.userAgent, request.referrer, request.startPositionMs / 1000.0)
+    }
+    DisposableEffect(request) {
+        onDispose {
+            controller.player?.state?.value?.let { s ->
+                if (s.durationSec > 0) onProgress((s.positionSec * 1000).toLong(), (s.durationSec * 1000).toLong())
+            }
+            controller.release()
+        }
+    }
+    LaunchedEffect(player, request) {
+        if (request.progress == null) return@LaunchedEffect
+        while (true) {
+            delay(PROGRESS_INTERVAL_MS)
+            val s = player?.state?.value ?: continue
+            if (s.durationSec > 0 && s.positionSec > 0) onProgress((s.positionSec * 1000).toLong(), (s.durationSec * 1000).toLong())
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(Color.Black)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (mode) {
+                RenderMode.Software -> SoftwareVideo(player, state, request, windowState, texts, onClose)
+                RenderMode.Native -> SwingPanel(factory = { controller.nativeCanvas }, modifier = Modifier.fillMaxSize())
+            }
+            val message = libError?.let { texts.libMissing } ?: state.error
+            if (message != null) {
+                Text(
+                    message,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(16.dp)
+                        .background(Color(0xCC000000), MaterialTheme.shapes.small).padding(12.dp),
+                )
+            }
+        }
+        if (mode == RenderMode.Native && player != null) {
+            Surface(color = MaterialTheme.colorScheme.surface) {
+                Controls(player, state, request, windowState, texts, null, onClose)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun SoftwareVideo(
+    player: MpvPlayer?,
+    state: PlayerState,
+    request: PlaybackRequest,
+    windowState: WindowState,
+    texts: Texts,
+    onClose: () -> Unit,
+) {
+    val renderer = player?.softwareRenderer
+    var lastMove by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(500)
+            now = System.currentTimeMillis()
+        }
+    }
+    val controlsVisible = state.paused || !state.loaded || now - lastMove < CONTROLS_TIMEOUT_MS
+
+    Box(
+        Modifier.fillMaxSize().onPointerEvent(PointerEventType.Move) {
+            lastMove = System.currentTimeMillis()
+            now = lastMove
+        },
+    ) {
+        if (renderer != null) {
+            Canvas(Modifier.fillMaxSize().onSizeChanged { renderer.setSurfaceSize(it.width, it.height) }) {
+                renderer.frameNumber
+                val image = renderer.image
+                if (image != null) {
+                    drawImage(image, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                    renderer.onFrameDrawn()
+                }
+            }
+        }
+        if (state.buffering && state.error == null) {
+            CircularProgressIndicator(Modifier.align(Alignment.Center))
+        }
+        AnimatedVisibility(
+            visible = controlsVisible && player != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000))))) {
+                if (player != null) Controls(player, state, request, windowState, texts, renderer, onClose)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Controls(
+    player: MpvPlayer,
+    state: PlayerState,
+    request: PlaybackRequest,
+    windowState: WindowState,
+    texts: Texts,
+    renderer: SoftwareRenderer?,
+    onClose: () -> Unit,
+) {
+    var dragging by remember { mutableStateOf(false) }
+    var dragValue by remember { mutableFloatStateOf(0f) }
+    val textColor = Color(0xFFE8F2FF)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(
+            listOfNotNull(request.title, request.subtitle).joinToString("  ·  "),
+            color = textColor,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (!request.isLive && state.durationSec > 0) {
+            Slider(
+                value = if (dragging) dragValue else state.positionSec.toFloat(),
+                valueRange = 0f..state.durationSec.toFloat(),
+                onValueChange = {
+                    dragging = true
+                    dragValue = it
+                },
+                onValueChangeFinished = {
+                    player.seekAbsolute(dragValue.toDouble())
+                    dragging = false
+                },
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = onClose) { Text("← ${texts.back}", color = textColor) }
+            TextButton(onClick = player::togglePause) { Text(if (state.paused) "▶" else "❚❚", color = textColor) }
+            if (!request.isLive) {
+                TextButton(onClick = { player.seekRelative(-10) }) { Text("−10 s", color = textColor) }
+                TextButton(onClick = { player.seekRelative(10) }) { Text("+10 s", color = textColor) }
+            }
+            Text(
+                if (!request.isLive && state.durationSec > 0) {
+                    "${formatTime(state.positionSec)} / ${formatTime(state.durationSec)}"
+                } else {
+                    texts.live
+                },
+                color = textColor,
+            )
+            Spacer(Modifier.width(12.dp))
+            TextButton(onClick = { player.changeVolume(-5) }) { Text("🔉", color = textColor) }
+            Text("${state.volume} %", color = textColor)
+            TextButton(onClick = { player.changeVolume(5) }) { Text("🔊", color = textColor) }
+            TextButton(onClick = player::cycleAudio) { Text("${texts.audio}: ${state.audioTrack ?: "–"}", color = textColor) }
+            TextButton(onClick = player::cycleSubtitles) { Text("${texts.subtitles}: ${state.subtitleTrack ?: "–"}", color = textColor) }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { windowState.toggleFullscreen() }) {
+                Text(
+                    if (windowState.placement == WindowPlacement.Fullscreen) texts.exitFullscreen else texts.fullscreen,
+                    color = textColor,
+                )
+            }
+        }
+        val info = listOfNotNull(
+            state.videoSize,
+            state.fps?.let { "$it fps" },
+            state.hwdec?.takeIf { it != "no" }?.let { "hwdec $it" },
+            renderer?.let { "frames ${it.stats}" },
+        ).joinToString("  ·  ")
+        Text(
+            if (info.isEmpty()) texts.shortcuts else "$info  ·  ${texts.shortcuts}",
+            color = Color(0xB8FFFFFF),
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private const val CONTROLS_TIMEOUT_MS = 3_000L
+private const val PROGRESS_INTERVAL_MS = 10_000L
+private const val START_ATTEMPTS = 50
