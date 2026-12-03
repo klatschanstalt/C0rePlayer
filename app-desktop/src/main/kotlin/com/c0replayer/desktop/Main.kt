@@ -45,6 +45,9 @@ fun main(args: Array<String>) {
     args.firstOrNull { it == "--self-test" || it.startsWith("--self-test=") }?.let { arg ->
         exitProcess(SelfTest.run(arg.substringAfter('=', "").takeIf(String::isNotEmpty)?.let(::File)))
     }
+    args.firstOrNull { it == "--e2e-test" || it.startsWith("--e2e-test=") }?.let { arg ->
+        exitProcess(EndToEndTest.run(arg.substringAfter('=', "").takeIf(String::isNotEmpty)?.let(::File)))
+    }
     runApp()
 }
 

@@ -65,7 +65,7 @@ compose.desktop {
             // Native Bibliotheken (libmpv-2.dll) liegen in app-desktop/resources/windows, geladen über
             // System.getProperty("compose.application.resources.dir"); CI lädt sie mit SHA-256-Prüfung.
             appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
-            modules("java.instrument", "jdk.unsupported", "java.sql", "java.naming", "jdk.crypto.ec")
+            modules("java.instrument", "jdk.unsupported", "java.sql", "java.naming", "jdk.crypto.ec", "jdk.httpserver")
 
             windows {
                 iconFile.set(project.file("icons/c0replayer.ico"))
