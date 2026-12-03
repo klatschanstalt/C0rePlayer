@@ -3,6 +3,10 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // Windows-Desktop-Version (Vorschau, Spike W0): Compose Desktop + libmpv über JNA.
 // Unabhängig von den Android-Modulen; die gemeinsame Codebasis folgt in späteren Paketen (KMP).
+// Eine Versionsnummer für Android und Windows: versionName aus :app-mobile.
+val appVersion: String = Regex("""versionName\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"""")
+    .find(rootProject.file("app-mobile/build.gradle.kts").readText())!!.groupValues[1]
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.compose)
@@ -36,6 +40,11 @@ dependencies {
 }
 
 // Tests schreiben nie ins Benutzerprofil: Datenordner im Build-Verzeichnis.
+// Version für „Über“ (Manifest Implementation-Version).
+tasks.named<Jar>("jar") {
+    manifest { attributes("Implementation-Version" to appVersion, "Implementation-Title" to "C0rePlayer") }
+}
+
 tasks.withType<Test>().configureEach {
     systemProperty("c0re.dataDir", layout.buildDirectory.dir("test-data").get().asFile.absolutePath)
 }
@@ -48,8 +57,8 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "C0rePlayer"
-            packageVersion = "2.8.0"
-            description = "C0rePlayer – IPTV and media player (Windows preview)"
+            packageVersion = appVersion
+            description = "C0rePlayer – IPTV and media player"
             vendor = "klatschanstalt"
             copyright = "MIT License"
             licenseFile.set(rootProject.file("LICENSE"))
@@ -59,6 +68,7 @@ compose.desktop {
             modules("java.instrument", "jdk.unsupported", "java.sql", "java.naming", "jdk.crypto.ec")
 
             windows {
+                iconFile.set(project.file("icons/c0replayer.ico"))
                 menuGroup = "C0rePlayer"
                 perUserInstall = true
                 dirChooser = true
