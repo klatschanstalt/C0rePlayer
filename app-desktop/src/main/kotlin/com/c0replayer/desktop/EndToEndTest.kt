@@ -40,11 +40,14 @@ object EndToEndTest {
     private const val DURATION_SEC = 20
 
     fun run(reportFile: File?): Int {
-        System.setProperty("c0re.mpvLog", "warn")
+        if (System.getProperty("c0re.mpvLog") == null) System.setProperty("c0re.mpvLog", "warn")
         val report = StringBuilder()
         fun log(line: String) {
             report.appendLine(line)
             println(line)
+            System.out.flush()
+            // Laufend schreiben: bei einem nativen Absturz bleibt ein Teilbericht erhalten.
+            reportFile?.let { runCatching { it.writeText(report.toString()) } }
         }
         val work = Files.createTempDirectory("c0re-e2e").toFile()
         var server: HttpServer? = null
@@ -73,6 +76,7 @@ object EndToEndTest {
                 val software = play(lib, RenderMode.Software, null, request.url, ::log)
                 val native = playNative(lib, request.url, ::log)
                 val download = download(graph, request, movie.sourceId, media, ::log)
+                log("[Aufnahme] start")
                 val recording = record(lib, graph, "$base/live", ::log)
                 val multi = multiView(lib, request.url, ::log)
                 val mini = miniPlayer(lib, request, ::log)
@@ -101,10 +105,11 @@ object EndToEndTest {
                 "o" to out.absolutePath, "of" to "matroska",
                 "ovc" to "mpeg4", "ovcopts" to "b=3000000",
                 "oac" to "aac",
-                "audio-files" to "av://lavfi:sine=frequency=440:duration=$DURATION_SEC",
             ).forEach { (k, v) -> lib.mpv_set_option_string(h, k, v) }
             check(lib.mpv_initialize(h) >= 0) { "encoder init failed" }
-            val src = "av://lavfi:testsrc2=size=${WIDTH}x$HEIGHT:rate=30:duration=$DURATION_SEC"
+            // Bild und Ton aus einem lavfi-Graphen (out0/out1) – funktioniert mit allen mpv-Versionen (0.34+).
+            val src = "av://lavfi:testsrc2=size=${WIDTH}x$HEIGHT:rate=30:duration=$DURATION_SEC[out0];" +
+                "sine=frequency=440:duration=$DURATION_SEC[out1]"
             check(lib.mpv_command(h, arrayOf("loadfile", src, null)) >= 0) { "encoder loadfile failed" }
             val deadline = System.currentTimeMillis() + 120_000
             while (System.currentTimeMillis() < deadline) {
@@ -163,6 +168,7 @@ object EndToEndTest {
                 "few dropped frames" to (final.droppedFrames < 30),
             )
             checks.forEach { (name, passed) -> log("[$mode]   ${if (passed) "ok  " else "FAIL"} $name") }
+            if (!checks.values.all { it }) player.recentLog().forEach { log("[$mode]   mpv $it") }
             return checks.values.all { it }
         }
     }
@@ -211,8 +217,17 @@ object EndToEndTest {
             player.softwareRenderer?.setSurfaceSize(640, 360)
             player.load(url)
             waitFor(player, 15_000) { it.loaded && it.positionSec > 0.5 }
+            var printed = 0
+            fun flushLog() {
+                // Neue mpv-Logzeilen seit dem letzten Aufruf (Diagnose bei Fehlern in der Aufnahme).
+                val lines = player.recentLog()
+                lines.takeLast((lines.size - printed).coerceAtLeast(0)).forEach { log("[Aufnahme] mpv $it") }
+                printed = lines.size
+            }
+            flushLog()
+            log("[Aufnahme] setting stream-record")
             val file = recorder.start(player, "E2E Sender")
-            repeat(40) { player.softwareRenderer?.onFrameDrawn(); Thread.sleep(100) }
+            repeat(40) { player.softwareRenderer?.onFrameDrawn(); Thread.sleep(100); flushLog() }
             log("[Aufnahme] stream-record=${player.getProperty("stream-record")} exists=${file.exists()} size=${file.length()} error=${player.state.value.error ?: "-"} pos=${"%.1f".format(player.state.value.positionSec)}")
             recorder.stop(player)
             // stream-record wird asynchron geschlossen; kurz warten, bis die Datei fertig geschrieben ist.

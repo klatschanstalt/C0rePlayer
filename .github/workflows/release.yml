@@ -1,4 +1,4 @@
-name: Build & Release (Android + Windows)
+name: Build & Release (Android, Windows, Linux)
 
 on:
   push:
@@ -248,6 +248,70 @@ jobs:
           path: release-windows/*
           retention-days: 14
 
+  # Linux (:app-desktop): .deb (Debian 12+/Ubuntu 22.04+ und Derivate) und Arch-Paket, Installationstests in
+  # Containern der unterstützten Distributionen, Selbst- und E2E-Test der installierten App unter X11 (Xvfb).
+  build-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+
+      - name: Tag und Version prüfen
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(grep -oE 'versionName = "[0-9]+\.[0-9]+\.[0-9]+"' app-mobile/build.gradle.kts | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME passt nicht zu versionName $version"; exit 1; }
+
+      - name: Tests und App-Ordner
+        run: ./gradlew :core:database-jvm:test :core:datastore-jvm:test :core:data-jvm:test :app-desktop:test :app-desktop:createDistributable --no-daemon
+
+      - name: Debian/Ubuntu-Paket (.deb)
+        run: bash scripts/build-deb.sh
+
+      - name: Arch-Paket (.pkg.tar.zst, im Container archlinux:base-devel)
+        run: bash scripts/build-arch-in-container.sh
+
+      - name: Installation und Selbsttest in Debian 12, Ubuntu 22.04, Ubuntu 24.04, Arch
+        run: bash scripts/test-linux-packages.sh
+
+      - name: Installiertes Paket – Selbst- und E2E-Test unter X11 (Ubuntu 24.04)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-vulkan-drivers ./app-desktop/build/linux/C0rePlayer-linux-amd64.deb >/dev/null
+          c0replayer --self-test="$PWD/linux-selftest.txt"; cat linux-selftest.txt
+          export JAVA_TOOL_OPTIONS="-XX:ErrorFile=$PWD/linux-hs_err_%p.log"
+          set +e
+          xvfb-run -a -s "-screen 0 1920x1080x24" c0replayer --e2e-test="$PWD/linux-e2e.txt"
+          code=$?
+          set -e
+          echo "E2E exit code: $code"
+          cat linux-e2e.txt || true
+          for f in linux-hs_err_*.log; do [ -f "$f" ] && { echo "== $f"; head -60 "$f"; }; done
+          test "$code" -eq 0
+
+      - name: Artefakte hochladen
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-linux
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            app-desktop/build/linux/C0rePlayer-linux-amd64.deb
+            app-desktop/build/linux/C0rePlayer-linux-x86_64.pkg.tar.zst
+
   # CP-07: Emulator-Smoke und Upgrade-Test (eigener Workflow, auch manuell startbar).
   release-gate:
     needs: build-release
@@ -258,7 +322,7 @@ jobs:
       run_id: ${{ github.run_id }}
 
   publish:
-    needs: [build-release, release-gate, build-windows]
+    needs: [build-release, release-gate, build-windows, build-linux]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
@@ -276,6 +340,12 @@ jobs:
         uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: release-windows
+          path: release-dist
+
+      - name: Download Linux-Artefakte
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: release-linux
           path: release-dist
 
       # Prüfsummen über alle Assets (Android und Windows) neu bilden.

@@ -1,0 +1,1 @@
+Neu: C0rePlayer gibt es jetzt auch als Beta für Linux (Debian, Ubuntu, Arch und Derivate). Android: keine Funktionsänderung.

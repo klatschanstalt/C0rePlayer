@@ -36,6 +36,8 @@ data class PlayerState(
     val hwdec: String? = null,
     val fps: String? = null,
     val droppedFrames: Int = 0,
+    /** Die gewählte Video-Ausgabe ließ sich nicht initialisieren (z. B. GPU-Ausgabe ohne nutzbaren Treiber). */
+    val videoOutputFailed: Boolean = false,
     val audioTrack: String? = null,
     val subtitleTrack: String? = null,
     val error: String? = null,
@@ -53,7 +55,10 @@ class MpvPlayer(
     windowId: Long? = null,
     audioOutput: String? = null,
 ) : AutoCloseable {
-    private val handle: Pointer = lib.mpv_create() ?: error("mpv_create failed")
+    private val handle: Pointer = run {
+        if (mode == RenderMode.Native) X11ErrorHandler.capture()
+        lib.mpv_create() ?: error("mpv_create failed")
+    }
     private val closed = AtomicBoolean(false)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val _state = MutableStateFlow(PlayerState())
@@ -63,6 +68,10 @@ class MpvPlayer(
     val softwareRenderer: SoftwareRenderer?
 
     private val eventThread: Thread
+    private val recentLog = ArrayDeque<String>()
+
+    /** Letzte mpv-Logzeilen (Diagnose für Support und Tests). */
+    fun recentLog(): List<String> = synchronized(recentLog) { recentLog.toList() }
 
     init {
         option("terminal", "no")
@@ -90,7 +99,9 @@ class MpvPlayer(
             RenderMode.Native -> {
                 requireNotNull(windowId) { "windowId required for native rendering" }
                 option("wid", windowId.toString())
-                option("vo", "gpu-next")
+                option("vo", "gpu-next,gpu")
+                // Notfalls auch Software-OpenGL (VMs, fehlende Treiber, Remote-Desktop); Hardware bleibt bevorzugt.
+                option("gpu-sw", "yes")
                 option("hwdec", "auto-safe")
             }
         }
@@ -111,9 +122,10 @@ class MpvPlayer(
         scope.launch {
             lib.mpv_set_property_string(handle, "user-agent", userAgent ?: DEFAULT_USER_AGENT)
             lib.mpv_set_property_string(handle, "referrer", referrer.orEmpty())
-            val start = if (startSec > 1) "start=%.1f".format(java.util.Locale.ROOT, startSec) else null
-            val args = if (start != null) arrayOf("loadfile", url, "replace", "-1", start, null) else arrayOf("loadfile", url, "replace", null)
-            val result = lib.mpv_command(handle, args)
+            // Startposition als Eigenschaft statt loadfile-Option: der Index-Parameter von loadfile existiert erst ab
+            // mpv 0.38 (Ubuntu 24.04 hat 0.37, Ubuntu 22.04 0.34); "start" gilt für die nächste Datei, "none" setzt zurück.
+            lib.mpv_set_property_string(handle, "start", if (startSec > 1) "%.1f".format(java.util.Locale.ROOT, startSec) else "none")
+            val result = lib.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
             if (result < 0) _state.update { it.copy(buffering = false, error = lib.mpv_error_string(result)) }
         }
     }
@@ -198,8 +210,17 @@ class MpvPlayer(
                     }
                 }
                 LibMpv.EVENT_LOG_MESSAGE -> event.getPointer(EVENT_DATA_OFFSET)?.let { data ->
+                    val prefix = data.getPointer(0)?.getString(0, "UTF-8").orEmpty()
+                    val level = data.getPointer(8)?.getString(0, "UTF-8").orEmpty()
                     val text = data.getPointer(16)?.getString(0, "UTF-8")?.trim()
-                    if (!text.isNullOrEmpty()) _state.update { it.copy(error = text.take(MAX_ERROR_LENGTH)) }
+                    if (!text.isNullOrEmpty()) {
+                        synchronized(recentLog) {
+                            recentLog.addLast("[$level] $prefix: $text")
+                            while (recentLog.size > MAX_LOG_LINES) recentLog.removeFirst()
+                        }
+                        if (level == "error" || level == "fatal") _state.update { it.copy(error = text.take(MAX_ERROR_LENGTH)) }
+                        if (level == "fatal" && "video_out" in text) _state.update { it.copy(videoOutputFailed = true) }
+                    }
                 }
             }
         }
@@ -212,6 +233,8 @@ class MpvPlayer(
         eventThread.join(EVENT_THREAD_JOIN_MS)
         softwareRenderer?.close()
         lib.mpv_terminate_destroy(handle)
+        // libmpv setzt beim Beenden den tödlichen Xlib-Standardhandler – Javas Handler wieder einsetzen.
+        if (mode == RenderMode.Native) X11ErrorHandler.restore()
     }
 
     companion object {
@@ -222,5 +245,6 @@ class MpvPlayer(
         /** `mpv_event { int event_id; int error; uint64 reply_userdata; void* data; }` → data bei Offset 16. */
         private const val EVENT_DATA_OFFSET = 16L
         private const val MAX_ERROR_LENGTH = 300
+        private const val MAX_LOG_LINES = 40
     }
 }

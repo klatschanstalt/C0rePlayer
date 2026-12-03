@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=C0rePlayer
+GenericName=IPTV and media player
+GenericName[de]=IPTV- und Medienplayer
+Comment=Play IPTV, live TV, movies and series from your own sources
+Comment[de]=IPTV, Live-TV, Filme und Serien aus eigenen Quellen abspielen
+Exec=c0replayer
+Icon=pw.c0re.C0rePlayer
+Terminal=false
+Categories=AudioVideo;Video;Player;TV;
+Keywords=IPTV;M3U;Xtream;Plex;Jellyfin;Emby;Stremio;TV;EPG;
+Keywords[de]=IPTV;M3U;Xtream;Plex;Jellyfin;Emby;Stremio;Fernsehen;TV-Guide;
+StartupWMClass=com-c0replayer-desktop-MainKt

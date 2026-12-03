@@ -14,9 +14,9 @@
 
 Verbinde deine IPTV-Playlists und Medienserver in einer App. Durchsuche deine Bibliothek, finde die nächste Sendung im Programmguide und öffne deine Favoriten per Fernbedienung auf Android TV.
 
-**Kostenlos, quelloffen und werbefrei.** Für Smartphone, Tablet, Foldable und Android TV ab Android 10, als Beta auch für Windows 10 und 11. Die App erfordert kein Konto und nutzt keine eigene Nutzungsanalyse.
+**Kostenlos, quelloffen und werbefrei.** Für Smartphone, Tablet, Foldable und Android TV ab Android 10, als Beta auch für Windows 10 und 11 sowie Linux (Debian, Ubuntu, Arch und Derivate). Die App erfordert kein Konto und nutzt keine eigene Nutzungsanalyse.
 
-**[Neueste APK herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** · **[Windows-Beta herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)**  
+**[Neueste APK herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** · **[Windows-Beta herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** · **[Linux-Beta herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)**  
 [Varianten vergleichen](#download) · [In drei Schritten starten](#schnellstart)
 
 <p align="center">
@@ -112,6 +112,13 @@ Beide GitHub-APKs verwenden die Paket-ID `com.c0replayer.mobile` und dasselbe Si
 
 **Windows 10 und 11 (Beta, x64).** Wähle `C0rePlayer-windows-x64.msi` zum Installieren (ohne Administratorrechte) oder `C0rePlayer-windows-x64-portable.zip` zum Entpacken und Starten von `C0rePlayer.exe`. Die Windows-Version bietet Live-TV mit TV-Guide (Programmraster), Filme, Serien, Suche, Favoriten und Fortsetzen für alle Quellentypen, dazu Multi-View (bis zu 4 Sender), Miniplayer im Vordergrund (Bild-im-Bild), Downloads, Aufnahme ungeschützter Live-Streams, Google Cast, Profile mit Kindersicherung (PIN) und verschlüsselte Backups, die mit der Android-App kompatibel sind. Die Dateien sind nicht signiert: Zeigt Windows SmartScreen „Der Computer wurde durch Windows geschützt“, wähle **Weitere Informationen → Trotzdem ausführen**. Prüfe die Datei vorher wie unten beschrieben.
 
+**Linux (Beta, x86_64).** Dieselbe Desktop-App wie unter Windows, libmpv kommt aus deiner Distribution (Hardware-Decoding über VA-API/NVDEC):
+
+- **Debian 12+, Ubuntu 22.04+ und Derivate** (z. B. Linux Mint, Pop!_OS, elementary OS): `C0rePlayer-linux-amd64.deb` herunterladen und mit `sudo apt install ./C0rePlayer-linux-amd64.deb` installieren. Abhängigkeiten wie libmpv installiert apt automatisch.
+- **Arch Linux und Derivate** (z. B. Manjaro, EndeavourOS): `C0rePlayer-linux-x86_64.pkg.tar.zst` herunterladen und mit `sudo pacman -U C0rePlayer-linux-x86_64.pkg.tar.zst` installieren. Das PKGBUILD liegt unter [`packaging/arch`](packaging/arch).
+
+Danach startest du C0rePlayer über das Anwendungsmenü oder mit `c0replayer`.
+
 Google Play und F-Droid sind geplant. [Projektwebsite](https://c0re.pw/)
 
 <details>
@@ -131,7 +138,7 @@ gh attestation verify C0rePlayer-android.apk \
 
 ## Schnellstart
 
-1. **Installieren.** Lade die gewünschte APK herunter und öffne sie auf deinem Android-Gerät. Falls Android danach fragt, erlaube die Installation für die App, mit der du die Datei geöffnet hast. Unter Windows startest du die MSI-Datei oder entpackst das ZIP.
+1. **Installieren.** Lade die gewünschte APK herunter und öffne sie auf deinem Android-Gerät. Falls Android danach fragt, erlaube die Installation für die App, mit der du die Datei geöffnet hast. Unter Windows startest du die MSI-Datei oder entpackst das ZIP, unter Linux installierst du das Paket wie oben beschrieben.
 2. **Quelle hinzufügen.** Folge dem Einrichtungsdialog oder öffne **Einstellungen → Quellen**. Hinterlege eine Playlist, einen unterstützten Medienserver oder ein Add-on. Für Live-TV kannst du zusätzlich einen XMLTV-Guide verbinden.
 3. **Wiedergabe starten.** Wähle einen Sender, einen Film oder eine Episode. Über die Suche findest du Inhalte aus deinen eingerichteten Quellen.
 

@@ -156,15 +156,25 @@ fun PlayerScreen(
     val libError = controller.lib.exceptionOrNull()
 
     // Player erzeugen (bei nativer Ausgabe erst, wenn das eingebettete Fenster existiert) und laden.
-    LaunchedEffect(request, mode) {
+    // Scheitert die GPU-Ausgabe (kein nutzbarer Treiber), automatisch und an gleicher Stelle auf die kompatible
+    // Software-Ausgabe wechseln.
+    var effectiveMode by remember(request, mode) { mutableStateOf(mode) }
+    var resumeMs by remember(request) { mutableLongStateOf(request.startPositionMs) }
+    LaunchedEffect(state.videoOutputFailed, effectiveMode) {
+        if (state.videoOutputFailed && effectiveMode == RenderMode.Native) {
+            resumeMs = (state.positionSec * 1000).toLong().takeIf { it > 0 } ?: request.startPositionMs
+            effectiveMode = RenderMode.Software
+        }
+    }
+    LaunchedEffect(request, effectiveMode) {
         if (libError != null) return@LaunchedEffect
         var created: MpvPlayer? = null
         for (attempt in 0 until START_ATTEMPTS) {
-            created = controller.start(mode)
+            created = controller.start(effectiveMode)
             if (created != null) break
             delay(50)
         }
-        created?.load(request.url, request.userAgent, request.referrer, request.startPositionMs / 1000.0)
+        created?.load(request.url, request.userAgent, request.referrer, resumeMs / 1000.0)
     }
     DisposableEffect(request) {
         onDispose {
@@ -185,7 +195,7 @@ fun PlayerScreen(
 
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (mode) {
+            when (effectiveMode) {
                 RenderMode.Software -> SoftwareVideo(player, state, request, windowState, texts, onClose, extraControls, onMiniPlayer)
                 RenderMode.Native -> SwingPanel(factory = { controller.nativeCanvas }, modifier = Modifier.fillMaxSize())
             }
@@ -199,7 +209,7 @@ fun PlayerScreen(
                 )
             }
         }
-        if (mode == RenderMode.Native && player != null) {
+        if (effectiveMode == RenderMode.Native && player != null) {
             Surface(color = MaterialTheme.colorScheme.surface) {
                 Controls(player, state, request, windowState, texts, null, onClose, extraControls, onMiniPlayer)
             }

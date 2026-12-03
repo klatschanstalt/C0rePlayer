@@ -1,0 +1,52 @@
+# Maintainer: C0rePlayer contributors
+# Binary package built from the jpackage app image (see scripts/build-arch-pkg.sh).
+# pkgver and sha256sums are set by the build script.
+pkgname=c0replayer-bin
+_appid=pw.c0re.C0rePlayer
+pkgver=0.0.0
+pkgrel=1
+pkgdesc='Free IPTV, VOD and EPG player (bring your own content), libmpv based desktop app'
+arch=('x86_64')
+url='https://github.com/klatschanstalt/C0rePlayer'
+license=('MIT')
+depends=('mpv' 'hicolor-icon-theme' 'fontconfig' 'freetype2' 'libglvnd'
+         'libx11' 'libxext' 'libxrender' 'libxtst' 'libxi' 'alsa-lib')
+optdepends=('libva-mesa-driver: VA-API hardware decoding (AMD/Mesa)'
+            'intel-media-driver: VA-API hardware decoding (Intel)')
+provides=('c0replayer')
+conflicts=('c0replayer')
+options=('!strip' '!debug')
+source=("c0replayer-${pkgver}-linux-x86_64.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  cd "$srcdir/c0replayer-${pkgver}"
+
+  install -dm755 "$pkgdir/opt/c0replayer"
+  cp -a app/C0rePlayer/. "$pkgdir/opt/c0replayer/"
+
+  install -dm755 "$pkgdir/usr/bin"
+  ln -s /opt/c0replayer/bin/C0rePlayer "$pkgdir/usr/bin/c0replayer"
+
+  install -Dm644 "packaging/linux/${_appid}.desktop" \
+    "$pkgdir/usr/share/applications/${_appid}.desktop"
+
+  local date
+  date="$(date -u +%Y-%m-%d)"
+  install -Dm644 "packaging/linux/${_appid}.metainfo.xml" \
+    "$pkgdir/usr/share/metainfo/${_appid}.metainfo.xml"
+  sed -i -e "s/@VERSION@/${pkgver}/g" -e "s/@DATE@/${date}/g" \
+    "$pkgdir/usr/share/metainfo/${_appid}.metainfo.xml"
+
+  local n
+  for n in 48 64 128 256 512; do
+    if [[ -f "packaging/linux/icons/${n}x${n}/${_appid}.png" ]]; then
+      install -Dm644 "packaging/linux/icons/${n}x${n}/${_appid}.png" \
+        "$pkgdir/usr/share/icons/hicolor/${n}x${n}/apps/${_appid}.png"
+    fi
+  done
+
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 THIRD_PARTY_NOTICES.txt \
+    "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_NOTICES.txt"
+}

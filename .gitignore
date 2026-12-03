@@ -29,6 +29,7 @@ google-services.json
 !**/res/**/*.xml
 !**/AndroidManifest.xml
 !app-mobile/lint-baseline.xml
+!packaging/**/*.metainfo.xml
 
 # Claude Code lokale Runtime- & Session-Artefakte
 .claude/settings.local.json

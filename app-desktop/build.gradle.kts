@@ -55,7 +55,9 @@ tasks.withType<Test>().configureEach {
 compose.desktop {
     application {
         mainClass = "com.c0replayer.desktop.MainKt"
-        jvmArgs += listOf("-Xmx768m", "-Dsun.java2d.d3d=true")
+        // Linux: Java2D-XRender aus – beim Schließen eines eingebetteten mpv-Fensters gab XRender eine ungültige
+        // Ressource frei (RenderBadPicture), und Xlib beendet den Prozess. Compose zeichnet ohnehin über Skia.
+        jvmArgs += listOf("-Xmx768m", "-Dsun.java2d.d3d=true", "-Dsun.java2d.xrender=false")
 
         nativeDistributions {
             // Der MSI-Installer wird mit eigener WiX-Definition gebaut (app-desktop/installer, scripts/build-msi.ps1).
