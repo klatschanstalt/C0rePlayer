@@ -53,7 +53,15 @@ class SoftwareRenderer internal constructor(
 
     private val renderedFrames = AtomicLong(0)
     private val droppedFrames = AtomicLong(0)
-    val stats: String get() = "${renderedFrames.get()} / ${droppedFrames.get()}"
+    private val renderNanos = AtomicLong(0)
+
+    /** Gezeigt / verworfen und mittlere Renderzeit von libmpv je Frame. */
+    val stats: String
+        get() {
+            val total = renderedFrames.get() + droppedFrames.get()
+            val ms = if (total == 0L) 0.0 else renderNanos.get() / 1e6 / total
+            return "${renderedFrames.get()} / ${droppedFrames.get()}, %.1f ms".format(java.util.Locale.ROOT, ms)
+        }
 
     private val thread: Thread
 
@@ -118,7 +126,11 @@ class SoftwareRenderer internal constructor(
     }
 
     private fun renderFrame(width: Int, height: Int) {
+        // Kurz auf die UI warten (sie zeichnet mit ~60 Hz), statt das Frame zu verwerfen.
+        val waitUntil = System.nanoTime() + HANDOFF_WAIT_NS
+        while (!drawn.get() && System.nanoTime() < waitUntil && running.get()) Thread.sleep(1)
         val canPublish = drawn.get()
+        val startNs = System.nanoTime()
         val bitmap = buffers!![backIndex]
         val target: Pointer
         val stride: Long
@@ -142,6 +154,7 @@ class SoftwareRenderer internal constructor(
             ),
         )
         if (lib.mpv_render_context_render(context, params.memory) < 0) return
+        renderNanos.addAndGet(System.nanoTime() - startNs)
         if (!canPublish) {
             droppedFrames.incrementAndGet()
             return
@@ -167,5 +180,6 @@ class SoftwareRenderer internal constructor(
         const val MAX_HEIGHT = 1080
         const val REDRAW_TIMEOUT_MS = 100L
         const val JOIN_TIMEOUT_MS = 2_000L
+        const val HANDOFF_WAIT_NS = 20_000_000L
     }
 }

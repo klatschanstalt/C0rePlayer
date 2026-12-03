@@ -129,7 +129,9 @@ object EndToEndTest {
             val started = waitFor(player, 20_000) { it.loaded && it.positionSec >= 5.0 && it.videoSize != null }
             drain(player)
             val afterStart = player.state.value
-            Thread.sleep(2_000)
+            val framesBefore = player.softwareRenderer?.frameNumber ?: 0
+            Thread.sleep(3_000)
+            val shownFps = ((player.softwareRenderer?.frameNumber ?: 0) - framesBefore) / 3.0
             drain(player)
             val playing = player.state.value
             player.seekRelative(5)
@@ -142,7 +144,7 @@ object EndToEndTest {
                 "[$mode] start=${"%.1f".format(afterStart.positionSec)}s playing=${"%.1f".format(playing.positionSec)}s " +
                     "seeked=${"%.1f".format(final.positionSec)}s duration=${"%.1f".format(final.durationSec)}s " +
                     "video=${final.videoSize} audio=${final.audioTrack} fps=${final.fps} hwdec=${final.hwdec} " +
-                    "frames=${frames ?: "-"} (${player.softwareRenderer?.stats ?: "-"}) dropped=${final.droppedFrames} error=${final.error ?: "-"}",
+                    "shownFps=${"%.1f".format(shownFps)} frames=${frames ?: "-"} (${player.softwareRenderer?.stats ?: "-"}) dropped=${final.droppedFrames} error=${final.error ?: "-"}",
             )
             val checks = mapOf(
                 "resumed at 5 s" to started,
@@ -151,7 +153,8 @@ object EndToEndTest {
                 "resolution ${WIDTH}×$HEIGHT" to (final.videoSize == "${WIDTH}×$HEIGHT"),
                 "duration ≈ $DURATION_SEC s" to (final.durationSec in (DURATION_SEC - 1.0)..(DURATION_SEC + 1.0)),
                 "audio track" to (final.audioTrack != null && final.audioTrack != "no"),
-                "frames shown ≥ 100" to (frames == null || frames >= 100),
+                // Software-Ausgabe ist der Kompatibilitätsmodus (CI-Runner ohne GPU, 2 vCPU): flüssig ab ~20 fps.
+                "software output ≥ 20 fps" to (frames == null || shownFps >= 20.0),
                 "few dropped frames" to (final.droppedFrames < 30),
             )
             checks.forEach { (name, passed) -> log("[$mode]   ${if (passed) "ok  " else "FAIL"} $name") }
