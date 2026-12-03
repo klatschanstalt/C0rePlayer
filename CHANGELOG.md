@@ -2,6 +2,20 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## 2.11.0 – 2026-12-04 · Linux (Beta)
+### Neu
+- **C0rePlayer für Linux (Beta, x86_64)** mit demselben Funktionsumfang wie unter Windows (TV-Guide, Multi-View, Miniplayer, Downloads, Aufnahme, Cast, Profile/PIN/Backup):
+  - `.deb` für Debian 12+, Ubuntu 22.04+ und Derivate (Linux Mint, Pop!_OS, elementary OS …): Installation mit `sudo apt install ./C0rePlayer-linux-amd64.deb`, libmpv kommt aus der Distribution.
+  - `.pkg.tar.zst` für Arch Linux und Derivate (Manjaro, EndeavourOS …): Installation mit `sudo pacman -U`, PKGBUILD unter `packaging/arch`.
+  - Desktop-Eintrag, AppStream-Metadaten, Icons; Daten nach XDG unter `~/.local/share/c0replayer`.
+### Verbessert
+- Desktop: Die GPU-Video-Ausgabe nutzt notfalls Software-OpenGL und wechselt bei Bedarf automatisch und an gleicher Stelle in den kompatiblen Modus (z. B. in virtuellen Maschinen oder ohne passende Treiber).
+- Desktop: Fortsetzen an der gespeicherten Position funktioniert mit allen libmpv-Versionen (0.34 und neuer).
+### Behoben
+- Linux: Die App konnte sich nach dem Schließen des Videos in der GPU-Ausgabe durch einen X11-Fehler beenden.
+### Intern
+- Vor jeder Veröffentlichung werden die Linux-Pakete in Debian 12, Ubuntu 22.04, Ubuntu 24.04 und Arch installiert und getestet; dazu der vollständige End-to-End-Test unter X11.
+
 ## 2.10.3 – 2026-12-03 · Windows-Installer
 ### Behoben
 - Windows (Beta): Die Installation brach auf PCs ohne Microsoft-Visual-C++-Laufzeit mit „A DLL required for this install to complete could not be run“ ab. Der Installer wird jetzt ohne zusätzliche DLL-Aktionen gebaut, installiert pro Benutzer ohne Administratorrechte und ersetzt ältere Versionen automatisch.

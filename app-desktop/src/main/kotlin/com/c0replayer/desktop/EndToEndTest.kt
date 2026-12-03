@@ -219,10 +219,9 @@ object EndToEndTest {
             waitFor(player, 15_000) { it.loaded && it.positionSec > 0.5 }
             var printed = 0
             fun flushLog() {
+                // Neue mpv-Logzeilen seit dem letzten Aufruf (Diagnose bei Fehlern in der Aufnahme).
                 val lines = player.recentLog()
-                // recentLog ist ein Ringpuffer; neue Zeilen seit dem letzten Aufruf ausgeben.
-                lines.drop(maxOf(0, lines.size - (lines.size - printed).coerceAtLeast(0))).let { }
-                lines.takeLast(maxOf(0, lines.size - printed).coerceAtMost(lines.size)).forEach { log("[Aufnahme] mpv $it") }
+                lines.takeLast((lines.size - printed).coerceAtLeast(0)).forEach { log("[Aufnahme] mpv $it") }
                 printed = lines.size
             }
             flushLog()
