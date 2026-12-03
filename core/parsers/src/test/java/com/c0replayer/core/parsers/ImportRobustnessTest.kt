@@ -7,13 +7,10 @@ import com.c0replayer.core.parsers.xmltv.XmltvParser
 import com.c0replayer.core.parsers.xmltv.XmltvProgramme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.tukaani.xz.LZMA2Options
 import org.tukaani.xz.XZOutputStream
 import java.io.ByteArrayOutputStream
 
-@RunWith(RobolectricTestRunner::class)
 class ImportRobustnessTest {
     private val m3u = M3uParser()
     private val xmltv = XmltvParser()

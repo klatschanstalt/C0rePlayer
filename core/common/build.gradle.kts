@@ -8,8 +8,6 @@ android {
 }
 
 dependencies {
+    api(project(":core:foundation"))
     api(libs.kotlinx.coroutines.android)
-    testImplementation(libs.junit)
-    testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.truth)
 }

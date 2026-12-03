@@ -27,6 +27,14 @@ gradlePlugin {
             id = "c0re.android.hilt"
             implementationClass = "AndroidHiltConventionPlugin"
         }
+        register("jvmLibrary") {
+            id = "c0re.jvm.library"
+            implementationClass = "JvmLibraryConventionPlugin"
+        }
+        register("jvmHilt") {
+            id = "c0re.jvm.hilt"
+            implementationClass = "JvmHiltConventionPlugin"
+        }
         register("androidFeature") {
             id = "c0re.android.feature"
             implementationClass = "AndroidFeatureConventionPlugin"
