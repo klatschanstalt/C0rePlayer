@@ -36,6 +36,8 @@ data class PlayerState(
     val hwdec: String? = null,
     val fps: String? = null,
     val droppedFrames: Int = 0,
+    /** Die gewählte Video-Ausgabe ließ sich nicht initialisieren (z. B. GPU-Ausgabe ohne nutzbaren Treiber). */
+    val videoOutputFailed: Boolean = false,
     val audioTrack: String? = null,
     val subtitleTrack: String? = null,
     val error: String? = null,
@@ -94,7 +96,9 @@ class MpvPlayer(
             RenderMode.Native -> {
                 requireNotNull(windowId) { "windowId required for native rendering" }
                 option("wid", windowId.toString())
-                option("vo", "gpu-next")
+                option("vo", "gpu-next,gpu")
+                // Notfalls auch Software-OpenGL (VMs, fehlende Treiber, Remote-Desktop); Hardware bleibt bevorzugt.
+                option("gpu-sw", "yes")
                 option("hwdec", "auto-safe")
             }
         }
@@ -212,6 +216,7 @@ class MpvPlayer(
                             while (recentLog.size > MAX_LOG_LINES) recentLog.removeFirst()
                         }
                         if (level == "error" || level == "fatal") _state.update { it.copy(error = text.take(MAX_ERROR_LENGTH)) }
+                        if (level == "fatal" && "video_out" in text) _state.update { it.copy(videoOutputFailed = true) }
                     }
                 }
             }
