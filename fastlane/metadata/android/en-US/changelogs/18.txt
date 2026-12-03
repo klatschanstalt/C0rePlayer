@@ -1,0 +1,1 @@
+Windows beta with the full feature set: TV guide, multi-view, mini player, downloads, recording, Google Cast, profiles with parental PIN, and backups compatible with the Android app. Android: no functional change.
