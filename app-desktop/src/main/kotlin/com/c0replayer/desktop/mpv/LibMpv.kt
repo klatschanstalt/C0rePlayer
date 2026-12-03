@@ -65,8 +65,35 @@ interface LibMpv : Library {
         /** Unterstützte Hauptversion der Client-API (libmpv 0.35+). */
         const val API_MAJOR = 2L
 
+        /** Älteste unterstützte 1.x-API (mpv 0.34, z. B. Ubuntu 22.04): enthält die Software-Render-API. */
+        const val MIN_API_V1_MINOR = 109L
+
+        /**
+         * System-libmpv unter Linux/macOS über die Sonames (ohne Entwicklerpaket gibt es kein `libmpv.so`):
+         * libmpv.so.2 (Debian 12+, Ubuntu 23.04+, Arch), libmpv.so.1 (Ubuntu 22.04), sonst `mpv` (Entwicklung).
+         */
+        val SYSTEM_LIBRARY_NAMES = listOf("libmpv.so.2", "libmpv.so.1", "mpv")
+
+        fun isSupported(version: Long): Boolean {
+            val major = version ushr 16
+            val minor = version and 0xFFFF
+            return major == API_MAJOR || (major == 1L && minor >= MIN_API_V1_MINOR)
+        }
+
+        private fun loadSystem(options: Map<String, Any>): LibMpv {
+            var last: Throwable? = null
+            for (name in SYSTEM_LIBRARY_NAMES) {
+                try {
+                    return Native.load(name, LibMpv::class.java, options)
+                } catch (e: UnsatisfiedLinkError) {
+                    last = e
+                }
+            }
+            throw UnsatisfiedLinkError("libmpv not found (${SYSTEM_LIBRARY_NAMES.joinToString()}): ${last?.message}")
+        }
+
         /** Dateinamen, unter denen libmpv neben der App liegen kann (Windows-Build zuerst). */
-        val BUNDLED_FILE_NAMES = listOf("libmpv-2.dll", "mpv-2.dll", "libmpv.so.2", "libmpv.2.dylib")
+        val BUNDLED_FILE_NAMES = listOf("libmpv-2.dll", "mpv-2.dll")
 
         /**
          * Lädt libmpv: zuerst aus dem App-Ressourcenordner (gebündelte DLL im Installer), sonst über den
@@ -78,10 +105,12 @@ interface LibMpv : Library {
             val lib = if (bundled != null) {
                 Native.load(bundled.absolutePath, LibMpv::class.java, options)
             } else {
-                Native.load("mpv", LibMpv::class.java, options)
+                loadSystem(options)
             }
-            val major = lib.mpv_client_api_version().toLong() ushr 16
-            if (major != API_MAJOR) throw UnsatisfiedLinkError("libmpv client API $major.x, expected $API_MAJOR.x")
+            val version = lib.mpv_client_api_version().toLong()
+            if (!isSupported(version)) {
+                throw UnsatisfiedLinkError("libmpv client API ${version ushr 16}.${version and 0xFFFF} not supported (need 1.109+ or 2.x)")
+            }
             return lib
         }
 

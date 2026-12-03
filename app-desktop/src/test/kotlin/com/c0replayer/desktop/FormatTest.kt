@@ -35,4 +35,13 @@ class FormatTest {
         assertEquals("C:\\Videos\\film.mkv", normalizeMediaInput("\"C:\\Videos\\film.mkv\"") { true })
         assertEquals("file:///C:/Videos/film.mkv", normalizeMediaInput("file:///C:/Videos/film.mkv"))
     }
+
+    @Test
+    fun libmpvApiVersions() {
+        fun v(major: Long, minor: Long) = (major shl 16) or minor
+        kotlin.test.assertTrue(com.c0replayer.desktop.mpv.LibMpv.isSupported(v(2, 0)))
+        kotlin.test.assertTrue(com.c0replayer.desktop.mpv.LibMpv.isSupported(v(1, 109)))
+        kotlin.test.assertFalse(com.c0replayer.desktop.mpv.LibMpv.isSupported(v(1, 108)))
+        kotlin.test.assertFalse(com.c0replayer.desktop.mpv.LibMpv.isSupported(v(3, 0)))
+    }
 }

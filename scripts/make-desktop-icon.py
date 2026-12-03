@@ -70,6 +70,12 @@ def main() -> int:
     big = zoom.resize((512, 512), Image.LANCZOS)
     big.save(root / "c0replayer.png")
     zoom.save(root / "c0replayer.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    # Linux (hicolor-Icon-Theme, App-ID pw.c0re.C0rePlayer)
+    linux = Path(__file__).resolve().parent.parent / "packaging" / "linux" / "icons"
+    for n in (48, 64, 128, 256, 512):
+        d = linux / f"{n}x{n}"
+        d.mkdir(parents=True, exist_ok=True)
+        zoom.resize((n, n), Image.LANCZOS).save(d / "pw.c0re.C0rePlayer.png", optimize=True)
     print("icons ->", root)
     return 0
 
