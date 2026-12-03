@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-labelledby="t d">
   <title id="t">C0rePlayer</title>
-  <desc id="d">C0rePlayer logo and wordmark: a Liquid Glass IPTV and media player for Android phones, tablets, foldables and Android TV.</desc>
+  <desc id="d">C0rePlayer logo and wordmark: a Liquid Glass IPTV and media player for Android phones, tablets, Android TV, Windows and Linux.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#05070D"/><stop offset="0.55" stop-color="#0A1224"/><stop offset="1" stop-color="#0B3D91"/></linearGradient>
     <radialGradient id="gA" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#1F6BFF" stop-opacity="0.55"/><stop offset="1" stop-color="#1F6BFF" stop-opacity="0"/></radialGradient>
@@ -28,8 +28,8 @@
     <path d="M172 160 L172 240 L238 200 Z" fill="#FFFFFF" fill-opacity="0.95" stroke="#FFFFFF" stroke-opacity="0.95" stroke-width="6" stroke-linejoin="round"/>
     <g font-family="Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
       <text x="354" y="184" font-size="104" font-weight="700" fill="#FFFFFF" letter-spacing="-1">C0rePlayer</text>
-      <text x="358" y="232" font-size="31" fill="#CFE3FF">Liquid Glass IPTV &amp; media player for Android</text>
-      <rect x="360" y="262" width="103" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.45"/><text x="411.5" y="288" text-anchor="middle" font-size="20" fill="#E6F0FF">Phone</text><rect x="475" y="262" width="117" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.45"/><text x="533.5" y="288" text-anchor="middle" font-size="20" fill="#E6F0FF">Tablet</text><rect x="604" y="262" width="144" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.45"/><text x="676.0" y="288" text-anchor="middle" font-size="20" fill="#E6F0FF">Foldable</text><rect x="760" y="262" width="171" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.45"/><text x="845.5" y="288" text-anchor="middle" font-size="20" fill="#E6F0FF">Android TV</text>
+      <text x="358" y="232" font-size="27" fill="#CFE3FF">Liquid Glass IPTV &amp; media player for Android, Windows &amp; Linux</text>
+      <rect x="360" y="262" width="103" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.45"/><text x="411.5" y="288" text-anchor="middle" font-size="20" fill="#E6F0FF">Phone</text><rect x="475" y="262" width="117" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.45"/><text x="533.5" y="288" text-anchor="middle" font-size="20" fill="#E6F0FF">Tablet</text><rect x="604" y="262" width="171" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.45"/><text x="689.5" y="288" text-anchor="middle" font-size="20" fill="#E6F0FF">Android TV</text><rect x="787" y="262" width="131" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.45"/><text x="852.5" y="288" text-anchor="middle" font-size="20" fill="#E6F0FF">Windows</text><rect x="930" y="262" width="103" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.45"/><text x="981.5" y="288" text-anchor="middle" font-size="20" fill="#E6F0FF">Linux</text>
       <text x="358" y="348" font-size="21" fill="#CFE3FF">Bring your own content  ·  Free  ·  No ads, no tracking  ·  MIT</text>
     </g>
   </g>

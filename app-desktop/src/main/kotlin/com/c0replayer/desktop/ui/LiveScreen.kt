@@ -233,7 +233,9 @@ private fun ChannelDetail(
     val relevant = upcoming.filter { it.endMs > now }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        RemoteImage(channel.logoUrl, graph.contentResolver, Modifier.fillMaxWidth().height(120.dp), ContentScale.Fit)
+        if (!channel.logoUrl.isNullOrBlank()) {
+            RemoteImage(channel.logoUrl, graph.contentResolver, Modifier.fillMaxWidth().height(120.dp), ContentScale.Fit)
+        }
         Text(channel.name, style = MaterialTheme.typography.titleLarge)
         channel.groupTitle?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

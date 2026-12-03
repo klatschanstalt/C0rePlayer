@@ -33,20 +33,34 @@ body:
     validations:
       required: true
   - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android (phone / tablet)
+        - Android TV / Google TV
+        - Windows (desktop app, beta)
+        - Linux (desktop app, beta)
+    validations:
+      required: true
+  - type: dropdown
     id: variant
     attributes:
-      label: Variant
+      label: Variant (Android)
+      description: Only for Android. Choose "Not applicable" on Windows and Linux.
       options:
         - play (APK from Releases)
         - foss
+        - Not applicable (Windows / Linux)
         - Not sure
     validations:
       required: true
   - type: input
     id: device
     attributes:
-      label: Device and Android version
-      placeholder: e.g. Pixel 8, Android 15 / Android TV box, Android 12
+      label: Device and OS version
+      description: Android version, Windows version, or Linux distribution and version. For the desktop app, also mention the video output (GPU or compatibility mode).
+      placeholder: e.g. Pixel 8, Android 15 / Windows 11 / Ubuntu 24.04
     validations:
       required: true
   - type: dropdown
