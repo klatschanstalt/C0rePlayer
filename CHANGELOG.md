@@ -2,6 +2,12 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## 2.9.0 – 2026-12-03 · Windows (Beta)
+### Neu
+- **C0rePlayer für Windows 10/11 (Beta, x64):** Live-TV mit EPG-Programminformationen, Filme, Serien mit Staffeln, Volltextsuche, Favoriten und Fortsetzen; Quellen M3U (URL oder Datei), Xtream, Plex, Jellyfin, Emby und Stremio; Wiedergabe über libmpv (Grafikkarte oder Software). Als Installer (`C0rePlayer-windows-x64.msi`, ohne Adminrechte) und portables ZIP auf GitHub Releases, nicht signiert (Prüfsummen und Build-Herkunft wie bei den APKs).
+### Intern
+- Gemeinsamer Kern für Android und Windows: Modelle, Parser, Netzwerk-Clients, Quellen-Abgleich, Datenbank und verschlüsselte Einstellungen werden aus denselben Quellen gebaut. Keine Funktionsänderung in der Android-App.
+
 ## 2.8.0 – 2026-12-02 · Widget & Datenschutz
 ### Behoben
 - Favoriten-Widget aktualisiert sich jetzt auch ohne laufende App: nach Hintergrund-Abgleich, Profilwechsel, Favoriten- oder Sperränderungen sowie nach Neustart und Update.

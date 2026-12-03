@@ -14,10 +14,10 @@
 
 Verbinde deine IPTV-Playlists und Medienserver in einer App. Durchsuche deine Bibliothek, finde die nächste Sendung im Programmguide und öffne deine Favoriten per Fernbedienung auf Android TV.
 
-**Kostenlos, quelloffen und werbefrei.** Für Smartphone, Tablet, Foldable und Android TV ab Android 10. Die App erfordert kein Konto und nutzt keine eigene Nutzungsanalyse.
+**Kostenlos, quelloffen und werbefrei.** Für Smartphone, Tablet, Foldable und Android TV ab Android 10, als Beta auch für Windows 10 und 11. Die App erfordert kein Konto und nutzt keine eigene Nutzungsanalyse.
 
-**[Neueste APK herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)**  
-[APK-Varianten vergleichen](#download) · [In drei Schritten starten](#schnellstart)
+**[Neueste APK herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** · **[Windows-Beta herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)**  
+[Varianten vergleichen](#download) · [In drei Schritten starten](#schnellstart)
 
 <p align="center">
   <img src="docs/brand/devices.png" width="100%" alt="C0rePlayer auf Smartphone, Tablet und Fernseher">
@@ -110,12 +110,14 @@ Die Screenshots stammen aus UI-Tests der App und zeigen Beispieldaten.
 
 Beide GitHub-APKs verwenden die Paket-ID `com.c0replayer.mobile` und dasselbe Signaturzertifikat. Ein kompatibles Update kannst du über die vorhandene App installieren, damit Quellen und Einstellungen erhalten bleiben.
 
+**Windows 10 und 11 (Beta, x64).** Wähle `C0rePlayer-windows-x64.msi` zum Installieren (ohne Administratorrechte) oder `C0rePlayer-windows-x64-portable.zip` zum Entpacken und Starten von `C0rePlayer.exe`. Die Windows-Version bietet Live-TV mit EPG-Programminformationen, Filme, Serien, Suche, Favoriten und Fortsetzen für alle Quellentypen. Cast, Multi-View, Downloads, Aufnahme und Bild-im-Bild gibt es dort noch nicht. Die Dateien sind nicht signiert: Zeigt Windows SmartScreen „Der Computer wurde durch Windows geschützt“, wähle **Weitere Informationen → Trotzdem ausführen**. Prüfe die Datei vorher wie unten beschrieben.
+
 Google Play und F-Droid sind geplant. [Projektwebsite](https://c0re.pw/)
 
 <details>
 <summary>APK und Build-Herkunft prüfen</summary>
 
-Lade die gewünschte APK und `SHA256SUMS` aus demselben Release in einen Ordner. Prüfe die vorhandenen Dateien mit GNU Coreutils. Den zweiten Befehl führst du optional mit GitHub CLI aus. Setze dort für die foss-Version den entsprechenden Dateinamen ein.
+Lade die gewünschte Datei und `SHA256SUMS` aus demselben Release in einen Ordner. Prüfe die vorhandenen Dateien mit GNU Coreutils, unter Windows zum Beispiel in Git Bash oder mit `Get-FileHash` in PowerShell. Den zweiten Befehl führst du optional mit GitHub CLI aus. Setze dort für andere Varianten den entsprechenden Dateinamen ein.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
@@ -129,7 +131,7 @@ gh attestation verify C0rePlayer-android.apk \
 
 ## Schnellstart
 
-1. **Installieren.** Lade die gewünschte APK herunter und öffne sie auf deinem Android-Gerät. Falls Android danach fragt, erlaube die Installation für die App, mit der du die Datei geöffnet hast.
+1. **Installieren.** Lade die gewünschte APK herunter und öffne sie auf deinem Android-Gerät. Falls Android danach fragt, erlaube die Installation für die App, mit der du die Datei geöffnet hast. Unter Windows startest du die MSI-Datei oder entpackst das ZIP.
 2. **Quelle hinzufügen.** Folge dem Einrichtungsdialog oder öffne **Einstellungen → Quellen**. Hinterlege eine Playlist, einen unterstützten Medienserver oder ein Add-on. Für Live-TV kannst du zusätzlich einen XMLTV-Guide verbinden.
 3. **Wiedergabe starten.** Wähle einen Sender, einen Film oder eine Episode. Über die Suche findest du Inhalte aus deinen eingerichteten Quellen.
 
