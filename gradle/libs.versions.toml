@@ -183,3 +183,4 @@ c0re-android-hilt = { id = "c0re.android.hilt" }
 c0re-android-feature = { id = "c0re.android.feature" }
 c0re-jvm-library = { id = "c0re.jvm.library" }
 c0re-jvm-hilt = { id = "c0re.jvm.hilt" }
+c0re-jvm-androidstrings = { id = "c0re.jvm.androidstrings" }

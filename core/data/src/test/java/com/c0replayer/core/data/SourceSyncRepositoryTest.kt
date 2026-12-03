@@ -136,7 +136,7 @@ class SourceSyncRepositoryTest {
         val mediaBrowser = MediaBrowserClient(okHttp, json, io)
         val sources = SourceRepository(db.sourceDao())
         val repo = SourceSyncRepository(
-            context = context,
+            localContent = com.c0replayer.core.data.sync.AndroidLocalContentOpener(context),
             database = db,
             sources = sources,
             preferences = prefs,

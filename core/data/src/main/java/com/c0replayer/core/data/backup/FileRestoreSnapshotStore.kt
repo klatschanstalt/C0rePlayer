@@ -1,9 +1,8 @@
 package com.c0replayer.core.data.backup
 
-import android.content.Context
+import com.c0replayer.core.data.storage.AppFilesDir
 import com.c0replayer.core.datastore.SecureStorage
 import com.c0replayer.core.model.SourceCredentials
-import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.security.SecureRandom
 import java.util.Base64
@@ -18,10 +17,10 @@ import kotlinx.coroutines.withContext
  */
 @Singleton
 class FileRestoreSnapshotStore @Inject constructor(
-    @ApplicationContext private val context: Context,
+    private val filesDir: AppFilesDir,
     private val secureStorage: SecureStorage,
 ) : RestoreSnapshotStore {
-    private val file get() = File(context.filesDir, FILE_NAME)
+    private val file get() = File(filesDir.get(), FILE_NAME)
 
     override suspend fun save(bytes: ByteArray) {
         val key = newKey()
@@ -29,7 +28,7 @@ class FileRestoreSnapshotStore @Inject constructor(
         secureStorage.setCredentials(KEY_SLOT, SourceCredentials(password = String(key)))
         val encrypted = BackupCrypto.encrypt(bytes, key)
         withContext(Dispatchers.IO) {
-            val tmp = File(context.filesDir, "$FILE_NAME.tmp")
+            val tmp = File(filesDir.get(), "$FILE_NAME.tmp")
             tmp.writeBytes(encrypted)
             if (!tmp.renameTo(file)) {
                 file.delete()
@@ -51,7 +50,7 @@ class FileRestoreSnapshotStore @Inject constructor(
     override suspend fun clear() {
         withContext(Dispatchers.IO) {
             file.delete()
-            File(context.filesDir, "$FILE_NAME.tmp").delete()
+            File(filesDir.get(), "$FILE_NAME.tmp").delete()
         }
         secureStorage.setCredentials(KEY_SLOT, null)
     }
