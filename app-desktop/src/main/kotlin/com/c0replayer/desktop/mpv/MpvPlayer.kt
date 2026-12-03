@@ -95,7 +95,7 @@ class MpvPlayer(
             }
         }
         check(lib.mpv_initialize(handle) >= 0) { "mpv_initialize failed" }
-        lib.mpv_request_log_messages(handle, "error")
+        lib.mpv_request_log_messages(handle, System.getProperty("c0re.mpvLog", "error"))
         softwareRenderer = if (mode == RenderMode.Software) SoftwareRenderer(lib, handle) else null
         eventThread = Thread(::eventLoop, "mpv-events").apply { isDaemon = true; start() }
         scope.launch { pollLoop() }
@@ -125,6 +125,15 @@ class MpvPlayer(
     fun cycleAudio() = command("cycle", "aid")
     fun cycleSubtitles() = command("cycle", "sid")
     fun stop() = command("stop")
+
+    /** Setzt eine mpv-Eigenschaft (z. B. `stream-record` für Aufnahmen, `mute`), asynchron auf dem Befehls-Thread. */
+    fun setProperty(name: String, value: String) {
+        if (closed.get()) return
+        scope.launch { if (!closed.get()) lib.mpv_set_property_string(handle, name, value) }
+    }
+
+    /** Liest eine mpv-Eigenschaft synchron (`null`, wenn nicht verfügbar oder geschlossen). */
+    fun getProperty(name: String): String? = if (closed.get()) null else property(name)
 
     private fun command(vararg args: String) {
         if (closed.get()) return

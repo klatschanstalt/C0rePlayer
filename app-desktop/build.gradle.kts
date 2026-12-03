@@ -28,6 +28,7 @@ dependencies {
     implementation(libs.compose.mp.material3)
     implementation(libs.jna)
     implementation(libs.jna.platform)
+    implementation(libs.jmdns)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(project(":core:data-jvm"))
     implementation(libs.kotlinx.serialization.json)

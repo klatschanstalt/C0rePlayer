@@ -32,6 +32,9 @@ import com.c0replayer.desktop.ui.AppUi
 import com.c0replayer.desktop.ui.C0reColors
 import com.c0replayer.desktop.ui.PlaybackController
 import com.c0replayer.desktop.ui.Texts
+import com.c0replayer.desktop.ui.MiniPlayerWindow
+import com.c0replayer.desktop.app.DesktopBackup
+import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.system.exitProcess
 
@@ -57,6 +60,8 @@ private fun runApp() {
     val state = AppState(graph, sync, DesktopSettings(), PlaybackController(runCatching { LibMpv.load() }))
     val texts = Texts()
     val dataStrings = AndroidStrings(R.names, R.RESOURCE_DIR)
+    // Wie auf Android: einen abgebrochenen Backup-Import beim Start zurückrollen.
+    graph.scope.launch { runCatching { DesktopBackup.create(graph).recoverIfInterrupted() } }
 
     application {
         setSingletonImageLoaderFactory { context ->
@@ -70,7 +75,9 @@ private fun runApp() {
         Window(
             icon = appIcon,
             onCloseRequest = {
+                state.recorder.stop(state.playbackController.player)
                 state.playbackController.release()
+                runCatching { state.cast.close() }
                 graph.close()
                 exitApplication()
             },
@@ -78,7 +85,7 @@ private fun runApp() {
             state = windowState,
             onPreviewKeyEvent = { event ->
                 if (state.playing != null) {
-                    state.playbackController.handleKey(event, windowState) { state.playing = null }
+                    state.playbackController.handleKey(event, windowState) { state.closePlayer() }
                 } else if (event.type == KeyEventType.KeyDown && event.key == Key.Escape && state.detail != null) {
                     state.detail = null
                     true
@@ -89,9 +96,22 @@ private fun runApp() {
         ) {
             MaterialTheme(colorScheme = C0reColors) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    remember { state }
                     AppUi(state, texts, dataStrings, windowState, appVersion)
                 }
+            }
+        }
+        state.miniPlayer?.let { mini ->
+            MaterialTheme(colorScheme = C0reColors) {
+                MiniPlayerWindow(
+                    request = mini,
+                    lib = state.playbackController.lib,
+                    texts = texts,
+                    onClose = { state.miniPlayer = null },
+                    onExpand = { pos ->
+                        state.miniPlayer = null
+                        state.playing = mini.copy(startPositionMs = if (mini.isLive) 0 else pos)
+                    },
+                )
             }
         }
     }

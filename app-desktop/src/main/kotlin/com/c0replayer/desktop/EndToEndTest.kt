@@ -40,6 +40,7 @@ object EndToEndTest {
     private const val DURATION_SEC = 20
 
     fun run(reportFile: File?): Int {
+        System.setProperty("c0re.mpvLog", "warn")
         val report = StringBuilder()
         fun log(line: String) {
             report.appendLine(line)
@@ -60,18 +61,21 @@ object EndToEndTest {
 
             val graph = AppGraph(File(work, "data"))
             try {
-                val request = runBlocking {
+                val movie = runBlocking {
                     val id = graph.sourceSecrets.add(SourceConfig(name = "E2E", type = SourceType.M3U, url = "$base/list.m3u"))
                     check(graph.sync.sync(id)) { "sync failed: ${graph.sync.status.value}" }
-                    val movie = graph.vod.recentlyAdded(ContentKind.MOVIE, 10).first().single()
-                    log("synced movie: ${movie.title}")
-                    Playback(graph).forMovie(movie, resume = false)
-                } ?: error("playback not resolvable")
+                    graph.vod.recentlyAdded(ContentKind.MOVIE, 10).first().single()
+                }
+                log("synced movie: ${movie.title}")
+                val request = runBlocking { Playback(graph).forMovie(movie, resume = false) } ?: error("playback not resolvable")
                 log("resolved: ${request.url}")
 
                 val software = play(lib, RenderMode.Software, null, request.url, ::log)
                 val native = playNative(lib, request.url, ::log)
-                software && native
+                val download = download(graph, request, movie.sourceId, media, ::log)
+                val recording = record(lib, graph, "$base/live", ::log)
+                val multi = multiView(lib, request.url, ::log)
+                software && native && download && recording && multi
             } finally {
                 graph.close()
             }
@@ -183,6 +187,64 @@ object EndToEndTest {
         }
     }
 
+    /** Download-Manager lädt den Film vollständig (Byte-Vergleich mit dem Original). */
+    private fun download(graph: AppGraph, request: com.c0replayer.desktop.ui.PlaybackRequest, sourceId: Long, original: File, log: (String) -> Unit): Boolean {
+        val downloads = com.c0replayer.desktop.app.DownloadManager(graph)
+        val id = downloads.start(request, sourceId, "Film") ?: run { log("[Download] FAIL start"); return false }
+        val deadline = System.currentTimeMillis() + 60_000
+        while (System.currentTimeMillis() < deadline) {
+            val item = downloads.items.value.firstOrNull { it.id == id }
+            if (item?.state == com.c0replayer.core.model.DownloadState.COMPLETED || item?.state == com.c0replayer.core.model.DownloadState.FAILED) break
+            Thread.sleep(200)
+        }
+        val file = request.progress?.let { downloads.localFileFor(it.contentKey) }
+        val ok = file != null && file.length() == original.length() && file.readBytes().contentEquals(original.readBytes())
+        log("[Download] ${if (ok) "ok  " else "FAIL"} ${file?.length() ?: 0} / ${original.length()} bytes")
+        return ok
+    }
+
+    /** Aufnahme (mpv stream-record) eines laufenden Streams: Datei entsteht und wächst. */
+    private fun record(lib: LibMpv, graph: AppGraph, url: String, log: (String) -> Unit): Boolean {
+        val recorder = com.c0replayer.desktop.app.LiveRecorder(graph)
+        MpvPlayer(lib, RenderMode.Software, null, audioOutput = "null").use { player ->
+            player.softwareRenderer?.setSurfaceSize(640, 360)
+            player.load(url)
+            waitFor(player, 15_000) { it.loaded && it.positionSec > 0.5 }
+            val file = recorder.start(player, "E2E Sender")
+            repeat(40) { player.softwareRenderer?.onFrameDrawn(); Thread.sleep(100) }
+            log("[Aufnahme] stream-record=${player.getProperty("stream-record")} exists=${file.exists()} size=${file.length()} error=${player.state.value.error ?: "-"} pos=${"%.1f".format(player.state.value.positionSec)}")
+            recorder.stop(player)
+            // stream-record wird asynchron geschlossen; kurz warten, bis die Datei fertig geschrieben ist.
+            val until = System.currentTimeMillis() + 5_000
+            while (file.length() == 0L && System.currentTimeMillis() < until) Thread.sleep(100)
+            Thread.sleep(300)
+            val ok = file.isFile && file.length() > 100_000
+            log("[Aufnahme] ${if (ok) "ok  " else "FAIL"} ${file.name} ${file.length()} bytes")
+            return ok
+        }
+    }
+
+    /** Multi-View: zwei Player gleichzeitig, beide liefern flüssig Bilder. */
+    private fun multiView(lib: LibMpv, url: String, log: (String) -> Unit): Boolean {
+        val players = List(2) { MpvPlayer(lib, RenderMode.Software, null, audioOutput = "null") }
+        try {
+            players.forEachIndexed { i, p ->
+                p.softwareRenderer?.setSurfaceSize(640, 360)
+                if (i > 0) p.setProperty("mute", "yes")
+                p.load(url)
+            }
+            players.forEach { p -> waitFor(p, 15_000) { it.loaded } }
+            val before = players.map { it.softwareRenderer?.frameNumber ?: 0 }
+            repeat(200) { players.forEach { p -> p.softwareRenderer?.onFrameDrawn() }; Thread.sleep(15) }
+            val fps = players.mapIndexed { i, p -> ((p.softwareRenderer?.frameNumber ?: 0) - before[i]) / 3.0 }
+            val ok = fps.all { it >= 15.0 }
+            log("[Multi-View] ${if (ok) "ok  " else "FAIL"} fps je Kachel: ${fps.joinToString { "%.1f".format(it) }}")
+            return ok
+        } finally {
+            players.forEach { it.close() }
+        }
+    }
+
     private fun waitFor(player: MpvPlayer, timeoutMs: Long, condition: (PlayerState) -> Boolean): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
@@ -210,6 +272,8 @@ object EndToEndTest {
             respond(ex, 200, body.toByteArray(), "audio/x-mpegurl")
         }
         server.createContext("/${media.name}") { ex -> serveRange(ex, media) }
+        // Live-Sender-Simulation: liefert fortlaufend in etwa Echtzeit-Bitrate (wie ein IPTV-Stream), ohne Range.
+        server.createContext("/live") { ex -> serveLive(ex, media) }
         server.executor = java.util.concurrent.Executors.newFixedThreadPool(4)
         server.start()
         return server
@@ -243,6 +307,30 @@ object EndToEndTest {
             }
         } catch (_: java.io.IOException) {
             // Player hat die Verbindung beim Spulen geschlossen – normal.
+        } finally {
+            ex.close()
+        }
+    }
+
+    private fun serveLive(ex: HttpExchange, file: File) {
+        val bytesPerSecond = (file.length() / DURATION_SEC).coerceAtLeast(64 * 1024)
+        ex.responseHeaders.add("Content-Type", "video/x-matroska")
+        try {
+            ex.sendResponseHeaders(200, 0)
+            ex.responseBody.use { out ->
+                file.inputStream().use { input ->
+                    val chunk = ByteArray((bytesPerSecond / 10).toInt())
+                    while (true) {
+                        val n = input.read(chunk)
+                        if (n < 0) break
+                        out.write(chunk, 0, n)
+                        out.flush()
+                        Thread.sleep(100)
+                    }
+                }
+            }
+        } catch (_: java.io.IOException) {
+            // Player hat die Verbindung geschlossen.
         } finally {
             ex.close()
         }

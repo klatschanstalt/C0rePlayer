@@ -2,15 +2,19 @@ package com.c0replayer.desktop.ui
 
 import java.util.Locale
 
-/** UI-Texte der Desktop-App (Deutsch bei deutscher Systemsprache, sonst Englisch). */
-class Texts(private val de: Boolean = Locale.getDefault().language == "de") {
-    private fun t(german: String, english: String) = if (de) german else english
+/**
+ * UI-Texte der Desktop-App (Deutsch bei deutscher Systemsprache, sonst Englisch). Feature-Pakete ergänzen eigene
+ * Texte als Erweiterungen in eigenen Dateien (`val Texts.x get() = t("…", "…")`).
+ */
+class Texts(val de: Boolean = Locale.getDefault().language == "de") {
+    fun t(german: String, english: String) = if (de) german else english
 
     val appTitle = "C0rePlayer"
     val navLive = t("Live-TV", "Live TV")
     val navMovies = t("Filme", "Movies")
     val navSeries = t("Serien", "Series")
     val navSearch = t("Suche", "Search")
+    val navGuide = t("TV-Guide", "TV guide")
     val navSources = t("Quellen", "Sources")
     val navSettings = t("Einstellungen", "Settings")
 

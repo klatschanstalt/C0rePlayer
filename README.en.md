@@ -110,7 +110,7 @@ Open **[GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases/l
 
 Both GitHub APKs use the package ID `com.c0replayer.mobile` and the same signing certificate. Install a compatible update over the existing app to keep your sources and settings.
 
-**Windows 10 and 11 (beta, x64).** Choose `C0rePlayer-windows-x64.msi` to install (no administrator rights needed) or `C0rePlayer-windows-x64-portable.zip` to unpack and run `C0rePlayer.exe`. The Windows version offers live TV with EPG program information, movies, series, search, favorites, and resume for all source types. Cast, multi-view, downloads, recording, and picture-in-picture are not available there yet. The files are not code-signed: if Windows SmartScreen shows “Windows protected your PC”, choose **More info → Run anyway**. Verify the file first as described below.
+**Windows 10 and 11 (beta, x64).** Choose `C0rePlayer-windows-x64.msi` to install (no administrator rights needed) or `C0rePlayer-windows-x64-portable.zip` to unpack and run `C0rePlayer.exe`. The Windows version offers live TV with a TV guide (program grid), movies, series, search, favorites, and resume for all source types, plus multi-view (up to 4 channels), an always-on-top mini player (picture-in-picture), downloads, recording of unprotected live streams, Google Cast, profiles with parental control (PIN), and encrypted backups compatible with the Android app. The files are not code-signed: if Windows SmartScreen shows “Windows protected your PC”, choose **More info → Run anyway**. Verify the file first as described below.
 
 Google Play and F-Droid are planned. [Project website](https://c0re.pw/)
 

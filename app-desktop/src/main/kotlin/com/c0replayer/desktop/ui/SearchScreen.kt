@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.c0replayer.core.model.SearchResult
+import com.c0replayer.core.model.SearchResultType
 import com.c0replayer.core.model.SearchResults
 import com.c0replayer.desktop.app.AppGraph
 import kotlinx.coroutines.delay
@@ -35,13 +37,17 @@ import kotlinx.coroutines.delay
 fun SearchScreen(graph: AppGraph, texts: Texts, onResult: (SearchResult) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf<SearchResults?>(null) }
-    LaunchedEffect(query) {
+    val hiddenIds by remember { graph.hiddenCategoryIds() }.collectAsState(emptySet())
+    LaunchedEffect(query, hiddenIds) {
         if (query.isBlank()) {
             results = null
             return@LaunchedEffect
         }
         delay(250)
-        results = runCatching { graph.search.search(query, graph.clock.nowMs()) }.getOrNull()
+        results = runCatching {
+            val found = graph.search.search(query, graph.clock.nowMs())
+            if (hiddenIds.isEmpty()) found else found.withoutHidden(graph, hiddenIds)
+        }.getOrNull()
     }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         OutlinedTextField(
@@ -87,4 +93,15 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
             }
         }
     }
+}
+
+/** Kinderprofil: Treffer aus gesperrten Kategorien entfernen (unbekannte Kategorie bleibt sichtbar). */
+private suspend fun SearchResults.withoutHidden(graph: AppGraph, hidden: Set<Long>): SearchResults {
+    suspend fun categoryOf(r: SearchResult): Long? = when (r.type) {
+        SearchResultType.CHANNEL -> graph.live.getChannel(r.id)?.categoryId
+        SearchResultType.PROGRAM -> graph.live.program(r.id)?.let { graph.live.channelForEpgId(it.epgChannelId)?.categoryId }
+        SearchResultType.MOVIE, SearchResultType.SERIES -> graph.vod.getItem(r.id)?.categoryId
+    }
+    suspend fun List<SearchResult>.visible() = filter { categoryOf(it) !in hidden }
+    return copy(channels = channels.visible(), programs = programs.visible(), movies = movies.visible(), series = series.visible())
 }

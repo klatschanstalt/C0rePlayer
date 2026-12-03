@@ -53,13 +53,21 @@ private const val RECENT = -1L
 /** Filme oder Serien: Kategorien links, Posterraster rechts. Klick öffnet die Detailansicht. */
 @Composable
 fun VodScreen(graph: AppGraph, texts: Texts, kind: ContentKind, onOpen: (VodItem) -> Unit) {
-    val categories by remember(kind) { graph.live.categories(kind) }.collectAsState(emptyList())
+    val hiddenIds by remember { graph.hiddenCategoryIds() }.collectAsState(emptySet())
+    val allCategories by remember(kind) { graph.live.categories(kind) }.collectAsState(emptyList())
+    val categories = remember(allCategories, hiddenIds) { allCategories.filter { it.id !in hiddenIds } }
     var selectedCategory by rememberSaveable(kind) { mutableStateOf(RECENT) }
     var filter by rememberSaveable(kind) { mutableStateOf("") }
     val itemsFlow = remember(kind, selectedCategory) {
         if (selectedCategory == RECENT) graph.vod.recentlyAdded(kind, 300) else graph.vod.byCategory(selectedCategory)
     }
-    val all by itemsFlow.collectAsState(emptyList())
+    val rawItems by itemsFlow.collectAsState(emptyList())
+    val all = remember(rawItems, hiddenIds) {
+        if (hiddenIds.isEmpty()) rawItems else rawItems.filter { it.categoryId !in hiddenIds }
+    }
+    LaunchedEffect(hiddenIds, selectedCategory) {
+        if (selectedCategory in hiddenIds) selectedCategory = RECENT
+    }
     val items = remember(all, filter) { if (filter.isBlank()) all else all.filter { it.title.contains(filter.trim(), true) } }
 
     Row(Modifier.fillMaxSize()) {
@@ -124,6 +132,9 @@ fun VodDetail(
     onBack: () -> Unit,
     onPlayMovie: (resume: Boolean) -> Unit,
     onPlayEpisode: (Episode, resume: Boolean) -> Unit,
+    downloadSlot: @Composable (contentKey: String, onStart: () -> Unit) -> Unit = { _, _ -> },
+    onDownloadMovie: () -> Unit = {},
+    onDownloadEpisode: (Episode) -> Unit = {},
 ) {
     val profileId by graph.preferences.activeProfileId.collectAsState(1L)
     Row(Modifier.fillMaxSize().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -152,9 +163,10 @@ fun VodDetail(
                     } else {
                         Button(onClick = { onPlayMovie(false) }) { Text("▶ ${texts.play}") }
                     }
+                    downloadSlot(key, onDownloadMovie)
                 }
             } else {
-                SeriesEpisodes(item, graph, texts, profileId, onPlayEpisode)
+                SeriesEpisodes(item, graph, texts, profileId, onPlayEpisode, downloadSlot, onDownloadEpisode)
             }
         }
     }
@@ -167,6 +179,8 @@ private fun SeriesEpisodes(
     texts: Texts,
     profileId: Long,
     onPlayEpisode: (Episode, Boolean) -> Unit,
+    downloadSlot: @Composable (contentKey: String, onStart: () -> Unit) -> Unit,
+    onDownloadEpisode: (Episode) -> Unit,
 ) {
     var loadState by remember(series.id) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(series.id) {
@@ -212,6 +226,7 @@ private fun SeriesEpisodes(
                         LinearProgressIndicator(progress = { saved.fraction }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                     }
                 }
+                downloadSlot(WatchProgress.keyFor(ProgressType.EPISODE, episode.id)) { onDownloadEpisode(episode) }
             }
         }
     }
