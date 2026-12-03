@@ -169,7 +169,11 @@ jobs:
         run: bash scripts/fetch-libmpv-windows.sh
 
       - name: Tests, MSI und Distribution
-        run: ./gradlew :core:database-jvm:test :core:datastore-jvm:test :core:data-jvm:test :app-desktop:test :app-desktop:packageMsi :app-desktop:createDistributable --no-daemon
+        run: ./gradlew :core:database-jvm:test :core:datastore-jvm:test :core:data-jvm:test :app-desktop:test :app-desktop:createDistributable --no-daemon
+
+      - name: MSI bauen (WiX, ohne Custom-Action-DLLs)
+        shell: pwsh
+        run: ./scripts/build-msi.ps1
 
       - name: Selbsttest der gebauten App
         shell: pwsh

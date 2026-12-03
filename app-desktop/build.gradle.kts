@@ -58,7 +58,8 @@ compose.desktop {
         jvmArgs += listOf("-Xmx768m", "-Dsun.java2d.d3d=true")
 
         nativeDistributions {
-            targetFormats(TargetFormat.Msi, TargetFormat.Exe)
+            // Der MSI-Installer wird mit eigener WiX-Definition gebaut (app-desktop/installer, scripts/build-msi.ps1).
+            targetFormats(TargetFormat.Msi)
             packageName = "C0rePlayer"
             packageVersion = appVersion
             description = "C0rePlayer – IPTV and media player"
