@@ -33,7 +33,7 @@ The privacy policy is available at [c0re.pw/privacy](https://c0re.pw/privacy/).
 - Assets: `SHA256SUMS`, a build provenance attestation, separate R8 mappings and a software bill of materials (resolved runtime dependencies).
 - Write permissions are limited to the publishing job; build and tests run without them.
 - Release gate: emulator smoke test and upgrade test; 16 KB page-size alignment check.
-- Windows (beta): MSI and portable ZIP are built in GitHub Actions on Windows from the same tag, pass the desktop tests and a self-test of the packaged app (bundled libmpv, rendering), and are covered by `SHA256SUMS` and the build provenance attestation. They are **not code-signed**, so Windows SmartScreen warns on first start; verify the checksum or attestation before running them. The bundled libmpv is pinned by SHA-256 (`scripts/fetch-libmpv-windows.sh`). On Windows, the key for encrypted credentials is protected with DPAPI and bound to the user account.
+- Windows (beta): MSI and portable ZIP are built in GitHub Actions on Windows from the same tag, pass the desktop tests, a self-test of the packaged app (bundled libmpv, rendering) and an end-to-end playback test (HTTP playlist sync and playback in both video outputs), and are covered by `SHA256SUMS` and the build provenance attestation. They are **not code-signed**, so Windows SmartScreen warns on first start; verify the checksum or attestation before running them. The bundled libmpv is pinned by SHA-256 (`scripts/fetch-libmpv-windows.sh`). On Windows, the key for encrypted credentials is protected with DPAPI and bound to the user account.
 
 Verify a download:
 

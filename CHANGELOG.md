@@ -2,6 +2,12 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## 2.9.1 – 2026-12-03 · Windows-Wiedergabe
+### Verbessert
+- Windows (Beta): Der kompatible Video-Modus (Software) gibt Videos jetzt flüssig mit voller Bildrate aus; libmpv rendert in Videoauflösung, das Skalieren übernimmt die Grafik-Pipeline (vorher spürbar ruckelig auf schwächeren CPUs).
+### Intern
+- Automatischer End-to-End-Test der Windows-App vor jeder Veröffentlichung: Playlist über HTTP abgleichen, Film auflösen und in beiden Video-Modi abspielen (Fortsetzen, Spulen, Auflösung, Laufzeit, Tonspur, Bildrate).
+
 ## 2.9.0 – 2026-12-03 · Windows (Beta)
 ### Neu
 - **C0rePlayer für Windows 10/11 (Beta, x64):** Live-TV mit EPG-Programminformationen, Filme, Serien mit Staffeln, Volltextsuche, Favoriten und Fortsetzen; Quellen M3U (URL oder Datei), Xtream, Plex, Jellyfin, Emby und Stremio; Wiedergabe über libmpv (Grafikkarte oder Software). Als Installer (`C0rePlayer-windows-x64.msi`, ohne Adminrechte) und portables ZIP auf GitHub Releases, nicht signiert (Prüfsummen und Build-Herkunft wie bei den APKs).
