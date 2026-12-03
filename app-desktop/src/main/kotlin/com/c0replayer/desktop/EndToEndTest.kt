@@ -142,7 +142,7 @@ object EndToEndTest {
                 "[$mode] start=${"%.1f".format(afterStart.positionSec)}s playing=${"%.1f".format(playing.positionSec)}s " +
                     "seeked=${"%.1f".format(final.positionSec)}s duration=${"%.1f".format(final.durationSec)}s " +
                     "video=${final.videoSize} audio=${final.audioTrack} fps=${final.fps} hwdec=${final.hwdec} " +
-                    "frames=${frames ?: "-"} error=${final.error ?: "-"}",
+                    "frames=${frames ?: "-"} (${player.softwareRenderer?.stats ?: "-"}) dropped=${final.droppedFrames} error=${final.error ?: "-"}",
             )
             val checks = mapOf(
                 "resumed at 5 s" to started,
@@ -152,6 +152,7 @@ object EndToEndTest {
                 "duration ≈ $DURATION_SEC s" to (final.durationSec in (DURATION_SEC - 1.0)..(DURATION_SEC + 1.0)),
                 "audio track" to (final.audioTrack != null && final.audioTrack != "no"),
                 "frames shown ≥ 100" to (frames == null || frames >= 100),
+                "few dropped frames" to (final.droppedFrames < 30),
             )
             checks.forEach { (name, passed) -> log("[$mode]   ${if (passed) "ok  " else "FAIL"} $name") }
             return checks.values.all { it }

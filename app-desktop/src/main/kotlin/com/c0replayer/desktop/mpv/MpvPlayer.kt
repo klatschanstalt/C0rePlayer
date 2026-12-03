@@ -35,6 +35,7 @@ data class PlayerState(
     val videoSize: String? = null,
     val hwdec: String? = null,
     val fps: String? = null,
+    val droppedFrames: Int = 0,
     val audioTrack: String? = null,
     val subtitleTrack: String? = null,
     val error: String? = null,
@@ -81,6 +82,10 @@ class MpvPlayer(
             RenderMode.Software -> {
                 option("vo", "libmpv")
                 option("hwdec", "auto-copy-safe")
+                // Nur Farbkonvertierung auf der CPU, schnelle Pfade; Skalieren übernimmt Skia (GPU).
+                option("sws-fast", "yes")
+                option("zimg-fast", "yes")
+                option("sws-scaler", "fast-bilinear")
             }
             RenderMode.Native -> {
                 requireNotNull(windowId) { "windowId required for native rendering" }
@@ -139,6 +144,15 @@ class MpvPlayer(
 
     private suspend fun pollLoop() {
         while (scope.isActive && !closed.get()) {
+            softwareRenderer?.let { renderer ->
+                val w = property("video-params/dw")?.toIntOrNull()
+                val h = property("video-params/dh")?.toIntOrNull()
+                if (w != null && h != null && w > 0 && h > 0) {
+                    // Auf höchstens 1080p verkleinern (Seitenverhältnis bleibt).
+                    val scale = minOf(1.0, 1920.0 / w, 1080.0 / h)
+                    renderer.setVideoSize((w * scale).toInt() and 1.inv(), (h * scale).toInt() and 1.inv())
+                }
+            }
             _state.update {
                 it.copy(
                     paused = property("pause") == "yes",
@@ -149,6 +163,8 @@ class MpvPlayer(
                     title = property("media-title") ?: it.title,
                     videoSize = property("video-params/w")?.let { w -> "${w}×${property("video-params/h")}" },
                     hwdec = property("hwdec-current"),
+                    droppedFrames = (property("frame-drop-count")?.toIntOrNull() ?: 0) +
+                        (property("decoder-frame-drop-count")?.toIntOrNull() ?: 0),
                     fps = property("estimated-vf-fps")?.toDoubleOrNull()?.let { f -> "%.1f".format(java.util.Locale.ROOT, f) },
                     audioTrack = property("current-tracks/audio/lang") ?: property("aid"),
                     subtitleTrack = property("current-tracks/sub/lang") ?: property("sid"),
