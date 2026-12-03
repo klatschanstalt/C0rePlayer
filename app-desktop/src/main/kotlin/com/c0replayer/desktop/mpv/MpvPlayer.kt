@@ -111,9 +111,10 @@ class MpvPlayer(
         scope.launch {
             lib.mpv_set_property_string(handle, "user-agent", userAgent ?: DEFAULT_USER_AGENT)
             lib.mpv_set_property_string(handle, "referrer", referrer.orEmpty())
-            val start = if (startSec > 1) "start=%.1f".format(java.util.Locale.ROOT, startSec) else null
-            val args = if (start != null) arrayOf("loadfile", url, "replace", "-1", start, null) else arrayOf("loadfile", url, "replace", null)
-            val result = lib.mpv_command(handle, args)
+            // Startposition als Eigenschaft statt loadfile-Option: der Index-Parameter von loadfile existiert erst ab
+            // mpv 0.38 (Ubuntu 24.04 hat 0.37, Ubuntu 22.04 0.34); "start" gilt für die nächste Datei, "none" setzt zurück.
+            lib.mpv_set_property_string(handle, "start", if (startSec > 1) "%.1f".format(java.util.Locale.ROOT, startSec) else "none")
+            val result = lib.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
             if (result < 0) _state.update { it.copy(buffering = false, error = lib.mpv_error_string(result)) }
         }
     }
