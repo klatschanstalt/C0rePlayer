@@ -14,13 +14,13 @@
 
 Bring your IPTV playlists and media servers into one app. Search your library, see what's on next in the program guide, and open your favorites with the Android TV remote.
 
-**Free, open source, and ad-free.** For phones, tablets, foldables, and Android TV running Android 10 or later, and as a beta for Windows 10 and 11 and Linux (Debian, Ubuntu, Arch, and derivatives). The app requires no account and includes no usage analytics.
+**Free, open source, and ad-free.** For phones, tablets, foldables, and Android TV running Android 10 or later, and as a beta desktop app for Windows 10 and 11 and Linux (Debian, Ubuntu, Arch, and derivatives). The app requires no account and includes no usage analytics.
 
 **[Download the latest APK](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** · **[Download the Windows beta](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** · **[Download the Linux beta](https://github.com/klatschanstalt/C0rePlayer/releases/latest)**  
 [Compare variants](#download) · [Get started in three steps](#quick-start)
 
 <p align="center">
-  <img src="docs/brand/devices.png" width="100%" alt="C0rePlayer on a phone, tablet, and TV">
+  <img src="docs/brand/devices.png" width="100%" alt="C0rePlayer on a phone, a TV, and a laptop running the desktop app">
 </p>
 
 > [!IMPORTANT]
@@ -44,6 +44,12 @@ Bring your IPTV playlists and media servers into one app. Search your library, s
 ![Tablet TV guide with a timeline and program grid](docs/screenshots/tablet-epg.png)
 
 **TV guide on a tablet.** See channels and showtimes together.
+
+<p align="center">
+  <img src="docs/brand/desktop.png" width="100%" alt="Desktop app with the TV guide on a laptop">
+</p>
+
+**Desktop app for Windows and Linux (beta).** The same source types as on Android, with live TV and a TV guide (program grid), movies, series, search, favorites, and resume. It also offers Multi-View with up to four streams, an always-on-top mini player, downloads, recording of unprotected live streams, Google Cast, profiles with a kids PIN, and encrypted backups compatible with the Android app. Video plays through libmpv, using the GPU or a compatibility (software) mode with automatic fallback.
 
 <details>
 <summary>See more screens</summary>
@@ -103,16 +109,22 @@ Screenshots come from the app's UI tests and show sample data.
 
 ## Download
 
-Open **[GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** and choose an APK under **Assets**:
+Open **[GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** and choose the file for your system under **Assets**.
+
+### Android
 
 - **`C0rePlayer-android.apk` (play).** Choose this for Google Cast and additional FFmpeg software decoding for AC‑3, E‑AC‑3, DTS, and MP2.
 - **`C0rePlayer-android-foss.apk` (foss).** Choose this build to use the player without Google Play services or the additional FFmpeg audio extension.
 
 Both GitHub APKs use the package ID `com.c0replayer.mobile` and the same signing certificate. Install a compatible update over the existing app to keep your sources and settings.
 
-**Windows 10 and 11 (beta, x64).** Choose `C0rePlayer-windows-x64.msi` to install (no administrator rights needed) or `C0rePlayer-windows-x64-portable.zip` to unpack and run `C0rePlayer.exe`. The Windows version offers live TV with a TV guide (program grid), movies, series, search, favorites, and resume for all source types, plus multi-view (up to 4 channels), an always-on-top mini player (picture-in-picture), downloads, recording of unprotected live streams, Google Cast, profiles with parental control (PIN), and encrypted backups compatible with the Android app. The files are not code-signed: if Windows SmartScreen shows “Windows protected your PC”, choose **More info → Run anyway**. Verify the file first as described below.
+### Windows 10 and 11 (beta, x64)
 
-**Linux (beta, x86_64).** The same desktop app as on Windows; libmpv comes from your distribution (hardware decoding via VA-API/NVDEC):
+Choose `C0rePlayer-windows-x64.msi` to install (per user, no administrator rights needed) or `C0rePlayer-windows-x64-portable.zip` to unpack and run `C0rePlayer.exe`. The files are not code-signed: if Windows SmartScreen shows “Windows protected your PC”, choose **More info → Run anyway**. Verify the file first as described below.
+
+### Linux (beta, x86_64)
+
+Playback uses libmpv from your distribution (hardware decoding via VA-API/NVDEC):
 
 - **Debian 12+, Ubuntu 22.04+, and derivatives** (for example Linux Mint, Pop!_OS, elementary OS): download `C0rePlayer-linux-amd64.deb` and install it with `sudo apt install ./C0rePlayer-linux-amd64.deb`. apt installs dependencies such as libmpv automatically.
 - **Arch Linux and derivatives** (for example Manjaro, EndeavourOS): download `C0rePlayer-linux-x86_64.pkg.tar.zst` and install it with `sudo pacman -U C0rePlayer-linux-x86_64.pkg.tar.zst`. The PKGBUILD is in [`packaging/arch`](packaging/arch).
@@ -122,9 +134,9 @@ Then start C0rePlayer from your application menu or with `c0replayer`.
 Google Play and F-Droid are planned. [Project website](https://c0re.pw/)
 
 <details>
-<summary>Verify the APK and build provenance</summary>
+<summary>Verify downloads and build provenance</summary>
 
-Download the file you want and `SHA256SUMS` from the same release into one folder. Use GNU Coreutils to check the files you downloaded, on Windows for example in Git Bash or with `Get-FileHash` in PowerShell. The second command optionally verifies build provenance with GitHub CLI. Substitute the filename of the variant you downloaded.
+Download the file you want (APK, MSI, ZIP, DEB, or Arch package) and `SHA256SUMS` from the same release into one folder. Use GNU Coreutils to check the files you downloaded, on Windows for example in Git Bash or with `Get-FileHash` in PowerShell. The second command optionally verifies build provenance with GitHub CLI. Substitute the filename of the variant you downloaded.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
@@ -165,6 +177,20 @@ Both variants include a TV launcher entry and remote navigation. Choose the play
 </details>
 
 <details>
+<summary>Why does Windows show a warning at startup?</summary>
+
+The Windows files are not code-signed. If SmartScreen shows a warning, choose **More info → Run anyway**. Verify the file first with `SHA256SUMS` and the build attestation.
+
+</details>
+
+<details>
+<summary>Which Linux distributions are supported?</summary>
+
+Packages are provided for x86_64: a DEB for Debian 12+, Ubuntu 22.04+, and derivatives, and an Arch package for Arch and derivatives. libmpv comes from your distribution.
+
+</details>
+
+<details>
 <summary>Why is catch-up, HDR, or another Multi-View stream unavailable?</summary>
 
 Catch-up depends on your source offering an archive. HDR and simultaneous streams depend on device compatibility and decoder capacity.
@@ -181,7 +207,7 @@ The app is free. Any separate media service or IPTV access is subject to that pr
 ## Support and contributions
 
 - **Questions and ideas:** [GitHub Discussions](https://github.com/klatschanstalt/C0rePlayer/discussions)
-- **Bugs and feature requests:** [GitHub Issues](https://github.com/klatschanstalt/C0rePlayer/issues). Include the app version, device, Android version, and steps to reproduce. Remove credentials and private playlist URLs from text, screenshots, and logs.
+- **Bugs and feature requests:** [GitHub Issues](https://github.com/klatschanstalt/C0rePlayer/issues). Include the app version, device and Android version or operating system/distribution, and steps to reproduce. Remove credentials and private playlist URLs from text, screenshots, and logs.
 - **Code, translations, and documentation:** [Contributing guide](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [More help](SUPPORT.md)
 
 If you enjoy C0rePlayer, you can star the repository or share it with someone who would use it. [Project on GitHub](https://github.com/klatschanstalt/C0rePlayer)

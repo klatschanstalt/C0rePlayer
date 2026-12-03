@@ -1,5 +1,11 @@
 package com.c0replayer.desktop.ui
 
+import androidx.compose.ui.unit.IntOffset
+
+import androidx.compose.ui.draw.clip
+
+import androidx.compose.foundation.ScrollState
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -195,7 +201,7 @@ fun EpgGridScreen(graph: AppGraph, texts: Texts, onPlay: (Channel) -> Unit) {
                                         )
                                     }
                                     programs.forEach { p ->
-                                        ProgramBlock(p, nowMs, windowStart, windowEnd) { detail = channel to p }
+                                        ProgramBlock(p, nowMs, windowStart, windowEnd, hState) { detail = channel to p }
                                     }
                                     NowLine(nowMs, windowStart, ROW_HEIGHT)
                                 }
@@ -272,26 +278,37 @@ private fun ChannelCell(graph: AppGraph, channel: Channel, onClick: () -> Unit) 
 }
 
 @Composable
-private fun ProgramBlock(p: EpgProgram, nowMs: Long, windowStart: Long, windowEnd: Long, onClick: () -> Unit) {
+private fun ProgramBlock(p: EpgProgram, nowMs: Long, windowStart: Long, windowEnd: Long, scroll: ScrollState, onClick: () -> Unit) {
     val start = p.startMs.coerceAtLeast(windowStart)
     val end = p.endMs.coerceAtMost(windowEnd)
     if (end <= start) return
     val airing = p.isAiringAt(nowMs)
     val bg = if (airing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
     val fg = if (airing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
-        Modifier.offset(x = msToDp(start - windowStart)).width((msToDp(end - start) - 2.dp).coerceAtLeast(2.dp))
+    val density = LocalDensity.current
+    val leftPx = with(density) { msToDp(start - windowStart).roundToPx() }
+    val widthDp = (msToDp(end - start) - 2.dp).coerceAtLeast(2.dp)
+    // Titel „klebt“ am sichtbaren linken Rand, wenn die Sendung vor dem sichtbaren Bereich begonnen hat.
+    val maxInsetPx = with(density) { (widthDp - 72.dp).coerceAtLeast(0.dp).roundToPx() }
+    Box(
+        Modifier.offset(x = msToDp(start - windowStart)).width(widthDp)
             .height(ROW_HEIGHT - 2.dp)
-            .background(bg, MaterialTheme.shapes.small)
-            .clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 4.dp),
+            .clip(MaterialTheme.shapes.small)
+            .background(bg)
+            .clickable(onClick = onClick),
     ) {
-        Text(
-            p.title, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium, fontWeight = if (airing) FontWeight.Bold else FontWeight.Normal,
-        )
-        Text(
-            "${clockTime(p.startMs)} – ${clockTime(p.endMs)}", color = fg, maxLines = 1,
-            style = MaterialTheme.typography.labelSmall,
-        )
+        Column(
+            Modifier.offset { IntOffset((scroll.value - leftPx).coerceIn(0, maxInsetPx), 0) }
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+        ) {
+            Text(
+                p.title, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium, fontWeight = if (airing) FontWeight.Bold else FontWeight.Normal,
+            )
+            Text(
+                "${clockTime(p.startMs)} – ${clockTime(p.endMs)}", color = fg, maxLines = 1,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
     }
 }

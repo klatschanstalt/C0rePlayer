@@ -24,6 +24,17 @@ cp secrets.properties.example secrets.properties   # optional: your own API keys
 
 Variants: `play` (Google Cast, prebuilt FFmpeg audio extension) and `foss` (no Google services). Use `:app-mobile:assemblePlayDebug` for the play variant.
 
+## Desktop app (Windows and Linux)
+
+The desktop app lives in `app-desktop` and uses the JVM modules `core:*-jvm`. Requirements: JDK 21. On Linux, development also needs the system libmpv (for example `libmpv2` on Debian/Ubuntu, `mpv` on Arch).
+
+```bash
+./gradlew :app-desktop:run --no-daemon     # start the app locally
+./gradlew :app-desktop:test --no-daemon    # unit tests
+```
+
+Packages: Windows installers are built by CI or with `scripts/build-msi.ps1`; Linux packages with `scripts/build-deb.sh` and `scripts/build-arch-pkg.sh`.
+
 ## What CI runs
 
 CI (`.github/workflows/ci.yml`) is the reference. Before opening a pull request, the equivalent locally is:

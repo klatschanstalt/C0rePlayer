@@ -16,4 +16,5 @@ C0rePlayer is a free, community-supported open-source project.
 - C0rePlayer is BYOC (Bring Your Own Content): it ships no channels or streams, and it cannot help with finding or obtaining content.
 - **Never post playlist URLs, server addresses, usernames, passwords, tokens or API keys.** Replace them with placeholders.
 - Include the app version, variant (play or foss), device and Android version.
+- For the desktop app (Windows/Linux) also include the operating system or distribution and the video output in use (GPU or compatibility mode). The app data folder is `%APPDATA%\C0rePlayer` on Windows and `~/.local/share/c0replayer` on Linux; it may contain credentials, so never attach it unredacted.
 - Problems with a specific provider's streams are usually caused by the source, not the player.

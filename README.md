@@ -14,13 +14,13 @@
 
 Verbinde deine IPTV-Playlists und Medienserver in einer App. Durchsuche deine Bibliothek, finde die nächste Sendung im Programmguide und öffne deine Favoriten per Fernbedienung auf Android TV.
 
-**Kostenlos, quelloffen und werbefrei.** Für Smartphone, Tablet, Foldable und Android TV ab Android 10, als Beta auch für Windows 10 und 11 sowie Linux (Debian, Ubuntu, Arch und Derivate). Die App erfordert kein Konto und nutzt keine eigene Nutzungsanalyse.
+**Kostenlos, quelloffen und werbefrei.** Für Smartphone, Tablet, Foldable und Android TV ab Android 10, als Beta auch als Desktop-App für Windows 10 und 11 sowie Linux (Debian, Ubuntu, Arch und Derivate). Die App erfordert kein Konto und nutzt keine eigene Nutzungsanalyse.
 
 **[Neueste APK herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** · **[Windows-Beta herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** · **[Linux-Beta herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)**  
 [Varianten vergleichen](#download) · [In drei Schritten starten](#schnellstart)
 
 <p align="center">
-  <img src="docs/brand/devices.png" width="100%" alt="C0rePlayer auf Smartphone, Tablet und Fernseher">
+  <img src="docs/brand/devices.png" width="100%" alt="C0rePlayer auf Smartphone, Fernseher und Laptop mit der Desktop-App">
 </p>
 
 > [!IMPORTANT]
@@ -44,6 +44,12 @@ Verbinde deine IPTV-Playlists und Medienserver in einer App. Durchsuche deine Bi
 ![TV-Guide mit Zeitachse und Sendungsblöcken auf einem Tablet](docs/screenshots/tablet-epg.png)
 
 **TV-Guide auf dem Tablet.** Die Programmübersicht zeigt Sender und Sendezeiten gleichzeitig.
+
+<p align="center">
+  <img src="docs/brand/desktop.png" width="100%" alt="Desktop-App mit TV-Guide auf einem Laptop">
+</p>
+
+**Desktop-App für Windows und Linux (Beta).** Dieselben Quellentypen wie auf Android, mit Live-TV und TV-Guide (Programmraster), Filmen, Serien, Suche, Favoriten und Fortsetzen. Dazu kommen Multi-View mit bis zu vier Streams, ein Miniplayer, der immer im Vordergrund bleibt, Downloads, Aufnahme ungeschützter Live-Streams, Google Cast, Profile mit Kinder-PIN und verschlüsselte Backups, die mit der Android-App kompatibel sind. Das Video läuft über libmpv, per GPU oder im Kompatibilitätsmodus (Software) mit automatischem Rückfall.
 
 <details>
 <summary>Weitere Ansichten ansehen</summary>
@@ -103,16 +109,22 @@ Die Screenshots stammen aus UI-Tests der App und zeigen Beispieldaten.
 
 ## Download
 
-Öffne **[GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** und wähle unter **Assets** eine der beiden APKs:
+Öffne **[GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** und wähle unter **Assets** die Datei für dein System.
+
+### Android
 
 - **`C0rePlayer-android.apk` (play).** Die Variante für Google Cast und zusätzliche FFmpeg-Softwaredecoder für AC‑3, E‑AC‑3, DTS und MP2.
 - **`C0rePlayer-android-foss.apk` (foss).** Die Variante ohne Google-Play-Dienste und ohne die zusätzliche FFmpeg-Audioerweiterung.
 
 Beide GitHub-APKs verwenden die Paket-ID `com.c0replayer.mobile` und dasselbe Signaturzertifikat. Ein kompatibles Update kannst du über die vorhandene App installieren, damit Quellen und Einstellungen erhalten bleiben.
 
-**Windows 10 und 11 (Beta, x64).** Wähle `C0rePlayer-windows-x64.msi` zum Installieren (ohne Administratorrechte) oder `C0rePlayer-windows-x64-portable.zip` zum Entpacken und Starten von `C0rePlayer.exe`. Die Windows-Version bietet Live-TV mit TV-Guide (Programmraster), Filme, Serien, Suche, Favoriten und Fortsetzen für alle Quellentypen, dazu Multi-View (bis zu 4 Sender), Miniplayer im Vordergrund (Bild-im-Bild), Downloads, Aufnahme ungeschützter Live-Streams, Google Cast, Profile mit Kindersicherung (PIN) und verschlüsselte Backups, die mit der Android-App kompatibel sind. Die Dateien sind nicht signiert: Zeigt Windows SmartScreen „Der Computer wurde durch Windows geschützt“, wähle **Weitere Informationen → Trotzdem ausführen**. Prüfe die Datei vorher wie unten beschrieben.
+### Windows 10 und 11 (Beta, x64)
 
-**Linux (Beta, x86_64).** Dieselbe Desktop-App wie unter Windows, libmpv kommt aus deiner Distribution (Hardware-Decoding über VA-API/NVDEC):
+Wähle `C0rePlayer-windows-x64.msi` zum Installieren (pro Benutzer, ohne Administratorrechte) oder `C0rePlayer-windows-x64-portable.zip` zum Entpacken und Starten von `C0rePlayer.exe`. Die Dateien sind nicht signiert: Zeigt Windows SmartScreen „Der Computer wurde durch Windows geschützt“, wähle **Weitere Informationen → Trotzdem ausführen**. Prüfe die Datei vorher wie unten beschrieben.
+
+### Linux (Beta, x86_64)
+
+Die Wiedergabe nutzt libmpv aus deiner Distribution (Hardware-Decoding über VA-API/NVDEC):
 
 - **Debian 12+, Ubuntu 22.04+ und Derivate** (z. B. Linux Mint, Pop!_OS, elementary OS): `C0rePlayer-linux-amd64.deb` herunterladen und mit `sudo apt install ./C0rePlayer-linux-amd64.deb` installieren. Abhängigkeiten wie libmpv installiert apt automatisch.
 - **Arch Linux und Derivate** (z. B. Manjaro, EndeavourOS): `C0rePlayer-linux-x86_64.pkg.tar.zst` herunterladen und mit `sudo pacman -U C0rePlayer-linux-x86_64.pkg.tar.zst` installieren. Das PKGBUILD liegt unter [`packaging/arch`](packaging/arch).
@@ -122,9 +134,9 @@ Danach startest du C0rePlayer über das Anwendungsmenü oder mit `c0replayer`.
 Google Play und F-Droid sind geplant. [Projektwebsite](https://c0re.pw/)
 
 <details>
-<summary>APK und Build-Herkunft prüfen</summary>
+<summary>Downloads und Build-Herkunft prüfen</summary>
 
-Lade die gewünschte Datei und `SHA256SUMS` aus demselben Release in einen Ordner. Prüfe die vorhandenen Dateien mit GNU Coreutils, unter Windows zum Beispiel in Git Bash oder mit `Get-FileHash` in PowerShell. Den zweiten Befehl führst du optional mit GitHub CLI aus. Setze dort für andere Varianten den entsprechenden Dateinamen ein.
+Lade die gewünschte Datei (APK, MSI, ZIP, DEB oder Arch-Paket) und `SHA256SUMS` aus demselben Release in einen Ordner. Prüfe die vorhandenen Dateien mit GNU Coreutils, unter Windows zum Beispiel in Git Bash oder mit `Get-FileHash` in PowerShell. Den zweiten Befehl führst du optional mit GitHub CLI aus. Setze dort für andere Varianten den entsprechenden Dateinamen ein.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
@@ -165,6 +177,20 @@ Beide Varianten enthalten einen TV-Launcher-Eintrag und unterstützen die Naviga
 </details>
 
 <details>
+<summary>Warum warnt Windows beim Start?</summary>
+
+Die Windows-Dateien sind nicht signiert. Zeigt SmartScreen eine Warnung, wähle **Weitere Informationen → Trotzdem ausführen**. Prüfe die Datei vorher mit `SHA256SUMS` und der Build-Attestation.
+
+</details>
+
+<details>
+<summary>Welche Linux-Distributionen werden unterstützt?</summary>
+
+Es gibt Pakete für x86_64: ein DEB für Debian 12+, Ubuntu 22.04+ und Derivate sowie ein Arch-Paket für Arch und Derivate. Libmpv wird aus deiner Distribution verwendet.
+
+</details>
+
+<details>
 <summary>Warum fehlen Catch-up, HDR oder ein weiterer Multi-View-Stream?</summary>
 
 Catch-up setzt ein Archivangebot deiner Quelle voraus. HDR und die Anzahl gleichzeitiger Streams hängen von der Kompatibilität und Decoderleistung deines Geräts ab.
@@ -181,7 +207,7 @@ Die App ist kostenlos. Für einen separat bezogenen Mediendienst oder IPTV-Zugan
 ## Support und Mitmachen
 
 - **Fragen und Ideen:** [GitHub Discussions](https://github.com/klatschanstalt/C0rePlayer/discussions)
-- **Fehler und Funktionswünsche:** [GitHub Issues](https://github.com/klatschanstalt/C0rePlayer/issues). Gib App-Version, Gerät, Android-Version und Schritte zum Nachstellen an. Entferne Zugangsdaten und private Playlist-URLs aus Texten, Screenshots und Logs.
+- **Fehler und Funktionswünsche:** [GitHub Issues](https://github.com/klatschanstalt/C0rePlayer/issues). Gib App-Version, Gerät und Android-Version bzw. Betriebssystem/Distribution und Schritte zum Nachstellen an. Entferne Zugangsdaten und private Playlist-URLs aus Texten, Screenshots und Logs.
 - **Code, Übersetzungen und Dokumentation:** [Mitwirken](CONTRIBUTING.md) · [Architektur](docs/architecture.md) · [Weitere Hilfe](SUPPORT.md)
 
 Wenn du C0rePlayer gern nutzt, kannst du das Projekt mit einem Stern auf GitHub unterstützen oder es weiterempfehlen. [Projekt auf GitHub](https://github.com/klatschanstalt/C0rePlayer)

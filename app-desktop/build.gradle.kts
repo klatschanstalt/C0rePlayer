@@ -50,6 +50,7 @@ tasks.named<Jar>("jar") {
 
 tasks.withType<Test>().configureEach {
     systemProperty("c0re.dataDir", layout.buildDirectory.dir("test-data").get().asFile.absolutePath)
+    providers.gradleProperty("c0re.brandShots").orNull?.let { systemProperty("c0re.brandShots", it) }
 }
 
 compose.desktop {
