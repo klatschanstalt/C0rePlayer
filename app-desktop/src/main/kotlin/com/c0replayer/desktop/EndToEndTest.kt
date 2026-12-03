@@ -40,7 +40,7 @@ object EndToEndTest {
     private const val DURATION_SEC = 20
 
     fun run(reportFile: File?): Int {
-        System.setProperty("c0re.mpvLog", "warn")
+        if (System.getProperty("c0re.mpvLog") == null) System.setProperty("c0re.mpvLog", "warn")
         val report = StringBuilder()
         fun log(line: String) {
             report.appendLine(line)
@@ -217,8 +217,18 @@ object EndToEndTest {
             player.softwareRenderer?.setSurfaceSize(640, 360)
             player.load(url)
             waitFor(player, 15_000) { it.loaded && it.positionSec > 0.5 }
+            var printed = 0
+            fun flushLog() {
+                val lines = player.recentLog()
+                // recentLog ist ein Ringpuffer; neue Zeilen seit dem letzten Aufruf ausgeben.
+                lines.drop(maxOf(0, lines.size - (lines.size - printed).coerceAtLeast(0))).let { }
+                lines.takeLast(maxOf(0, lines.size - printed).coerceAtMost(lines.size)).forEach { log("[Aufnahme] mpv $it") }
+                printed = lines.size
+            }
+            flushLog()
+            log("[Aufnahme] setting stream-record")
             val file = recorder.start(player, "E2E Sender")
-            repeat(40) { player.softwareRenderer?.onFrameDrawn(); Thread.sleep(100) }
+            repeat(40) { player.softwareRenderer?.onFrameDrawn(); Thread.sleep(100); flushLog() }
             log("[Aufnahme] stream-record=${player.getProperty("stream-record")} exists=${file.exists()} size=${file.length()} error=${player.state.value.error ?: "-"} pos=${"%.1f".format(player.state.value.positionSec)}")
             recorder.stop(player)
             // stream-record wird asynchron geschlossen; kurz warten, bis die Datei fertig geschrieben ist.
