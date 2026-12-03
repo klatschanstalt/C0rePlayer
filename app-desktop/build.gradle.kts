@@ -74,7 +74,9 @@ compose.desktop {
                 iconFile.set(project.file("icons/c0replayer.ico"))
                 menuGroup = "C0rePlayer"
                 perUserInstall = true
-                dirChooser = true
+                // Kein Ordnerwahl-Dialog: jpackage bräuchte dafür eine Custom-Action-DLL (wixhelper.dll), die die
+                // Visual-C++-Laufzeit voraussetzt und ohne sie mit Fehler 1723 abbricht. Installation pro Benutzer ohne Nachfrage.
+                dirChooser = false
                 shortcut = true
                 menu = true
                 // Fest: ermöglicht Upgrades über neuere MSI-Versionen.
