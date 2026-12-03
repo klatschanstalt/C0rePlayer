@@ -38,6 +38,8 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     testImplementation(kotlin("test"))
+    testImplementation(libs.compose.mp.ui.test)
+    testImplementation(libs.junit)
 }
 
 // Tests schreiben nie ins Benutzerprofil: Datenordner im Build-Verzeichnis.
