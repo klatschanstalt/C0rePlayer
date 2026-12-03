@@ -73,7 +73,7 @@ object EndToEndTest {
                 val software = play(lib, RenderMode.Software, null, request.url, ::log)
                 val native = playNative(lib, request.url, ::log)
                 val download = download(graph, request, movie.sourceId, media, ::log)
-                val recording = record(lib, graph, request.url, ::log)
+                val recording = record(lib, graph, "$base/live", ::log)
                 val multi = multiView(lib, request.url, ::log)
                 software && native && download && recording && multi
             } finally {
@@ -272,6 +272,8 @@ object EndToEndTest {
             respond(ex, 200, body.toByteArray(), "audio/x-mpegurl")
         }
         server.createContext("/${media.name}") { ex -> serveRange(ex, media) }
+        // Live-Sender-Simulation: liefert fortlaufend in etwa Echtzeit-Bitrate (wie ein IPTV-Stream), ohne Range.
+        server.createContext("/live") { ex -> serveLive(ex, media) }
         server.executor = java.util.concurrent.Executors.newFixedThreadPool(4)
         server.start()
         return server
@@ -305,6 +307,30 @@ object EndToEndTest {
             }
         } catch (_: java.io.IOException) {
             // Player hat die Verbindung beim Spulen geschlossen – normal.
+        } finally {
+            ex.close()
+        }
+    }
+
+    private fun serveLive(ex: HttpExchange, file: File) {
+        val bytesPerSecond = (file.length() / DURATION_SEC).coerceAtLeast(64 * 1024)
+        ex.responseHeaders.add("Content-Type", "video/x-matroska")
+        try {
+            ex.sendResponseHeaders(200, 0)
+            ex.responseBody.use { out ->
+                file.inputStream().use { input ->
+                    val chunk = ByteArray((bytesPerSecond / 10).toInt())
+                    while (true) {
+                        val n = input.read(chunk)
+                        if (n < 0) break
+                        out.write(chunk, 0, n)
+                        out.flush()
+                        Thread.sleep(100)
+                    }
+                }
+            }
+        } catch (_: java.io.IOException) {
+            // Player hat die Verbindung geschlossen.
         } finally {
             ex.close()
         }
