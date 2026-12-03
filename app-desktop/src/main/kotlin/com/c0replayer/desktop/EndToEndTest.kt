@@ -116,6 +116,15 @@ object EndToEndTest {
     private fun play(lib: LibMpv, mode: RenderMode, windowId: Long?, url: String, log: (String) -> Unit): Boolean {
         MpvPlayer(lib, mode, windowId, audioOutput = "null").use { player ->
             player.softwareRenderer?.setSurfaceSize(WIDTH / 2, HEIGHT / 2)
+            // Simuliert die Oberfläche: zeichnet wie Compose mit ~60 Hz ab und quittiert jedes Frame.
+            val ui = player.softwareRenderer?.let { renderer ->
+                Thread {
+                    while (!Thread.currentThread().isInterrupted) {
+                        renderer.onFrameDrawn()
+                        try { Thread.sleep(16) } catch (_: InterruptedException) { break }
+                    }
+                }.apply { isDaemon = true; start() }
+            }
             player.load(url, userAgent = null, referrer = null, startSec = 5.0)
             val started = waitFor(player, 20_000) { it.loaded && it.positionSec >= 5.0 && it.videoSize != null }
             drain(player)
@@ -128,6 +137,7 @@ object EndToEndTest {
             drain(player)
             val final = player.state.value
             val frames = player.softwareRenderer?.frameNumber
+            ui?.interrupt()
             log(
                 "[$mode] start=${"%.1f".format(afterStart.positionSec)}s playing=${"%.1f".format(playing.positionSec)}s " +
                     "seeked=${"%.1f".format(final.positionSec)}s duration=${"%.1f".format(final.durationSec)}s " +
@@ -141,7 +151,7 @@ object EndToEndTest {
                 "resolution ${WIDTH}×$HEIGHT" to (final.videoSize == "${WIDTH}×$HEIGHT"),
                 "duration ≈ $DURATION_SEC s" to (final.durationSec in (DURATION_SEC - 1.0)..(DURATION_SEC + 1.0)),
                 "audio track" to (final.audioTrack != null && final.audioTrack != "no"),
-                "frames rendered" to (frames == null || frames >= 30),
+                "frames shown ≥ 100" to (frames == null || frames >= 100),
             )
             checks.forEach { (name, passed) -> log("[$mode]   ${if (passed) "ok  " else "FAIL"} $name") }
             return checks.values.all { it }
