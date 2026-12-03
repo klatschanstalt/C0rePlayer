@@ -2,6 +2,12 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## 2.10.1 – 2026-12-03 · Windows: Kinderprofil und Abnahmetests
+### Behoben
+- Windows (Beta): In Kinderprofilen erscheinen gesperrte Kategorien beim Öffnen von Live-TV, Filmen, Serien und Suche nicht mehr kurz, bevor der Filter greift.
+### Intern
+- Automatische Tests für Google Cast (nachgebauter Cast-Empfänger, vollständiger Protokollablauf) und den Miniplayer (echtes Fenster auf Windows).
+
 ## 2.10.0 – 2026-12-03 · Windows: voller Funktionsumfang
 ### Neu (Windows, Beta)
 - **TV-Guide:** Programmraster mit Zeitleiste, Jetzt-Linie und Filtern; Klick auf eine laufende Sendung spielt ab.

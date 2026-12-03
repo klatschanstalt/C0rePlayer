@@ -1,0 +1,1 @@
+Windows-Beta: In Kinderprofilen blitzen gesperrte Kategorien beim Öffnen von Listen nicht mehr kurz auf. Zusätzliche automatische Tests für Cast und Miniplayer. Android: keine Funktionsänderung.
