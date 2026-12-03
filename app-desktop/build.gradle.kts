@@ -25,7 +25,19 @@ dependencies {
     implementation(libs.jna)
     implementation(libs.jna.platform)
     implementation(libs.kotlinx.coroutines.swing)
+    implementation(project(":core:data-jvm"))
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.paging.common)
+    // XmlPull-Implementierung für den XMLTV-Parser (auf Android Teil der Plattform).
+    runtimeOnly(libs.kxml2)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
     testImplementation(kotlin("test"))
+}
+
+// Tests schreiben nie ins Benutzerprofil: Datenordner im Build-Verzeichnis.
+tasks.withType<Test>().configureEach {
+    systemProperty("c0re.dataDir", layout.buildDirectory.dir("test-data").get().asFile.absolutePath)
 }
 
 compose.desktop {
@@ -44,7 +56,7 @@ compose.desktop {
             // Native Bibliotheken (libmpv-2.dll) liegen in app-desktop/resources/windows, geladen über
             // System.getProperty("compose.application.resources.dir"); CI lädt sie mit SHA-256-Prüfung.
             appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
-            modules("java.instrument", "jdk.unsupported")
+            modules("java.instrument", "jdk.unsupported", "java.sql", "java.naming", "jdk.crypto.ec")
 
             windows {
                 menuGroup = "C0rePlayer"

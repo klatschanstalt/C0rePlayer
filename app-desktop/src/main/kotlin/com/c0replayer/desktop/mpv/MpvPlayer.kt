@@ -74,7 +74,7 @@ class MpvPlayer(
         option("cache", "yes")
         option("demuxer-max-bytes", "64MiB")
         option("network-timeout", "30")
-        option("user-agent", "C0rePlayer")
+        option("user-agent", DEFAULT_USER_AGENT)
         option("audio-client-name", "C0rePlayer")
         audioOutput?.let { option("ao", it) }
         when (mode) {
@@ -96,8 +96,21 @@ class MpvPlayer(
         scope.launch { pollLoop() }
     }
 
-    fun load(url: String) = command("loadfile", url, "replace").also {
+    /**
+     * Lädt [url]. [userAgent]/[referrer] gelten für diese und folgende HTTP-Anfragen (wie die Header der
+     * Android-Wiedergabe); [startSec] > 0 setzt die Wiedergabe dort fort.
+     */
+    fun load(url: String, userAgent: String? = null, referrer: String? = null, startSec: Double = 0.0) {
         _state.update { it.copy(loaded = false, buffering = true, error = null, title = null) }
+        if (closed.get()) return
+        scope.launch {
+            lib.mpv_set_property_string(handle, "user-agent", userAgent ?: DEFAULT_USER_AGENT)
+            lib.mpv_set_property_string(handle, "referrer", referrer.orEmpty())
+            val start = if (startSec > 1) "start=%.1f".format(java.util.Locale.ROOT, startSec) else null
+            val args = if (start != null) arrayOf("loadfile", url, "replace", "-1", start, null) else arrayOf("loadfile", url, "replace", null)
+            val result = lib.mpv_command(handle, args)
+            if (result < 0) _state.update { it.copy(buffering = false, error = lib.mpv_error_string(result)) }
+        }
     }
 
     fun togglePause() = command("cycle", "pause")
@@ -176,12 +189,13 @@ class MpvPlayer(
         lib.mpv_terminate_destroy(handle)
     }
 
-    private companion object {
-        const val POLL_INTERVAL_MS = 250L
-        const val EVENT_THREAD_JOIN_MS = 2_000L
+    companion object {
+        const val DEFAULT_USER_AGENT = "C0rePlayer/2 (Windows)"
+        private const val POLL_INTERVAL_MS = 250L
+        private const val EVENT_THREAD_JOIN_MS = 2_000L
 
         /** `mpv_event { int event_id; int error; uint64 reply_userdata; void* data; }` → data bei Offset 16. */
-        const val EVENT_DATA_OFFSET = 16L
-        const val MAX_ERROR_LENGTH = 300
+        private const val EVENT_DATA_OFFSET = 16L
+        private const val MAX_ERROR_LENGTH = 300
     }
 }

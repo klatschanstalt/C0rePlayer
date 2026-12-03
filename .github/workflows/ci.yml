@@ -88,6 +88,7 @@ jobs:
             app-desktop/build/compose/binaries/main/msi/*.msi
             C0rePlayer-windows-x64-portable.zip
             desktop-selftest.txt
+            app-desktop/build/screens/*.png
 
   test-and-build:
     runs-on: ubuntu-latest
