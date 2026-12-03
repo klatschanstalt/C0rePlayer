@@ -40,6 +40,7 @@ object EndToEndTest {
     private const val DURATION_SEC = 20
 
     fun run(reportFile: File?): Int {
+        System.setProperty("c0re.mpvLog", "warn")
         val report = StringBuilder()
         fun log(line: String) {
             report.appendLine(line)
@@ -211,6 +212,7 @@ object EndToEndTest {
             waitFor(player, 15_000) { it.loaded && it.positionSec > 0.5 }
             val file = recorder.start(player, "E2E Sender")
             repeat(40) { player.softwareRenderer?.onFrameDrawn(); Thread.sleep(100) }
+            log("[Aufnahme] stream-record=${player.getProperty("stream-record")} exists=${file.exists()} size=${file.length()} error=${player.state.value.error ?: "-"} pos=${"%.1f".format(player.state.value.positionSec)}")
             recorder.stop(player)
             // stream-record wird asynchron geschlossen; kurz warten, bis die Datei fertig geschrieben ist.
             val until = System.currentTimeMillis() + 5_000

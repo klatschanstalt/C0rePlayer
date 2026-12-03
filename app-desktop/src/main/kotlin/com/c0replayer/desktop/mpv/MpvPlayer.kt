@@ -95,7 +95,7 @@ class MpvPlayer(
             }
         }
         check(lib.mpv_initialize(handle) >= 0) { "mpv_initialize failed" }
-        lib.mpv_request_log_messages(handle, "error")
+        lib.mpv_request_log_messages(handle, System.getProperty("c0re.mpvLog", "error"))
         softwareRenderer = if (mode == RenderMode.Software) SoftwareRenderer(lib, handle) else null
         eventThread = Thread(::eventLoop, "mpv-events").apply { isDaemon = true; start() }
         scope.launch { pollLoop() }
