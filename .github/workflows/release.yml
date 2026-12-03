@@ -180,6 +180,25 @@ jobs:
           if (Test-Path $report) { Get-Content $report }
           if ($p.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen (Exitcode $($p.ExitCode))" }
 
+      - name: MSI installieren, installierte App testen, deinstallieren
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem app-desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1).FullName
+          $log = Join-Path $PWD "msi-install.log"
+          $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /l*v `"$log`"" -Wait -PassThru
+          "msiexec install exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Get-Content $log -Tail 60; throw "MSI-Installation fehlgeschlagen ($($p.ExitCode))" }
+          $exe = Get-ChildItem -Path "$env:LOCALAPPDATA","$env:ProgramFiles","$env:APPDATA" -Filter C0rePlayer.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { Get-Content $log -Tail 60; throw "Installierte C0rePlayer.exe nicht gefunden" }
+          "installiert: $($exe.FullName)"
+          $report = Join-Path $PWD "installed-selftest.txt"
+          $t = Start-Process -FilePath $exe.FullName -ArgumentList "--self-test=$report" -Wait -PassThru
+          if (Test-Path $report) { Get-Content $report }
+          if ($t.ExitCode -ne 0) { throw "Selbsttest der installierten App fehlgeschlagen ($($t.ExitCode))" }
+          $u = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
+          "msiexec uninstall exit code: $($u.ExitCode)"
+          if ($u.ExitCode -ne 0) { throw "Deinstallation fehlgeschlagen ($($u.ExitCode))" }
+
       - name: End-to-End-Test (HTTP-Playlist, Sync, Wiedergabe Software + GPU)
         shell: pwsh
         run: |
