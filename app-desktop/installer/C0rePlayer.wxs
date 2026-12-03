@@ -9,7 +9,7 @@
   <Product Id="*" Name="C0rePlayer" Language="1033" Version="$(var.Version)" Manufacturer="klatschanstalt"
            UpgradeCode="116f7171-cc5b-4643-af11-91caae431757">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" Platform="x64"
-             Description="C0rePlayer – IPTV and media player" />
+             Description="C0rePlayer - IPTV and media player" />
     <MajorUpgrade AllowSameVersionUpgrades="yes"
                   DowngradeErrorMessage="A newer version of C0rePlayer is already installed. / Eine neuere Version von C0rePlayer ist bereits installiert." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
