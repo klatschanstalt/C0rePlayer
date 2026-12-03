@@ -1,0 +1,26 @@
+C0rePlayer for Windows – third-party components
+================================================
+
+C0rePlayer itself is licensed under the MIT License (see LICENSE).
+
+The Windows package additionally contains:
+
+* libmpv (libmpv-2.dll) – https://mpv.io
+  Built by mpv-winbuild-cmake (https://github.com/shinchiro/mpv-winbuild-cmake), version 20261111 (mpv bcde6b93cc).
+  mpv is licensed under GPLv2+ / LGPLv2.1+; this build includes GPL components (for example FFmpeg with GPL
+  options), so libmpv-2.dll as a whole is distributed under the terms of the GNU General Public License
+  (version 2 or later, or version 3 where components require it). Source code: https://github.com/mpv-player/mpv and the build recipes and library versions in
+  https://github.com/shinchiro/mpv-winbuild-cmake. An unmodified copy of the binary package is kept at
+  https://github.com/klatschanstalt/C0rePlayer/releases/tag/libmpv-windows-20261111-bcde6b93cc
+
+* Java runtime (Eclipse Temurin / OpenJDK) – GPLv2 with Classpath Exception – https://adoptium.net
+
+* Kotlin, kotlinx.coroutines, kotlinx.serialization – Apache License 2.0 – https://kotlinlang.org
+* Compose Multiplatform, Skiko/Skia – Apache License 2.0 / BSD – https://www.jetbrains.com/compose-multiplatform/
+* AndroidX Room, SQLite (bundled), Paging, DataStore – Apache License 2.0 / public domain (SQLite)
+* OkHttp, Okio, Retrofit – Apache License 2.0 – https://square.github.io
+* Coil – Apache License 2.0 – https://coil-kt.github.io/coil/
+* JNA – Apache License 2.0 / LGPL 2.1 – https://github.com/java-native-access/jna
+* XZ for Java – public domain (0BSD) – https://tukaani.org/xz/java.html
+* kXML 2 – MIT/BSD-style – http://kxml.sourceforge.net
+* Dagger/Hilt annotations, javax.inject – Apache License 2.0

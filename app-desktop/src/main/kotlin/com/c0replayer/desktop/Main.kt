@@ -5,6 +5,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import org.jetbrains.skia.Image
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -32,6 +35,9 @@ import com.c0replayer.desktop.ui.Texts
 import java.io.File
 import kotlin.system.exitProcess
 
+private fun loadAppIcon(): BitmapPainter? = AppState::class.java.getResourceAsStream("/c0replayer.png")
+    ?.use { BitmapPainter(Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap()) }
+
 /** Version aus dem Installer-Manifest (jpackage), sonst Entwicklungsstand. */
 private val appVersion: String = AppState::class.java.`package`?.implementationVersion ?: "dev"
 
@@ -57,7 +63,9 @@ private fun runApp() {
                 .build()
         }
         val windowState = rememberWindowState(size = DpSize(1360.dp, 820.dp))
+        val appIcon = remember { loadAppIcon() }
         Window(
+            icon = appIcon,
             onCloseRequest = {
                 state.playbackController.release()
                 graph.close()
