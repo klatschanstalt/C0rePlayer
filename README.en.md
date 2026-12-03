@@ -14,10 +14,10 @@
 
 Bring your IPTV playlists and media servers into one app. Search your library, see what's on next in the program guide, and open your favorites with the Android TV remote.
 
-**Free, open source, and ad-free.** For phones, tablets, foldables, and Android TV running Android 10 or later. The app requires no account and includes no usage analytics.
+**Free, open source, and ad-free.** For phones, tablets, foldables, and Android TV running Android 10 or later, and as a beta for Windows 10 and 11. The app requires no account and includes no usage analytics.
 
-**[Download the latest APK](https://github.com/klatschanstalt/C0rePlayer/releases/latest)**  
-[Compare APK variants](#download) · [Get started in three steps](#quick-start)
+**[Download the latest APK](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** · **[Download the Windows beta](https://github.com/klatschanstalt/C0rePlayer/releases/latest)**  
+[Compare variants](#download) · [Get started in three steps](#quick-start)
 
 <p align="center">
   <img src="docs/brand/devices.png" width="100%" alt="C0rePlayer on a phone, tablet, and TV">
@@ -110,12 +110,14 @@ Open **[GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases/l
 
 Both GitHub APKs use the package ID `com.c0replayer.mobile` and the same signing certificate. Install a compatible update over the existing app to keep your sources and settings.
 
+**Windows 10 and 11 (beta, x64).** Choose `C0rePlayer-windows-x64.msi` to install (no administrator rights needed) or `C0rePlayer-windows-x64-portable.zip` to unpack and run `C0rePlayer.exe`. The Windows version offers live TV with EPG program information, movies, series, search, favorites, and resume for all source types. Cast, multi-view, downloads, recording, and picture-in-picture are not available there yet. The files are not code-signed: if Windows SmartScreen shows “Windows protected your PC”, choose **More info → Run anyway**. Verify the file first as described below.
+
 Google Play and F-Droid are planned. [Project website](https://c0re.pw/)
 
 <details>
 <summary>Verify the APK and build provenance</summary>
 
-Download the APK and `SHA256SUMS` from the same release into one folder. Use GNU Coreutils to check the files you downloaded. The second command optionally verifies build provenance with GitHub CLI. Substitute the foss filename if you downloaded that variant.
+Download the file you want and `SHA256SUMS` from the same release into one folder. Use GNU Coreutils to check the files you downloaded, on Windows for example in Git Bash or with `Get-FileHash` in PowerShell. The second command optionally verifies build provenance with GitHub CLI. Substitute the filename of the variant you downloaded.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
@@ -129,7 +131,7 @@ gh attestation verify C0rePlayer-android.apk \
 
 ## Quick start
 
-1. **Install.** Download the APK you want and open it on your Android device. If Android prompts you, allow installation from the app you used to open the file.
+1. **Install.** Download the APK you want and open it on your Android device. If Android prompts you, allow installation from the app you used to open the file. On Windows, run the MSI file or unpack the ZIP.
 2. **Add a source.** Follow the setup screen or go to **Settings → Sources**. Add a playlist, supported media server, or add-on. You can also connect an XMLTV guide for live TV.
 3. **Start watching.** Pick a channel, movie, or episode. Use search to find content from your configured sources.
 
