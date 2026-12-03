@@ -212,7 +212,10 @@ object EndToEndTest {
             val file = recorder.start(player, "E2E Sender")
             repeat(40) { player.softwareRenderer?.onFrameDrawn(); Thread.sleep(100) }
             recorder.stop(player)
-            Thread.sleep(500)
+            // stream-record wird asynchron geschlossen; kurz warten, bis die Datei fertig geschrieben ist.
+            val until = System.currentTimeMillis() + 5_000
+            while (file.length() == 0L && System.currentTimeMillis() < until) Thread.sleep(100)
+            Thread.sleep(300)
             val ok = file.isFile && file.length() > 100_000
             log("[Aufnahme] ${if (ok) "ok  " else "FAIL"} ${file.name} ${file.length()} bytes")
             return ok

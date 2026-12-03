@@ -28,9 +28,10 @@ class LiveRecorder(private val graph: AppGraph) {
         dir.mkdirs()
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.ROOT).format(Date())
         val name = channelName.replace(Regex("[^\\p{L}\\p{N}._-]+"), "_").trim('_').take(50).ifEmpty { "Aufnahme" }
-        var file = File(dir, "${name}_$stamp.ts")
+        // Matroska nimmt jeden Codec auf (MPEG-TS lehnt z. B. rohes AAC ab und schreibt dann nichts).
+        var file = File(dir, "${name}_$stamp.mkv")
         var n = 2
-        while (file.exists()) file = File(dir, "${name}_${stamp}_${n++}.ts")
+        while (file.exists()) file = File(dir, "${name}_${stamp}_${n++}.mkv")
         player.setProperty("stream-record", file.absolutePath)
         _startedAt.value = System.currentTimeMillis()
         _active.value = file
@@ -47,7 +48,7 @@ class LiveRecorder(private val graph: AppGraph) {
 
     /** Alle Aufnahmen, neueste zuerst. */
     fun list(): List<File> =
-        dir.listFiles()?.filter { it.isFile && it.extension.equals("ts", true) }?.sortedByDescending { it.lastModified() }.orEmpty()
+        dir.listFiles()?.filter { it.isFile && it.extension.lowercase() in setOf("mkv", "ts") }?.sortedByDescending { it.lastModified() }.orEmpty()
 
     fun delete(file: File) {
         if (file == _active.value) return
