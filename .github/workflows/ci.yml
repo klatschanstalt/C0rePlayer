@@ -62,7 +62,7 @@ jobs:
         run: bash scripts/fetch-libmpv-windows.sh
 
       - name: Tests, MSI und Distribution
-        run: ./gradlew :app-desktop:test :app-desktop:packageMsi :app-desktop:createDistributable --no-daemon
+        run: ./gradlew :core:database-jvm:test :core:datastore-jvm:test :app-desktop:test :app-desktop:packageMsi :app-desktop:createDistributable --no-daemon
 
       - name: Selbsttest der installierten App-Struktur
         shell: pwsh

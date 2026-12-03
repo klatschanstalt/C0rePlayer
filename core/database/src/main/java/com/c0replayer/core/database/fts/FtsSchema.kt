@@ -1,8 +1,5 @@
 package com.c0replayer.core.database.fts
 
-import android.database.sqlite.SQLiteException
-import androidx.sqlite.db.SupportSQLiteDatabase
-
 /**
  * Volltextsuche über externe Content-Tabellen + Trigger.
  *
@@ -12,6 +9,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * und die Abfragen joinen ausschließlich über `rowid`, sodass DAOs vom Modus unabhängig sind.
  *
  * Die Trigger werden von Room nicht verwaltet und daher hier mit `IF NOT EXISTS` idempotent angelegt.
+ * Plattformunabhängig (auch von der Windows-Desktop-App genutzt); das Anlegen auf Android steht in
+ * `FtsSchemaAndroid.kt`.
  */
 object FtsSchema {
 
@@ -25,35 +24,6 @@ object FtsSchema {
     val VOD = FtsTable("vod_fts", "vod_items", listOf("title", "genre"))
 
     val ALL = listOf(CHANNELS, PROGRAMS, VOD)
-
-    fun install(db: SupportSQLiteDatabase): Mode {
-        val existing = detectExistingMode(db)
-        val mode = existing ?: if (isFts5Available(db)) Mode.FTS5 else Mode.FTS4
-        ALL.forEach { table ->
-            statementsFor(table, mode).forEach(db::execSQL)
-        }
-        return mode
-    }
-
-    /** Baut alle FTS-Indizes aus den Content-Tabellen neu auf (z. B. nach einem Massenimport ohne Trigger). */
-    fun rebuild(db: SupportSQLiteDatabase) {
-        ALL.forEach { db.execSQL("INSERT INTO ${it.name}(${it.name}) VALUES('rebuild')") }
-    }
-
-    fun detectExistingMode(db: SupportSQLiteDatabase): Mode? =
-        db.query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", arrayOf<Any>(CHANNELS.name)).use { c ->
-            if (!c.moveToFirst()) return null
-            val sql = c.getString(0).orEmpty().lowercase()
-            if ("fts5" in sql) Mode.FTS5 else Mode.FTS4
-        }
-
-    private fun isFts5Available(db: SupportSQLiteDatabase): Boolean = try {
-        db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS temp.c0re_fts5_probe USING fts5(x)")
-        db.execSQL("DROP TABLE IF EXISTS temp.c0re_fts5_probe")
-        true
-    } catch (e: SQLiteException) {
-        false
-    }
 
     fun statementsFor(table: FtsTable, mode: Mode): List<String> {
         val cols = table.columns.joinToString(", ")

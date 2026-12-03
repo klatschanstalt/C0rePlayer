@@ -11,6 +11,7 @@ app-mobile ──► feature:* ──► core:data ──► core:database, core
     └──► core:common, core:model (used by everything)
 
 app-desktop ──► core:parsers, core:network, core:foundation, core:model   (pure Kotlin/JVM, shared with Android)
+            └──► core:database-jvm, core:datastore-jvm                     (desktop twins compiled from the Android modules' sources)
 ```
 
 | Module | Responsibility |
@@ -23,6 +24,7 @@ app-desktop ──► core:parsers, core:network, core:foundation, core:model   
 | `core:data` | Source sync (M3U, Xtream Codes, Plex, Jellyfin, Emby, Stremio, XMLTV), WorkManager scheduling, connection test, stream resolution, backup, profiles, Trakt |
 | `core:database` | Room (migrations in `C0reDatabase.ALL_MIGRATIONS`, migration tests), FTS5 full-text search with FTS4 fallback, batch writer (1,000 rows per transaction) |
 | `core:datastore` | AES-256-GCM encrypted DataStore (key in Android Keystore), parental-control PIN (PBKDF2) |
+| `core:database-jvm`, `core:datastore-jvm` | Desktop twins: compile the entities, DAOs, repositories and preference/PIN logic directly from `core:database`/`core:datastore` (single source of truth) and add desktop counterparts – Room with bundled SQLite (FTS5), a DPAPI-protected key on Windows, a monotonic boot clock. `DatabaseParityTest` keeps schema version, entities and DAOs identical |
 | `core:network` | Pure Kotlin/JVM (Hilt via `hilt-core`): OkHttp/Retrofit clients, `UrlRedactor`, tolerant JSON decoding, `ApiHttpClient` (180 s call timeout, HTTPS→HTTP redirect protection; streams use the base client) |
 | `core:parsers` | Pure Kotlin/JVM: streaming M3U parser, XMLTV via `XmlPullParser` (no DOM; platform parser on Android, kxml2 on desktop), sports classifier, `CatchupUrlBuilder` |
 | `core:player` | Media3 engine (`C0rePlayerManager`, `PlayerFactory`), smart reconnect, audio delay, multi-view, downloads, recording, `MediaSessionService`, vendor-neutral `CastController` |

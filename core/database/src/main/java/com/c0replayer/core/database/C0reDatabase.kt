@@ -30,6 +30,7 @@ import com.c0replayer.core.database.entity.SourceEntity
 import com.c0replayer.core.database.entity.VodItemEntity
 import com.c0replayer.core.database.entity.WatchProgressEntity
 import com.c0replayer.core.database.fts.FtsSchema
+import com.c0replayer.core.database.fts.install
 
 @Database(
     entities = [
