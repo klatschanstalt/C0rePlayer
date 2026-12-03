@@ -2,6 +2,17 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## 2.10.0 – 2026-12-03 · Windows: voller Funktionsumfang
+### Neu (Windows, Beta)
+- **TV-Guide:** Programmraster mit Zeitleiste, Jetzt-Linie und Filtern; Klick auf eine laufende Sendung spielt ab.
+- **Multi-View:** bis zu 4 Live-Sender im 2×2-Raster, Ton auf der gewählten Kachel.
+- **Miniplayer:** kleines Fenster immer im Vordergrund (Bild-im-Bild), zurück ins Hauptfenster an gleicher Stelle.
+- **Downloads** von Filmen und Episoden (Pause/Fortsetzen, Wiedergabe offline) und **Aufnahme** ungeschützter Live-Streams.
+- **Google Cast:** Geräte im Heimnetz finden und Streams übertragen.
+- **Profile, Kinder-PIN und gesperrte Kategorien** (in Kinderprofilen ausgeblendet) sowie **verschlüsselte Backups**, kompatibel mit der Android-App.
+### Intern
+- Der Windows-E2E-Test vor jeder Veröffentlichung prüft zusätzlich Download, Aufnahme und Multi-View.
+
 ## 2.9.1 – 2026-12-03 · Windows-Wiedergabe
 ### Verbessert
 - Windows (Beta): Der kompatible Video-Modus (Software) gibt Videos jetzt flüssig mit voller Bildrate aus; libmpv rendert in Videoauflösung, das Skalieren übernimmt die Grafik-Pipeline (vorher spürbar ruckelig auf schwächeren CPUs).
