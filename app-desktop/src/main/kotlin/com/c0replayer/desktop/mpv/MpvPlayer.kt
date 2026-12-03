@@ -55,7 +55,10 @@ class MpvPlayer(
     windowId: Long? = null,
     audioOutput: String? = null,
 ) : AutoCloseable {
-    private val handle: Pointer = lib.mpv_create() ?: error("mpv_create failed")
+    private val handle: Pointer = run {
+        if (mode == RenderMode.Native) X11ErrorHandler.capture()
+        lib.mpv_create() ?: error("mpv_create failed")
+    }
     private val closed = AtomicBoolean(false)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val _state = MutableStateFlow(PlayerState())
@@ -230,6 +233,8 @@ class MpvPlayer(
         eventThread.join(EVENT_THREAD_JOIN_MS)
         softwareRenderer?.close()
         lib.mpv_terminate_destroy(handle)
+        // libmpv setzt beim Beenden den tödlichen Xlib-Standardhandler – Javas Handler wieder einsetzen.
+        if (mode == RenderMode.Native) X11ErrorHandler.restore()
     }
 
     companion object {
