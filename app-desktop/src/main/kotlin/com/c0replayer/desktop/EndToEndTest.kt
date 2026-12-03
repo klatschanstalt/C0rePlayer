@@ -101,10 +101,11 @@ object EndToEndTest {
                 "o" to out.absolutePath, "of" to "matroska",
                 "ovc" to "mpeg4", "ovcopts" to "b=3000000",
                 "oac" to "aac",
-                "audio-files" to "av://lavfi:sine=frequency=440:duration=$DURATION_SEC",
             ).forEach { (k, v) -> lib.mpv_set_option_string(h, k, v) }
             check(lib.mpv_initialize(h) >= 0) { "encoder init failed" }
-            val src = "av://lavfi:testsrc2=size=${WIDTH}x$HEIGHT:rate=30:duration=$DURATION_SEC"
+            // Bild und Ton aus einem lavfi-Graphen (out0/out1) – funktioniert mit allen mpv-Versionen (0.34+).
+            val src = "av://lavfi:testsrc2=size=${WIDTH}x$HEIGHT:rate=30:duration=$DURATION_SEC[out0];" +
+                "sine=frequency=440:duration=$DURATION_SEC[out1]"
             check(lib.mpv_command(h, arrayOf("loadfile", src, null)) >= 0) { "encoder loadfile failed" }
             val deadline = System.currentTimeMillis() + 120_000
             while (System.currentTimeMillis() < deadline) {
@@ -163,6 +164,7 @@ object EndToEndTest {
                 "few dropped frames" to (final.droppedFrames < 30),
             )
             checks.forEach { (name, passed) -> log("[$mode]   ${if (passed) "ok  " else "FAIL"} $name") }
+            if (!checks.values.all { it }) player.recentLog().forEach { log("[$mode]   mpv $it") }
             return checks.values.all { it }
         }
     }

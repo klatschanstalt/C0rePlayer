@@ -63,6 +63,10 @@ class MpvPlayer(
     val softwareRenderer: SoftwareRenderer?
 
     private val eventThread: Thread
+    private val recentLog = ArrayDeque<String>()
+
+    /** Letzte mpv-Logzeilen (Diagnose für Support und Tests). */
+    fun recentLog(): List<String> = synchronized(recentLog) { recentLog.toList() }
 
     init {
         option("terminal", "no")
@@ -199,8 +203,16 @@ class MpvPlayer(
                     }
                 }
                 LibMpv.EVENT_LOG_MESSAGE -> event.getPointer(EVENT_DATA_OFFSET)?.let { data ->
+                    val prefix = data.getPointer(0)?.getString(0, "UTF-8").orEmpty()
+                    val level = data.getPointer(8)?.getString(0, "UTF-8").orEmpty()
                     val text = data.getPointer(16)?.getString(0, "UTF-8")?.trim()
-                    if (!text.isNullOrEmpty()) _state.update { it.copy(error = text.take(MAX_ERROR_LENGTH)) }
+                    if (!text.isNullOrEmpty()) {
+                        synchronized(recentLog) {
+                            recentLog.addLast("[$level] $prefix: $text")
+                            while (recentLog.size > MAX_LOG_LINES) recentLog.removeFirst()
+                        }
+                        if (level == "error" || level == "fatal") _state.update { it.copy(error = text.take(MAX_ERROR_LENGTH)) }
+                    }
                 }
             }
         }
@@ -223,5 +235,6 @@ class MpvPlayer(
         /** `mpv_event { int event_id; int error; uint64 reply_userdata; void* data; }` → data bei Offset 16. */
         private const val EVENT_DATA_OFFSET = 16L
         private const val MAX_ERROR_LENGTH = 300
+        private const val MAX_LOG_LINES = 40
     }
 }
