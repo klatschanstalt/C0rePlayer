@@ -72,7 +72,13 @@ fun MiniPlayerWindow(
 ) {
     val mpv = lib.getOrNull()
     val player = remember(request, mpv) { mpv?.let { MpvPlayer(it, RenderMode.Software, null) } }
-    DisposableEffect(player) { onDispose { player?.close() } }
+    DisposableEffect(player) {
+        MiniPlayerProbe.player = player
+        onDispose {
+            if (MiniPlayerProbe.player === player) MiniPlayerProbe.player = null
+            player?.close()
+        }
+    }
     LaunchedEffect(player) {
         player?.load(request.url, request.userAgent, request.referrer, request.startPositionMs / 1000.0)
     }
@@ -120,4 +126,10 @@ fun MiniPlayerWindow(
             }
         }
     }
+}
+
+/** Diagnose-Zugang für den Windows-E2E-Test (`--e2e-test`): aktiver Miniplayer-Player. */
+internal object MiniPlayerProbe {
+    @Volatile
+    var player: MpvPlayer? = null
 }

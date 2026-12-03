@@ -59,9 +59,12 @@ private const val FAVORITES = -2L
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun LiveScreen(graph: AppGraph, texts: Texts, onPlay: (Channel) -> Unit, onMultiView: (Channel) -> Unit = {}) {
-    val hiddenIds by remember { graph.hiddenCategoryIds() }.collectAsState(emptySet())
+    // Bis das aktive Profil feststeht nichts anzeigen, damit gesperrte Inhalte in Kinderprofilen nie kurz aufblitzen.
+    val hiddenOrNull by remember { graph.hiddenCategoryIds() }.collectAsState(initial = null as Set<Long>?)
+    val filterReady = hiddenOrNull != null
+    val hiddenIds = hiddenOrNull ?: emptySet()
     val allCategories by remember { graph.live.categories(ContentKind.LIVE) }.collectAsState(emptyList())
-    val categories = remember(allCategories, hiddenIds) { allCategories.filter { it.id !in hiddenIds } }
+    val categories = remember(allCategories, hiddenOrNull) { if (!filterReady) emptyList() else allCategories.filter { it.id !in hiddenIds } }
     var selectedCategory by rememberSaveable { mutableStateOf(ALL) }
     var filter by rememberSaveable { mutableStateOf("") }
     val channelsFlow = remember(selectedCategory) {
@@ -72,8 +75,8 @@ fun LiveScreen(graph: AppGraph, texts: Texts, onPlay: (Channel) -> Unit, onMulti
         }
     }
     val rawChannels by channelsFlow.collectAsState(emptyList())
-    val allChannels = remember(rawChannels, hiddenIds) {
-        if (hiddenIds.isEmpty()) rawChannels else rawChannels.filter { it.categoryId !in hiddenIds }
+    val allChannels = remember(rawChannels, hiddenOrNull) {
+        if (!filterReady) emptyList() else if (hiddenIds.isEmpty()) rawChannels else rawChannels.filter { it.categoryId !in hiddenIds }
     }
     LaunchedEffect(hiddenIds, selectedCategory) {
         if (selectedCategory in hiddenIds) selectedCategory = ALL
