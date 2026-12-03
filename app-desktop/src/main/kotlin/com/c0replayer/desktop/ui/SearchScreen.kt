@@ -37,8 +37,12 @@ import kotlinx.coroutines.delay
 fun SearchScreen(graph: AppGraph, texts: Texts, onResult: (SearchResult) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf<SearchResults?>(null) }
-    val hiddenIds by remember { graph.hiddenCategoryIds() }.collectAsState(emptySet())
-    LaunchedEffect(query, hiddenIds) {
+    // Bis das aktive Profil feststeht nichts anzeigen, damit gesperrte Inhalte in Kinderprofilen nie kurz aufblitzen.
+    val hiddenOrNull by remember { graph.hiddenCategoryIds() }.collectAsState(initial = null as Set<Long>?)
+    val filterReady = hiddenOrNull != null
+    val hiddenIds = hiddenOrNull ?: emptySet()
+    LaunchedEffect(query, hiddenOrNull) {
+        if (!filterReady) return@LaunchedEffect
         if (query.isBlank()) {
             results = null
             return@LaunchedEffect

@@ -53,17 +53,20 @@ private const val RECENT = -1L
 /** Filme oder Serien: Kategorien links, Posterraster rechts. Klick öffnet die Detailansicht. */
 @Composable
 fun VodScreen(graph: AppGraph, texts: Texts, kind: ContentKind, onOpen: (VodItem) -> Unit) {
-    val hiddenIds by remember { graph.hiddenCategoryIds() }.collectAsState(emptySet())
+    // Bis das aktive Profil feststeht nichts anzeigen, damit gesperrte Inhalte in Kinderprofilen nie kurz aufblitzen.
+    val hiddenOrNull by remember { graph.hiddenCategoryIds() }.collectAsState(initial = null as Set<Long>?)
+    val filterReady = hiddenOrNull != null
+    val hiddenIds = hiddenOrNull ?: emptySet()
     val allCategories by remember(kind) { graph.live.categories(kind) }.collectAsState(emptyList())
-    val categories = remember(allCategories, hiddenIds) { allCategories.filter { it.id !in hiddenIds } }
+    val categories = remember(allCategories, hiddenOrNull) { if (!filterReady) emptyList() else allCategories.filter { it.id !in hiddenIds } }
     var selectedCategory by rememberSaveable(kind) { mutableStateOf(RECENT) }
     var filter by rememberSaveable(kind) { mutableStateOf("") }
     val itemsFlow = remember(kind, selectedCategory) {
         if (selectedCategory == RECENT) graph.vod.recentlyAdded(kind, 300) else graph.vod.byCategory(selectedCategory)
     }
     val rawItems by itemsFlow.collectAsState(emptyList())
-    val all = remember(rawItems, hiddenIds) {
-        if (hiddenIds.isEmpty()) rawItems else rawItems.filter { it.categoryId !in hiddenIds }
+    val all = remember(rawItems, hiddenOrNull) {
+        if (!filterReady) emptyList() else if (hiddenIds.isEmpty()) rawItems else rawItems.filter { it.categoryId !in hiddenIds }
     }
     LaunchedEffect(hiddenIds, selectedCategory) {
         if (selectedCategory in hiddenIds) selectedCategory = RECENT

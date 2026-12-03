@@ -75,7 +75,8 @@ object EndToEndTest {
                 val download = download(graph, request, movie.sourceId, media, ::log)
                 val recording = record(lib, graph, "$base/live", ::log)
                 val multi = multiView(lib, request.url, ::log)
-                software && native && download && recording && multi
+                val mini = miniPlayer(lib, request, ::log)
+                software && native && download && recording && multi && mini
             } finally {
                 graph.close()
             }
@@ -242,6 +243,49 @@ object EndToEndTest {
             return ok
         } finally {
             players.forEach { it.close() }
+        }
+    }
+
+    /** Echtes Miniplayer-Fenster (Compose, immer im Vordergrund): sichtbar, Wiedergabe läuft, UI zeichnet Frames. */
+    private fun miniPlayer(lib: LibMpv, request: com.c0replayer.desktop.ui.PlaybackRequest, log: (String) -> Unit): Boolean {
+        val open = androidx.compose.runtime.mutableStateOf(true)
+        val ui = Thread {
+            androidx.compose.ui.window.application(exitProcessOnExit = false) {
+                if (open.value) {
+                    androidx.compose.material3.MaterialTheme(colorScheme = com.c0replayer.desktop.ui.C0reColors) {
+                        com.c0replayer.desktop.ui.MiniPlayerWindow(
+                            request = request, lib = Result.success(lib), texts = com.c0replayer.desktop.ui.Texts(),
+                            onClose = { open.value = false }, onExpand = {},
+                        )
+                    }
+                }
+            }
+        }.apply { isDaemon = true; start() }
+        try {
+            var window: java.awt.Window? = null
+            val deadline = System.currentTimeMillis() + 15_000
+            while (System.currentTimeMillis() < deadline && (window == null || com.c0replayer.desktop.ui.MiniPlayerProbe.player?.state?.value?.loaded != true)) {
+                window = java.awt.Window.getWindows().firstOrNull { it.isShowing && it.isAlwaysOnTop }
+                Thread.sleep(100)
+            }
+            val player = com.c0replayer.desktop.ui.MiniPlayerProbe.player
+            val pos0 = player?.state?.value?.positionSec ?: 0.0
+            val frames0 = player?.softwareRenderer?.frameNumber ?: 0
+            Thread.sleep(3_000)
+            val pos1 = player?.state?.value?.positionSec ?: 0.0
+            val frames1 = player?.softwareRenderer?.frameNumber ?: 0
+            val size = window?.let { "${it.width}×${it.height}" } ?: "-"
+            val checks = mapOf(
+                "window visible + always on top" to (window != null),
+                "playback advancing" to (pos1 > pos0 + 1.0),
+                "UI draws frames (≥ 30 in 3 s)" to (frames1 - frames0 >= 30),
+            )
+            log("[Miniplayer] window=$size pos ${"%.1f".format(pos0)}→${"%.1f".format(pos1)} frames ${frames1 - frames0}")
+            checks.forEach { (name, ok) -> log("[Miniplayer]   ${if (ok) "ok  " else "FAIL"} $name") }
+            return checks.values.all { it }
+        } finally {
+            open.value = false
+            ui.join(5_000)
         }
     }
 

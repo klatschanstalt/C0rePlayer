@@ -100,7 +100,13 @@ class DesktopCast : AutoCloseable {
         _state.update { it.copy(devices = list) }
     }
 
-    private fun localAddresses(): List<InetAddress> = try {
+    /** Nur für Tests: nimmt ein Gerät wie einen mDNS-Fund auf. */
+    internal fun addDeviceForTest(id: String, name: String, host: String, port: Int) {
+        found[id] = Found(CastDevice(id, name), host, port)
+        publishDevices()
+    }
+
+    private fun localAddresses():List<InetAddress> = try {
         NetworkInterface.getNetworkInterfaces().asSequence()
             .filter { runCatching { it.isUp && !it.isLoopback && it.supportsMulticast() }.getOrDefault(false) }
             .flatMap { it.inetAddresses.asSequence() }
