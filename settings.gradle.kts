@@ -18,6 +18,7 @@ dependencyResolutionManagement {
 rootProject.name = "C0rePlayer"
 
 include(":app-mobile")
+include(":app-desktop")
 include(":core:model")
 include(":core:common")
 include(":core:cast")

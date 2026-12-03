@@ -1,0 +1,160 @@
+package com.c0replayer.desktop.mpv
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
+import com.sun.jna.Memory
+import com.sun.jna.Pointer
+import com.sun.jna.ptr.PointerByReference
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.ImageInfo
+import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Rendert über die libmpv-Software-Render-API (`MPV_RENDER_API_TYPE_SW`, Format `bgr0`) direkt in den
+ * Pixelspeicher einer Skia-Bitmap – ohne Kopie. Doppelpuffer mit Übergabe: in einen Puffer wird erst wieder
+ * geschrieben, wenn die UI den zuletzt veröffentlichten gezeichnet hat ([onFrameDrawn]); sonst wird in einen
+ * Wegwerfpuffer gerendert (Frame verworfen), damit libmpv nie blockiert.
+ */
+class SoftwareRenderer internal constructor(
+    private val lib: LibMpv,
+    mpv: Pointer,
+) : AutoCloseable {
+    private val context: Pointer
+    private val wakeup = Semaphore(0)
+    private val running = AtomicBoolean(true)
+    private val updateCallback = LibMpv.UpdateCallback { wakeup.release() }
+    private val apiType = nativeString("sw")
+    private val format = nativeString("bgr0")
+    private val sizeMem = Memory(8)
+    private val strideMem = Memory(8)
+    private val requestedSize = AtomicLong(0)
+    private val drawn = AtomicBoolean(true)
+
+    private var buffers: Array<Bitmap>? = null
+    private var bufferWidth = 0
+    private var bufferHeight = 0
+    private var backIndex = 0
+    private var scratch: Memory? = null
+
+    /** Zuletzt fertig gerendertes Bild; Lesen im Draw-Block löst bei jedem neuen Frame ein Neuzeichnen aus. */
+    var image: ImageBitmap? by mutableStateOf(null)
+        private set
+    var frameNumber: Long by mutableLongStateOf(0L)
+        private set
+
+    private val renderedFrames = AtomicLong(0)
+    private val droppedFrames = AtomicLong(0)
+    val stats: String get() = "${renderedFrames.get()} / ${droppedFrames.get()}"
+
+    private val thread: Thread
+
+    init {
+        val ref = PointerByReference()
+        val params = RenderParams(listOf(LibMpv.RENDER_PARAM_API_TYPE to apiType))
+        check(lib.mpv_render_context_create(ref, mpv, params.memory) >= 0) { "mpv_render_context_create failed" }
+        context = ref.value
+        lib.mpv_render_context_set_update_callback(context, updateCallback, null)
+        thread = Thread(::renderLoop, "mpv-render").apply { isDaemon = true; start() }
+    }
+
+    /** Größe der Zeichenfläche in Pixeln; gerendert wird genau in dieser Größe (libmpv skaliert hochwertig). */
+    fun setSurfaceSize(width: Int, height: Int) {
+        val w = width.coerceIn(0, MAX_WIDTH)
+        val h = height.coerceIn(0, MAX_HEIGHT)
+        if (requestedSize.getAndSet((w.toLong() shl 32) or h.toLong()) != ((w.toLong() shl 32) or h.toLong())) {
+            wakeup.release()
+        }
+    }
+
+    /** Von der UI nach dem Zeichnen von [image] aufrufen. */
+    fun onFrameDrawn() {
+        drawn.set(true)
+    }
+
+    private fun renderLoop() {
+        while (running.get()) {
+            wakeup.tryAcquire(REDRAW_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            wakeup.drainPermits()
+            if (!running.get()) break
+            val flags = lib.mpv_render_context_update(context)
+            if (flags and LibMpv.RENDER_UPDATE_FRAME == 0L) continue
+            val size = requestedSize.get()
+            val width = (size ushr 32).toInt()
+            val height = (size and 0xFFFFFFFFL).toInt()
+            if (width < 2 || height < 2) continue
+            ensureBuffers(width, height)
+            renderFrame(width, height)
+        }
+    }
+
+    private fun ensureBuffers(width: Int, height: Int) {
+        if (buffers != null && width == bufferWidth && height == bufferHeight) return
+        val info = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.OPAQUE)
+        buffers = Array(2) { Bitmap().apply { allocPixels(info) } }
+        bufferWidth = width
+        bufferHeight = height
+        scratch = Memory(width.toLong() * height * BYTES_PER_PIXEL)
+        drawn.set(true)
+    }
+
+    private fun renderFrame(width: Int, height: Int) {
+        val canPublish = drawn.get()
+        val bitmap = buffers!![backIndex]
+        val target: Pointer
+        val stride: Long
+        if (canPublish) {
+            val pixmap = bitmap.peekPixels() ?: return
+            target = Pointer(pixmap.addr)
+            stride = bitmap.rowBytes.toLong()
+        } else {
+            target = scratch!!
+            stride = width.toLong() * BYTES_PER_PIXEL
+        }
+        sizeMem.setInt(0, width)
+        sizeMem.setInt(4, height)
+        strideMem.setLong(0, stride)
+        val params = RenderParams(
+            listOf(
+                LibMpv.RENDER_PARAM_SW_SIZE to sizeMem,
+                LibMpv.RENDER_PARAM_SW_FORMAT to format,
+                LibMpv.RENDER_PARAM_SW_STRIDE to strideMem,
+                LibMpv.RENDER_PARAM_SW_POINTER to target,
+            ),
+        )
+        if (lib.mpv_render_context_render(context, params.memory) < 0) return
+        if (!canPublish) {
+            droppedFrames.incrementAndGet()
+            return
+        }
+        bitmap.notifyPixelsChanged()
+        drawn.set(false)
+        image = bitmap.asComposeImageBitmap()
+        frameNumber = renderedFrames.incrementAndGet()
+        backIndex = 1 - backIndex
+    }
+
+    override fun close() {
+        if (!running.compareAndSet(true, false)) return
+        wakeup.release()
+        thread.join(JOIN_TIMEOUT_MS)
+        lib.mpv_render_context_set_update_callback(context, null, null)
+        lib.mpv_render_context_free(context)
+    }
+
+    private companion object {
+        const val BYTES_PER_PIXEL = 4
+        const val MAX_WIDTH = 3840
+        const val MAX_HEIGHT = 2160
+        const val REDRAW_TIMEOUT_MS = 100L
+        const val JOIN_TIMEOUT_MS = 2_000L
+    }
+}

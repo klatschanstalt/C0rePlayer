@@ -1,0 +1,38 @@
+package com.c0replayer.desktop
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class FormatTest {
+    @Test
+    fun formatsTime() {
+        assertEquals("0:00", formatTime(0.0))
+        assertEquals("0:00", formatTime(-3.0))
+        assertEquals("0:00", formatTime(Double.NaN))
+        assertEquals("1:05", formatTime(65.9))
+        assertEquals("1:02:05", formatTime(3725.4))
+    }
+
+    @Test
+    fun acceptsNetworkSchemes() {
+        assertEquals("https://example.invalid/live.m3u8", normalizeMediaInput("  https://example.invalid/live.m3u8 "))
+        assertEquals("rtsp://example.invalid/cam", normalizeMediaInput("rtsp://example.invalid/cam"))
+        assertEquals("udp://@239.0.0.1:1234", normalizeMediaInput("udp://@239.0.0.1:1234"))
+    }
+
+    @Test
+    fun rejectsInvalidInput() {
+        assertNull(normalizeMediaInput(""))
+        assertNull(normalizeMediaInput("   "))
+        assertNull(normalizeMediaInput("https://"))
+        assertNull(normalizeMediaInput("javascript://alert"))
+        assertNull(normalizeMediaInput("C:\\missing.mkv") { false })
+    }
+
+    @Test
+    fun acceptsExistingLocalFiles() {
+        assertEquals("C:\\Videos\\film.mkv", normalizeMediaInput("\"C:\\Videos\\film.mkv\"") { true })
+        assertEquals("file:///C:/Videos/film.mkv", normalizeMediaInput("file:///C:/Videos/film.mkv"))
+    }
+}

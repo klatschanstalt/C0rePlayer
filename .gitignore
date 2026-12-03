@@ -60,3 +60,7 @@ deps.txt
 /MASTERPLAN.md
 /PROJECT_STATUS_REPORT.md
 /DECISIONS.md
+
+# Windows-Desktop: native Bibliotheken werden in CI geladen (scripts/fetch-libmpv-windows.sh), nie committen
+/app-desktop/resources/windows/*
+!/app-desktop/resources/windows/.gitkeep

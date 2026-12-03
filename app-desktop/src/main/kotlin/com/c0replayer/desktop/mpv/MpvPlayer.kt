@@ -1,0 +1,187 @@
+package com.c0replayer.desktop.mpv
+
+import com.sun.jna.Pointer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** Wie das Video auf den Bildschirm kommt. */
+enum class RenderMode {
+    /** libmpv rendert per Software-Render-API in eine Skia-Bitmap; Compose-Overlays liegen direkt über dem Bild. */
+    Software,
+
+    /** libmpv rendert selbst (GPU, D3D11 unter Windows) in ein eingebettetes natives Fenster (`wid`). */
+    Native,
+}
+
+data class PlayerState(
+    val loaded: Boolean = false,
+    val buffering: Boolean = false,
+    val paused: Boolean = false,
+    val positionSec: Double = 0.0,
+    val durationSec: Double = 0.0,
+    val volume: Int = 100,
+    val title: String? = null,
+    val videoSize: String? = null,
+    val hwdec: String? = null,
+    val fps: String? = null,
+    val audioTrack: String? = null,
+    val subtitleTrack: String? = null,
+    val error: String? = null,
+)
+
+/**
+ * Ein libmpv-Player. Alle mpv-Befehle laufen auf einem eigenen Thread (nie auf dem UI-Thread); Zustand wird
+ * per Polling als [StateFlow] bereitgestellt. Bei [RenderMode.Native] muss [windowId] (HWND/X11-Fenster) vor
+ * dem Erzeugen feststehen.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class MpvPlayer(
+    private val lib: LibMpv,
+    val mode: RenderMode,
+    windowId: Long? = null,
+    audioOutput: String? = null,
+) : AutoCloseable {
+    private val handle: Pointer = lib.mpv_create() ?: error("mpv_create failed")
+    private val closed = AtomicBoolean(false)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+    private val _state = MutableStateFlow(PlayerState())
+    val state: StateFlow<PlayerState> = _state.asStateFlow()
+
+    /** Nur bei [RenderMode.Software] gesetzt. */
+    val softwareRenderer: SoftwareRenderer?
+
+    private val eventThread: Thread
+
+    init {
+        option("terminal", "no")
+        option("config", "no")
+        option("osc", "no")
+        option("input-default-bindings", "no")
+        option("input-vo-keyboard", "no")
+        option("keep-open", "yes")
+        option("idle", "yes")
+        option("cache", "yes")
+        option("demuxer-max-bytes", "64MiB")
+        option("network-timeout", "30")
+        option("user-agent", "C0rePlayer")
+        option("audio-client-name", "C0rePlayer")
+        audioOutput?.let { option("ao", it) }
+        when (mode) {
+            RenderMode.Software -> {
+                option("vo", "libmpv")
+                option("hwdec", "auto-copy-safe")
+            }
+            RenderMode.Native -> {
+                requireNotNull(windowId) { "windowId required for native rendering" }
+                option("wid", windowId.toString())
+                option("vo", "gpu-next")
+                option("hwdec", "auto-safe")
+            }
+        }
+        check(lib.mpv_initialize(handle) >= 0) { "mpv_initialize failed" }
+        lib.mpv_request_log_messages(handle, "error")
+        softwareRenderer = if (mode == RenderMode.Software) SoftwareRenderer(lib, handle) else null
+        eventThread = Thread(::eventLoop, "mpv-events").apply { isDaemon = true; start() }
+        scope.launch { pollLoop() }
+    }
+
+    fun load(url: String) = command("loadfile", url, "replace").also {
+        _state.update { it.copy(loaded = false, buffering = true, error = null, title = null) }
+    }
+
+    fun togglePause() = command("cycle", "pause")
+    fun seekRelative(seconds: Int) = command("seek", seconds.toString(), "relative")
+    fun seekAbsolute(seconds: Double) = command("seek", "%.3f".format(java.util.Locale.ROOT, seconds), "absolute")
+    fun changeVolume(delta: Int) = command("add", "volume", delta.toString())
+    fun cycleAudio() = command("cycle", "aid")
+    fun cycleSubtitles() = command("cycle", "sid")
+    fun stop() = command("stop")
+
+    private fun command(vararg args: String) {
+        if (closed.get()) return
+        scope.launch {
+            if (!closed.get()) {
+                val result = lib.mpv_command(handle, arrayOf(*args, null))
+                if (result < 0) _state.update { it.copy(error = lib.mpv_error_string(result)) }
+            }
+        }
+    }
+
+    private fun option(name: String, value: String) {
+        lib.mpv_set_option_string(handle, name, value)
+    }
+
+    private fun property(name: String): String? = lib.takeString(lib.mpv_get_property_string(handle, name))
+
+    private suspend fun pollLoop() {
+        while (scope.isActive && !closed.get()) {
+            _state.update {
+                it.copy(
+                    paused = property("pause") == "yes",
+                    buffering = property("paused-for-cache") == "yes" || (!it.loaded && it.error == null && it.buffering),
+                    positionSec = property("time-pos")?.toDoubleOrNull() ?: 0.0,
+                    durationSec = property("duration")?.toDoubleOrNull() ?: 0.0,
+                    volume = property("volume")?.toDoubleOrNull()?.toInt() ?: it.volume,
+                    title = property("media-title") ?: it.title,
+                    videoSize = property("video-params/w")?.let { w -> "${w}×${property("video-params/h")}" },
+                    hwdec = property("hwdec-current"),
+                    fps = property("estimated-vf-fps")?.toDoubleOrNull()?.let { f -> "%.1f".format(java.util.Locale.ROOT, f) },
+                    audioTrack = property("current-tracks/audio/lang") ?: property("aid"),
+                    subtitleTrack = property("current-tracks/sub/lang") ?: property("sid"),
+                )
+            }
+            delay(POLL_INTERVAL_MS)
+        }
+    }
+
+    private fun eventLoop() {
+        while (!closed.get()) {
+            val event = lib.mpv_wait_event(handle, -1.0) ?: continue
+            when (event.getInt(0)) {
+                LibMpv.EVENT_NONE -> Unit
+                LibMpv.EVENT_SHUTDOWN -> return
+                LibMpv.EVENT_FILE_LOADED -> _state.update { it.copy(loaded = true, buffering = false, error = null) }
+                LibMpv.EVENT_PLAYBACK_RESTART -> _state.update { it.copy(buffering = false) }
+                LibMpv.EVENT_END_FILE -> event.getPointer(EVENT_DATA_OFFSET)?.let { data ->
+                    if (data.getInt(0) == LibMpv.END_FILE_REASON_ERROR) {
+                        val message = lib.mpv_error_string(data.getInt(4))
+                        _state.update { it.copy(loaded = false, buffering = false, error = message) }
+                    }
+                }
+                LibMpv.EVENT_LOG_MESSAGE -> event.getPointer(EVENT_DATA_OFFSET)?.let { data ->
+                    val text = data.getPointer(16)?.getString(0, "UTF-8")?.trim()
+                    if (!text.isNullOrEmpty()) _state.update { it.copy(error = text.take(MAX_ERROR_LENGTH)) }
+                }
+            }
+        }
+    }
+
+    override fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        scope.cancel()
+        lib.mpv_wakeup(handle)
+        eventThread.join(EVENT_THREAD_JOIN_MS)
+        softwareRenderer?.close()
+        lib.mpv_terminate_destroy(handle)
+    }
+
+    private companion object {
+        const val POLL_INTERVAL_MS = 250L
+        const val EVENT_THREAD_JOIN_MS = 2_000L
+
+        /** `mpv_event { int event_id; int error; uint64 reply_userdata; void* data; }` → data bei Offset 16. */
+        const val EVENT_DATA_OFFSET = 16L
+        const val MAX_ERROR_LENGTH = 300
+    }
+}
