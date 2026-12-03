@@ -81,5 +81,6 @@ Release checks (tag vs. version, certificate pinning, assets) are described in [
 - `scripts/build-deb.sh`, `scripts/build-arch-pkg.sh` (+ `packaging/linux`, `packaging/arch`): Linux packages (.deb for Debian/Ubuntu, .pkg.tar.zst for Arch; system libmpv); `scripts/test-linux-packages.sh` installs them in Debian 12, Ubuntu 22.04/24.04 and Arch containers and runs the self-test.
 - `scripts/fetch-libmpv-windows.sh`: downloads the pinned libmpv Windows build for `app-desktop` and verifies its SHA-256.
 - `scripts/make-desktop-icon.py`, `scripts/make-brand-assets.py`: app icons (Windows `.ico`, Linux hicolor PNGs) and the composite brand images in `docs/brand` (devices, desktop, social preview) from `docs/brand/source`; desktop screenshots come from `BrandScreenshotTest` (`-Pc0re.brandShots=true`, neutral demo data).
+- `scripts/check-docs.py`: CI check that public docs are current (relative links/images exist, every release file is explained in both READMEs, CHANGELOG entry for the current version, matching DE/EN outline).
 - `scripts/check-public-tree.sh`: blocks internal or sensitive files from being committed (CI and `.githooks/pre-commit`).
 - `scripts/device-journeys.sh` + `scripts/trace_summary.py`: phone/TV journeys on an emulator and Perfetto summaries.
