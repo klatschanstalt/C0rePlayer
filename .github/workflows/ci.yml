@@ -36,6 +36,59 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --no-banner --redact -c .gitleaks.toml .
 
+  # Windows-Desktop-Vorschau (:app-desktop): Tests, MSI + portables ZIP, Headless-Selbsttest der gebündelten libmpv.
+  desktop-windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: libmpv laden und prüfen
+        run: bash scripts/fetch-libmpv-windows.sh
+
+      - name: Tests, MSI und Distribution
+        run: ./gradlew :app-desktop:test :app-desktop:packageMsi :app-desktop:createDistributable --no-daemon
+
+      - name: Selbsttest der installierten App-Struktur
+        shell: pwsh
+        run: |
+          $exe = "app-desktop/build/compose/binaries/main/app/C0rePlayer/C0rePlayer.exe"
+          $report = Join-Path $PWD "desktop-selftest.txt"
+          $p = Start-Process -FilePath $exe -ArgumentList "--self-test=$report" -Wait -PassThru
+          if (Test-Path $report) { Get-Content $report }
+          if ($p.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen (Exitcode $($p.ExitCode))" }
+
+      - name: Portables ZIP
+        shell: pwsh
+        run: Compress-Archive -Path app-desktop/build/compose/binaries/main/app/C0rePlayer -DestinationPath C0rePlayer-windows-x64-portable.zip
+
+      - name: Artefakte hochladen
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: c0replayer-windows-preview
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            app-desktop/build/compose/binaries/main/msi/*.msi
+            C0rePlayer-windows-x64-portable.zip
+            desktop-selftest.txt
+
   test-and-build:
     runs-on: ubuntu-latest
     timeout-minutes: 45

@@ -14,6 +14,7 @@ app-mobile ──► feature:* ──► core:data ──► core:database, core
 | Module | Responsibility |
 |---|---|
 | `app-mobile` | Application (Hilt, WorkManager, crash reporter), `MainActivity`, glass shell (`C0reShell` with `GlassNavBar` on phones, `GlassNavRail` on tablets/TV), PiP, deep links, app shortcuts, favourites widget |
+| `app-desktop` | Windows desktop preview (experimental, not released yet): Compose Desktop window, libmpv playback via JNA (software render API or native GPU window), MSI/portable packaging, headless `--self-test` |
 | `core:model` | Domain models and interfaces (`ContentResolver`, `PlaybackTracker`, `WidgetUpdater`) |
 | `core:common` | Dispatchers, `AppResult`/`AppError`, text normalisation, crash reports with redaction |
 | `core:data` | Source sync (M3U, Xtream Codes, Plex, Jellyfin, Emby, Stremio, XMLTV), WorkManager scheduling, connection test, stream resolution, backup, profiles, Trakt |
@@ -49,7 +50,7 @@ Convention plugins in `build-logic`; `gradle/libs.versions.toml` is the single s
 
 | Workflow | Purpose |
 |---|---|
-| `ci.yml` | Push/PR: public-tree and secret checks, unit/Robolectric/Roborazzi tests, debug APKs, lint, licence and foss checks |
+| `ci.yml` | Push/PR: public-tree and secret checks, unit/Robolectric/Roborazzi tests, debug APKs, lint, licence and foss checks; Windows job builds the desktop preview (MSI, portable ZIP) and runs its self-test |
 | `qa.yml` | Manual: R8 configuration analysis, SBOM, emulator smoke tests, phone/TV journeys with Perfetto triage |
 | `release.yml` | Tag `v*`: signed APKs and AAB, validation, 16 KB page check, `SHA256SUMS`, emulator release gate, build provenance, GitHub release |
 | `release-gate.yml` | Reusable: emulator smoke and upgrade test of the release candidate |
@@ -72,5 +73,6 @@ Release checks (tag vs. version, certificate pinning, assets) are described in [
 - `scripts/gradle-local.sh`: resource-limited Gradle wrapper for small machines (no daemon, two workers).
 - `scripts/render-previews.sh` + `scripts/preview_lint.py`: renders Compose previews without a device and checks overlap/contrast.
 - `scripts/security-scan.sh`: SBOM (CycloneDX/SPDX), CVE scan, secret scan.
+- `scripts/fetch-libmpv-windows.sh`: downloads the pinned libmpv Windows build for `app-desktop` and verifies its SHA-256.
 - `scripts/check-public-tree.sh`: blocks internal or sensitive files from being committed (CI and `.githooks/pre-commit`).
 - `scripts/device-journeys.sh` + `scripts/trace_summary.py`: phone/TV journeys on an emulator and Perfetto summaries.
