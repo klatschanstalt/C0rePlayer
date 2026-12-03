@@ -45,7 +45,9 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
@@ -234,7 +236,16 @@ private fun SoftwareVideo(
                 renderer.frameNumber
                 val image = renderer.image
                 if (image != null) {
-                    drawImage(image, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
+                    // Seitenverhältnis erhalten, Skalierung durch Skia (GPU).
+                    val scale = minOf(size.width / image.width, size.height / image.height)
+                    val w = (image.width * scale).toInt()
+                    val h = (image.height * scale).toInt()
+                    drawImage(
+                        image,
+                        dstOffset = IntOffset(((size.width - w) / 2).toInt(), ((size.height - h) / 2).toInt()),
+                        dstSize = IntSize(w, h),
+                        filterQuality = FilterQuality.Medium,
+                    )
                     renderer.onFrameDrawn()
                 }
             }

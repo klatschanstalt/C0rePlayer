@@ -73,6 +73,15 @@ jobs:
           if (Test-Path $report) { Get-Content $report }
           if ($p.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen (Exitcode $($p.ExitCode))" }
 
+      - name: End-to-End-Test (HTTP-Playlist, Sync, Wiedergabe Software + GPU)
+        shell: pwsh
+        run: |
+          $exe = "app-desktop/build/compose/binaries/main/app/C0rePlayer/C0rePlayer.exe"
+          $report = Join-Path $PWD "desktop-e2e.txt"
+          $p = Start-Process -FilePath $exe -ArgumentList "--e2e-test=$report" -Wait -PassThru
+          if (Test-Path $report) { Get-Content $report }
+          if ($p.ExitCode -ne 0) { throw "E2E-Test fehlgeschlagen (Exitcode $($p.ExitCode))" }
+
       - name: Portables ZIP
         shell: pwsh
         run: Compress-Archive -Path app-desktop/build/compose/binaries/main/app/C0rePlayer -DestinationPath C0rePlayer-windows-x64-portable.zip
@@ -88,6 +97,7 @@ jobs:
             app-desktop/build/compose/binaries/main/msi/*.msi
             C0rePlayer-windows-x64-portable.zip
             desktop-selftest.txt
+            desktop-e2e.txt
             app-desktop/build/screens/*.png
 
   test-and-build:

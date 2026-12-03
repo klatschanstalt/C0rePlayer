@@ -1,0 +1,256 @@
+package com.c0replayer.desktop
+
+import com.c0replayer.core.model.ContentKind
+import com.c0replayer.core.model.SourceConfig
+import com.c0replayer.core.model.SourceType
+import com.c0replayer.desktop.app.AppGraph
+import com.c0replayer.desktop.app.Playback
+import com.c0replayer.desktop.mpv.LibMpv
+import com.c0replayer.desktop.mpv.MpvPlayer
+import com.c0replayer.desktop.mpv.PlayerState
+import com.c0replayer.desktop.mpv.RenderMode
+import com.sun.jna.Native
+import com.sun.net.httpserver.HttpExchange
+import com.sun.net.httpserver.HttpServer
+import java.awt.BorderLayout
+import java.awt.Canvas
+import java.awt.Color
+import java.awt.Frame
+import java.io.File
+import java.io.RandomAccessFile
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.nio.file.Files
+import javax.swing.SwingUtilities
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+
+/**
+ * End-to-End-Test der Windows-App auf echter Windows-Umgebung (`C0rePlayer.exe --e2e-test=<report>`):
+ * 1. erzeugt mit libmpv ein echtes Video mit Ton (MPEG-4/AAC in Matroska, 1280×720, 20 s),
+ * 2. bietet es über einen lokalen HTTP-Server mit Range-Unterstützung samt M3U-Playlist an,
+ * 3. gleicht die Playlist über die gemeinsame Sync-Pipeline ab, löst den Film wie die App auf und
+ * 4. spielt ihn in beiden Video-Ausgaben ab (Software-Render-API und natives GPU-Fenster) – mit Fortsetzen,
+ *    Spulen und Prüfung von Auflösung, Laufzeit, Ton- und Bildspur.
+ * Keine externen Netzwerkziele; alles läuft auf 127.0.0.1.
+ */
+object EndToEndTest {
+    private const val WIDTH = 1280
+    private const val HEIGHT = 720
+    private const val DURATION_SEC = 20
+
+    fun run(reportFile: File?): Int {
+        val report = StringBuilder()
+        fun log(line: String) {
+            report.appendLine(line)
+            println(line)
+        }
+        val work = Files.createTempDirectory("c0re-e2e").toFile()
+        var server: HttpServer? = null
+        val ok = try {
+            val lib = LibMpv.load()
+            val media = File(work, "testfilm.mkv")
+            encodeTestVideo(lib, media)
+            check(media.length() > 100_000) { "encoded file too small: ${media.length()}" }
+            log("encoded: ${media.name} ${media.length()} bytes")
+
+            server = serve(media)
+            val base = "http://127.0.0.1:${server.address.port}"
+            log("http server: $base")
+
+            val graph = AppGraph(File(work, "data"))
+            try {
+                val request = runBlocking {
+                    val id = graph.sourceSecrets.add(SourceConfig(name = "E2E", type = SourceType.M3U, url = "$base/list.m3u"))
+                    check(graph.sync.sync(id)) { "sync failed: ${graph.sync.status.value}" }
+                    val movie = graph.vod.recentlyAdded(ContentKind.MOVIE, 10).first().single()
+                    log("synced movie: ${movie.title}")
+                    Playback(graph).forMovie(movie, resume = false)
+                } ?: error("playback not resolvable")
+                log("resolved: ${request.url}")
+
+                val software = play(lib, RenderMode.Software, null, request.url, ::log)
+                val native = playNative(lib, request.url, ::log)
+                software && native
+            } finally {
+                graph.close()
+            }
+        } catch (t: Throwable) {
+            log("e2e failed: ${t::class.simpleName}: ${t.message}")
+            false
+        } finally {
+            server?.stop(0)
+            work.deleteRecursively()
+        }
+        log(if (ok) "E2E OK" else "E2E FAILED")
+        reportFile?.let { runCatching { it.writeText(report.toString()) } }
+        return if (ok) 0 else 1
+    }
+
+    /** libmpv im Encoding-Modus: lavfi-Testbild + Sinuston → Matroska (Encoder aus FFmpeg, immer vorhanden). */
+    private fun encodeTestVideo(lib: LibMpv, out: File) {
+        val h = lib.mpv_create() ?: error("mpv_create failed")
+        try {
+            listOf(
+                "terminal" to "no", "config" to "no",
+                "o" to out.absolutePath, "of" to "matroska",
+                "ovc" to "mpeg4", "ovcopts" to "b=3000000",
+                "oac" to "aac",
+                "audio-files" to "av://lavfi:sine=frequency=440:duration=$DURATION_SEC",
+            ).forEach { (k, v) -> lib.mpv_set_option_string(h, k, v) }
+            check(lib.mpv_initialize(h) >= 0) { "encoder init failed" }
+            val src = "av://lavfi:testsrc2=size=${WIDTH}x$HEIGHT:rate=30:duration=$DURATION_SEC"
+            check(lib.mpv_command(h, arrayOf("loadfile", src, null)) >= 0) { "encoder loadfile failed" }
+            val deadline = System.currentTimeMillis() + 120_000
+            while (System.currentTimeMillis() < deadline) {
+                val event = lib.mpv_wait_event(h, 1.0) ?: continue
+                if (event.getInt(0) == LibMpv.EVENT_END_FILE) return
+            }
+            error("encoding timed out")
+        } finally {
+            lib.mpv_terminate_destroy(h)
+        }
+    }
+
+    /** Spielt [url] ab, setzt bei 5 s fort, spult +5 s und prüft Spuren/Auflösung/Laufzeit. */
+    private fun play(lib: LibMpv, mode: RenderMode, windowId: Long?, url: String, log: (String) -> Unit): Boolean {
+        MpvPlayer(lib, mode, windowId, audioOutput = "null").use { player ->
+            player.softwareRenderer?.setSurfaceSize(WIDTH / 2, HEIGHT / 2)
+            // Simuliert die Oberfläche: zeichnet wie Compose mit ~60 Hz ab und quittiert jedes Frame.
+            val ui = player.softwareRenderer?.let { renderer ->
+                Thread {
+                    while (!Thread.currentThread().isInterrupted) {
+                        renderer.onFrameDrawn()
+                        try { Thread.sleep(16) } catch (_: InterruptedException) { break }
+                    }
+                }.apply { isDaemon = true; start() }
+            }
+            player.load(url, userAgent = null, referrer = null, startSec = 5.0)
+            val started = waitFor(player, 20_000) { it.loaded && it.positionSec >= 5.0 && it.videoSize != null }
+            drain(player)
+            val afterStart = player.state.value
+            val framesBefore = player.softwareRenderer?.frameNumber ?: 0
+            Thread.sleep(3_000)
+            val shownFps = ((player.softwareRenderer?.frameNumber ?: 0) - framesBefore) / 3.0
+            drain(player)
+            val playing = player.state.value
+            player.seekRelative(5)
+            val seeked = waitFor(player, 10_000) { it.positionSec >= playing.positionSec + 4.0 }
+            drain(player)
+            val final = player.state.value
+            val frames = player.softwareRenderer?.frameNumber
+            ui?.interrupt()
+            log(
+                "[$mode] start=${"%.1f".format(afterStart.positionSec)}s playing=${"%.1f".format(playing.positionSec)}s " +
+                    "seeked=${"%.1f".format(final.positionSec)}s duration=${"%.1f".format(final.durationSec)}s " +
+                    "video=${final.videoSize} audio=${final.audioTrack} fps=${final.fps} hwdec=${final.hwdec} " +
+                    "shownFps=${"%.1f".format(shownFps)} frames=${frames ?: "-"} (${player.softwareRenderer?.stats ?: "-"}) dropped=${final.droppedFrames} error=${final.error ?: "-"}",
+            )
+            val checks = mapOf(
+                "resumed at 5 s" to started,
+                "advancing" to (playing.positionSec > afterStart.positionSec + 0.5),
+                "seek +5 s" to seeked,
+                "resolution ${WIDTH}×$HEIGHT" to (final.videoSize == "${WIDTH}×$HEIGHT"),
+                "duration ≈ $DURATION_SEC s" to (final.durationSec in (DURATION_SEC - 1.0)..(DURATION_SEC + 1.0)),
+                "audio track" to (final.audioTrack != null && final.audioTrack != "no"),
+                // Software-Ausgabe ist der Kompatibilitätsmodus (CI-Runner ohne GPU, 2 vCPU): flüssig ab ~20 fps.
+                "software output ≥ 20 fps" to (frames == null || shownFps >= 20.0),
+                "few dropped frames" to (final.droppedFrames < 30),
+            )
+            checks.forEach { (name, passed) -> log("[$mode]   ${if (passed) "ok  " else "FAIL"} $name") }
+            return checks.values.all { it }
+        }
+    }
+
+    /** Natives GPU-Fenster (wie in der App über `wid`), echtes AWT-Fenster auf dem Desktop. */
+    private fun playNative(lib: LibMpv, url: String, log: (String) -> Unit): Boolean {
+        var frame: Frame? = null
+        val canvas = Canvas().apply { background = Color.BLACK }
+        SwingUtilities.invokeAndWait {
+            frame = Frame("C0rePlayer E2E").apply {
+                layout = BorderLayout()
+                add(canvas, BorderLayout.CENTER)
+                setSize(WIDTH / 2, HEIGHT / 2)
+                isVisible = true
+            }
+        }
+        return try {
+            val deadline = System.currentTimeMillis() + 5_000
+            while (!canvas.isDisplayable && System.currentTimeMillis() < deadline) Thread.sleep(50)
+            play(lib, RenderMode.Native, Native.getComponentID(canvas), url, log)
+        } finally {
+            SwingUtilities.invokeAndWait { frame?.dispose() }
+        }
+    }
+
+    private fun waitFor(player: MpvPlayer, timeoutMs: Long, condition: (PlayerState) -> Boolean): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            player.softwareRenderer?.onFrameDrawn()
+            if (condition(player.state.value)) return true
+            Thread.sleep(50)
+        }
+        return false
+    }
+
+    /** Hält die Software-Ausgabe im Fluss (ohne UI zeichnet niemand die Frames ab). */
+    private fun drain(player: MpvPlayer) {
+        repeat(10) {
+            player.softwareRenderer?.onFrameDrawn()
+            Thread.sleep(30)
+        }
+    }
+
+    /** HTTP-Server auf 127.0.0.1: `/list.m3u` und die Mediendatei mit Range-Anfragen (Spulen über HTTP). */
+    private fun serve(media: File): HttpServer {
+        val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+        server.createContext("/list.m3u") { ex ->
+            val body = "#EXTM3U\n#EXTINF:-1 group-title=\"Filme\",C0re Testfilm (2026)\n" +
+                "http://127.0.0.1:${server.address.port}/${media.name}\n"
+            respond(ex, 200, body.toByteArray(), "audio/x-mpegurl")
+        }
+        server.createContext("/${media.name}") { ex -> serveRange(ex, media) }
+        server.executor = java.util.concurrent.Executors.newFixedThreadPool(4)
+        server.start()
+        return server
+    }
+
+    private fun serveRange(ex: HttpExchange, file: File) {
+        val length = file.length()
+        val range = ex.requestHeaders.getFirst("Range")?.removePrefix("bytes=")?.split("-")
+        val start = range?.getOrNull(0)?.toLongOrNull() ?: 0L
+        val end = range?.getOrNull(1)?.toLongOrNull()?.coerceAtMost(length - 1) ?: (length - 1)
+        ex.responseHeaders.add("Accept-Ranges", "bytes")
+        ex.responseHeaders.add("Content-Type", "video/x-matroska")
+        if (range != null) ex.responseHeaders.add("Content-Range", "bytes $start-$end/$length")
+        val count = end - start + 1
+        try {
+            ex.sendResponseHeaders(if (range != null) 206 else 200, count)
+            if (ex.requestMethod != "HEAD") {
+                RandomAccessFile(file, "r").use { raf ->
+                    raf.seek(start)
+                    val buf = ByteArray(64 * 1024)
+                    var left = count
+                    ex.responseBody.use { out ->
+                        while (left > 0) {
+                            val n = raf.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            left -= n
+                        }
+                    }
+                }
+            }
+        } catch (_: java.io.IOException) {
+            // Player hat die Verbindung beim Spulen geschlossen – normal.
+        } finally {
+            ex.close()
+        }
+    }
+
+    private fun respond(ex: HttpExchange, code: Int, body: ByteArray, type: String) {
+        ex.responseHeaders.add("Content-Type", type)
+        ex.sendResponseHeaders(code, body.size.toLong())
+        ex.responseBody.use { it.write(body) }
+    }
+}

@@ -53,7 +53,15 @@ class SoftwareRenderer internal constructor(
 
     private val renderedFrames = AtomicLong(0)
     private val droppedFrames = AtomicLong(0)
-    val stats: String get() = "${renderedFrames.get()} / ${droppedFrames.get()}"
+    private val renderNanos = AtomicLong(0)
+
+    /** Gezeigt / verworfen und mittlere Renderzeit von libmpv je Frame. */
+    val stats: String
+        get() {
+            val total = renderedFrames.get() + droppedFrames.get()
+            val ms = if (total == 0L) 0.0 else renderNanos.get() / 1e6 / total
+            return "${renderedFrames.get()} / ${droppedFrames.get()}, %.1f ms".format(java.util.Locale.ROOT, ms)
+        }
 
     private val thread: Thread
 
@@ -66,7 +74,18 @@ class SoftwareRenderer internal constructor(
         thread = Thread(::renderLoop, "mpv-render").apply { isDaemon = true; start() }
     }
 
-    /** Größe der Zeichenfläche in Pixeln; gerendert wird genau in dieser Größe (libmpv skaliert hochwertig). */
+    private val videoSize = AtomicLong(0)
+
+    /**
+     * Native Videogröße: gerendert wird in dieser Größe (höchstens 1080p), sodass libmpv nur die Farbe umrechnet und
+     * das Skalieren aufs Fenster Skia beim Zeichnen übernimmt (GPU). Ohne bekannte Videogröße gilt die Fläche.
+     */
+    fun setVideoSize(width: Int, height: Int) {
+        val packed = (width.coerceIn(0, MAX_WIDTH).toLong() shl 32) or height.coerceIn(0, MAX_HEIGHT).toLong()
+        if (videoSize.getAndSet(packed) != packed) wakeup.release()
+    }
+
+    /** Größe der Zeichenfläche in Pixeln (Rückfall, solange die Videogröße unbekannt ist). */
     fun setSurfaceSize(width: Int, height: Int) {
         val w = width.coerceIn(0, MAX_WIDTH)
         val h = height.coerceIn(0, MAX_HEIGHT)
@@ -87,7 +106,7 @@ class SoftwareRenderer internal constructor(
             if (!running.get()) break
             val flags = lib.mpv_render_context_update(context)
             if (flags and LibMpv.RENDER_UPDATE_FRAME == 0L) continue
-            val size = requestedSize.get()
+            val size = videoSize.get().takeIf { it != 0L } ?: requestedSize.get()
             val width = (size ushr 32).toInt()
             val height = (size and 0xFFFFFFFFL).toInt()
             if (width < 2 || height < 2) continue
@@ -107,7 +126,11 @@ class SoftwareRenderer internal constructor(
     }
 
     private fun renderFrame(width: Int, height: Int) {
+        // Kurz auf die UI warten (sie zeichnet mit ~60 Hz), statt das Frame zu verwerfen.
+        val waitUntil = System.nanoTime() + HANDOFF_WAIT_NS
+        while (!drawn.get() && System.nanoTime() < waitUntil && running.get()) Thread.sleep(1)
         val canPublish = drawn.get()
+        val startNs = System.nanoTime()
         val bitmap = buffers!![backIndex]
         val target: Pointer
         val stride: Long
@@ -131,6 +154,7 @@ class SoftwareRenderer internal constructor(
             ),
         )
         if (lib.mpv_render_context_render(context, params.memory) < 0) return
+        renderNanos.addAndGet(System.nanoTime() - startNs)
         if (!canPublish) {
             droppedFrames.incrementAndGet()
             return
@@ -152,9 +176,10 @@ class SoftwareRenderer internal constructor(
 
     private companion object {
         const val BYTES_PER_PIXEL = 4
-        const val MAX_WIDTH = 3840
-        const val MAX_HEIGHT = 2160
+        const val MAX_WIDTH = 1920
+        const val MAX_HEIGHT = 1080
         const val REDRAW_TIMEOUT_MS = 100L
         const val JOIN_TIMEOUT_MS = 2_000L
+        const val HANDOFF_WAIT_NS = 20_000_000L
     }
 }
