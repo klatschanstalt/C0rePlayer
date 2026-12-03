@@ -8,6 +8,7 @@ import com.c0replayer.core.database.entity.SourceEntity
 import com.c0replayer.core.database.entity.VodItemEntity
 import com.c0replayer.core.database.entity.WatchProgressEntity
 import com.c0replayer.core.database.fts.FtsSchema
+import com.c0replayer.core.database.fts.detectExistingMode
 import com.c0replayer.core.database.util.writeInBatches
 import com.c0replayer.core.model.CatchupType
 import com.c0replayer.core.model.ContentKind

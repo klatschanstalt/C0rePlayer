@@ -1,8 +1,5 @@
 package com.c0replayer.core.data.sync
 
-import android.content.Context
-import android.net.Uri
-import androidx.room.withTransaction
 import com.c0replayer.core.common.AppError
 import com.c0replayer.core.common.AppResult
 import com.c0replayer.core.common.time.Clock
@@ -13,6 +10,7 @@ import com.c0replayer.core.database.entity.asEntity
 import com.c0replayer.core.database.entity.asImport
 import com.c0replayer.core.database.repository.SourceRepository
 import com.c0replayer.core.database.util.BatchWriter
+import com.c0replayer.core.database.util.inWriteTransaction
 import com.c0replayer.core.datastore.SecureStorage
 import com.c0replayer.core.datastore.UserPreferencesRepository
 import com.c0replayer.core.model.Category
@@ -31,7 +29,6 @@ import com.c0replayer.core.network.xtream.XtreamClient
 import com.c0replayer.core.network.xtream.XtreamMapper
 import com.c0replayer.core.network.xtream.XtreamUrls
 import com.c0replayer.core.parsers.xmltv.XmltvParseStats
-import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -51,7 +48,7 @@ import kotlinx.coroutines.withContext
  */
 @Singleton
 class SourceSyncRepository @Inject constructor(
-    @ApplicationContext private val context: Context,
+    private val localContent: LocalContentOpener,
     private val database: C0reDatabase,
     private val sources: SourceRepository,
     private val preferences: UserPreferencesRepository,
@@ -115,7 +112,7 @@ class SourceSyncRepository @Inject constructor(
         running(source, SyncPhase.CHANNELS)
         // Atomare Aktivierung: Import und Aufräumen laufen in EINER Transaktion. Bis zum Commit sieht die UI (WAL)
         // den alten Bestand; Abbruch (IOException), HTML-Antwort oder leere Playlist rollen alles zurück.
-        val result = database.withTransaction {
+        val result = database.inWriteTransaction {
             val imported = http.open(source.url, source.userAgent, ::openLocal) { input ->
                 playlistImporter.import(source.id, input, token, clock.nowMs()) { running(source, SyncPhase.CHANNELS, it) }
             }
@@ -428,7 +425,7 @@ class SourceSyncRepository @Inject constructor(
 
     private fun vodWriter() = BatchWriter<VodItemEntity>(database) { database.vodDao().upsertAll(it) }
 
-    private fun openLocal(url: String) = runCatching { context.contentResolver.openInputStream(Uri.parse(url)) }.getOrNull()
+    private fun openLocal(url: String) = localContent.open(url)
 
     private fun <T> AppResult<T>.orThrow(): T = when (this) {
         is AppResult.Success -> data

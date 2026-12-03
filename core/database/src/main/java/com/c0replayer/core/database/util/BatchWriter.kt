@@ -1,11 +1,11 @@
 package com.c0replayer.core.database.util
 
 import androidx.room.RoomDatabase
-import androidx.room.withTransaction
 
 /**
  * Sammelt Elemente aus einem Streaming-Parser und schreibt sie in Transaktionen à [batchSize] (Standard 1.000).
  * So bleibt der Speicherbedarf auch bei Playlists mit >100.000 Einträgen konstant.
+ * Plattformunabhängig; die Transaktion kommt aus [inWriteTransaction] (Android/Desktop je eigene Datei).
  */
 class BatchWriter<T>(
     private val database: RoomDatabase,
@@ -25,7 +25,7 @@ class BatchWriter<T>(
         if (buffer.isEmpty()) return
         val chunk = ArrayList(buffer)
         buffer.clear()
-        database.withTransaction { write(chunk) }
+        database.inWriteTransaction { write(chunk) }
         written += chunk.size
     }
 
