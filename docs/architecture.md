@@ -9,19 +9,22 @@ app-mobile ──► feature:* ──► core:data ──► core:database, core
     │              │                         │
     │              └──► core:player ◄────────┘ (PlaybackTracker, ContentResolver via core:model)
     └──► core:common, core:model (used by everything)
+
+app-desktop ──► core:parsers, core:network, core:foundation, core:model   (pure Kotlin/JVM, shared with Android)
 ```
 
 | Module | Responsibility |
 |---|---|
 | `app-mobile` | Application (Hilt, WorkManager, crash reporter), `MainActivity`, glass shell (`C0reShell` with `GlassNavBar` on phones, `GlassNavRail` on tablets/TV), PiP, deep links, app shortcuts, favourites widget |
 | `app-desktop` | Windows desktop preview (experimental, not released yet): Compose Desktop window, libmpv playback via JNA (software render API or native GPU window), MSI/portable packaging, headless `--self-test` |
-| `core:model` | Domain models and interfaces (`ContentResolver`, `PlaybackTracker`, `WidgetUpdater`) |
-| `core:common` | Dispatchers, `AppResult`/`AppError`, text normalisation, crash reports with redaction |
+| `core:model` | Domain models and interfaces (`ContentResolver`, `PlaybackTracker`, `WidgetUpdater`); pure Kotlin/JVM |
+| `core:foundation` | Pure Kotlin/JVM core shared with the desktop app: `AppResult`/`AppError`, dispatcher qualifiers, text normalisation, URL/time helpers, crash-report formatting and redaction, local-network policy |
+| `core:common` | Android layer on top of `core:foundation`: Hilt dispatcher/clock modules, `UiText`, crash report store and handler, shared strings |
 | `core:data` | Source sync (M3U, Xtream Codes, Plex, Jellyfin, Emby, Stremio, XMLTV), WorkManager scheduling, connection test, stream resolution, backup, profiles, Trakt |
 | `core:database` | Room (migrations in `C0reDatabase.ALL_MIGRATIONS`, migration tests), FTS5 full-text search with FTS4 fallback, batch writer (1,000 rows per transaction) |
 | `core:datastore` | AES-256-GCM encrypted DataStore (key in Android Keystore), parental-control PIN (PBKDF2) |
-| `core:network` | OkHttp/Retrofit clients, `UrlRedactor`, tolerant JSON decoding, `ApiHttpClient` (180 s call timeout, HTTPS→HTTP redirect protection; streams use the base client) |
-| `core:parsers` | Streaming M3U parser, XMLTV via `XmlPullParser` (no DOM), sports classifier, `CatchupUrlBuilder` |
+| `core:network` | Pure Kotlin/JVM (Hilt via `hilt-core`): OkHttp/Retrofit clients, `UrlRedactor`, tolerant JSON decoding, `ApiHttpClient` (180 s call timeout, HTTPS→HTTP redirect protection; streams use the base client) |
+| `core:parsers` | Pure Kotlin/JVM: streaming M3U parser, XMLTV via `XmlPullParser` (no DOM; platform parser on Android, kxml2 on desktop), sports classifier, `CatchupUrlBuilder` |
 | `core:player` | Media3 engine (`C0rePlayerManager`, `PlayerFactory`), smart reconnect, audio delay, multi-view, downloads, recording, `MediaSessionService`, vendor-neutral `CastController` |
 | `core:cast` | Google Cast implementation of `CastController` via Media3 `RemoteCastPlayer`; only in the `play` flavour |
 | `core:designsystem` | "C0re Liquid Glass": tokens, glass components, theme, focus/motion, multipreview annotations |
@@ -46,7 +49,7 @@ Common tasks: `:app-mobile:assembleFossDebug`, `:app-mobile:assemblePlayDebug`, 
 - **Crash reports:** `CrashReporter` (uncaught handler) + `CrashReportStore` → dialog on next start, redacted, shared only by the user.
 
 ## Build and delivery
-Convention plugins in `build-logic`; `gradle/libs.versions.toml` is the single source of library versions. Workflows in `.github/workflows`:
+Convention plugins in `build-logic` (`c0re.android.*`, plus `c0re.jvm.library`/`c0re.jvm.hilt` for pure JVM modules); `gradle/libs.versions.toml` is the single source of library versions. Workflows in `.github/workflows`:
 
 | Workflow | Purpose |
 |---|---|

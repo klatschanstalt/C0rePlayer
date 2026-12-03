@@ -1,10 +1,11 @@
 package com.c0replayer.core.parsers.xmltv
 
-import android.util.Xml
 import com.c0replayer.core.parsers.io.StreamSupport
 import java.io.InputStream
 import javax.inject.Inject
 import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserException
+import org.xmlpull.v1.XmlPullParserFactory
 
 /**
  * Event-basierter Streaming-Parser für XMLTV (auch >100 MB, optional gzip-komprimiert).
@@ -16,7 +17,7 @@ class XmltvParser(
     private val parserFactory: () -> XmlPullParser,
 ) {
     @Inject
-    constructor() : this({ Xml.newPullParser() })
+    constructor() : this(::platformPullParser)
 
     /**
      * @param offsetMinutes manueller EPG-Zeitversatz (Quelle + global), wird auf Start/Ende addiert.
@@ -187,5 +188,17 @@ class XmltvParser(
                 else -> null
             }
         }
+    }
+}
+
+/**
+ * XmlPull-Parser der Plattform: auf Android die eingebaute KXmlParser-Implementierung (wie `android.util.Xml`),
+ * auf dem Desktop kxml2. DOCTYPE-Verarbeitung wie bei `android.util.Xml.newPullParser()`, sofern unterstützt.
+ */
+fun platformPullParser(): XmlPullParser = XmlPullParserFactory.newInstance().newPullParser().apply {
+    try {
+        setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, true)
+    } catch (_: XmlPullParserException) {
+        // kxml2 auf dem Desktop kennt das Feature nicht; DOCTYPE wird dort übersprungen.
     }
 }

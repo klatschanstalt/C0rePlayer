@@ -1,6 +1,5 @@
 package com.c0replayer.core.network.di
 
-import com.c0replayer.core.network.BuildConfig
 import com.c0replayer.core.network.http.SafeRedirectPolicy
 import com.c0replayer.core.network.http.UrlRedactor
 import com.c0replayer.core.network.http.UserAgentInterceptor
@@ -15,6 +14,14 @@ import javax.inject.Singleton
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
+
+/**
+ * Ob HTTP-Anfragen (redigiert) geloggt werden. Die App stellt den Wert bereit (Android: `BuildConfig.DEBUG`),
+ * damit dieses Modul plattformunabhängig bleibt.
+ */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class HttpDebugLogging
 
 /** Qualifier für die nachsichtige Netzwerk-JSON-Instanz. */
 @Qualifier
@@ -36,7 +43,7 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(): OkHttpClient = HttpClientFactory.create(debug = BuildConfig.DEBUG)
+    fun provideOkHttpClient(@HttpDebugLogging debug: Boolean): OkHttpClient = HttpClientFactory.create(debug = debug)
 }
 
 /** Fabrik für den App-weiten [OkHttpClient]; separat, damit die Konfiguration testbar bleibt. */
