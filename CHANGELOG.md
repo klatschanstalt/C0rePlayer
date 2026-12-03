@@ -2,6 +2,12 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## 2.10.2 – 2026-12-03 · Windows-Installer
+### Behoben
+- Windows (Beta): Die Installation brach auf PCs ohne Microsoft-Visual-C++-Laufzeit mit „A DLL required for this install to complete could not be run“ ab. Der Installer wird jetzt ohne zusätzliche DLL-Aktionen gebaut, installiert pro Benutzer ohne Administratorrechte und ersetzt ältere Versionen automatisch.
+### Intern
+- Vor jeder Veröffentlichung wird die MSI auf Windows wirklich installiert, die installierte App getestet und wieder deinstalliert.
+
 ## 2.10.1 – 2026-12-03 · Windows: Kinderprofil und Abnahmetests
 ### Behoben
 - Windows (Beta): In Kinderprofilen erscheinen gesperrte Kategorien beim Öffnen von Live-TV, Filmen, Serien und Suche nicht mehr kurz, bevor der Filter greift.

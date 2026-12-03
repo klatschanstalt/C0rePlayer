@@ -169,7 +169,11 @@ jobs:
         run: bash scripts/fetch-libmpv-windows.sh
 
       - name: Tests, MSI und Distribution
-        run: ./gradlew :core:database-jvm:test :core:datastore-jvm:test :core:data-jvm:test :app-desktop:test :app-desktop:packageMsi :app-desktop:createDistributable --no-daemon
+        run: ./gradlew :core:database-jvm:test :core:datastore-jvm:test :core:data-jvm:test :app-desktop:test :app-desktop:createDistributable --no-daemon
+
+      - name: MSI bauen (WiX, ohne Custom-Action-DLLs)
+        shell: pwsh
+        run: ./scripts/build-msi.ps1
 
       - name: Selbsttest der gebauten App
         shell: pwsh
@@ -179,6 +183,45 @@ jobs:
           $p = Start-Process -FilePath $exe -ArgumentList "--self-test=$report" -Wait -PassThru
           if (Test-Path $report) { Get-Content $report }
           if ($p.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen (Exitcode $($p.ExitCode))" }
+
+      - name: MSI ohne DLL-Custom-Actions (Fehler 1723 ohne VC++-Laufzeit)
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem app-desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1).FullName
+          $installer = New-Object -ComObject WindowsInstaller.Installer
+          $db = $installer.GetType().InvokeMember("OpenDatabase", "InvokeMethod", $null, $installer, @($msi, 0))
+          $tables = $db.GetType().InvokeMember("OpenView", "InvokeMethod", $null, $db, @("SELECT ``Name`` FROM ``_Tables`` WHERE ``Name`` = 'CustomAction'"))
+          $tables.GetType().InvokeMember("Execute", "InvokeMethod", $null, $tables, $null) | Out-Null
+          if (-not $tables.GetType().InvokeMember("Fetch", "InvokeMethod", $null, $tables, $null)) { "Keine CustomAction-Tabelle – keine Custom Actions."; exit 0 }
+          $view = $db.GetType().InvokeMember("OpenView", "InvokeMethod", $null, $db, @("SELECT Action, Type, Source FROM CustomAction"))
+          $view.GetType().InvokeMember("Execute", "InvokeMethod", $null, $view, $null) | Out-Null
+          $dll = @()
+          while ($rec = $view.GetType().InvokeMember("Fetch", "InvokeMethod", $null, $view, $null)) {
+            $action = $rec.GetType().InvokeMember("StringData", "GetProperty", $null, $rec, 1)
+            $type = $rec.GetType().InvokeMember("IntegerData", "GetProperty", $null, $rec, 2)
+            "CustomAction: $action type=$type"
+            if (($type -band 0x3F) -eq 1) { $dll += $action }
+          }
+          if ($dll.Count -gt 0) { throw "MSI enthält DLL-Custom-Actions: $($dll -join ', ')" }
+
+      - name: MSI installieren, installierte App testen, deinstallieren
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem app-desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1).FullName
+          $log = Join-Path $PWD "msi-install.log"
+          $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /l*v `"$log`"" -Wait -PassThru
+          "msiexec install exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Get-Content $log -Tail 60; throw "MSI-Installation fehlgeschlagen ($($p.ExitCode))" }
+          $exe = Get-ChildItem -Path "$env:LOCALAPPDATA","$env:ProgramFiles","$env:APPDATA" -Filter C0rePlayer.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { Get-Content $log -Tail 60; throw "Installierte C0rePlayer.exe nicht gefunden" }
+          "installiert: $($exe.FullName)"
+          $report = Join-Path $PWD "installed-selftest.txt"
+          $t = Start-Process -FilePath $exe.FullName -ArgumentList "--self-test=$report" -Wait -PassThru
+          if (Test-Path $report) { Get-Content $report }
+          if ($t.ExitCode -ne 0) { throw "Selbsttest der installierten App fehlgeschlagen ($($t.ExitCode))" }
+          $u = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
+          "msiexec uninstall exit code: $($u.ExitCode)"
+          if ($u.ExitCode -ne 0) { throw "Deinstallation fehlgeschlagen ($($u.ExitCode))" }
 
       - name: End-to-End-Test (HTTP-Playlist, Sync, Wiedergabe Software + GPU)
         shell: pwsh
