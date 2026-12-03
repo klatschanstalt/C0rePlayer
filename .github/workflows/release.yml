@@ -291,8 +291,15 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-vulkan-drivers ./app-desktop/build/linux/C0rePlayer-linux-amd64.deb >/dev/null
           c0replayer --self-test="$PWD/linux-selftest.txt"; cat linux-selftest.txt
-          xvfb-run -a -s "-screen 0 1920x1080x24" c0replayer --e2e-test="$PWD/linux-e2e.txt" || { cat linux-e2e.txt; exit 1; }
-          cat linux-e2e.txt
+          export JAVA_TOOL_OPTIONS="-XX:ErrorFile=$PWD/linux-hs_err_%p.log"
+          set +e
+          xvfb-run -a -s "-screen 0 1920x1080x24" c0replayer --e2e-test="$PWD/linux-e2e.txt"
+          code=$?
+          set -e
+          echo "E2E exit code: $code"
+          cat linux-e2e.txt || true
+          for f in linux-hs_err_*.log; do [ -f "$f" ] && { echo "== $f"; head -60 "$f"; }; done
+          test "$code" -eq 0
 
       - name: Artefakte hochladen
         if: always()

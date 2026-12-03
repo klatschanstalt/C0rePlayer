@@ -45,6 +45,9 @@ object EndToEndTest {
         fun log(line: String) {
             report.appendLine(line)
             println(line)
+            System.out.flush()
+            // Laufend schreiben: bei einem nativen Absturz bleibt ein Teilbericht erhalten.
+            reportFile?.let { runCatching { it.writeText(report.toString()) } }
         }
         val work = Files.createTempDirectory("c0re-e2e").toFile()
         var server: HttpServer? = null
@@ -73,6 +76,7 @@ object EndToEndTest {
                 val software = play(lib, RenderMode.Software, null, request.url, ::log)
                 val native = playNative(lib, request.url, ::log)
                 val download = download(graph, request, movie.sourceId, media, ::log)
+                log("[Aufnahme] start")
                 val recording = record(lib, graph, "$base/live", ::log)
                 val multi = multiView(lib, request.url, ::log)
                 val mini = miniPlayer(lib, request, ::log)
