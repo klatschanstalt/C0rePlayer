@@ -1,0 +1,1 @@
+Windows-Beta: flüssigere Wiedergabe im kompatiblen Video-Modus. Jede Windows-Version wird vor der Veröffentlichung jetzt automatisch mit echter Wiedergabe getestet. Android: keine Funktionsänderung.
