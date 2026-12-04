@@ -22,7 +22,7 @@ for image in debian:12 ubuntu:22.04 ubuntu:24.04; do
       apt-get update -qq 2>&1 | tee /tmp/update.log
       ! grep -qiE "NO_PUBKEY|not signed|unsigned|insecure" /tmp/update.log
       apt-get install -y -qq c0replayer >/dev/null
-      apt-cache policy c0replayer | head -3
+      apt-cache policy c0replayer | sed -n "1,3p"
       c0replayer --self-test >/dev/null && echo "self-test OK"
     '; then echo "$image: OK"; else echo "::error::$image (apt): FAILED"; fail=1; fi
   echo "::endgroup::"
