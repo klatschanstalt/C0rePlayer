@@ -4,10 +4,8 @@ import androidx.annotation.OptIn as AndroidXOptIn
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.util.UnstableApi
-import com.c0replayer.core.data.profile.ProfileRepository
-import com.c0replayer.core.database.repository.LiveRepository
+import com.c0replayer.core.data.profile.HiddenCategories
 import com.c0replayer.core.database.repository.VodRepository
-import com.c0replayer.core.model.ProfileFilter
 import com.c0replayer.core.model.DownloadState
 import com.c0replayer.core.model.OfflineDownload
 import com.c0replayer.core.player.download.OfflineDownloadManager
@@ -43,13 +41,10 @@ class DownloadsViewModel @Inject constructor(
     private val recordingStore: RecordingStore,
     private val recordingController: RecordingController,
     private val vodRepository: VodRepository,
-    liveRepository: LiveRepository,
-    profileRepository: ProfileRepository,
+    hiddenCategories: HiddenCategories,
 ) : ViewModel() {
 
-    private val hidden = combine(liveRepository.lockedCategoryIds(), profileRepository.activeProfile) { ids, profile ->
-        ProfileFilter.hiddenCategoryIds(ids, profile)
-    }
+    private val hidden = hiddenCategories.ids
 
     val uiState: StateFlow<DownloadsUiState> = combine(downloadManager.downloads, recordingStore.recordings, hidden) { list, recordings, hiddenIds ->
         Triple(list, recordings, hiddenIds)

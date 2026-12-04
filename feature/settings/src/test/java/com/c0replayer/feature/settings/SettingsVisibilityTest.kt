@@ -72,9 +72,19 @@ class SettingsVisibilityTest {
     }
 
     @Test
+    fun hideLockedCategories_needsPin_andUnlockNeedsToggle() {
+        val parental = SettingsSection.PARENTAL
+        assertThat(visibleSettings(parental, UserPreferences(), 0, 35, isPinSet = false)).containsExactly(SettingKey.PARENTAL_PIN)
+        assertThat(visibleSettings(parental, UserPreferences(), 0, 35, isPinSet = true))
+            .containsExactly(SettingKey.PARENTAL_PIN, SettingKey.HIDE_LOCKED_CATEGORIES).inOrder()
+        assertThat(visibleSettings(parental, UserPreferences(hideLockedCategories = true), 0, 35, isPinSet = true))
+            .containsExactly(SettingKey.PARENTAL_PIN, SettingKey.HIDE_LOCKED_CATEGORIES, SettingKey.UNLOCK_LOCKED_CATEGORIES).inOrder()
+    }
+
+    @Test
     fun everyKeyIsReachable() {
         // Mit allen Voraussetzungen aktiv taucht jede Option in genau einem Bereich auf.
-        val prefs = UserPreferences(expertMode = true, player = PlayerSettings(subtitlesEnabled = true))
+        val prefs = UserPreferences(expertMode = true, hideLockedCategories = true, player = PlayerSettings(subtitlesEnabled = true))
         val keys = all(prefs, sdk = 35, sources = 2)
         assertThat(keys).containsExactlyElementsIn(SettingKey.entries)
     }

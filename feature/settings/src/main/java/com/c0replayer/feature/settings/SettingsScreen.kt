@@ -105,7 +105,7 @@ import com.journeyapps.barcodescanner.ScanOptions
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-private enum class DialogKind { PIN, OPEN_SUBTITLES, TRAKT, BACKUP_EXPORT_PASSWORD, BACKUP_IMPORT_PASSWORD }
+private enum class DialogKind { PIN, UNLOCK_CATEGORIES, OPEN_SUBTITLES, TRAKT, BACKUP_EXPORT_PASSWORD, BACKUP_IMPORT_PASSWORD }
 
 /** App-/Geräteangaben für den Diagnose-Bereich (in der Route ermittelt, im Test fest vorgegeben). */
 data class DiagnosticsInfo(
@@ -130,6 +130,8 @@ interface SettingsActions {
     fun openCategoryEditor() {}
     fun openDownloads() {}
     fun openPinDialog() {}
+    fun unlockCategories() {}
+    fun relockCategories() {}
     fun openOpenSubtitles() {}
     fun openTrakt() {}
     fun clearImageCache() {}
@@ -244,6 +246,8 @@ fun SettingsRoute(
             override fun openCategoryEditor() = onOpenCategoryEditor()
             override fun openDownloads() = onOpenDownloads()
             override fun openPinDialog() { dialog = DialogKind.PIN }
+            override fun unlockCategories() { dialog = DialogKind.UNLOCK_CATEGORIES }
+            override fun relockCategories() = viewModel.relockCategories()
             override fun openOpenSubtitles() { dialog = DialogKind.OPEN_SUBTITLES }
             override fun openTrakt() { dialog = DialogKind.TRAKT }
             override fun clearImageCache() = viewModel.clearImageCache()
@@ -358,6 +362,13 @@ fun SettingsRoute(
             isPinSet = state.isPinSet,
             onSave = { new, current -> viewModel.setPin(new, current); dialog = null },
             onClear = { current -> viewModel.clearPin(current); dialog = null },
+            onDismiss = { dialog = null },
+        )
+        DialogKind.UNLOCK_CATEGORIES -> ProfilePinDialog(
+            title = stringResource(R.string.settings_unlock_categories_title),
+            message = stringResource(R.string.settings_unlock_categories_message),
+            confirmLabel = stringResource(R.string.settings_unlock_categories_confirm),
+            onConfirm = { pin -> viewModel.unlockCategories(pin); dialog = null },
             onDismiss = { dialog = null },
         )
         DialogKind.OPEN_SUBTITLES -> CredentialsDialog(
@@ -588,7 +599,7 @@ private fun SettingsPage(
         DeviceDiagnosticsPage(diagnostics.appVersion, onBack = { showDiagnostics = false }, modifier = modifier)
         return
     }
-    val keys = visibleSettings(section, state.preferences, state.sources.size, sdkInt)
+    val keys = visibleSettings(section, state.preferences, state.sources.size, sdkInt, state.isPinSet)
     val groups = remember(keys) { settingGroups(keys) }
     LazyColumn(modifier, contentPadding = PaddingValues(top = C0reTheme.spacing.s, bottom = C0reTheme.spacing.xxl)) {
         if (showHeading) {
@@ -814,6 +825,17 @@ private fun SettingEntry(
             stringResource(if (state.isPinSet) R.string.settings_pin_active else R.string.settings_pin_summary),
             C0reIcons.Lock,
             actions::openPinDialog,
+        )
+        SettingKey.HIDE_LOCKED_CATEGORIES -> ToggleRow(
+            stringResource(R.string.settings_hide_locked_categories),
+            stringResource(R.string.settings_hide_locked_categories_summary),
+            prefs.hideLockedCategories,
+        ) { v -> actions.updatePreferences { it.copy(hideLockedCategories = v) } }
+        SettingKey.UNLOCK_LOCKED_CATEGORIES -> ClickRow(
+            stringResource(if (state.categoriesUnlocked) R.string.settings_relock_categories else R.string.settings_unlock_categories),
+            stringResource(R.string.settings_locked_hidden_hint),
+            C0reIcons.Lock,
+            if (state.categoriesUnlocked) actions::relockCategories else actions::unlockCategories,
         )
         SettingKey.OPENSUBTITLES -> ClickRow(
             stringResource(R.string.settings_opensubtitles),

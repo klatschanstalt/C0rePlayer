@@ -437,4 +437,12 @@
     <string name="settings_forced_subtitles">Forced subtitles only</string>
     <string name="settings_forced_subtitles_summary">Automatically show only forced subtitles (for example foreign-language passages). Other tracks stay selectable in the player.</string>
     <string name="settings_subtitle_position">Subtitle position (distance from bottom)</string>
+    <string name="settings_hide_locked_categories">Hide locked categories</string>
+    <string name="settings_hide_locked_categories_summary">Locked categories appear nowhere until you reveal them with your PIN</string>
+    <string name="settings_unlock_categories">Show locked categories (PIN)</string>
+    <string name="settings_relock_categories">Hide locked categories again</string>
+    <string name="settings_locked_hidden_hint">Locked categories are hidden until you reveal them with your PIN for this session.</string>
+    <string name="settings_unlock_categories_confirm">Unlock</string>
+    <string name="settings_unlock_categories_title">Enter PIN</string>
+    <string name="settings_unlock_categories_message">Locked categories will be shown for this session.</string>
 </resources>

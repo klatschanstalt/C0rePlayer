@@ -2,6 +2,7 @@ package com.c0replayer.feature.playerui.gesture
 
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.Profile
+import com.c0replayer.core.model.ProfileFilter
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -14,15 +15,15 @@ class KidsChannelGuardTest {
 
     @Test
     fun kidsProfileSkipsLockedCategories() {
-        assertThat(KidsChannelGuard.filter(listOf(a, b, c), setOf(20L), kids)).containsExactly(a, c).inOrder()
+        assertThat(KidsChannelGuard.filter(listOf(a, b, c), ProfileFilter.hiddenCategoryIds(setOf(20L), kids))).containsExactly(a, c).inOrder()
         assertThat(KidsChannelGuard.isBlocked(b, setOf(20L), kids)).isTrue()
         assertThat(KidsChannelGuard.isBlocked(c, setOf(20L), kids)).isFalse()
     }
 
     @Test
     fun otherProfilesAreUnaffected() {
-        assertThat(KidsChannelGuard.filter(listOf(a, b), setOf(20L), adult)).containsExactly(a, b).inOrder()
-        assertThat(KidsChannelGuard.filter(listOf(a, b), setOf(20L), null)).hasSize(2)
+        assertThat(KidsChannelGuard.filter(listOf(a, b), ProfileFilter.hiddenCategoryIds(setOf(20L), adult))).containsExactly(a, b).inOrder()
+        assertThat(KidsChannelGuard.filter(listOf(a, b), ProfileFilter.hiddenCategoryIds(setOf(20L), null))).hasSize(2)
         assertThat(KidsChannelGuard.isBlocked(b, setOf(20L), adult)).isFalse()
     }
 }

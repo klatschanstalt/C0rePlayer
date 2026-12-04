@@ -3,6 +3,7 @@ package com.c0replayer.feature.livetv
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0replayer.core.common.time.Clock
+import com.c0replayer.core.data.profile.HiddenCategories
 import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.data.profile.ProfileSwitchController
 import com.c0replayer.core.database.repository.LiveRepository
@@ -56,6 +57,7 @@ class LiveTvViewModel @Inject constructor(
     private val parentalSession: ParentalSession,
     private val clock: Clock,
     profileRepository: ProfileRepository,
+    hiddenCategories: HiddenCategories,
 ) : ViewModel() {
 
     /** Profilwechsel (Avatar in der Top-Bar). */
@@ -68,11 +70,12 @@ class LiveTvViewModel @Inject constructor(
     val pinRequest: StateFlow<PinRequest?> = _pinRequest.asStateFlow()
 
     private val profile = profileRepository.activeProfile
-    private val categories = combine(repository.categories(), profile) { cats, p -> ProfileFilter.visibleCategories(cats, p) }
+    private val hidden = hiddenCategories.ids
+    private val categories = combine(repository.categories(), profile, hidden) { cats, p, hiddenIds ->
+        ProfileFilter.visibleCategories(cats, p).filterNot { it.id in hiddenIds }
+    }
     private val locked = repository.lockedCategoryIds()
 
-    /** Kinderprofil: gesperrte Kategorien sind unsichtbar (auch bei entsperrtem PIN-Tresor). */
-    private val hidden = combine(locked, profile) { ids, p -> ProfileFilter.hiddenCategoryIds(ids, p) }
 
     /** Ohne Auswahl: Favoriten, falls vorhanden – sonst die erste nicht gesperrte Kategorie. */
     private val selection = combine(selected, categories, repository.favorites(), locked) { sel, cats, favorites, lockedIds ->
