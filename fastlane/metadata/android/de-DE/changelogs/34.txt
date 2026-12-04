@@ -1,0 +1,1 @@
+Neu: Backups sichern auch Kindersicherungs-PIN, OpenSubtitles-/Trakt-Zugang und Wiedergabefortschritt; Wiederherstellung verlangt bei gesetzter PIN deren Eingabe.

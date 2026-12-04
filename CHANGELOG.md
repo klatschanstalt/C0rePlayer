@@ -2,7 +2,7 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
-## Unveröffentlicht
+## 2.19.0 – 2026-12-05 · Vollständige Backups, Windows und Linux ohne Beta
 ### Neu
 - Backups (Android und Windows/Linux) sichern jetzt auch Kindersicherungs-PIN (nur als Hash), OpenSubtitles- und Trakt-Zugang sowie den Wiedergabefortschritt von Filmen, Episoden und Sendern. Nach dem Import wird der Fortschritt den neu geladenen Inhalten zugeordnet; ältere Backups bleiben lesbar und lassen vorhandene PIN und Zugänge unverändert. Catch-up-Fortschritt ist weiterhin nicht enthalten. Die Wiederherstellung verlangt bei gesetzter PIN deren Eingabe (Fehlversuchssperre gilt).
 
