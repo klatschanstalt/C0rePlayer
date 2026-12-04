@@ -7,6 +7,8 @@ Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatsc
 - Linux (Beta): Bei deutscher oder einer anderen Systemsprache mit Dezimalkomma startete kein Video („mpv_create failed“), danach schloss sich die App. libmpv bekommt jetzt das benötigte Zahlenformat.
 - Windows und Linux: Ein Fehler beim Start des Players wird angezeigt und beendet die App nicht mehr (auch in Multi-View und Miniplayer).
 - Desktop: Im TV-Guide bleiben Sendungstitel am sichtbaren Rand stehen; Sender ohne Logo zeigen keinen leeren Kasten mehr.
+- Desktop: Die Steuerleiste im Player blendet sich nach 5 Sekunden ohne Maus- oder Tastatureingabe aus (vorher blieb sie dauerhaft sichtbar), der Mauszeiger ebenso; jede echte Bewegung oder Taste zeigt sie wieder.
+- Desktop: Harmlose Meldungen beim Durchprobieren der Hardware-Decoder (z. B. „Cannot load libcuda.so.1“) erscheinen nicht mehr als Fehler.
 ### Intern
 - Linux-Tests in Debian, Ubuntu und Arch sowie der End-to-End-Test laufen mit deutscher Systemsprache.
 

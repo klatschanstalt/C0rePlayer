@@ -44,4 +44,12 @@ class FormatTest {
         kotlin.test.assertFalse(com.c0replayer.desktop.mpv.LibMpv.isSupported(v(1, 108)))
         kotlin.test.assertFalse(com.c0replayer.desktop.mpv.LibMpv.isSupported(v(3, 0)))
     }
+
+    @Test
+    fun hardwareDecoderProbesAreNotShownAsErrors() {
+        kotlin.test.assertFalse(com.c0replayer.desktop.mpv.MpvPlayer.isUserFacing("ffmpeg", "Cannot load libcuda.so.1"))
+        kotlin.test.assertFalse(com.c0replayer.desktop.mpv.MpvPlayer.isUserFacing("vd", "Failed to open hardware decoder"))
+        kotlin.test.assertTrue(com.c0replayer.desktop.mpv.MpvPlayer.isUserFacing("stream", "Failed to open http://example.invalid/live.ts."))
+        kotlin.test.assertTrue(com.c0replayer.desktop.mpv.MpvPlayer.isUserFacing("cplayer", "Failed to recognize file format."))
+    }
 }
