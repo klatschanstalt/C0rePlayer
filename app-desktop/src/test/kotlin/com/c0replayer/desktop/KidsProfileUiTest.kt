@@ -65,7 +65,7 @@ class KidsProfileUiTest {
     @Test
     fun lockedChannelNeverVisibleInKidsProfile() = runComposeUiTest {
         mainClock.autoAdvance = false
-        setContent { MaterialTheme(colorScheme = C0reColors) { LiveScreen(graph, Texts(de = true), onPlay = {}) } }
+        setContent { com.c0replayer.core.designsystem.theme.C0reTheme(themeMode = com.c0replayer.core.designsystem.theme.C0reThemeMode.DARK) { LiveScreen(graph, Texts(de = true), onPlay = {}) } }
         // Erste Frames: noch bevor die Profil-/Sperrdaten geladen sind, darf nichts Gesperrtes erscheinen.
         repeat(5) {
             mainClock.advanceTimeByFrame()

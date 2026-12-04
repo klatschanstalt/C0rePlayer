@@ -17,12 +17,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.draw.clip
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassListDivider
+import com.c0replayer.core.designsystem.component.GlassTextField
+import com.c0replayer.core.designsystem.component.LiveBadge
+import com.c0replayer.core.designsystem.component.ProgressStrip
+import com.c0replayer.core.designsystem.glass.GlassCard
+import com.c0replayer.core.designsystem.icons.C0reIcons
+import com.c0replayer.core.designsystem.theme.C0reTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -96,30 +102,35 @@ fun LiveScreen(graph: AppGraph, texts: Texts, onPlay: (Channel) -> Unit, onMulti
         value = if (ids.isEmpty()) emptyMap() else runCatching { graph.live.nowPlaying(ids, now) }.getOrDefault(emptyMap())
     }
 
-    Row(Modifier.fillMaxSize()) {
+    Row(
+        Modifier.fillMaxSize().padding(C0reTheme.spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m),
+    ) {
         // Kategorien
-        LazyColumn(Modifier.width(240.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer)) {
-            item { CategoryRow(texts.allChannels, selectedCategory == ALL) { selectedCategory = ALL } }
-            item { CategoryRow("★ ${texts.favorites}", selectedCategory == FAVORITES) { selectedCategory = FAVORITES } }
-            item { HorizontalDivider(Modifier.padding(vertical = 4.dp)) }
-            items(categories, key = { it.id }) { category ->
-                CategoryRow(category.displayName, selectedCategory == category.id) { selectedCategory = category.id }
+        GlassCard(Modifier.width(240.dp).fillMaxHeight(), contentPadding = PaddingValues(C0reTheme.spacing.s)) {
+            LazyColumn(Modifier.fillMaxSize()) {
+                item { CategoryRow(texts.allChannels, selectedCategory == ALL) { selectedCategory = ALL } }
+                item { CategoryRow("★ ${texts.favorites}", selectedCategory == FAVORITES) { selectedCategory = FAVORITES } }
+                item { GlassListDivider(Modifier.padding(vertical = C0reTheme.spacing.xs)) }
+                items(categories, key = { it.id }) { category ->
+                    CategoryRow(category.displayName, selectedCategory == category.id) { selectedCategory = category.id }
+                }
             }
         }
         // Sender
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            OutlinedTextField(
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
+            GlassTextField(
                 value = filter,
                 onValueChange = { filter = it },
-                placeholder = { Text(texts.filter) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                placeholder = texts.filter,
+                leadingIcon = C0reIcons.Search,
+                modifier = Modifier.fillMaxWidth(),
             )
             if (channels.isEmpty()) {
                 EmptyHint(if (allChannels.isEmpty() && selectedCategory == ALL) texts.emptyNoSources else texts.emptyCategory)
             } else {
                 val listState = rememberLazyListState()
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.xs)) {
                     items(channels, key = { it.id }) { channel ->
                         val program = channel.epgChannelId?.let { nowPlaying[it] }
                         ChannelRow(
@@ -142,7 +153,7 @@ fun LiveScreen(graph: AppGraph, texts: Texts, onPlay: (Channel) -> Unit, onMulti
         }
         // Details
         val current = selected
-        Box(Modifier.width(360.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer)) {
+        GlassCard(Modifier.width(360.dp).fillMaxHeight(), contentPadding = PaddingValues(0.dp)) {
             if (current != null) {
                 ChannelDetail(
                     channel = allChannels.firstOrNull { it.id == current.id } ?: current,
@@ -159,12 +170,15 @@ fun LiveScreen(graph: AppGraph, texts: Texts, onPlay: (Channel) -> Unit, onMulti
 
 @Composable
 private fun CategoryRow(title: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = MaterialTheme.shapes.medium
     Text(
         title,
         modifier = Modifier.fillMaxWidth()
-            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .clip(shape)
+            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = C0reTheme.spacing.m, vertical = C0reTheme.spacing.s + C0reTheme.spacing.xs),
+        style = MaterialTheme.typography.bodyMedium,
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -182,10 +196,11 @@ private fun ChannelRow(
 ) {
     Row(
         modifier.fillMaxWidth()
-            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(horizontal = C0reTheme.spacing.m, vertical = C0reTheme.spacing.s),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m),
     ) {
         Text(channel.number?.toString() ?: "", modifier = Modifier.width(40.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         RemoteImage(
@@ -208,9 +223,9 @@ private fun ChannelRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 val span = (program.endMs - program.startMs).coerceAtLeast(1)
-                LinearProgressIndicator(
-                    progress = { ((now - program.startMs).toFloat() / span).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(3.dp),
+                ProgressStrip(
+                    progress = ((now - program.startMs).toFloat() / span).coerceIn(0f, 1f),
+                    modifier = Modifier.padding(top = C0reTheme.spacing.xs),
                 )
             }
         }
@@ -232,30 +247,35 @@ private fun ChannelDetail(
     }.collectAsState(emptyList())
     val relevant = upcoming.filter { it.endMs > now }
 
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().padding(C0reTheme.spacing.l), verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m)) {
         if (!channel.logoUrl.isNullOrBlank()) {
             RemoteImage(channel.logoUrl, graph.contentResolver, Modifier.fillMaxWidth().height(120.dp), ContentScale.Fit)
         }
         Text(channel.name, style = MaterialTheme.typography.titleLarge)
         channel.groupTitle?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onPlay) { Text("▶ ${texts.play}") }
-            OutlinedButton(onClick = onToggleFavorite) { Text(if (channel.isFavorite) texts.removeFavorite else texts.addFavorite) }
+            GlassButton(onClick = onPlay, leadingIcon = C0reIcons.Play) { Text(texts.play) }
+            GlassButton(onClick = onToggleFavorite, style = GlassButtonStyle.Secondary) {
+                Text(if (channel.isFavorite) texts.removeFavorite else texts.addFavorite)
+            }
         }
-        OutlinedButton(onClick = onMultiView) { Text("▦ ${texts.multiView}") }
-        HorizontalDivider()
+        GlassButton(onClick = onMultiView, style = GlassButtonStyle.Secondary) { Text("▦ ${texts.multiView}") }
+        GlassListDivider(Modifier.padding(horizontal = 0.dp))
         if (relevant.isEmpty()) {
             Text(texts.noEpg, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m)) {
                 items(relevant, key = { it.id }) { program ->
                     val live = program.startMs <= now
                     Column {
-                        Text(
-                            (if (live) "${texts.nowPlaying} · " else "") + "${clockTime(program.startMs)}–${clockTime(program.endMs)}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (live) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
+                            if (live) LiveBadge(text = texts.nowPlaying, pulsing = false)
+                            Text(
+                                "${clockTime(program.startMs)}–${clockTime(program.endMs)}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (live) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Text(program.title, fontWeight = if (live) FontWeight.SemiBold else FontWeight.Normal)
                         if (live) {
                             program.description?.let {

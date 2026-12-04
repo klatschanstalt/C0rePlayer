@@ -106,6 +106,10 @@ class MpvPlayer(
                 option("hwdec", "auto-safe")
             }
         }
+        // Nutzer-Einstellungen (Sprachen, Untertitelstil, Decoder, Puffer) überschreiben die Standardwerte.
+        MpvUserDefaults.options.forEach { (name, value) ->
+            option(name, if (name == "hwdec") hwdecFor(mode, value) else value)
+        }
         check(lib.mpv_initialize(handle) >= 0) { "mpv_initialize failed" }
         lib.mpv_request_log_messages(handle, System.getProperty("c0re.mpvLog", "error"))
         softwareRenderer = if (mode == RenderMode.Software) SoftwareRenderer(lib, handle) else null

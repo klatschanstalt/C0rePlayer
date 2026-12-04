@@ -9,16 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,7 +20,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.c0replayer.core.common.AppResult
 import com.c0replayer.core.data.sync.SourceSessions
@@ -43,6 +34,19 @@ import com.c0replayer.desktop.app.DesktopSync
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.LinearProgressIndicator
+import com.c0replayer.core.designsystem.component.EmptyState
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassChip
+import com.c0replayer.core.designsystem.component.GlassDialog
+import com.c0replayer.core.designsystem.component.GlassTextField
+import com.c0replayer.core.designsystem.glass.GlassCard
+import com.c0replayer.core.designsystem.icons.C0reIcons
+import com.c0replayer.core.designsystem.theme.C0reTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -73,27 +77,29 @@ fun SourcesScreen(graph: AppGraph, sync: DesktopSync, texts: Texts, dataStrings:
     var deleting by remember { mutableStateOf<SourceConfig?>(null) }
     val scope = rememberCoroutineScope()
 
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().padding(C0reTheme.spacing.xl), verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(texts.navSources, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            Button(onClick = { editing = SourceDraft() }) { Text("+ ${texts.addSource}") }
+            Text(texts.navSources, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+            GlassButton(onClick = { editing = SourceDraft() }, leadingIcon = C0reIcons.Add) { Text(texts.addSource) }
         }
         SyncStatusBanner(status, sources, texts, dataStrings)
-        if (sources.isEmpty()) EmptyHint(texts.emptyNoSources)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (sources.isEmpty()) {
+            EmptyState(title = texts.emptyNoSources, message = "", icon = C0reIcons.Add, modifier = Modifier.fillMaxWidth())
+        }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
             items(sources, key = { it.id }) { source ->
-                Card(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GlassCard(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(C0reTheme.spacing.l)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
                         Column(Modifier.weight(1f)) {
-                            Text(source.name, style = MaterialTheme.typography.titleMedium)
+                            Text(source.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                             Text(
                                 "${source.type.label()}  ·  " + (source.lastSyncedAt?.let { "${texts.lastSynced} ${dateTime(it)}" } ?: texts.neverSynced),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        OutlinedButton(onClick = { sync.syncNow(source.id) }, enabled = status !is SyncStatus.Running) { Text(texts.syncNow) }
-                        OutlinedButton(onClick = {
+                        GlassButton(onClick = { sync.syncNow(source.id) }, enabled = status !is SyncStatus.Running, style = GlassButtonStyle.Secondary, leadingIcon = C0reIcons.Refresh) { Text(texts.syncNow) }
+                        GlassButton(style = GlassButtonStyle.Secondary, leadingIcon = C0reIcons.Edit, onClick = {
                             scope.launch {
                                 val full = graph.sourceSecrets.full(source)
                                 editing = SourceDraft(
@@ -103,7 +109,7 @@ fun SourcesScreen(graph: AppGraph, sync: DesktopSync, texts: Texts, dataStrings:
                                 )
                             }
                         }) { Text(texts.editSource) }
-                        TextButton(onClick = { deleting = source }) { Text(texts.delete, color = MaterialTheme.colorScheme.error) }
+                        GlassButton(onClick = { deleting = source }, style = GlassButtonStyle.Ghost, leadingIcon = C0reIcons.Delete) { Text(texts.delete) }
                     }
                 }
             }
@@ -126,21 +132,21 @@ fun SourcesScreen(graph: AppGraph, sync: DesktopSync, texts: Texts, dataStrings:
         )
     }
     deleting?.let { source ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(source.name) },
-            text = { Text(texts.deleteConfirm) },
-            confirmButton = {
-                TextButton(onClick = {
+        GlassDialog(
+            onDismiss = { deleting = null },
+            title = source.name,
+            text = texts.deleteConfirm,
+            confirm = {
+                GlassButton(onClick = {
                     deleting = null
                     scope.launch {
                         graph.sources.delete(source.id)
                         withContext(Dispatchers.IO) { graph.database.epgDao().deleteStale(source.id, syncToken = Long.MIN_VALUE) }
                         graph.secureStorage.setCredentials(source.id, null)
                     }
-                }) { Text(texts.delete, color = MaterialTheme.colorScheme.error) }
+                }) { Text(texts.delete) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(texts.cancel) } },
+            dismiss = { GlassButton(onClick = { deleting = null }, style = GlassButtonStyle.Ghost) { Text(texts.cancel) } },
         )
     }
 }
@@ -189,28 +195,35 @@ private fun SourceDialog(
     var testing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial.id == 0L) texts.addSource else texts.editSource) },
-        text = {
-            Column(Modifier.width(560.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    GlassDialog(
+        onDismiss = onDismiss,
+        title = if (initial.id == 0L) texts.addSource else texts.editSource,
+        confirm = { GlassButton(onClick = { onSave(draft) }, enabled = draft.isValid) { Text(texts.save) } },
+        dismiss = { GlassButton(onClick = onDismiss, style = GlassButtonStyle.Ghost) { Text(texts.cancel) } },
+        modifier = Modifier.width(560.dp),
+    ) {
+        run {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m)) {
                 if (initial.id == 0L) {
-                    Text(texts.sourceType, style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(texts.sourceType, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s),
+                    ) {
                         SourceType.entries.forEach { type ->
-                            FilterChip(selected = draft.type == type, onClick = { draft = draft.copy(type = type) }, label = { Text(type.label()) })
+                            GlassChip(selected = draft.type == type, onClick = { draft = draft.copy(type = type) }, label = type.label())
                         }
                     }
                 }
                 Field(texts.sourceName, draft.name) { draft = draft.copy(name = it) }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
                     Field(
                         if (draft.type == SourceType.M3U) texts.sourceUrl else texts.sourceUrlServer,
                         draft.url,
                         Modifier.weight(1f),
                     ) { draft = draft.copy(url = it) }
                     if (draft.type == SourceType.M3U) {
-                        OutlinedButton(onClick = { chooseFile()?.let { draft = draft.copy(url = it.toURI().toString(), name = draft.name.ifBlank { it.nameWithoutExtension }) } }) {
+                        GlassButton(style = GlassButtonStyle.Secondary, onClick = { chooseFile()?.let { draft = draft.copy(url = it.toURI().toString(), name = draft.name.ifBlank { it.nameWithoutExtension }) } }) {
                             Text(texts.chooseFile)
                         }
                     }
@@ -228,8 +241,9 @@ private fun SourceDialog(
                     Field(texts.epgUrl, draft.epgUrl) { draft = draft.copy(epgUrl = it) }
                     Field(texts.userAgent, draft.userAgent) { draft = draft.copy(userAgent = it) }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m)) {
+                    GlassButton(
+                        style = GlassButtonStyle.Secondary,
                         enabled = !testing && draft.url.isNotBlank(),
                         onClick = {
                             testing = true
@@ -248,13 +262,11 @@ private fun SourceDialog(
                         },
                     ) { Text(texts.testConnection) }
                     if (testing) LinearProgressIndicator(Modifier.width(120.dp))
-                    testResult?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    testResult?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
-        },
-        confirmButton = { Button(onClick = { onSave(draft) }, enabled = draft.isValid) { Text(texts.save) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(texts.cancel) } },
-    )
+        }
+    }
 }
 
 @Composable
@@ -266,13 +278,12 @@ private fun Field(
     supporting: String? = null,
     onChange: (String) -> Unit,
 ) {
-    OutlinedTextField(
+    GlassTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(label) },
-        singleLine = true,
-        visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-        supportingText = supporting?.let { { Text(it) } },
+        label = label,
+        supportingText = supporting,
+        secure = secret,
         modifier = modifier,
     )
 }
@@ -283,8 +294,12 @@ private fun SyncStatusBanner(status: SyncStatus, sources: List<SourceConfig>, te
     when (status) {
         SyncStatus.Idle -> Unit
         is SyncStatus.Running -> Column {
-            Text(texts.syncRunning(status.sourceName, status.phase.label(texts)) + if (status.processed > 0) " (${status.processed})" else "")
-            LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
+            Text(
+                texts.syncRunning(status.sourceName, status.phase.label(texts)) + if (status.processed > 0) " (${status.processed})" else "",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = C0reTheme.spacing.xs))
         }
         is SyncStatus.Finished -> Text(
             "${name(status.sourceId)}: " + texts.syncDone(status.report.channels, status.report.movies, status.report.series, status.report.programs),

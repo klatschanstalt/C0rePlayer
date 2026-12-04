@@ -2,21 +2,19 @@ package com.c0replayer.desktop.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassToggleRow
 import com.c0replayer.desktop.app.DesktopUpdater
 import com.c0replayer.desktop.app.PackageKind
 import com.c0replayer.desktop.app.UpdateState
@@ -27,13 +25,9 @@ fun UpdateSection(updater: DesktopUpdater, texts: Texts) {
     val state by updater.state.collectAsState()
     val auto by updater.autoCheck.collectAsState()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(texts.updTitle, style = MaterialTheme.typography.titleMedium)
         Text("${texts.updCurrent}: ${updater.currentVersion}")
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Switch(checked = auto, onCheckedChange = { updater.setAutoCheck(it) })
-            Text(texts.updAuto)
-        }
-        OutlinedButton(onClick = { updater.check() }, enabled = state !is UpdateState.Checking) {
+        GlassToggleRow(label = texts.updAuto, checked = auto, onCheckedChange = { updater.setAutoCheck(it) })
+        GlassButton(onClick = { updater.check() }, style = GlassButtonStyle.Secondary, enabled = state !is UpdateState.Checking) {
             Text(texts.updCheck)
         }
         when (val s = state) {
@@ -48,7 +42,7 @@ fun UpdateSection(updater: DesktopUpdater, texts: Texts) {
                         style = MaterialTheme.typography.bodySmall)
                 }
                 val direct = updater.packageKind.assetName != null
-                Button(onClick = { updater.downloadAndInstall() }) {
+                GlassButton(onClick = { updater.downloadAndInstall() }) {
                     Text(if (direct) texts.updInstall else texts.updOpenPage)
                 }
             }
@@ -59,7 +53,7 @@ fun UpdateSection(updater: DesktopUpdater, texts: Texts) {
             is UpdateState.ReadyToInstall, UpdateState.Installing -> Text(texts.updInstalling)
             UpdateState.Installed -> {
                 Text(texts.updInstalled)
-                Button(onClick = { updater.restart() }) { Text(texts.updRestart) }
+                GlassButton(onClick = { updater.restart() }) { Text(texts.updRestart) }
             }
             is UpdateState.ManualCommand -> {
                 Text(texts.updManual)

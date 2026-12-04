@@ -52,7 +52,7 @@ class GlassNavItem(
 
 private val NavBarItemHeight = 56.dp
 private val NavRailItemHeight = 64.dp
-private val NavRailWidth = 80.dp
+private val NavRailWidth = 104.dp
 
 /**
  * Schwebende Glas-Pille am unteren Rand (Edge-to-Edge, [navigationBarsPadding]) mit federndem Glas-Indikator.

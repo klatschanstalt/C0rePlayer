@@ -27,10 +27,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,6 +53,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassChip
+import com.c0replayer.core.designsystem.icons.C0reIcons
+import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.EpgProgram
@@ -133,22 +135,23 @@ fun EpgGridScreen(graph: AppGraph, texts: Texts, onPlay: (Channel) -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(12.dp)) {
+    Column(Modifier.fillMaxSize().padding(C0reTheme.spacing.m)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
                 item {
-                    FilterChip(selectedCategory == ALL, { selectedCategory = ALL }, label = { Text(texts.allChannels) })
+                    GlassChip(selectedCategory == ALL, { selectedCategory = ALL }, texts.allChannels)
                 }
                 item {
-                    FilterChip(selectedCategory == FAVORITES, { selectedCategory = FAVORITES }, label = { Text(texts.favorites) })
+                    GlassChip(selectedCategory == FAVORITES, { selectedCategory = FAVORITES }, texts.favorites)
                 }
                 items(categories, key = { it.id }) { c ->
-                    FilterChip(selectedCategory == c.id, { selectedCategory = c.id }, label = { Text(c.displayName, maxLines = 1) })
+                    GlassChip(selectedCategory == c.id, { selectedCategory = c.id }, c.displayName)
                 }
             }
-            OutlinedButton(
+            GlassButton(
                 onClick = { scope.launch { hState.animateScrollTo(nowScrollPx()) } },
-                modifier = Modifier.padding(start = 8.dp),
+                modifier = Modifier.padding(start = C0reTheme.spacing.s),
+                style = GlassButtonStyle.Secondary,
             ) { Text(texts.epgNow) }
         }
 
@@ -233,7 +236,7 @@ fun EpgGridScreen(graph: AppGraph, texts: Texts, onPlay: (Channel) -> Unit) {
             },
             confirmButton = {
                 if (airing) {
-                    Button(onClick = { detail = null; onPlay(channel) }) { Text(texts.epgPlay) }
+                    GlassButton(onClick = { detail = null; onPlay(channel) }, leadingIcon = C0reIcons.Play) { Text(texts.epgPlay) }
                 } else {
                     TextButton(onClick = { detail = null }) { Text(texts.epgClose) }
                 }
@@ -249,7 +252,7 @@ private fun nowOffset(nowMs: Long, windowStart: Long) = msToDp((nowMs - windowSt
 private fun NowLine(nowMs: Long, windowStart: Long, height: androidx.compose.ui.unit.Dp) {
     Box(
         Modifier.offset(x = nowOffset(nowMs, windowStart)).width(2.dp).height(height)
-            .background(MaterialTheme.colorScheme.error),
+            .background(MaterialTheme.colorScheme.primary),
     )
 }
 
@@ -257,7 +260,7 @@ private fun NowLine(nowMs: Long, windowStart: Long, height: androidx.compose.ui.
 private fun ChannelCell(graph: AppGraph, channel: Channel, onClick: () -> Unit) {
     Row(
         Modifier.width(CHANNEL_WIDTH).height(ROW_HEIGHT).padding(end = 4.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.medium)
             .clickable(onClick = onClick).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -283,8 +286,8 @@ private fun ProgramBlock(p: EpgProgram, nowMs: Long, windowStart: Long, windowEn
     val end = p.endMs.coerceAtMost(windowEnd)
     if (end <= start) return
     val airing = p.isAiringAt(nowMs)
-    val bg = if (airing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
-    val fg = if (airing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    val bg = if (airing) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f) else MaterialTheme.colorScheme.surfaceContainerLow
+    val fg = if (airing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     val density = LocalDensity.current
     val leftPx = with(density) { msToDp(start - windowStart).roundToPx() }
     val widthDp = (msToDp(end - start) - 2.dp).coerceAtLeast(2.dp)
@@ -293,7 +296,7 @@ private fun ProgramBlock(p: EpgProgram, nowMs: Long, windowStart: Long, windowEn
     Box(
         Modifier.offset(x = msToDp(start - windowStart)).width(widthDp)
             .height(ROW_HEIGHT - 2.dp)
-            .clip(MaterialTheme.shapes.small)
+            .clip(MaterialTheme.shapes.medium)
             .background(bg)
             .clickable(onClick = onClick),
     ) {

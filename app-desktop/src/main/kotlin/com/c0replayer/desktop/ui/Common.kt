@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.c0replayer.core.designsystem.component.EmptyState
 import com.c0replayer.core.model.ContentResolver
 
 /** Markenfarben von „C0re Liquid Glass“ (Blau/Schwarz/Weiß/Grau). */
@@ -76,8 +77,8 @@ fun RemoteImage(
 
 @Composable
 fun EmptyHint(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        EmptyState(title = text, message = "")
     }
 }
 

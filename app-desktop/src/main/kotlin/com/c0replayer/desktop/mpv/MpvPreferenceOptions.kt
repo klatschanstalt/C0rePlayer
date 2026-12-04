@@ -1,0 +1,56 @@
+package com.c0replayer.desktop.mpv
+
+import com.c0replayer.core.model.DecoderMode
+import com.c0replayer.core.model.PlayerSettings
+import java.util.Locale
+
+/**
+ * Bruecke von den gemeinsamen Player-Einstellungen zu mpv-Optionen (Name -> Wert, als `mpv_set_option_string`).
+ * Aufruf: nach `mpv_create` und vor `mpv_initialize` (hwdec, Cache) bzw. jederzeit per `mpv_set_property_string`
+ * (Sprachen, Untertitelstil, sid). Nicht gesetzte Sprachen werden weggelassen (mpv-Standard bleibt).
+ */
+fun PlayerSettings.toMpvOptions(): Map<String, String> = buildMap {
+    preferredAudioLanguage?.takeIf { it.isNotBlank() }?.let { put("alang", it.trim()) }
+    preferredSubtitleLanguage?.takeIf { it.isNotBlank() }?.let { put("slang", it.trim()) }
+    put("sid", if (subtitlesEnabled) "auto" else "no")
+    put("sub-scale", String.format(Locale.ROOT, "%.2f", subtitleStyle.textSizeScale.coerceIn(0.3f, 3f)))
+    put("sub-back-color", mpvColor(subtitleStyle.backgroundColor))
+    put("sub-border-size", if (subtitleStyle.edgeOutline) "3" else "0")
+    put(
+        "hwdec",
+        when (decoderMode) {
+            DecoderMode.HARDWARE_PREFERRED -> "auto-safe"
+            DecoderMode.HARDWARE_ONLY -> "auto"
+            DecoderMode.SOFTWARE_PREFERRED -> "no"
+        },
+    )
+    put("cache", "yes")
+    put("cache-secs", (maxBufferMs / 1000).coerceAtLeast(1).toString())
+    put("demuxer-readahead-secs", (minBufferMs / 1000).coerceAtLeast(1).toString())
+    put("demuxer-max-bytes", "${DEMUXER_MAX_MIB}MiB")
+}
+
+/** 0xAARRGGBB -> mpv-Farbe `#AARRGGBB`. */
+internal fun mpvColor(argb: Long): String = String.format(Locale.ROOT, "#%08X", argb and 0xFFFFFFFFL)
+
+private const val DEMUXER_MAX_MIB = 150
+
+/**
+ * Prozessweit gültige Nutzer-Einstellungen für neue Player (Hauptplayer, Miniplayer, Multi-View).
+ * Die App aktualisiert sie aus den gespeicherten Einstellungen; Tests/Selbsttest nutzen die leeren Standardwerte.
+ */
+object MpvUserDefaults {
+    @Volatile var options: Map<String, String> = emptyMap()
+    @Volatile var seekSeconds: Int = 10
+
+    fun update(settings: PlayerSettings) {
+        options = settings.toMpvOptions()
+        seekSeconds = (settings.seekIncrementMs / 1000).coerceIn(1, 600)
+    }
+}
+
+/** Im Software-Modus müssen Hardware-Decoder ihre Bilder in den Hauptspeicher kopieren (-copy-Varianten). */
+internal fun hwdecFor(mode: RenderMode, value: String): String =
+    if (mode == RenderMode.Software && value != "no" && !value.endsWith("-copy") && !value.contains("-copy-")) {
+        if (value.endsWith("-safe")) value.removeSuffix("-safe") + "-copy-safe" else "$value-copy"
+    } else value

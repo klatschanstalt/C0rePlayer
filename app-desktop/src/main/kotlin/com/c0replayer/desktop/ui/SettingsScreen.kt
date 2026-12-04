@@ -1,61 +1,152 @@
 package com.c0replayer.desktop.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import java.io.File
+import com.c0replayer.core.datastore.UserPreferences
+import com.c0replayer.core.designsystem.component.GlassSection
+import com.c0replayer.core.designsystem.component.GlassNavRow
+import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.desktop.app.AppGraph
+import com.c0replayer.desktop.app.DesktopUpdater
 import com.c0replayer.desktop.mpv.RenderMode
-import com.c0replayer.desktop.ui.settings.BackupSection
+import com.c0replayer.desktop.ui.settings.AboutPage
+import com.c0replayer.desktop.ui.settings.AdvancedPage
+import com.c0replayer.desktop.ui.settings.AppearancePage
+import com.c0replayer.desktop.ui.settings.EpgSyncPage
 import com.c0replayer.desktop.ui.settings.ParentalSection
+import com.c0replayer.desktop.ui.settings.PlaybackPage
 import com.c0replayer.desktop.ui.settings.ProfilesSection
-import java.awt.Desktop
-import java.net.URI
+import com.c0replayer.desktop.ui.settings.ServicesPage
+import com.c0replayer.desktop.ui.settings.SectionIcons
+import com.c0replayer.desktop.ui.settings.SettingsCard
+import com.c0replayer.desktop.ui.settings.SettingsEnv
+import com.c0replayer.desktop.ui.settings.SettingsSection
+import com.c0replayer.desktop.ui.settings.StoragePage
+import com.c0replayer.desktop.ui.settings.SubtitlesPage
+import java.io.File
 
 const val PRIVACY_URL = "https://c0re.pw/privacy/"
 
+private class OverviewGroup(val title: Texts.() -> String?, val sections: List<SettingsSection>)
+
+// Gliederung wie Android (SettingsOverview). Der Bereich "Quellen" hat auf dem Desktop einen eigenen Menuepunkt;
+// "Updates" ist neu und kommt vor "Diagnose & Ueber".
+private val OVERVIEW_GROUPS = listOf(
+    OverviewGroup({ null }, listOf(SettingsSection.EPG_SYNC)),
+    OverviewGroup({ stGroupGeneral }, listOf(SettingsSection.APPEARANCE, SettingsSection.PLAYBACK, SettingsSection.SUBTITLES, SettingsSection.ADVANCED)),
+    OverviewGroup({ stGroupProfiles }, listOf(SettingsSection.PARENTAL, SettingsSection.PROFILES)),
+    OverviewGroup({ stGroupIntegrations }, listOf(SettingsSection.SERVICES)),
+    OverviewGroup({ stGroupStorage }, listOf(SettingsSection.STORAGE)),
+    OverviewGroup({ stGroupInfo }, listOf(SettingsSection.UPDATES, SettingsSection.ABOUT)),
+)
+
+private fun Texts.title(section: SettingsSection): String = when (section) {
+    SettingsSection.EPG_SYNC -> stSectionEpgSync
+    SettingsSection.APPEARANCE -> stSectionAppearance
+    SettingsSection.PLAYBACK -> stSectionPlayback
+    SettingsSection.SUBTITLES -> stSectionSubtitles
+    SettingsSection.ADVANCED -> stSectionAdvanced
+    SettingsSection.PARENTAL -> stSectionParental
+    SettingsSection.PROFILES -> stSectionProfiles
+    SettingsSection.SERVICES -> stSectionServices
+    SettingsSection.STORAGE -> stSectionStorage
+    SettingsSection.UPDATES -> updTitle
+    SettingsSection.ABOUT -> stSectionAbout
+}
+
 @Composable
-fun SettingsScreen(graph: AppGraph, texts: Texts, dataDir: File, renderMode: RenderMode, onRenderMode: (RenderMode) -> Unit, version: String) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).widthIn(max = 760.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(texts.navSettings, style = MaterialTheme.typography.headlineSmall)
-        Text(texts.renderMode, style = MaterialTheme.typography.titleMedium)
-        listOf(RenderMode.Native to texts.renderNative, RenderMode.Software to texts.renderSoftware).forEach { (mode, label) ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(selected = renderMode == mode, onClick = { onRenderMode(mode) })
-                Text(label)
+fun SettingsScreen(
+    graph: AppGraph,
+    texts: Texts,
+    dataDir: File,
+    renderMode: RenderMode,
+    onRenderMode: (RenderMode) -> Unit,
+    version: String,
+    updater: DesktopUpdater,
+) {
+    val prefs by graph.preferences.preferences.collectAsState(initial = UserPreferences())
+    val scope = rememberCoroutineScope()
+    var section by remember { mutableStateOf(SettingsSection.EPG_SYNC) }
+    var message by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(section) { message = null }
+    val env = SettingsEnv(graph, texts, prefs, scope) { message = it }
+
+    Row(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.width(320.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(texts.navSettings, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(horizontal = 8.dp))
+            OVERVIEW_GROUPS.forEach { group ->
+                GlassSection(title = group.title(texts)) {
+                    group.sections.forEach { s ->
+                        GlassNavRow(
+                            label = texts.title(s),
+                            modifier = if (s == section) {
+                                Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_ROW_ALPHA))
+                            } else {
+                                Modifier
+                            },
+                            onClick = { section = s },
+                            icon = SectionIcons[s],
+                        )
+                    }
+                }
+            }
+            Text(
+                "C0rePlayer $version",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+        }
+        Column(
+            Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m),
+        ) {
+            Text(texts.title(section), style = MaterialTheme.typography.headlineSmall)
+            message?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium) }
+            Column(Modifier.fillMaxWidth().widthIn720(), verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m)) {
+                when (section) {
+                    SettingsSection.EPG_SYNC -> EpgSyncPage(env)
+                    SettingsSection.APPEARANCE -> AppearancePage(env)
+                    SettingsSection.PLAYBACK -> PlaybackPage(env, renderMode, onRenderMode)
+                    SettingsSection.SUBTITLES -> SubtitlesPage(env)
+                    SettingsSection.ADVANCED -> AdvancedPage(env)
+                    SettingsSection.PARENTAL -> SettingsCard { ParentalSection(graph, texts) }
+                    SettingsSection.PROFILES -> SettingsCard { ProfilesSection(graph, texts) }
+                    SettingsSection.SERVICES -> ServicesPage(env)
+                    SettingsSection.STORAGE -> StoragePage(env, dataDir)
+                    SettingsSection.UPDATES -> SettingsCard { UpdateSection(updater, texts) }
+                    SettingsSection.ABOUT -> AboutPage(env, dataDir, version)
+                }
             }
         }
-        Text(texts.renderHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        HorizontalDivider()
-        ProfilesSection(graph, texts)
-        HorizontalDivider()
-        ParentalSection(graph, texts)
-        HorizontalDivider()
-        BackupSection(graph, texts)
-        HorizontalDivider()
-        Text(texts.dataFolder, style = MaterialTheme.typography.titleMedium)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(dataDir.absolutePath, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f, fill = false))
-            TextButton(onClick = { runCatching { Desktop.getDesktop().open(dataDir) } }) { Text("↗") }
-        }
-        HorizontalDivider()
-        Text(texts.about, style = MaterialTheme.typography.titleMedium)
-        Text("C0rePlayer $version")
-        Text(texts.aboutText, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick = { runCatching { Desktop.getDesktop().browse(URI(PRIVACY_URL)) } }) { Text("${texts.privacy} ↗") }
     }
 }
+
+private fun Modifier.widthIn720(): Modifier = this.then(Modifier.widthIn(max = 720.dp))
+
+private const val SELECTED_ROW_ALPHA = 0.16f

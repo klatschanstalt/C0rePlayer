@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import com.c0replayer.core.designsystem.theme.OnVideoColors
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -100,8 +101,8 @@ fun MiniPlayerWindow(
             if (error != null) {
                 Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.align(Alignment.Center).padding(8.dp))
             }
-            val light = Color(0xFFE8F2FF)
-            Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0x99000000))) {
+            val light = OnVideoColors.Content
+            Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(OnVideoColors.Scrim)) {
                 WindowDraggableArea {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
                         Text(
@@ -112,7 +113,7 @@ fun MiniPlayerWindow(
                 }
             }
             Row(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0x99000000)),
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(OnVideoColors.Scrim),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {

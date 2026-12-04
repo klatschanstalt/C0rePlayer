@@ -1,17 +1,9 @@
 package com.c0replayer.desktop.ui
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,8 +13,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowState
 import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.SearchResultType
@@ -40,6 +30,10 @@ import com.c0replayer.core.model.WatchProgress
 import com.c0replayer.core.model.ProgressType
 import com.c0replayer.desktop.mpv.RenderMode
 import kotlinx.coroutines.launch
+import com.c0replayer.core.designsystem.component.GlassNavItem
+import com.c0replayer.core.designsystem.icons.C0reIcons
+import com.c0replayer.desktop.app.DesktopUpdater
+import com.c0replayer.desktop.ui.shell.DesktopShell
 
 enum class Destination { LIVE, GUIDE, MOVIES, SERIES, SEARCH, DOWNLOADS, SOURCES, SETTINGS }
 
@@ -89,7 +83,7 @@ class AppState(
 }
 
 @Composable
-fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowState: WindowState, version: String) {
+fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowState: WindowState, version: String, onExit: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var pendingMessage by remember { mutableStateOf<String?>(null) }
@@ -135,39 +129,36 @@ fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowStat
         return
     }
 
+    val updater = remember { DesktopUpdater(state.graph, version).also { it.onExitRequested = onExit } }
+    LaunchedEffect(Unit) { updater.autoCheckIfDue() }
+    LaunchedEffect(Unit) { state.graph.preferences.playerSettings.collect { com.c0replayer.desktop.mpv.MpvUserDefaults.update(it) } }
+    val navEntries = listOf(
+        Destination.LIVE to GlassNavItem(texts.navLive, C0reIcons.LiveTv),
+        Destination.GUIDE to GlassNavItem(texts.navGuide, C0reIcons.Epg),
+        Destination.MOVIES to GlassNavItem(texts.navMovies, C0reIcons.Movie),
+        Destination.SERIES to GlassNavItem(texts.navSeries, C0reIcons.Series),
+        Destination.SEARCH to GlassNavItem(texts.navSearch, C0reIcons.Search),
+        Destination.DOWNLOADS to GlassNavItem(texts.navDownloads, C0reIcons.Download),
+        Destination.SOURCES to GlassNavItem(texts.navSources, C0reIcons.Add),
+        Destination.SETTINGS to GlassNavItem(texts.navSettings, C0reIcons.Settings),
+    )
+
     Box(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxSize()) {
-            NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
-                Text(
-                    "C0re",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(vertical = 16.dp),
-                )
-                listOf(
-                    Destination.LIVE to ("📺" to texts.navLive),
-                    Destination.GUIDE to ("🗓" to texts.navGuide),
-                    Destination.MOVIES to ("🎬" to texts.navMovies),
-                    Destination.SERIES to ("🎞" to texts.navSeries),
-                    Destination.SEARCH to ("🔍" to texts.navSearch),
-                    Destination.DOWNLOADS to ("⬇" to texts.navDownloads),
-                    Destination.SOURCES to ("➕" to texts.navSources),
-                    Destination.SETTINGS to ("⚙" to texts.navSettings),
-                ).forEach { (destination, iconLabel) ->
-                    NavigationRailItem(
-                        selected = state.destination == destination,
-                        onClick = {
-                            state.destination = destination
-                            state.detail = null
-                        },
-                        icon = { Text(iconLabel.first) },
-                        label = { Text(iconLabel.second) },
-                    )
-                    Spacer(Modifier.height(4.dp))
+        DesktopShell(
+            items = navEntries.map { it.second },
+            selected = navEntries.indexOfFirst { it.first == state.destination }.coerceAtLeast(0),
+            onSelect = { index ->
+                state.destination = navEntries[index].first
+                state.detail = null
+            },
+            banner = {
+                UpdateBanner(updater, texts) {
+                    state.destination = Destination.SETTINGS
+                    state.detail = null
                 }
-            }
-            Box(Modifier.weight(1f).fillMaxSize()) {
+            },
+        ) {
+            Box(Modifier.fillMaxSize()) {
                 val detail = state.detail
                 if (detail != null) {
                     VodDetail(
@@ -219,7 +210,7 @@ fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowStat
                             }
                         }
                         Destination.SOURCES -> SourcesScreen(state.graph, state.sync, texts, dataStrings)
-                        Destination.SETTINGS -> SettingsScreen(state.graph, texts, state.graph.dataDir, state.renderMode, state::updateRenderMode, version)
+                        Destination.SETTINGS -> SettingsScreen(state.graph, texts, state.graph.dataDir, state.renderMode, state::updateRenderMode, version, updater)
                     }
                 }
             }

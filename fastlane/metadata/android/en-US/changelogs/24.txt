@@ -1,0 +1,1 @@
+Unified design on Android, Windows and Linux; new updater: for installs from GitHub the app checks for new versions and installs them with one tap (not for Google Play or F-Droid installs).
