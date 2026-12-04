@@ -39,7 +39,14 @@ import com.c0replayer.desktop.mpv.MpvPlayer
 import com.c0replayer.desktop.mpv.PlayerState
 import com.c0replayer.desktop.mpv.RenderMode
 import com.c0replayer.desktop.mpv.SoftwareRenderer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Zeichnet das Software-Videobild (Seitenverhältnis erhalten) und meldet die Fläche an den Renderer. */
 @Composable
@@ -62,6 +69,8 @@ internal fun SoftwareCanvas(renderer: SoftwareRenderer, modifier: Modifier = Mod
     }
 }
 
+private val miniCloseScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
 /** Desktop-Bild-im-Bild: kleines, verschiebbares Fenster, immer im Vordergrund, mit eigenem Software-Player. */
 @Composable
 fun MiniPlayerWindow(
@@ -72,16 +81,31 @@ fun MiniPlayerWindow(
     onExpand: (positionMs: Long) -> Unit,
 ) {
     val mpv = lib.getOrNull()
-    val player = remember(request, mpv) { mpv?.let { runCatching { MpvPlayer(it, RenderMode.Software, null) }.getOrNull() } }
-    DisposableEffect(player) {
-        MiniPlayerProbe.player = player
-        onDispose {
-            if (MiniPlayerProbe.player === player) MiniPlayerProbe.player = null
-            player?.close()
+    var player by remember(request, mpv) { mutableStateOf<MpvPlayer?>(null) }
+    var startError by remember(request, mpv) { mutableStateOf<String?>(null) }
+    // Erzeugen (mpv_create/initialize) nie im UI-Thread.
+    LaunchedEffect(request, mpv) {
+        if (mpv == null) return@LaunchedEffect
+        val created = try {
+            withContext(Dispatchers.IO + NonCancellable) { MpvPlayer(mpv, RenderMode.Software, null) }
+        } catch (t: Throwable) {
+            startError = t.message ?: t::class.simpleName
+            return@LaunchedEffect
         }
+        if (!isActive) {
+            miniCloseScope.launch { runCatching { created.close() } }
+            return@LaunchedEffect
+        }
+        player = created
+        MiniPlayerProbe.player = created
+        created.load(request.url, request.userAgent, request.referrer, request.startPositionMs / 1000.0)
     }
-    LaunchedEffect(player) {
-        player?.load(request.url, request.userAgent, request.referrer, request.startPositionMs / 1000.0)
+    DisposableEffect(player) {
+        val current = player
+        onDispose {
+            if (MiniPlayerProbe.player === current) MiniPlayerProbe.player = null
+            if (current != null) miniCloseScope.launch { runCatching { current.close() } }
+        }
     }
     val state by (player?.state ?: remember { MutableStateFlow(PlayerState()) }).collectAsState()
     var hover by remember { mutableStateOf(true) }
@@ -97,7 +121,7 @@ fun MiniPlayerWindow(
     ) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             player?.softwareRenderer?.let { SoftwareCanvas(it, Modifier.fillMaxSize()) }
-            val error = if (mpv == null) texts.libMissing else state.error
+            val error = if (mpv == null) texts.libMissing else startError ?: state.error
             if (error != null) {
                 Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.align(Alignment.Center).padding(8.dp))
             }

@@ -85,7 +85,7 @@ private fun runApp() {
         val appIcon = remember { loadAppIcon() }
         val shutdown: () -> Unit = {
             state.recorder.stop(state.playbackController.player)
-            state.playbackController.release()
+            state.playbackController.releaseBlocking()
             runCatching { state.cast.close() }
             graph.close()
             exitApplication()

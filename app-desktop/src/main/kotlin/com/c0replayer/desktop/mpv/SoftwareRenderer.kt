@@ -44,6 +44,8 @@ class SoftwareRenderer internal constructor(
     private var bufferHeight = 0
     private var backIndex = 0
     private var scratch: Memory? = null
+    private val contextLock = Any()
+    private var freed = false
 
     /** Zuletzt fertig gerendertes Bild; Lesen im Draw-Block löst bei jedem neuen Frame ein Neuzeichnen aus. */
     var image: ImageBitmap? by mutableStateOf(null)
@@ -104,20 +106,26 @@ class SoftwareRenderer internal constructor(
             wakeup.tryAcquire(REDRAW_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             wakeup.drainPermits()
             if (!running.get()) break
-            val flags = lib.mpv_render_context_update(context)
-            if (flags and LibMpv.RENDER_UPDATE_FRAME == 0L) continue
-            val size = videoSize.get().takeIf { it != 0L } ?: requestedSize.get()
-            val width = (size ushr 32).toInt()
-            val height = (size and 0xFFFFFFFFL).toInt()
-            if (width < 2 || height < 2) continue
-            ensureBuffers(width, height)
-            renderFrame(width, height)
+            // Render und render_context_free sind per Lock getrennt; nach close() wird nichts mehr gerendert.
+            synchronized(contextLock) {
+                if (!running.get() || freed) return
+                val flags = lib.mpv_render_context_update(context)
+                if (flags and LibMpv.RENDER_UPDATE_FRAME == 0L) return@synchronized
+                val size = videoSize.get().takeIf { it != 0L } ?: requestedSize.get()
+                val width = (size ushr 32).toInt()
+                val height = (size and 0xFFFFFFFFL).toInt()
+                if (width < 2 || height < 2) return@synchronized
+                ensureBuffers(width, height)
+                renderFrame(width, height)
+            }
         }
     }
 
     private fun ensureBuffers(width: Int, height: Int) {
         if (buffers != null && width == bufferWidth && height == bufferHeight) return
         val info = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.OPAQUE)
+        // Alte Puffer NICHT schließen: die Oberfläche kann das zuletzt übergebene Bild noch zeichnen
+        // (Zugriff nach Freigabe → SIGSEGV in Skia). Skiko gibt sie frei, sobald sie nicht mehr referenziert sind.
         buffers = Array(2) { Bitmap().apply { allocPixels(info) } }
         bufferWidth = width
         bufferHeight = height
@@ -170,8 +178,15 @@ class SoftwareRenderer internal constructor(
         if (!running.compareAndSet(true, false)) return
         wakeup.release()
         thread.join(JOIN_TIMEOUT_MS)
-        lib.mpv_render_context_set_update_callback(context, null, null)
-        lib.mpv_render_context_free(context)
+        // Der Lock wird vom Render-Thread pro Frame gehalten: erst nach dessen Ende (oder Frame) freigeben.
+        synchronized(contextLock) {
+            if (freed) return
+            freed = true
+            lib.mpv_render_context_set_update_callback(context, null, null)
+            lib.mpv_render_context_free(context)
+            // Puffer bewusst nicht schließen (siehe ensureBuffers); Referenz lösen genügt.
+            buffers = null
+        }
     }
 
     private companion object {

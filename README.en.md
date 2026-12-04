@@ -110,7 +110,7 @@ Screenshots come from the app's UI tests and show sample data.
 
 ### Updates
 
-- Built-in updater for installs from GitHub: the app compares its version with the latest release (automatically at most once a day, can be turned off). Download a new release directly and install it over the existing version. The app verifies the SHA-256 checksum before installing.
+- Built-in updater for installs from GitHub: the app compares its version with the latest release (automatically at most once a day, can be turned off). Download a new release directly and install it over the existing version. The app verifies the SHA-256 checksum before installing; desktop updates additionally verify the OpenPGP signature of `SHA256SUMS` (`SHA256SUMS.asc`).
 - For installs from Google Play or F-Droid, updates come through the store. On Linux, the signed package repository can handle updates.
 
 ## Download

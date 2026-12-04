@@ -1,10 +1,10 @@
 package com.c0replayer.desktop.mpv
 
+import com.c0replayer.core.common.crash.SensitiveDataRedactor
 import com.sun.jna.Pointer
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Wie das Video auf den Bildschirm kommt. */
@@ -41,6 +44,14 @@ data class PlayerState(
     val audioTrack: String? = null,
     val subtitleTrack: String? = null,
     val error: String? = null,
+    /** mpv pausiert wegen leerem Cache (paused-for-cache). */
+    val pausedForCache: Boolean = false,
+    /** Dateiende erreicht (eof-reached), kein Fehler. */
+    val eof: Boolean = false,
+    /** Mindestens eine Videospur aktiv (false bei Audio-only). */
+    val hasVideo: Boolean = true,
+    /** Zaehlt END_FILE-Ereignisse mit Fehler (fuer den Watchdog). */
+    val errorSeq: Int = 0,
 )
 
 /**
@@ -48,20 +59,30 @@ data class PlayerState(
  * per Polling als [StateFlow] bereitgestellt. Bei [RenderMode.Native] muss [windowId] (HWND/X11-Fenster) vor
  * dem Erzeugen feststehen.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 class MpvPlayer(
     private val lib: LibMpv,
     val mode: RenderMode,
     windowId: Long? = null,
     audioOutput: String? = null,
+    /** Multi-View-Slots 1-3: weniger Decoder-Threads. */
+    private val lowResource: Boolean = false,
 ) : AutoCloseable {
     private val handle: Pointer = run {
-        if (mode == RenderMode.Native) X11ErrorHandler.capture()
-        LibMpv.ensureCNumericLocale()
-        lib.mpv_create() ?: throw IllegalStateException("libmpv could not be started (mpv_create failed)")
+        PlayerRegistry.register()
+        try {
+            if (mode == RenderMode.Native) X11ErrorHandler.capture()
+            LibMpv.ensureCNumericLocale()
+            lib.mpv_create() ?: throw IllegalStateException("libmpv could not be started (mpv_create failed)")
+        } catch (t: Throwable) {
+            PlayerRegistry.unregister()
+            throw t
+        }
     }
     private val closed = AtomicBoolean(false)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+
+    /** Einziger Thread, der mpv-Befehle und -Eigenschaften ausfuehrt; wird in [close] vor dem Zerstoeren geleert. */
+    private val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "mpv-commands").apply { isDaemon = true } }
+    private val scope = CoroutineScope(SupervisorJob() + executor.asCoroutineDispatcher())
     private val _state = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = _state.asStateFlow()
 
@@ -75,6 +96,25 @@ class MpvPlayer(
     fun recentLog(): List<String> = synchronized(recentLog) { recentLog.toList() }
 
     init {
+        val renderer = try {
+            configure(windowId, audioOutput)
+            check(lib.mpv_initialize(handle) >= 0) { "mpv_initialize failed" }
+            lib.mpv_request_log_messages(handle, System.getProperty("c0re.mpvLog", "error"))
+            if (mode == RenderMode.Software) SoftwareRenderer(lib, handle) else null
+        } catch (t: Throwable) {
+            closed.set(true)
+            runCatching { lib.mpv_terminate_destroy(handle) }
+            executor.shutdownNow()
+            if (mode == RenderMode.Native) X11ErrorHandler.restore()
+            PlayerRegistry.unregister()
+            throw t
+        }
+        softwareRenderer = renderer
+        eventThread = Thread(::eventLoop, "mpv-events").apply { isDaemon = true; start() }
+        scope.launch { pollLoop() }
+    }
+
+    private fun configure(windowId: Long?, audioOutput: String?) {
         option("terminal", "no")
         option("config", "no")
         option("osc", "no")
@@ -109,15 +149,12 @@ class MpvPlayer(
                 option("cursor-autohide-fs-only", "no")
             }
         }
+        if (lowResource) option("vd-lavc-threads", "2")
+        if (MpvUserDefaults.smartReconnect) option("stream-lavf-o", MpvUserDefaults.NETWORK_RECONNECT_OPTIONS)
         // Nutzer-Einstellungen (Sprachen, Untertitelstil, Decoder, Puffer) überschreiben die Standardwerte.
         MpvUserDefaults.options.forEach { (name, value) ->
             option(name, if (name == "hwdec") hwdecFor(mode, value) else value)
         }
-        check(lib.mpv_initialize(handle) >= 0) { "mpv_initialize failed" }
-        lib.mpv_request_log_messages(handle, System.getProperty("c0re.mpvLog", "error"))
-        softwareRenderer = if (mode == RenderMode.Software) SoftwareRenderer(lib, handle) else null
-        eventThread = Thread(::eventLoop, "mpv-events").apply { isDaemon = true; start() }
-        scope.launch { pollLoop() }
     }
 
     /**
@@ -134,7 +171,7 @@ class MpvPlayer(
             // mpv 0.38 (Ubuntu 24.04 hat 0.37, Ubuntu 22.04 0.34); "start" gilt für die nächste Datei, "none" setzt zurück.
             lib.mpv_set_property_string(handle, "start", if (startSec > 1) "%.1f".format(java.util.Locale.ROOT, startSec) else "none")
             val result = lib.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
-            if (result < 0) _state.update { it.copy(buffering = false, error = lib.mpv_error_string(result)) }
+            if (result < 0) _state.update { it.copy(buffering = false, error = sanitize(lib.mpv_error_string(result))) }
         }
     }
 
@@ -152,15 +189,25 @@ class MpvPlayer(
         scope.launch { if (!closed.get()) lib.mpv_set_property_string(handle, name, value) }
     }
 
-    /** Liest eine mpv-Eigenschaft synchron (`null`, wenn nicht verfügbar oder geschlossen). */
-    fun getProperty(name: String): String? = if (closed.get()) null else property(name)
+    /**
+     * Liest eine mpv-Eigenschaft (laeuft auf dem Befehls-Thread, wartet max. 1 s; `null`, wenn nicht verfuegbar oder
+     * geschlossen). Nicht auf dem UI-Thread aufrufen.
+     */
+    fun getProperty(name: String): String? {
+        if (closed.get()) return null
+        return try {
+            executor.submit(Callable { if (closed.get()) null else property(name) }).get(PROPERTY_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        } catch (_: Throwable) {
+            null
+        }
+    }
 
     private fun command(vararg args: String) {
         if (closed.get()) return
         scope.launch {
             if (!closed.get()) {
                 val result = lib.mpv_command(handle, arrayOf(*args, null))
-                if (result < 0) _state.update { it.copy(error = lib.mpv_error_string(result)) }
+                if (result < 0) _state.update { it.copy(error = sanitize(lib.mpv_error_string(result))) }
             }
         }
     }
@@ -195,6 +242,9 @@ class MpvPlayer(
                     droppedFrames = (property("frame-drop-count")?.toIntOrNull() ?: 0) +
                         (property("decoder-frame-drop-count")?.toIntOrNull() ?: 0),
                     fps = property("estimated-vf-fps")?.toDoubleOrNull()?.let { f -> "%.1f".format(java.util.Locale.ROOT, f) },
+                    pausedForCache = property("paused-for-cache") == "yes",
+                    eof = property("eof-reached") == "yes",
+                    hasVideo = property("vid").let { v -> v != null && v != "no" },
                     audioTrack = property("current-tracks/audio/lang") ?: property("aid"),
                     subtitleTrack = property("current-tracks/sub/lang") ?: property("sid"),
                 )
@@ -213,8 +263,8 @@ class MpvPlayer(
                 LibMpv.EVENT_PLAYBACK_RESTART -> _state.update { it.copy(buffering = false) }
                 LibMpv.EVENT_END_FILE -> event.getPointer(EVENT_DATA_OFFSET)?.let { data ->
                     if (data.getInt(0) == LibMpv.END_FILE_REASON_ERROR) {
-                        val message = lib.mpv_error_string(data.getInt(4))
-                        _state.update { it.copy(loaded = false, buffering = false, error = message) }
+                        val message = sanitize(lib.mpv_error_string(data.getInt(4)))
+                        _state.update { it.copy(loaded = false, buffering = false, error = message, errorSeq = it.errorSeq + 1) }
                     }
                 }
                 LibMpv.EVENT_LOG_MESSAGE -> event.getPointer(EVENT_DATA_OFFSET)?.let { data ->
@@ -223,13 +273,13 @@ class MpvPlayer(
                     val text = data.getPointer(16)?.getString(0, "UTF-8")?.trim()
                     if (!text.isNullOrEmpty()) {
                         synchronized(recentLog) {
-                            recentLog.addLast("[$level] $prefix: $text")
+                            recentLog.addLast(sanitize("[$level] $prefix: $text"))
                             while (recentLog.size > MAX_LOG_LINES) recentLog.removeFirst()
                         }
                         // Nur echte Wiedergabefehler anzeigen; Fehlversuche beim Durchprobieren der Hardware-Decoder
                         // (z. B. "Cannot load libcuda.so.1" ohne NVIDIA-Treiber) sind harmlos.
                         if ((level == "error" || level == "fatal") && isUserFacing(prefix, text)) {
-                            _state.update { it.copy(error = text.take(MAX_ERROR_LENGTH)) }
+                            _state.update { it.copy(error = sanitize(text).take(MAX_ERROR_LENGTH)) }
                         }
                         if (level == "fatal" && "video_out" in text) _state.update { it.copy(videoOutputFailed = true) }
                     }
@@ -241,15 +291,45 @@ class MpvPlayer(
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         scope.cancel()
-        lib.mpv_wakeup(handle)
-        eventThread.join(EVENT_THREAD_JOIN_MS)
-        softwareRenderer?.close()
-        lib.mpv_terminate_destroy(handle)
-        // libmpv setzt beim Beenden den tödlichen Xlib-Standardhandler – Javas Handler wieder einsetzen.
-        if (mode == RenderMode.Native) X11ErrorHandler.restore()
+        executor.shutdown() // queued Befehle pruefen `closed` und kehren sofort zurueck
+        if (!awaitIdle(CLOSE_WAIT_MS)) {
+            // Ein Thread haengt noch in mpv: nicht unter ihm zerstoeren, sondern spaeter im Hintergrund nachholen.
+            Thread({
+                awaitIdle(LATE_CLOSE_WAIT_MS)
+                destroy()
+            }, "mpv-late-close").apply { isDaemon = true; start() }
+            return
+        }
+        destroy()
+    }
+
+    /** Weckt den Event-Thread wiederholt (mpv_wait_event kehrt nach mpv_wakeup zurueck) und wartet auf Executor. */
+    private fun awaitIdle(timeoutMs: Long): Boolean {
+        val end = System.nanoTime() + timeoutMs * 1_000_000
+        while (eventThread.isAlive && System.nanoTime() < end && Thread.currentThread() !== eventThread) {
+            runCatching { lib.mpv_wakeup(handle) }
+            eventThread.join(WAKEUP_INTERVAL_MS)
+        }
+        if (eventThread.isAlive && Thread.currentThread() !== eventThread) return false
+        val left = ((end - System.nanoTime()) / 1_000_000).coerceAtLeast(100)
+        return executor.awaitTermination(left, TimeUnit.MILLISECONDS)
+    }
+
+    private fun destroy() {
+        try {
+            softwareRenderer?.close()
+            lib.mpv_terminate_destroy(handle)
+            // libmpv setzt beim Beenden den tödlichen Xlib-Standardhandler – Javas Handler wieder einsetzen.
+            if (mode == RenderMode.Native) X11ErrorHandler.restore()
+        } finally {
+            PlayerRegistry.unregister()
+        }
     }
 
     companion object {
+        /** Entfernt Zugangsdaten (URLs, Query-Token) aus mpv-Texten vor Anzeige/Speicherung. */
+        internal fun sanitize(text: String?): String = SensitiveDataRedactor.redact(text.orEmpty())
+
         /** Logzeilen, die als Fehler angezeigt werden: nicht aus Decoder-/Hardware-Probes. */
         internal fun isUserFacing(prefix: String, text: String): Boolean {
             val p = prefix.lowercase()
@@ -261,7 +341,10 @@ class MpvPlayer(
         private val HWDEC_PROBE_HINTS = listOf("libcuda", "cuda", "nvdec", "vdpau", "vaapi", "vulkan", "drm", "d3d11va", "dxva2")
         const val DEFAULT_USER_AGENT = "C0rePlayer/2 (Windows)"
         private const val POLL_INTERVAL_MS = 250L
-        private const val EVENT_THREAD_JOIN_MS = 2_000L
+        private const val CLOSE_WAIT_MS = 3_000L
+        private const val LATE_CLOSE_WAIT_MS = 60_000L
+        private const val WAKEUP_INTERVAL_MS = 100L
+        private const val PROPERTY_TIMEOUT_MS = 1_000L
 
         /** `mpv_event { int event_id; int error; uint64 reply_userdata; void* data; }` → data bei Offset 16. */
         private const val EVENT_DATA_OFFSET = 16L

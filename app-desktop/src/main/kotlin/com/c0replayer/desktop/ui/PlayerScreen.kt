@@ -1,6 +1,20 @@
 package com.c0replayer.desktop.ui
 
 import com.c0replayer.desktop.mpv.MpvUserDefaults
+import com.c0replayer.desktop.mpv.PlaybackWatchdog
+import com.c0replayer.desktop.mpv.WatchdogAction
+import com.c0replayer.desktop.mpv.WatchdogInput
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -103,9 +117,20 @@ class PlaybackController(val lib: Result<LibMpv>) {
     var startError by mutableStateOf<String?>(null)
         private set
 
-    fun start(mode: RenderMode): MpvPlayer? {
+    /** Status „Verbindung wird wiederhergestellt (n/m)“, solange der Watchdog neu verbindet. */
+    var reconnectStatus by mutableStateOf<String?>(null)
+        private set
+
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Volatile
+    private var closing: Job? = null
+
+    /** Erzeugt den Player auf einem IO-Thread (nie im UI-Thread); die Fenster-ID wird vorher im UI-Thread geholt. */
+    suspend fun start(mode: RenderMode): MpvPlayer? {
         val mpv = lib.getOrNull() ?: return null
         release()
+        closing?.join()
         startError = null
         val windowId = if (mode == RenderMode.Native) {
             if (!nativeCanvas.isDisplayable) return null
@@ -114,16 +139,82 @@ class PlaybackController(val lib: Result<LibMpv>) {
             null
         }
         return try {
-            MpvPlayer(mpv, mode, windowId).also { player = it }
+            val created = withContext(Dispatchers.IO + NonCancellable) { MpvPlayer(mpv, mode, windowId) }
+            if (!currentCoroutineContext().isActive) {
+                closeAsync(created)
+                throw CancellationException("player start cancelled")
+            }
+            player = created
+            created
+        } catch (e: CancellationException) {
+            throw e
         } catch (t: Throwable) {
             startError = t.message ?: t::class.simpleName
             null
         }
     }
 
+    private fun closeAsync(p: MpvPlayer): Job = ioScope.launch { runCatching { p.close() } }
+
+    /** Gibt den Player frei, ohne den UI-Thread zu blockieren. */
     fun release() {
-        player?.close()
+        val old = player ?: return
         player = null
+        reconnectStatus = null
+        closing = closeAsync(old)
+    }
+
+    /** Gibt den Player synchron frei (nur beim Beenden der App, begrenzt durch die Close-Timeouts). */
+    fun releaseBlocking() {
+        val old = player
+        player = null
+        runCatching { runBlocking { closing?.join() } }
+        old?.let { runCatching { it.close() } }
+    }
+
+    /**
+     * Smart-Reconnect: ueberwacht [p] und laedt [request] bei Fehler/Stillstand mit Backoff neu (Live ohne Start,
+     * VOD an der letzten Position). Laeuft, bis die Coroutine abgebrochen wird oder die Versuche erschoepft sind.
+     */
+    suspend fun watch(p: MpvPlayer, request: PlaybackRequest, texts: Texts) {
+        val dog = PlaybackWatchdog(MpvUserDefaults.smartReconnect, MpvUserDefaults.maxReconnectAttempts)
+        fun nowMs() = System.nanoTime() / 1_000_000
+        dog.onLoadStarted(nowMs())
+        var lastErrorSeq = p.state.value.errorSeq
+        var lastGoodPos = request.startPositionMs / 1000.0
+        var reloaded = false
+        try {
+            while (true) {
+                delay(WATCHDOG_TICK_MS)
+                val s = p.state.value
+                if (s.positionSec > 0) lastGoodPos = s.positionSec
+                val errored = s.errorSeq != lastErrorSeq
+                lastErrorSeq = s.errorSeq
+                val action = dog.onTick(
+                    WatchdogInput(nowMs(), s.positionSec, s.paused, s.pausedForCache, s.loaded, s.eof, errored, request.isLive, s.hasVideo),
+                )
+                when (action) {
+                    WatchdogAction.None -> if (reloaded && s.loaded && !s.buffering) {
+                        reconnectStatus = null
+                        reloaded = false
+                    }
+                    WatchdogAction.GiveUp -> {
+                        reconnectStatus = null
+                        return
+                    }
+                    is WatchdogAction.Reconnect -> {
+                        reconnectStatus = texts.reconnecting(action.attempt, action.max)
+                        delay(action.delayMs)
+                        p.load(request.url, request.userAgent, request.referrer, if (request.isLive) 0.0 else lastGoodPos)
+                        dog.onLoadStarted(nowMs())
+                        lastErrorSeq = p.state.value.errorSeq
+                        reloaded = true
+                    }
+                }
+            }
+        } finally {
+            reconnectStatus = null
+        }
     }
 
     /** Tastatursteuerung während der Wiedergabe; `true`, wenn verarbeitet. */
@@ -200,6 +291,10 @@ fun PlayerScreen(
         }
         created?.load(request.url, request.userAgent, request.referrer, resumeMs / 1000.0)
     }
+    LaunchedEffect(player, request) {
+        val p = player ?: return@LaunchedEffect
+        controller.watch(p, request, texts)
+    }
     DisposableEffect(request) {
         onDispose {
             controller.player?.state?.value?.let { s ->
@@ -231,7 +326,7 @@ fun PlayerScreen(
                 RenderMode.Software -> SoftwareVideo(controller, player, state, request, windowState, texts, onClose, extraControls, onMiniPlayer)
                 RenderMode.Native -> SwingPanel(factory = { controller.nativeCanvas }, modifier = Modifier.fillMaxSize())
             }
-            val message = libError?.let { texts.libMissing } ?: controller.startError ?: state.error
+            val message = libError?.let { texts.libMissing } ?: controller.startError ?: controller.reconnectStatus ?: state.error
             if (message != null) {
                 GlassSurface(
                     state = null,
@@ -473,6 +568,7 @@ private val HiddenCursor: androidx.compose.ui.input.pointer.PointerIcon by lazy 
 }
 private const val PROGRESS_INTERVAL_MS = 10_000L
 private const val START_ATTEMPTS = 50
+private const val WATCHDOG_TICK_MS = 1_000L
 
 /** Fortschritt in Prozent (0..100) fuer das Scrobbling. */
 internal fun scrobblePercent(positionSec: Double, durationSec: Double): Double =

@@ -183,18 +183,56 @@ class DesktopUpdater(
         if (job?.isActive == true) return
         job = scope.launch {
             _state.value = UpdateState.Downloading(0f)
-            val tmp = File(System.getProperty("java.io.tmpdir"), assetName)
-            val res = downloader.download(release, assetName, tmp) { done, total ->
-                _state.value = UpdateState.Downloading(if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f)
-            }
+            val res = runCatching {
+                val dir = withContext(Dispatchers.IO) { createPrivateTempDir() }
+                // Im lokalen E2E-Testmodus (c0re.updateApi) gibt es keine Release-Signatur.
+                val testMode = UpdateChecker.localApiBaseOrNull(System.getProperty(API_PROPERTY)) != null
+                downloader.downloadVerified(release, assetName, File(dir, assetName), requireSignature = !testMode) { done, total ->
+                    _state.value = UpdateState.Downloading(if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f)
+                }
+            }.getOrElse { AppResult.Error(it.message ?: "download") }
             when (res) {
                 is AppResult.Success -> {
-                    _state.value = UpdateState.ReadyToInstall(res.data)
-                    install(res.data)
+                    val verified = res.data
+                    _state.value = UpdateState.ReadyToInstall(verified.file)
+                    val again = withContext(Dispatchers.IO) { runCatching { sha256Of(verified.file) }.getOrNull() }
+                    if (again == null || !again.equals(verified.sha256, ignoreCase = true)) {
+                        _state.value = UpdateState.Error("Pruefsumme vor Installation abweichend")
+                    } else {
+                        install(verified.file)
+                    }
                 }
                 is AppResult.Error -> _state.value = UpdateState.Error(res.message)
             }
         }
+    }
+
+    private fun createPrivateTempDir(): File {
+        val posix = java.nio.file.FileSystems.getDefault().supportedFileAttributeViews().contains("posix")
+        val path = if (posix) {
+            java.nio.file.Files.createTempDirectory(
+                "c0re-update-",
+                java.nio.file.attribute.PosixFilePermissions.asFileAttribute(
+                    java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"),
+                ),
+            )
+        } else {
+            java.nio.file.Files.createTempDirectory("c0re-update-")
+        }
+        return path.toFile()
+    }
+
+    private fun sha256Of(file: File): String {
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                md.update(buf, 0, n)
+            }
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
     }
 
     fun openReleasePage(release: AvailableRelease) {

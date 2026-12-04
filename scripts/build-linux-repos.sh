@@ -35,7 +35,9 @@ cp "$DEB" "$OUT/"
 
 # --- pacman (im Arch-Container) ------------------------------------------------------------------
 cp "$PKG" "$OUT/"
-gpg --batch --armor --export-secret-keys "$REPO_KEY_FPR" > "$OUT/.signing-key.asc"
+# Privater Schlüssel nur kurzzeitig für den Container; wird in jedem Fall (auch bei Fehlern) gelöscht.
+trap 'rm -f "$OUT/.signing-key.asc"' EXIT
+(umask 077 && gpg --batch --armor --export-secret-keys "$REPO_KEY_FPR" > "$OUT/.signing-key.asc")
 docker run --rm -v "$PWD/$OUT:/repo" -w /repo -e REPO_KEY_FPR archlinux:base-devel bash -euo pipefail -c '
   export GNUPGHOME=/tmp/gnupg && mkdir -m 700 -p $GNUPGHOME
   gpg --batch --quiet --import .signing-key.asc
