@@ -62,18 +62,21 @@ def desktop_native_components(script: Path, dll: Path | None):
     sha_m = re.search(r'^SHA256="([0-9a-f]{64})"', text, re.M)
     if not file_m or not sha_m:
         raise SystemExit(f"FEHLER: FILE/SHA256 nicht in {script} gefunden (Format geändert?)")
-    build = re.search(r"mpv-dev-x86_64-(\d+)-git-([0-9a-f]+)\.7z", file_m.group(1))
-    version = f"{build.group(1)}-git-{build.group(2)}" if build else file_m.group(1)
+    rel_m = re.search(r'^RELEASE="([^"]+)"', text, re.M)
+    build = re.search(r"libmpv-windows-lgpl-(v[0-9]+(?:\.[0-9]+)*)-(n[0-9]+(?:\.[0-9]+)*)", file_m.group(1))
+    version = f"{build.group(1)}+ffmpeg-{build.group(2)}" if build else file_m.group(1)
     win = {
         "type": "library",
         "bom-ref": f"native:windows/libmpv@{version}",
         "name": "libmpv",
         "version": version,
-        "description": "libmpv-2.dll (mpv-winbuild-cmake, enthält FFmpeg), per JNA geladen; Windows-Pakete (MSI, ZIP)",
-        "licenses": [{"license": {"id": "GPL-2.0-or-later"}}],
+        "description": "libmpv-2.dll (eigener LGPL-Build: mpv -Dgpl=false, FFmpeg ohne --enable-gpl, statisch gelinkt) "
+                       "plus Laufzeit-DLLs, per JNA geladen; Windows-Pakete (MSI, ZIP)",
+        "licenses": [{"license": {"id": "LGPL-2.1-or-later"}}],
         "externalReferences": [
-            {"type": "vcs", "url": "https://github.com/shinchiro/mpv-winbuild-cmake"},
-            {"type": "website", "url": "https://mpv.io"},
+            {"type": "vcs", "url": "https://github.com/mpv-player/mpv"},
+            {"type": "vcs", "url": "https://git.ffmpeg.org/ffmpeg.git"},
+            {"type": "build-meta", "url": "https://github.com/klatschanstalt/C0rePlayer/releases/tag/" + (rel_m.group(1) if rel_m else "")},
         ],
         "hashes": [{"alg": "SHA-256", "content": sha_m.group(1)}],
         "properties": [

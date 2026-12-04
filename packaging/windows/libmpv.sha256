@@ -1,4 +1,4 @@
 # SHA-256 der extrahierten libmpv-2.dll des in scripts/fetch-libmpv-windows.sh festgeschriebenen Builds.
 # Format: <64 Hex-Zeichen>  libmpv-2.dll. Abweichung bricht den Build ab.
 # Den Wert aus dem CI-Log ("libmpv-2.dll SHA-256: ...") eintragen; bei jedem libmpv-Update gemeinsam mit FILE/SHA256 im Skript ändern.
-88504ee5560942a955405e99dfb5971368e4cf851321f36565bf2a667271db1b  libmpv-2.dll
+1b058aa325668e6473ce1fce3054d02ba239bbe84f63604eb7c2251fa9e84ab7  libmpv-2.dll
