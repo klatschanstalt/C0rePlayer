@@ -145,4 +145,12 @@
     <string name="playerui_expert_section">Experte</string>
     <string name="playerui_stats_toggle">Statistik anzeigen</string>
     <string name="playerui_error_kids_blocked">Dieser Sender ist im Kinderprofil nicht verfügbar.</string>
+    <string name="playerui_external_open">In externem Player öffnen</string>
+    <string name="playerui_external_title">In anderer App öffnen?</string>
+    <string name="playerui_external_text">Die Stream-Adresse wird an die von Ihnen gewählte App übergeben. Deren Datenschutz und Protokollierung liegen außerhalb von C0rePlayer.</string>
+    <string name="playerui_external_credentials">Achtung: Die Adresse enthält Zugangsdaten. Die andere App sieht sie und protokolliert sie eventuell.</string>
+    <string name="playerui_external_confirm">App wählen</string>
+    <string name="playerui_external_cancel">Abbrechen</string>
+    <string name="playerui_external_chooser">Öffnen mit</string>
+    <string name="playerui_external_failed">Keine App konnte diesen Stream öffnen.</string>
 </resources>

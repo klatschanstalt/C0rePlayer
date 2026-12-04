@@ -128,7 +128,7 @@ internal fun AppearancePage(e: SettingsEnv) {
 }
 
 @Composable
-internal fun PlaybackPage(e: SettingsEnv, renderMode: RenderMode, onRenderMode: (RenderMode) -> Unit, onOpenDiagnostics: () -> Unit = {}) {
+internal fun PlaybackPage(e: SettingsEnv, renderMode: RenderMode, onRenderMode: (RenderMode) -> Unit, onOpenDiagnostics: () -> Unit = {}, onOpenExternalPlayers: (() -> Unit)? = null) {
     val t = e.texts
     SettingsGroup(rows = listOf(
         {
@@ -179,6 +179,11 @@ internal fun PlaybackPage(e: SettingsEnv, renderMode: RenderMode, onRenderMode: 
     SettingsGroup(footnote = t.diagSummary, rows = listOf({
         GlassNavRow(t.diagTitle, onClick = onOpenDiagnostics, icon = C0reIcons.Info)
     }))
+    if (onOpenExternalPlayers != null) {
+        SettingsGroup(footnote = t.extSummary, rows = listOf({
+            GlassNavRow(t.extTitle, onClick = onOpenExternalPlayers, icon = C0reIcons.Info)
+        }))
+    }
 }
 
 @Composable
