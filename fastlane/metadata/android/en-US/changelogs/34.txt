@@ -1,0 +1,1 @@
+New: backups now include the parental PIN, OpenSubtitles/Trakt sign-in and watch progress; restoring asks for the PIN if one is set.
