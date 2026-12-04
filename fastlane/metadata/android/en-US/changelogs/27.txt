@@ -1,0 +1,1 @@
+Desktop: automatic reconnect for interrupted streams, signed updates, more robust player shutdown. Android: no functional changes.

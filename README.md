@@ -110,7 +110,7 @@ Die Screenshots stammen aus UI-Tests der App und zeigen Beispieldaten.
 
 ### Updates
 
-- Eingebauter Updater für Installationen von GitHub: Die App vergleicht ihre Version mit dem neuesten Release (automatisch höchstens einmal am Tag, abschaltbar). Ein neues Release lädst du direkt herunter und installierst es über die vorhandene Version. Vor der Installation prüft die App die SHA-256-Prüfsumme.
+- Eingebauter Updater für Installationen von GitHub: Die App vergleicht ihre Version mit dem neuesten Release (automatisch höchstens einmal am Tag, abschaltbar). Ein neues Release lädst du direkt herunter und installierst es über die vorhandene Version. Vor der Installation prüft die App die SHA-256-Prüfsumme; bei Desktop-Updates zusätzlich die OpenPGP-Signatur von `SHA256SUMS` (`SHA256SUMS.asc`).
 - Bei Installation aus Google Play oder F-Droid kommen Updates über den Store. Unter Linux kann die signierte Paketquelle die Updates übernehmen.
 
 ## Download

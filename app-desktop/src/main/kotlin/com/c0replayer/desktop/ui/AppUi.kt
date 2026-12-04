@@ -30,7 +30,9 @@ import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.WatchProgress
 import com.c0replayer.core.model.ProgressType
 import com.c0replayer.desktop.mpv.RenderMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import com.c0replayer.core.designsystem.component.GlassNavItem
 import com.c0replayer.core.designsystem.icons.C0reIcons
@@ -111,7 +113,8 @@ fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowStat
             val settings = state.graph.preferences.playerSettings.first()
             val player = state.playbackController.player
             if (settings.autoEnterPip) {
-                val posMs = ((player?.getProperty("time-pos")?.toDoubleOrNull() ?: 0.0) * 1000).toLong()
+                // getProperty wartet auf den mpv-Befehls-Thread: nie im UI-Thread aufrufen.
+                val posMs = ((withContext(Dispatchers.IO) { player?.getProperty("time-pos")?.toDoubleOrNull() } ?: 0.0) * 1000).toLong()
                 state.miniPlayer = current.copy(startPositionMs = if (current.isLive) 0 else posMs)
                 state.closePlayer()
             } else if (!settings.backgroundPlayback) {

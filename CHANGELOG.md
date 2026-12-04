@@ -2,6 +2,19 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## 2.13.0 – 2026-12-04 · Stabilere Wiedergabe und signierte Updates
+### Neu
+- Windows und Linux: Unterbrochene Streams werden automatisch wieder aufgebaut, mit steigenden Wartezeiten und einer Obergrenze aus den Einstellungen („Smart Reconnect“, „Maximale Wiederverbindungen“). Eine Wiedergabeüberwachung erkennt hängende Live-Streams und zu lange Pufferpausen. Filme setzen an der letzten Position fort. Das Ende eines Films, Pausen und reine Audio-Streams gelten nicht als Fehler.
+- Windows und Linux: Die Audioverzögerung aus den Einstellungen wirkt jetzt im Player.
+### Sicherheit
+- Desktop-Updater: Releases enthalten eine OpenPGP-Signatur der Prüfsummen (`SHA256SUMS.asc`), die der Updater vor der Installation mit dem eingebauten Release-Schlüssel prüft. Updates werden in einem privaten temporären Verzeichnis abgelegt und unmittelbar vor der Installation erneut geprüft.
+- Fehlermeldungen des Players werden vor Anzeige und Protokollierung von Zugangsdaten und Tokens bereinigt.
+### Behoben
+- Desktop: Das Schließen eines Players konnte sich mit noch laufenden Befehlen überschneiden (mögliches Abstürzen beim Senderwechsel oder Schließen). Befehle laufen jetzt auf einem eigenen Thread und werden vor der Freigabe abgeschlossen.
+- Desktop: Starten und Schließen von Playern (Miniplayer, Multi-View) blockiert die Oberfläche nicht mehr.
+- Desktop: Multi-View schließt Player zuverlässig, wenn ein Slot während des Ladens geändert wird. Es laufen höchstens sechs Player gleichzeitig.
+- Desktop: Bildpuffer der Software-Ausgabe werden freigegeben (geringerer Speicherverbrauch).
+
 ## 2.12.2 – 2026-12-04 · Desktop: letzte Einstellungen mit echter Funktion
 ### Neu
 - Windows und Linux: Die bisher als „Nur unter Android“ markierten Einstellungen haben jetzt echte Desktop-Gegenstücke:

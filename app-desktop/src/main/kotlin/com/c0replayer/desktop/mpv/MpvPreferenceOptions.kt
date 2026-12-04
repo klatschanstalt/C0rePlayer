@@ -33,6 +33,8 @@ fun PlayerSettings.toMpvOptions(): Map<String, String> = buildMap {
         put("video-sync", "display-resample")
         put("interpolation", "yes")
     }
+    // Audio-Verzoegerung (ms -> s).
+    put("audio-delay", String.format(Locale.ROOT, "%.3f", audioDelayMs / 1000.0))
     put("cache", "yes")
     put("cache-secs", (maxBufferMs / 1000).coerceAtLeast(1).toString())
     put("demuxer-readahead-secs", (minBufferMs / 1000).coerceAtLeast(1).toString())
@@ -52,10 +54,17 @@ internal const val NIGHT_MODE_FILTER = "acompressor=threshold=-20dB:ratio=4:make
 object MpvUserDefaults {
     @Volatile var options: Map<String, String> = emptyMap()
     @Volatile var seekSeconds: Int = 10
+    @Volatile var smartReconnect: Boolean = true
+    @Volatile var maxReconnectAttempts: Int = 8
+
+    /** FFmpeg-Netzwerk-Reconnect (nur bei aktivem Smart-Reconnect). */
+    const val NETWORK_RECONNECT_OPTIONS = "reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=8"
 
     fun update(settings: PlayerSettings) {
         options = settings.toMpvOptions()
         seekSeconds = (settings.seekIncrementMs / 1000).coerceIn(1, 600)
+        smartReconnect = settings.smartReconnect
+        maxReconnectAttempts = settings.maxReconnectAttempts.coerceIn(1, 50)
     }
 }
 

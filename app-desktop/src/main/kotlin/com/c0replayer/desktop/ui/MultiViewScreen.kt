@@ -54,10 +54,17 @@ import com.c0replayer.desktop.mpv.LibMpv
 import com.c0replayer.desktop.mpv.MpvPlayer
 import com.c0replayer.desktop.mpv.PlayerState
 import com.c0replayer.desktop.mpv.RenderMode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 private const val SLOT_COUNT = 4
+private val closeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 private const val MAX_LIST = 300
 
 private class Slot(val channel: Channel, val player: MpvPlayer?, val error: String?)
@@ -82,14 +89,21 @@ fun MultiViewScreen(
     val playback = remember(graph) { Playback(graph) }
     val focusRequester = remember { FocusRequester() }
 
+    // Pro Slot laufender Startvorgang; release() bricht ihn ab, damit kein spaeter Player in einen freien Slot faellt.
+    val jobs = remember { arrayOfNulls<Job>(SLOT_COUNT) }
+
     fun release(index: Int) {
-        slots[index]?.player?.close()
+        jobs[index]?.cancel()
+        jobs[index] = null
+        val old = slots[index]?.player
         slots[index] = null
+        if (old != null) closeScope.launch { runCatching { old.close() } }
     }
 
     fun assign(index: Int, channel: Channel) {
         release(index)
-        scope.launch {
+        lateinit var job: Job
+        job = scope.launch {
             val mpv = lib.getOrNull()
             if (mpv == null) {
                 slots[index] = Slot(channel, null, texts.libMissing)
@@ -100,8 +114,18 @@ fun MultiViewScreen(
                 slots[index] = Slot(channel, null, texts.multiViewResolveFailed)
                 return@launch
             }
-            val player = runCatching { MpvPlayer(mpv, RenderMode.Software, null) }.getOrElse { e ->
-                slots[index] = Slot(channel, null, e.message ?: texts.multiViewResolveFailed)
+            // Erzeugen auf IO (nie im UI-Thread); nicht abbrechbar, damit der Player nie verloren geht.
+            val result = withContext(Dispatchers.IO + NonCancellable) {
+                runCatching { MpvPlayer(mpv, RenderMode.Software, null, lowResource = index > 0) }
+            }
+            val player = result.getOrNull()
+            // Slot inzwischen freigegeben oder ersetzt: spaet fertig gewordenen Player sofort schliessen.
+            if (!job.isActive || jobs[index] !== job) {
+                if (player != null) closeScope.launch { runCatching { player.close() } }
+                return@launch
+            }
+            if (player == null) {
+                slots[index] = Slot(channel, null, result.exceptionOrNull()?.message ?: texts.multiViewResolveFailed)
                 return@launch
             }
             if (index > 0) {
@@ -112,6 +136,7 @@ fun MultiViewScreen(
             slots[index] = Slot(channel, player, null)
             player.load(request.url, request.userAgent, request.referrer, 0.0)
         }
+        jobs[index] = job
     }
 
     LaunchedEffect(Unit) {
@@ -122,7 +147,7 @@ fun MultiViewScreen(
         slots.forEachIndexed { i, s -> s?.player?.setProperty("mute", if (i == focused) "no" else "yes") }
     }
     DisposableEffect(Unit) {
-        onDispose { for (i in 0 until SLOT_COUNT) slots[i]?.player?.close() }
+        onDispose { for (i in 0 until SLOT_COUNT) release(i) }
     }
 
     Column(

@@ -389,8 +389,27 @@ jobs:
       - name: SHA256SUMS (alle Plattformen)
         run: |
           cd release-dist
-          sha256sum $(ls | grep -v '^SHA256SUMS$' | sort) > SHA256SUMS
+          rm -f SHA256SUMS SHA256SUMS.asc
+          sha256sum $(ls | grep -Ev '^SHA256SUMS(\.asc)?$' | sort) > SHA256SUMS
           cat SHA256SUMS
+
+      # Detached OpenPGP-Signatur über SHA256SUMS (Authentizität der Desktop-Updates).
+      # SHA256SUMS.asc steht bewusst nicht in SHA256SUMS selbst.
+      - name: SHA256SUMS signieren
+        env:
+          LINUX_SIGNING_KEY: ${{ secrets.LINUX_SIGNING_KEY }}
+          LINUX_SIGNING_KEY_FPR: ${{ secrets.LINUX_SIGNING_KEY_FPR }}
+        run: |
+          test -n "$LINUX_SIGNING_KEY" || { echo "::error::Secret LINUX_SIGNING_KEY fehlt"; exit 1; }
+          export GNUPGHOME="$RUNNER_TEMP/gnupg-sums" && mkdir -m 700 -p "$GNUPGHOME"
+          trap 'rm -rf "$GNUPGHOME"' EXIT
+          printf '%s\n' "$LINUX_SIGNING_KEY" | gpg --batch --quiet --import
+          gpg --batch --export "$LINUX_SIGNING_KEY_FPR" > "$RUNNER_TEMP/sums-key.gpg"
+          cmp "$RUNNER_TEMP/sums-key.gpg" packaging/linux/c0replayer-archive-keyring.gpg
+          cd release-dist
+          gpg --batch --armor --detach-sign --digest-algo SHA512 -u "$LINUX_SIGNING_KEY_FPR" -o SHA256SUMS.asc SHA256SUMS
+          gpg --batch --verify SHA256SUMS.asc SHA256SUMS
+          ls -l SHA256SUMS SHA256SUMS.asc
 
       # Build-Provenance (SLSA) für alle Release-Artefakte.
       - name: Provenance attestieren

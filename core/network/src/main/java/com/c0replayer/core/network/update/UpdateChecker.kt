@@ -3,6 +3,7 @@ package com.c0replayer.core.network.update
 import com.c0replayer.core.common.AppError
 import com.c0replayer.core.common.AppResult
 import com.c0replayer.core.common.appRunCatching
+import com.c0replayer.core.common.map
 import com.c0replayer.core.network.di.NetworkJson
 import java.io.File
 import java.io.IOException
@@ -118,12 +119,24 @@ class UpdateChecker internal constructor(
 /** Laedt ein Release-Asset und prueft es gegen die `SHA256SUMS` des Releases. */
 class UpdateDownloader @Inject constructor(private val client: OkHttpClient) {
 
+    /** Geprueftes Asset samt SHA-256 (Hex, klein) fuer eine erneute Pruefung vor der Installation. */
+    data class VerifiedFile(val file: File, val sha256: String)
+
     suspend fun download(
         release: AvailableRelease,
         assetName: String,
         target: File,
+        requireSignature: Boolean = false,
         onProgress: (downloaded: Long, total: Long) -> Unit = { _, _ -> },
-    ): AppResult<File> = withContext(Dispatchers.IO) {
+    ): AppResult<File> = downloadVerified(release, assetName, target, requireSignature, onProgress).map { it.file }
+
+    suspend fun downloadVerified(
+        release: AvailableRelease,
+        assetName: String,
+        target: File,
+        requireSignature: Boolean = false,
+        onProgress: (downloaded: Long, total: Long) -> Unit = { _, _ -> },
+    ): AppResult<VerifiedFile> = withContext(Dispatchers.IO) {
         val part = File(target.path + ".part")
         try {
             val asset = release.asset(assetName)
@@ -133,7 +146,19 @@ class UpdateDownloader @Inject constructor(private val client: OkHttpClient) {
             if (!isAllowedDownloadUrl(asset.url) || !isAllowedDownloadUrl(sums.url)) {
                 return@withContext AppResult.Error(AppError.Validation("Unsichere Download-Adresse (nur https)"))
             }
-            val expected = fetchSums(sums.url)[assetName]
+            val sumsBytes = fetchBytes(sums.url)
+            if (requireSignature) {
+                val sig = release.asset(SIGNATURE_NAME)
+                    ?: return@withContext AppResult.Error(AppError.NotFound("$SIGNATURE_NAME fehlt"))
+                if (!isAllowedDownloadUrl(sig.url)) {
+                    return@withContext AppResult.Error(AppError.Validation("Unsichere Download-Adresse (nur https)"))
+                }
+                val armored = String(fetchBytes(sig.url), Charsets.UTF_8)
+                if (!OpenPgpVerifier.verifyDetached(sumsBytes, armored)) {
+                    return@withContext AppResult.Error(AppError.Validation("Signatur ungültig"))
+                }
+            }
+            val expected = parseSums(String(sumsBytes, Charsets.UTF_8))[assetName]
                 ?: return@withContext AppResult.Error(AppError.Validation("Keine Pruefsumme fuer $assetName"))
             target.absoluteFile.parentFile?.mkdirs()
             val digest = MessageDigest.getInstance("SHA-256")
@@ -163,7 +188,7 @@ class UpdateDownloader @Inject constructor(private val client: OkHttpClient) {
             }
             target.delete()
             if (!part.renameTo(target)) throw IOException("Umbenennen fehlgeschlagen")
-            AppResult.Success(target)
+            AppResult.Success(VerifiedFile(target, actual.lowercase()))
         } catch (e: kotlinx.coroutines.CancellationException) {
             part.delete()
             throw e
@@ -173,14 +198,15 @@ class UpdateDownloader @Inject constructor(private val client: OkHttpClient) {
         }
     }
 
-    private fun fetchSums(url: String): Map<String, String> =
+    private fun fetchBytes(url: String): ByteArray =
         client.newCall(Request.Builder().url(url).build()).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            parseSums(response.body.string())
+            response.body.bytes()
         }
 
     companion object {
         const val SUMS_NAME = "SHA256SUMS"
+        const val SIGNATURE_NAME = "SHA256SUMS.asc"
 
         /** Updates nur über https; http ausschließlich für lokale Testserver (127.0.0.1/localhost). */
         fun isAllowedDownloadUrl(url: String): Boolean {
