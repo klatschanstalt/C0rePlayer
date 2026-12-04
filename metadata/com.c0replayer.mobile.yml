@@ -308,9 +308,9 @@ Builds:
     gradleprops:
       - c0re.ffmpegAar=ffmpeg-out/media3-decoder-ffmpeg-1.11.1.aar
 
-  - versionName: 2.13.0
-    versionCode: 27
-    commit: v2.13.0
+  - versionName: 2.13.1
+    versionCode: 28
+    commit: v2.13.1
     subdir: app-mobile
     sudo:
       - apt-get update
@@ -333,5 +333,5 @@ AllowedAPKSigningKeys: 639236bef7bc2e844a9ea65205ac204e639d2236fc16c42f7884dedbb
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 2.13.0
-CurrentVersionCode: 27
+CurrentVersion: 2.13.1
+CurrentVersionCode: 28

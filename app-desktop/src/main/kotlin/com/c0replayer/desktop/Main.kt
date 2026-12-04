@@ -47,19 +47,30 @@ private val appVersion: String = AppState::class.java.`package`?.implementationV
 
 fun main(args: Array<String>) {
     args.firstOrNull { it == "--self-test" || it.startsWith("--self-test=") }?.let { arg ->
-        exitProcess(SelfTest.run(arg.substringAfter('=', "").takeIf(String::isNotEmpty)?.let(::File)))
+        exitTest(SelfTest.run(arg.substringAfter('=', "").takeIf(String::isNotEmpty)?.let(::File)))
     }
     args.firstOrNull { it == "--e2e-test" || it.startsWith("--e2e-test=") }?.let { arg ->
-        exitProcess(EndToEndTest.run(arg.substringAfter('=', "").takeIf(String::isNotEmpty)?.let(::File)))
+        exitTest(EndToEndTest.run(arg.substringAfter('=', "").takeIf(String::isNotEmpty)?.let(::File)))
     }
     args.indexOf("--update-test").takeIf { it >= 0 }?.let { i ->
         val dir = args.getOrNull(i + 1)?.let(::File) ?: run {
             System.err.println("usage: --update-test <release-dir> [report]")
             exitProcess(2)
         }
-        exitProcess(UpdateEndToEndTest.run(dir, args.getOrNull(i + 2)?.let(::File), appVersion))
+        exitTest(UpdateEndToEndTest.run(dir, args.getOrNull(i + 2)?.let(::File), appVersion))
     }
     runApp()
+}
+
+/**
+ * Beendet einen Testmodus sofort. Ein normales System.exit hing in CI gelegentlich nach „E2E OK“
+ * in Shutdown-Hooks von AWT/JNA (nativer Kontext bereits freigegeben); Testmodi haben nichts zu sichern.
+ */
+private fun exitTest(code: Int): Nothing {
+    System.out.flush()
+    System.err.flush()
+    Runtime.getRuntime().halt(code)
+    throw IllegalStateException("unreachable")
 }
 
 private fun runApp() {

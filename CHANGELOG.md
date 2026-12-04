@@ -2,7 +2,9 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
-## 2.13.0 – 2026-12-04 · Stabilere Wiedergabe und signierte Updates
+## 2.13.1 – 2026-12-04 · Stabilere Wiedergabe und signierte Updates
+
+(2.13.0 wurde wegen eines Fehlers im Veröffentlichungsablauf nicht veröffentlicht; 2.13.1 enthält denselben Inhalt.)
 ### Neu
 - Windows und Linux: Unterbrochene Streams werden automatisch wieder aufgebaut, mit steigenden Wartezeiten und einer Obergrenze aus den Einstellungen („Smart Reconnect“, „Maximale Wiederverbindungen“). Eine Wiedergabeüberwachung erkennt hängende Live-Streams und zu lange Pufferpausen. Filme setzen an der letzten Position fort. Das Ende eines Films, Pausen und reine Audio-Streams gelten nicht als Fehler.
 - Windows und Linux: Die Audioverzögerung aus den Einstellungen wirkt jetzt im Player.
