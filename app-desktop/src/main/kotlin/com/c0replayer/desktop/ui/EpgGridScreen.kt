@@ -32,6 +32,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import com.c0replayer.core.model.Reminder
+import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,7 +84,11 @@ private fun msToDp(ms: Long) = DP_PER_MIN * (ms / 60_000f)
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun EpgGridScreen(graph: AppGraph, texts: Texts, onPlay: (Channel) -> Unit) {
-    val categories by remember { graph.live.categories(ContentKind.LIVE) }.collectAsState(emptyList())
+    // Bis das aktive Profil feststeht nichts anzeigen (Kinderprofil, „Gesperrte Kategorien ausblenden“).
+    val hiddenOrNull by remember { graph.hiddenCategoryIds() }.collectAsState(initial = null as Set<Long>?)
+    val hiddenIds = hiddenOrNull ?: emptySet()
+    val allCategories by remember { graph.live.categories(ContentKind.LIVE) }.collectAsState(emptyList())
+    val categories = remember(allCategories, hiddenOrNull) { if (hiddenOrNull == null) emptyList() else allCategories.filter { it.id !in hiddenIds } }
     var selectedCategory by rememberSaveable { mutableStateOf(ALL) }
     val channelsFlow = remember(selectedCategory) {
         when (selectedCategory) {
@@ -91,7 +97,11 @@ fun EpgGridScreen(graph: AppGraph, texts: Texts, onPlay: (Channel) -> Unit) {
             else -> graph.live.channels(selectedCategory)
         }
     }
-    val channels by channelsFlow.collectAsState(emptyList())
+    val rawChannels by channelsFlow.collectAsState(emptyList())
+    val channels = remember(rawChannels, hiddenOrNull) {
+        if (hiddenOrNull == null) emptyList() else if (hiddenIds.isEmpty()) rawChannels else rawChannels.filter { it.categoryId !in hiddenIds }
+    }
+    LaunchedEffect(hiddenIds, selectedCategory) { if (selectedCategory in hiddenIds) selectedCategory = ALL }
 
     var nowMs by remember { mutableStateOf(graph.clock.nowMs()) }
     LaunchedEffect(Unit) {
@@ -218,6 +228,9 @@ fun EpgGridScreen(graph: AppGraph, texts: Texts, onPlay: (Channel) -> Unit) {
 
     detail?.let { (channel, p) ->
         val airing = p.isAiringAt(nowMs)
+        val upcoming = p.startMs > nowMs
+        val remindersOn by remember { graph.preferences.preferences.map { it.remindersEnabled } }.collectAsState(false)
+        val hasReminder by remember(p.id) { graph.reminders.programIdsWithReminder().map { p.id in it } }.collectAsState(false)
         AlertDialog(
             onDismissRequest = { detail = null },
             title = { Text(p.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
@@ -241,7 +254,21 @@ fun EpgGridScreen(graph: AppGraph, texts: Texts, onPlay: (Channel) -> Unit) {
                     TextButton(onClick = { detail = null }) { Text(texts.epgClose) }
                 }
             },
-            dismissButton = if (airing) ({ TextButton(onClick = { detail = null }) { Text(texts.epgClose) } }) else null,
+            dismissButton = when {
+                airing -> ({ TextButton(onClick = { detail = null }) { Text(texts.epgClose) } })
+                upcoming && remindersOn -> ({
+                    TextButton(onClick = {
+                        scope.launch {
+                            if (hasReminder) {
+                                graph.reminders.remove(p.id)
+                            } else {
+                                graph.reminders.add(Reminder(programId = p.id, channelId = channel.id, title = p.title, channelName = channel.name, startMs = p.startMs))
+                            }
+                        }
+                    }) { Text(if (hasReminder) texts.reminderRemove else texts.reminderSet) }
+                })
+                else -> null
+            },
         )
     }
 }

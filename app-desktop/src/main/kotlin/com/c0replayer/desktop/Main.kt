@@ -99,13 +99,17 @@ private fun exitTest(code: Int): Nothing {
 }
 
 private fun runApp() {
+    // Lokales Absturzprotokoll (kein Upload): zuerst installieren, damit auch Fehler beim Start erfasst werden.
+    com.c0replayer.desktop.app.DesktopCrashLog.installFor(com.c0replayer.desktop.app.AppDirs.data, appVersion)
     val graph = AppGraph()
     val sync = DesktopSync(
         graph.scope, graph.sources, graph.sync,
+        interval = { graph.preferences.preferences.first().backgroundSync },
         wifiOnly = { runCatching { graph.preferences.preferences.first().syncWifiOnly }.getOrDefault(false) },
     ).apply { start() }
     val state = AppState(graph, sync, DesktopSettings(), PlaybackController(runCatching { LibMpv.load() }))
     val texts = Texts()
+    state.reminders.start(graph.scope)
     val dataStrings = AndroidStrings(R.names, R.RESOURCE_DIR)
     // Wie auf Android: einen abgebrochenen Backup-Import beim Start zurückrollen.
     graph.scope.launch { runCatching { DesktopBackup.create(graph).recoverIfInterrupted() } }
@@ -123,6 +127,7 @@ private fun runApp() {
             state.recorder.stop(state.playbackController.player)
             state.playbackController.releaseBlocking()
             runCatching { state.cast.close() }
+            state.reminders.close()
             graph.close()
             exitApplication()
         }

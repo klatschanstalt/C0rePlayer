@@ -2,6 +2,8 @@ package com.c0replayer.feature.playerui
 
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -164,6 +166,9 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
     var zoom by remember { mutableStateOf(ZoomState.Identity) }
     var zapToast by remember { mutableStateOf<GestureHud.Zap?>(null) }
     var stylePreview by remember { mutableStateOf<SubtitleStyle?>(null) }
+    val localSubtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
+        if (picked != null) viewModel.addLocalSubtitle(picked.toString(), displayNameOf(castContext, picked))
+    }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val haptics = rememberC0reHaptics()
 
@@ -546,6 +551,7 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                 onDisableSubtitles = viewModel::disableSubtitles,
                 onSearch = viewModel::searchSubtitles,
                 onDownload = viewModel::downloadSubtitle,
+                onPickLocalSubtitle = { localSubtitlePicker.launch(arrayOf("*/*")) },
                 onStylePreview = { stylePreview = it },
                 onSaveStyle = {
                     viewModel.saveSubtitleStyle(it)
@@ -624,3 +630,11 @@ private fun SystemBarsAndScreenEffect(onRestore: () -> Unit) {
         }
     }
 }
+
+/** Anzeigename (Dateiname) eines per Dokumentenauswahl gewählten Inhalts; `null`, wenn nicht ermittelbar. */
+private fun displayNameOf(context: android.content.Context, uri: android.net.Uri): String? =
+    runCatching {
+        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    }.getOrNull() ?: uri.lastPathSegment

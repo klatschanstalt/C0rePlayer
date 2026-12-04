@@ -429,4 +429,12 @@
     <string name="settings_diag_section_ffmpeg">FFmpeg extension</string>
     <string name="settings_diag_section_video">Video decoders</string>
     <string name="settings_diag_section_audio">Audio decoders</string>
+    <string name="settings_dialog_boost">Dialogue boost</string>
+    <string name="settings_dialog_boost_summary">Raises speech frequencies (around 2.5 kHz) with a system equalizer and limiter. Off by default. Not with audio passthrough.</string>
+    <string name="settings_channel_layout">Channel layout</string>
+    <string name="settings_channel_layout_auto">Automatic</string>
+    <string name="settings_channel_layout_stereo">Force stereo</string>
+    <string name="settings_forced_subtitles">Forced subtitles only</string>
+    <string name="settings_forced_subtitles_summary">Automatically show only forced subtitles (for example foreign-language passages). Other tracks stay selectable in the player.</string>
+    <string name="settings_subtitle_position">Subtitle position (distance from bottom)</string>
 </resources>

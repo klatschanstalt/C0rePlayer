@@ -594,6 +594,18 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    /** Lokale Untertiteldatei (SAF) laden; MIME aus der Dateiendung (srt/ass/vtt/ttml, sonst SubRip). */
+    fun addLocalSubtitle(uri: String, displayName: String?) {
+        manager.addExternalSubtitle(
+            ExternalSubtitle(
+                uri = uri,
+                mimeType = PlayerText.subtitleMimeType(displayName ?: uri),
+                language = null,
+                label = displayName?.takeIf { it.isNotBlank() },
+            ),
+        )
+    }
+
     fun downloadSubtitle(result: SubtitleResult) {
         if (_subtitleSearch.value.downloadingFileId != null) return
         viewModelScope.launch {

@@ -23,6 +23,7 @@ import com.c0replayer.core.database.dao.WatchProgressDao
 import com.c0replayer.core.database.entity.asEntity
 import com.c0replayer.core.datastore.UserPreferencesRepository
 import com.c0replayer.core.common.url.SourceUrls
+import com.c0replayer.core.model.ChannelLayout
 import com.c0replayer.core.model.ContentResolver
 import com.c0replayer.core.model.DecoderMode
 import com.c0replayer.core.model.FrameRateMode
@@ -200,7 +201,12 @@ class C0rePlayerManager @Inject constructor(
         statsCollector.reset()
         current.compressor.enabled = settings.nightMode
         current.loudness.enabled = settings.loudnessNormalization
+        current.loudness.dialogBoost = settings.dialogBoost
+        current.downmix.enabled = settings.channelLayout == ChannelLayout.STEREO
         current.loudness.attach(current.player.audioSessionId)
+        current.trackSelector.let { selector ->
+            selector.parameters = selector.buildUponParameters().apply { applyTextAndChannelPreferences(settings) }.build()
+        }
         watchdog = StallWatchdog(
             clock::nowMs,
             StallWatchdog.Config(maxAttempts = settings.maxReconnectAttempts.coerceAtLeast(1)),

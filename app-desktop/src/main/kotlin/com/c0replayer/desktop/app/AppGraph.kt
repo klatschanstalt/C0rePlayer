@@ -18,6 +18,7 @@ import com.c0replayer.core.database.C0reDatabase
 import com.c0replayer.core.database.repository.ActiveProfileIdSource
 import com.c0replayer.core.database.repository.ActiveSourceIdSource
 import com.c0replayer.core.database.repository.LiveRepository
+import com.c0replayer.core.database.repository.ReminderRepository
 import com.c0replayer.core.database.repository.SearchRepository
 import com.c0replayer.core.database.repository.SourceRepository
 import com.c0replayer.core.database.repository.VodRepository
@@ -43,6 +44,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 
 /**
@@ -58,6 +60,9 @@ class AppGraph(val dataDir: File = AppDirs.data) {
     val secureStorage = SecureStorage(stores.secure)
     val preferences = UserPreferencesRepository(stores.preferences)
     val parentalControl = ParentalControl(stores.secure, PinHasher(), clock, DesktopBootClock)
+
+    /** Sitzungsweit per PIN entsperrt: gesperrte Kategorien bleiben trotz „Ausblenden“ sichtbar (nur im Speicher, nie persistiert). */
+    val lockedCategoriesUnlocked = MutableStateFlow(false)
 
     val okHttp = HttpClientFactory.create(debug = false)
     private val json = C0reNetworkJson.default
@@ -88,6 +93,7 @@ class AppGraph(val dataDir: File = AppDirs.data) {
         activeProfile, allSources, WidgetUpdater.None,
     )
     val vod = VodRepository(database.vodDao(), database.watchProgressDao(), allSources)
+    val reminders = ReminderRepository(database.reminderDao())
     val search = SearchRepository(database.searchDao(), allSources)
 
     val sync = SourceSyncRepository(

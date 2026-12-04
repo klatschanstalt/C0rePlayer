@@ -363,4 +363,6 @@ internal fun AboutPage(e: SettingsEnv, dataDir: File, version: String) {
         { GlassNavRow(t.licenses, icon = C0reIcons.Info, onClick = { showLicenses = true }) },
     ))
     InfoText(t.aboutText)
+    HelpAndChangelog(e)
+    CrashReportSection(e)
 }

@@ -2,6 +2,15 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## Unveröffentlicht
+### Neu
+- Windows und Linux: Startseite wie auf Android (Weiterschauen, Live-Events der nächsten Stunden, Favoriten mit laufender Sendung, neue Filme und Serien).
+- Windows und Linux: Player-Optionen (Taste `M`): Audioverzögerung, Wiedergabegeschwindigkeit, Sleep-Timer, Bildmodus/Zoom, Qualitätswahl, OpenSubtitles-Suche (mit eigenem API-Schlüssel), Statistik und „In externem Player öffnen“; Senderwechsel im Player (Bild ↑/↓, Rücktaste für den letzten Sender) und aktuelle/nächste Sendung bei Live-TV.
+- Windows und Linux: Sendungs-Erinnerungen mit Vorlaufzeit als Systembenachrichtigung (im TV-Guide setzbar), Hintergrund-Abgleich im eingestellten Intervall, EPG-Zeitversatz je Quelle, Warnung bei unverschlüsselten `http://`-Quellen, Quelle per QR-Code teilen, Bestand je Quelle, Hilfe und Änderungsprotokoll, lokales Absturzprotokoll (Einstellungen → Über; kein Upload).
+- Windows und Linux: „Gesperrte Kategorien ausblenden“ wirkt jetzt in Live-TV, TV-Guide, Filmen, Serien, Suche und Startseite (Entsperren per PIN für die laufende Sitzung).
+- Android: Untertitel-Position, „Nur erzwungene Untertitel“, lokale Untertiteldatei laden, Dialog-Verstärkung und Stereo-Downmix.
+- Android: Updater-Ende-zu-Ende-Test auf dem Emulator in der CI (installierte Version → neue Version über den Systemdialog).
+
 ## 2.16.0 – 2026-12-04 · LGPL-libmpv für Windows, Lizenzhinweise und SBOM
 ### Neu
 - Lizenzkonformität: `THIRD-PARTY-NOTICES.md` (Drittkomponenten, Lizenz- und Quellenangaben) und `licenses/` (vollständige Lizenztexte GPL-2.0, GPL-3.0, LGPL-2.1, LGPL-3.0, Apache-2.0) liegen jetzt in MSI, ZIP, deb (mit `copyright` im Debian-Format) und Arch-Paket bei.

@@ -21,7 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.c0replayer.core.datastore.PinCheck
+import com.c0replayer.core.designsystem.component.GlassNavRow
 import com.c0replayer.core.designsystem.component.GlassToggleRow
+import com.c0replayer.core.designsystem.icons.C0reIcons
 import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.ContentKind
@@ -39,6 +41,9 @@ import com.c0replayer.desktop.ui.stMoveUp
 import com.c0replayer.desktop.ui.stPinNeededForLock
 import com.c0replayer.desktop.ui.stPinPrompt
 import com.c0replayer.desktop.ui.stRename
+import com.c0replayer.desktop.ui.stLockedHiddenHint
+import com.c0replayer.desktop.ui.stRelockCategories
+import com.c0replayer.desktop.ui.stUnlockCategories
 import kotlinx.coroutines.launch
 
 /** Kategorien umbenennen, sortieren, ausblenden und per PIN sperren (wie `CategoryEditorViewModel` auf Android). */
@@ -46,12 +51,22 @@ import kotlinx.coroutines.launch
 internal fun CategoriesPage(e: SettingsEnv) {
     val t = e.texts
     val pinSet by e.graph.parentalControl.isPinSet.collectAsState(false)
-    var unlocked by remember { mutableStateOf(false) }
+    val unlocked by e.graph.lockedCategoriesUnlocked.collectAsState()
+    var unlockRequest by remember { mutableStateOf(false) }
     var pendingLock by remember { mutableStateOf<Pair<Category, Boolean>?>(null) }
 
     SettingsGroup(footnote = t.stManageCategoriesSummary, rows = listOf({
         GlassToggleRow(t.stHideLockedCategories, e.prefs.hideLockedCategories, { v -> e.updatePrefs { it.copy(hideLockedCategories = v) } })
     }))
+    if (e.prefs.hideLockedCategories && pinSet) {
+        SettingsGroup(footnote = t.stLockedHiddenHint, rows = listOf({
+            GlassNavRow(
+                label = if (unlocked) t.stRelockCategories else t.stUnlockCategories,
+                icon = C0reIcons.Lock,
+                onClick = { if (unlocked) e.graph.lockedCategoriesUnlocked.value = false else unlockRequest = true },
+            )
+        }))
+    }
 
     val requestLock: (Category, Boolean) -> Unit = { category, locked ->
         when {
@@ -64,9 +79,15 @@ internal fun CategoriesPage(e: SettingsEnv) {
     CategoryKind(e, t.navMovies, ContentKind.MOVIE, requestLock)
     CategoryKind(e, t.navSeries, ContentKind.SERIES, requestLock)
 
+    if (unlockRequest) {
+        PinGate(e, onDismiss = { unlockRequest = false }) {
+            e.graph.lockedCategoriesUnlocked.value = true
+            unlockRequest = false
+        }
+    }
     pendingLock?.let { (category, locked) ->
         PinGate(e, onDismiss = { pendingLock = null }) {
-            unlocked = true
+            e.graph.lockedCategoriesUnlocked.value = true
             pendingLock = null
             e.scope.launch { e.graph.live.setCategoryLocked(category.id, locked) }
         }

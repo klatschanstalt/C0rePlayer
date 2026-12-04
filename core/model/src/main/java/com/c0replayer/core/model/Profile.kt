@@ -33,6 +33,13 @@ object ProfileFilter {
     fun hiddenCategoryIds(lockedIds: Set<Long>, profile: Profile?): Set<Long> =
         if (profile?.isKids == true) lockedIds else emptySet()
 
+    /**
+     * Wie [hiddenCategoryIds], zusätzlich „Gesperrte Kategorien ausblenden“: Ist [hideLocked] aktiv und die PIN-Sperre
+     * nicht per [unlocked] aufgehoben, gelten alle gesperrten Kategorien als unsichtbar (auch im Erwachsenenprofil).
+     */
+    fun hiddenCategoryIds(lockedIds: Set<Long>, profile: Profile?, hideLocked: Boolean, unlocked: Boolean): Set<Long> =
+        if (hideLocked && !unlocked) lockedIds else hiddenCategoryIds(lockedIds, profile)
+
     /** Kinderprofil: Inhalt einer gesperrten Kategorie ist nicht abspielbar (null = unbekannt, nicht blockiert). */
     fun isBlocked(categoryId: Long?, lockedIds: Set<Long>, profile: Profile?): Boolean =
         categoryId != null && categoryId in hiddenCategoryIds(lockedIds, profile)

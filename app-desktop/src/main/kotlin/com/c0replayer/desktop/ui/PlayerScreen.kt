@@ -44,6 +44,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import com.c0replayer.desktop.ui.player.*
+import kotlinx.coroutines.flow.emptyFlow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -318,6 +321,9 @@ class PlaybackController(
     /** Info-Overlay (Taste I). */
     var statsVisible by mutableStateOf(false)
 
+    /** Zusätzliche Tastenkürzel der Player-Menüs (setzt der PlayerScreen); `true`, wenn verarbeitet. */
+    var extraKeyHandler: ((KeyEvent) -> Boolean)? = null
+
     fun handleKey(event: KeyEvent, windowState: WindowState, onBack: () -> Unit): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
         lastActivityMs = System.currentTimeMillis()
@@ -337,7 +343,7 @@ class PlaybackController(
             Key.A -> p?.cycleAudio()
             Key.S -> p?.cycleSubtitles()
             Key.I -> statsVisible = !statsVisible
-            else -> return false
+            else -> return extraKeyHandler?.invoke(event) ?: false
         }
         return true
     }
@@ -365,6 +371,8 @@ fun PlayerScreen(
     onScrobble: (com.c0replayer.core.model.PlaybackAction, Double) -> Unit = { _, _ -> },
     /** Übergabe an externe Player, wenn die adaptive Kette aufgibt (nur bei aktivierter Einstellung). */
     externalPlayers: com.c0replayer.desktop.external.ExternalPlayerLauncher? = null,
+    /** Sender-Liste, EPG und OpenSubtitles für die Player-Menüs (alles optional). */
+    extras: PlayerExtras = PlayerExtras.None,
 ) {
     val player = controller.player
     val state by (player?.state ?: remember { MutableStateFlow(PlayerState()) }).collectAsState()
@@ -435,21 +443,156 @@ fun PlayerScreen(
         }
     }
 
+    val session = remember { PlayerSession() }
+    val channelList by (extras.channels ?: remember { emptyFlow<List<com.c0replayer.core.model.Channel>>() }).collectAsState(emptyList())
+    val zapHistory = remember { ZapHistory() }
+    val externalScope = rememberCoroutineScope()
+    var consent by remember { mutableStateOf<com.c0replayer.desktop.external.ExternalPlayerLauncher.OfferResult.Ready?>(null) }
+    var externalError by remember { mutableStateOf<String?>(null) }
+    val openExternal: () -> Unit = {
+        val launcher = externalPlayers
+        if (launcher != null) {
+            externalScope.launch {
+                val headers = buildMap {
+                    request.userAgent?.let { put("User-Agent", it) }
+                    request.referrer?.let { put("Referer", it) }
+                }
+                when (val r = withContext(Dispatchers.IO) { launcher.offer(request.url, headers) }) {
+                    is com.c0replayer.desktop.external.ExternalPlayerLauncher.OfferResult.Ready ->
+                        if (r.needsConsent) consent = r
+                        else withContext(Dispatchers.IO) { launcher.launch(r) }
+                            .onFailure { externalError = texts.extStartFailed }
+                    com.c0replayer.desktop.external.ExternalPlayerLauncher.OfferResult.NoPlayer -> externalError = texts.extNone
+                    com.c0replayer.desktop.external.ExternalPlayerLauncher.OfferResult.InvalidUrl -> externalError = texts.extStartFailed
+                }
+            }
+        }
+    }
+    val zap: (Int) -> Unit = { step ->
+        val current = extras.channel
+        if (current != null) {
+            ChannelNav.neighbor(channelList, current.id, step)?.let { extras.onPlayChannel?.invoke(it) }
+        }
+    }
+    val recall: () -> Unit = {
+        val id = session.previousChannelId
+        if (id != null) channelList.firstOrNull { it.id == id }?.let { extras.onPlayChannel?.invoke(it) }
+    }
+    val ui = PlayerUi(
+        session = session,
+        extras = extras,
+        channels = channelList,
+        onZap = zap,
+        onRecall = recall,
+        onOpenExternal = if (externalPlayers != null) openExternal else null,
+        onToggleStats = { controller.statsVisible = !controller.statsVisible },
+    )
+    val currentZap by rememberUpdatedState(zap)
+    val currentRecall by rememberUpdatedState(recall)
+    // Neuer Inhalt: Tempo/Bildmodus zurücksetzen; neuer Player: Sitzungszustand übernehmen.
+    LaunchedEffect(request.url) { session.resetForNewContent() }
+    LaunchedEffect(player, request.url) {
+        val p = player ?: return@LaunchedEffect
+        session.apply(p, request.isLive)
+        // getProperty blockiert auf den mpv-Thread: nur auf IO.
+        session.audioDelayBaseMs = withContext(Dispatchers.IO) { AudioDelayLogic.fromMpvSeconds(p.getProperty("audio-delay")) }
+    }
+    LaunchedEffect(extras.channel?.id) {
+        extras.channel?.let {
+            zapHistory.onPlayed(it.id)
+            session.previousChannelId = zapHistory.previousId
+        }
+    }
+    // EPG Jetzt/Weiter (nur Live), minütlich aktualisiert.
+    LaunchedEffect(extras.channel?.id, extras.nowNext) {
+        val channel = extras.channel
+        val provider = extras.nowNext
+        session.nowProgram = null
+        session.nextProgram = null
+        if (channel == null || provider == null || !request.isLive) return@LaunchedEffect
+        while (true) {
+            runCatching { provider(channel) }.getOrNull()?.let { (now, next) ->
+                session.nowProgram = now
+                session.nextProgram = next
+            }
+            delay(EPG_REFRESH_MS)
+        }
+    }
+    // Sleep-Timer: pausiert bei Ablauf bzw. am Ende der Folge.
+    LaunchedEffect(player) {
+        while (true) {
+            delay(SLEEP_TICK_MS)
+            val p = player ?: continue
+            val sleep = session.sleep
+            if (!sleep.active) continue
+            val s = p.state.value
+            val atEnd = sleep.atEndOfItem && s.durationSec > 0 && s.positionSec >= s.durationSec - SLEEP_END_SLACK_SEC
+            if (sleep.isExpired(System.currentTimeMillis()) || atEnd) {
+                p.setProperty("pause", "yes")
+                session.sleep = sleep.cancel()
+                session.toast = texts.pmSleep
+            }
+        }
+    }
+    LaunchedEffect(session.toast) {
+        if (session.toast != null) {
+            delay(TOAST_MS)
+            session.toast = null
+        }
+    }
+    DisposableEffect(controller, request) {
+        controller.extraKeyHandler = handler@{ event ->
+            val p = controller.player ?: return@handler false
+            when (event.key) {
+                Key.M -> session.menuOpen = !session.menuOpen
+                Key.Z -> {
+                    session.setZoom(p, session.zoom.next())
+                    session.toast = zoomToast(session.zoom, texts)
+                }
+                Key.LeftBracket, Key.RightBracket -> {
+                    if (request.isLive) return@handler false
+                    session.setSpeed(p, SpeedLogic.step(session.speed, if (event.key == Key.RightBracket) 1 else -1))
+                    session.toast = "${texts.pmSpeed}: ${SpeedLogic.label(session.speed)}"
+                }
+                Key.Comma, Key.Period -> {
+                    val current = session.audioDelayOverrideMs ?: session.audioDelayBaseMs
+                    val delta = if (event.key == Key.Period) AudioDelayLogic.STEP_MS else -AudioDelayLogic.STEP_MS
+                    session.setAudioDelay(p, AudioDelayLogic.step(current, delta))
+                    session.toast = "${texts.pmAudioDelay}: ${AudioDelayLogic.label(session.audioDelayOverrideMs ?: 0)}"
+                }
+                Key.T -> {
+                    session.sleep = session.sleep.cycle(System.currentTimeMillis(), allowEndOfItem = !request.isLive)
+                    session.toast = if (session.sleep.active) texts.pmSleep + ": " + (session.sleep.endsAtMs?.let { texts.pmSleepMinutes(SleepTimerState.MINUTES[session.sleep.step]) } ?: texts.pmSleepEndOfItem) else texts.pmSleep + ": " + texts.pmSleepOff
+                }
+                Key.PageUp -> currentZap(1)
+                Key.PageDown -> currentZap(-1)
+                Key.Backspace -> currentRecall()
+                else -> return@handler false
+            }
+            true
+        }
+        onDispose { controller.extraKeyHandler = null }
+    }
+
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (effectiveMode) {
-                RenderMode.Software -> SoftwareVideo(controller, player, state, request, windowState, texts, onClose, extraControls, onMiniPlayer)
+                RenderMode.Software -> SoftwareVideo(controller, player, state, request, windowState, texts, onClose, extraControls, onMiniPlayer, ui)
                 RenderMode.Native -> SwingPanel(factory = { controller.nativeCanvas }, modifier = Modifier.fillMaxSize())
             }
             if (controller.statsVisible && player != null) {
                 PlayerStatsOverlay(player, effectiveMode, texts, Modifier.align(Alignment.TopStart))
             }
+            session.toast?.let { text ->
+                GlassSurface(
+                    state = null,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(C0reTheme.spacing.l),
+                    shape = MaterialTheme.shapes.medium,
+                ) { Text(text, Modifier.padding(C0reTheme.spacing.m), style = MaterialTheme.typography.titleSmall) }
+            }
             val offer = controller.fallbackOffer
             val message = libError?.let { texts.libMissing } ?: controller.startError ?: controller.reconnectStatus
                 ?: state.error ?: offer?.diagnosis
-            val externalScope = rememberCoroutineScope()
-            var consent by remember { mutableStateOf<com.c0replayer.desktop.external.ExternalPlayerLauncher.OfferResult.Ready?>(null) }
-            var externalError by remember { mutableStateOf<String?>(null) }
             val canOfferExternal = offer?.offerExternal == true && externalPlayers?.offerOnPlaybackError == true
             if (message != null || externalError != null) {
                 GlassSurface(
@@ -464,22 +607,7 @@ fun PlayerScreen(
                             color = MaterialTheme.colorScheme.error,
                         )
                         if (canOfferExternal && externalPlayers != null) {
-                            GlassButton(onClick = {
-                                externalScope.launch {
-                                    val headers = buildMap {
-                                        request.userAgent?.let { put("User-Agent", it) }
-                                        request.referrer?.let { put("Referer", it) }
-                                    }
-                                    when (val r = withContext(Dispatchers.IO) { externalPlayers.offer(request.url, headers) }) {
-                                        is com.c0replayer.desktop.external.ExternalPlayerLauncher.OfferResult.Ready ->
-                                            if (r.needsConsent) consent = r
-                                            else withContext(Dispatchers.IO) { externalPlayers.launch(r) }
-                                                .onFailure { externalError = texts.extStartFailed }
-                                        com.c0replayer.desktop.external.ExternalPlayerLauncher.OfferResult.NoPlayer -> externalError = texts.extNone
-                                        com.c0replayer.desktop.external.ExternalPlayerLauncher.OfferResult.InvalidUrl -> externalError = texts.extStartFailed
-                                    }
-                                }
-                            }) { Text(texts.extOpenExternal) }
+                            GlassButton(onClick = openExternal) { Text(texts.extOpenExternal) }
                         }
                     }
                 }
@@ -517,13 +645,13 @@ fun PlayerScreen(
                     nativeNow = System.currentTimeMillis()
                 }
             }
-            val nativeControlsVisible = state.paused || !state.loaded || nativeNow - controller.lastActivityMs < CONTROLS_TIMEOUT_MS
+            val nativeControlsVisible = state.paused || !state.loaded || session.menuOpen || nativeNow - controller.lastActivityMs < CONTROLS_TIMEOUT_MS
             LaunchedEffect(nativeControlsVisible) {
                 controller.nativeCanvas.cursor = if (nativeControlsVisible) java.awt.Cursor.getDefaultCursor() else BlankAwtCursor
             }
             if (nativeControlsVisible) {
                 Surface(color = MaterialTheme.colorScheme.surface) {
-                    Controls(player, state, request, windowState, texts, null, onClose, extraControls, onMiniPlayer)
+                    Controls(player, state, request, windowState, texts, null, onClose, extraControls, onMiniPlayer, ui)
                 }
             }
         }
@@ -542,6 +670,7 @@ private fun SoftwareVideo(
     onClose: () -> Unit,
     extraControls: @Composable RowScope.(MpvPlayer) -> Unit,
     onMiniPlayer: ((positionMs: Long) -> Unit)?,
+    ui: PlayerUi,
 ) {
     val renderer = player?.softwareRenderer
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -554,7 +683,7 @@ private fun SoftwareVideo(
     }
     // Nur echte Eingaben zählen: Compose meldet auch bei Layoutänderungen unter dem ruhenden Zeiger „Move“.
     val idle = now - controller.lastActivityMs >= CONTROLS_TIMEOUT_MS
-    val controlsVisible = state.paused || !state.loaded || !idle
+    val controlsVisible = state.paused || !state.loaded || !idle || ui.session.menuOpen
 
     Box(
         Modifier.fillMaxSize()
@@ -599,7 +728,7 @@ private fun SoftwareVideo(
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000))))) {
-                if (player != null) Controls(player, state, request, windowState, texts, renderer, onClose, extraControls, onMiniPlayer)
+                if (player != null) Controls(player, state, request, windowState, texts, renderer, onClose, extraControls, onMiniPlayer, ui)
             }
         }
     }
@@ -616,6 +745,7 @@ private fun Controls(
     onClose: () -> Unit,
     extraControls: @Composable RowScope.(MpvPlayer) -> Unit,
     onMiniPlayer: ((positionMs: Long) -> Unit)?,
+    ui: PlayerUi,
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
@@ -635,6 +765,7 @@ private fun Controls(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (request.isLive) EpgNowNextLine(ui.session, texts)
         if (seekable) {
             GlassSlider(
                 value = if (dragging) dragValue else state.positionSec.toFloat(),
@@ -681,6 +812,24 @@ private fun Controls(
             GlassButton(onClick = { showTracks = !showTracks }, style = GlassButtonStyle.Ghost, leadingIcon = C0reIcons.Subtitles) {
                 Text(texts.avTracksButton)
             }
+            if (ui.canZap && request.isLive) {
+                HintTooltip(texts.pmPrevChannelTip) {
+                    GlassButton(onClick = { ui.onZap(-1) }, style = GlassButtonStyle.Ghost) { Text("CH −") }
+                }
+                HintTooltip(texts.pmNextChannelTip) {
+                    GlassButton(onClick = { ui.onZap(1) }, style = GlassButtonStyle.Ghost) { Text("CH +") }
+                }
+                if (ui.session.previousChannelId != null) {
+                    HintTooltip(texts.pmLastChannelTip) {
+                        GlassButton(onClick = ui.onRecall, style = GlassButtonStyle.Ghost) { Text(texts.pmLastChannel) }
+                    }
+                }
+            }
+            HintTooltip(texts.pmMenuTip) {
+                GlassButton(onClick = { ui.session.menuOpen = !ui.session.menuOpen }, style = GlassButtonStyle.Ghost, leadingIcon = C0reIcons.Settings) {
+                    Text(texts.pmMenu)
+                }
+            }
             Spacer(Modifier.weight(1f))
             extraControls(player)
             if (onMiniPlayer != null) {
@@ -693,6 +842,16 @@ private fun Controls(
             }
         }
         if (showTracks) PlayerTrackMenu(player, texts) { showTracks = false }
+        if (ui.session.menuOpen) {
+            var menuNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    delay(1_000)
+                    menuNow = System.currentTimeMillis()
+                }
+            }
+            PlayerOptionsMenu(player, ui, request.isLive, request.title, menuNow, texts) { ui.session.menuOpen = false }
+        }
         val info = listOfNotNull(
             state.videoSize,
             state.fps?.let { "$it fps" },
@@ -700,7 +859,7 @@ private fun Controls(
             renderer?.let { "frames ${it.stats}" },
         ).joinToString("  ·  ")
         Text(
-            if (info.isEmpty()) texts.shortcuts else "$info  ·  ${texts.shortcuts}",
+            if (info.isEmpty()) "${texts.shortcuts} · M ${texts.pmMenu}" else "$info  ·  ${texts.shortcuts} · M ${texts.pmMenu}",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
@@ -711,6 +870,33 @@ private fun Controls(
 }
 
 private const val CONTROLS_TIMEOUT_MS = 5_000L
+private const val EPG_REFRESH_MS = 60_000L
+private const val SLEEP_TICK_MS = 1_000L
+private const val SLEEP_END_SLACK_SEC = 1.0
+private const val TOAST_MS = 2_000L
+
+private fun zoomToast(mode: ZoomMode, texts: Texts): String = texts.pmZoom + ": " + when (mode) {
+    ZoomMode.FIT -> texts.pmZoomFit
+    ZoomMode.FILL -> texts.pmZoomFill
+    ZoomMode.ZOOM -> texts.pmZoomCrop
+    ZoomMode.RATIO_16_9 -> "16:9"
+    ZoomMode.RATIO_4_3 -> "4:3"
+}
+
+/** „Jetzt / Weiter“ aus dem EPG im Live-Overlay. */
+@Composable
+private fun EpgNowNextLine(session: PlayerSession, texts: Texts) {
+    val now = session.nowProgram
+    val next = session.nextProgram
+    if (now == null && next == null) return
+    val format = remember { java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT) }
+    fun span(p: com.c0replayer.core.model.EpgProgram) = "${format.format(java.util.Date(p.startMs))}–${format.format(java.util.Date(p.endMs))}"
+    val text = listOfNotNull(
+        now?.let { "${texts.pmNowLabel}: ${it.title} (${span(it)})" },
+        next?.let { "${texts.pmNextLabel}: ${it.title} (${span(it)})" },
+    ).joinToString("  ·  ")
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
 private const val NATIVE_POINTER_POLL_MS = 200L
 
 /** Unsichtbarer AWT-Zeiger für das native Videofenster. */
