@@ -14,9 +14,9 @@
 
 Verbinde deine IPTV-Playlists und Medienserver in einer App. Durchsuche deine Bibliothek, finde die nächste Sendung im Programmguide und öffne deine Favoriten per Fernbedienung auf Android TV.
 
-**Kostenlos, quelloffen und werbefrei.** Für Smartphone, Tablet, Foldable und Android TV ab Android 10, als Beta auch als Desktop-App für Windows 10 und 11 sowie Linux (Debian, Ubuntu, Arch und Derivate). Die App erfordert kein Konto und nutzt keine eigene Nutzungsanalyse.
+**Kostenlos, quelloffen und werbefrei.** Für Smartphone, Tablet, Foldable und Android TV ab Android 10, auch als Desktop-App für Windows 10 und 11 sowie Linux (Debian, Ubuntu, Arch und Derivate). Die App erfordert kein Konto und nutzt keine eigene Nutzungsanalyse.
 
-**[Neueste APK herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** · **[Windows-Beta herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** · **[Linux-Beta herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)**  
+**[Neueste APK herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** · **[Windows-Version herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** · **[Linux-Version herunterladen](https://github.com/klatschanstalt/C0rePlayer/releases/latest)**  
 [Varianten vergleichen](#download) · [In drei Schritten starten](#schnellstart)
 
 <p align="center">
@@ -49,7 +49,7 @@ Verbinde deine IPTV-Playlists und Medienserver in einer App. Durchsuche deine Bi
   <img src="docs/brand/desktop.png" width="100%" alt="Desktop-App mit TV-Guide auf einem Laptop">
 </p>
 
-**Desktop-App für Windows und Linux (Beta).** Dieselben Quellentypen wie auf Android, mit Live-TV und TV-Guide (Programmraster), Filmen, Serien, Suche, Favoriten und Fortsetzen. Dazu kommen Multi-View mit bis zu vier Streams, ein Miniplayer, der immer im Vordergrund bleibt, Downloads, Aufnahme ungeschützter Live-Streams, Google Cast, Profile mit Kinder-PIN und verschlüsselte Backups, die mit der Android-App kompatibel sind. Das Video läuft über libmpv, per GPU oder im Kompatibilitätsmodus (Software) mit automatischem Rückfall.
+**Desktop-App für Windows und Linux.** Dieselben Quellentypen wie auf Android, mit Live-TV und TV-Guide (Programmraster), Filmen, Serien, Suche, Favoriten und Fortsetzen. Dazu kommen Multi-View mit bis zu vier Streams, ein Miniplayer, der immer im Vordergrund bleibt, Downloads, Aufnahme ungeschützter Live-Streams, Google Cast, Profile mit Kinder-PIN und verschlüsselte Backups, die mit der Android-App kompatibel sind. Das Video läuft über libmpv, per GPU oder im Kompatibilitätsmodus (Software) mit automatischem Rückfall.
 
 <details>
 <summary>Weitere Ansichten ansehen</summary>
@@ -128,11 +128,11 @@ Die Screenshots stammen aus UI-Tests der App und zeigen Beispieldaten.
 
 Beide GitHub-APKs verwenden die Paket-ID `com.c0replayer.mobile` und dasselbe Signaturzertifikat. Ein kompatibles Update kannst du über die vorhandene App installieren, damit Quellen und Einstellungen erhalten bleiben. Der eingebaute Updater (Einstellungen → Updates) erledigt das auf Wunsch automatisch.
 
-### Windows 10 und 11 (Beta, x64)
+### Windows 10 und 11 (x64)
 
 Wähle `C0rePlayer-windows-x64.msi` zum Installieren (pro Benutzer, ohne Administratorrechte) oder `C0rePlayer-windows-x64-portable.zip` zum Entpacken und Starten von `C0rePlayer.exe`. Die Dateien sind nicht signiert: Zeigt Windows SmartScreen „Der Computer wurde durch Windows geschützt“, wähle **Weitere Informationen → Trotzdem ausführen**. Prüfe die Datei vorher wie unten beschrieben.
 
-### Linux (Beta, x86_64)
+### Linux (x86_64)
 
 Die Wiedergabe nutzt libmpv aus deiner Distribution (Hardware-Decoding über VA-API/NVDEC):
 

@@ -2,6 +2,10 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## Unveröffentlicht
+### Geändert
+- Windows und Linux gelten nicht mehr als Beta: Updater auf echten Geräten bestätigt, Funktionsumfang und Design gleich wie auf Android. Hardwareabhängige Funktionen (Passthrough, HDR-Ausgabe, Hardware-Dekodierung auf echter GPU) bleiben in der [Kompatibilitätsübersicht](docs/compatibility.de.md) als „noch nicht verifiziert“ gekennzeichnet.
+
 ## 2.18.0 – 2026-12-04 · Untertitel-Versatz auf Android, gemeinsames Theme
 ### Neu
 - Android: Untertitel-Versatz im Untertitel-Menü (−/+ 100 ms, bis ±10 s, für die laufende Sitzung) – damit sind Untertitel-Funktionen auf allen Plattformen gleich.
