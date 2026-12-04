@@ -2,6 +2,14 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## Unveröffentlicht
+### Neu
+- Alle Plattformen: Systemdiagnose unter Einstellungen → Wiedergabe. Sie zeigt System, Decoder, Formate und Protokolle (Desktop über libmpv, Android über MediaCodec) und lässt sich bereinigt exportieren, ohne Quellen-Adressen, Zugangsdaten und Benutzernamen.
+- Windows und Linux: Wiedergabe-Statistik im Player (Taste `I`): Codec, Auflösung, Bildrate, Bitrate, Hardware-Dekodierung, Puffer, verworfene Bilder.
+- Kompatibilitätsübersicht (`docs/compatibility.md`), erstellt aus einer automatischen Codec-/Container-Testmatrix in der CI.
+### Behoben
+- Windows und Linux: Auf Rechnern ohne nutzbare Grafikbeschleunigung (z. B. virtuelle Maschinen) meldete der Player den gescheiterten Hardware-Decoder-Versuch als Fehler, obwohl die Wiedergabe per Software-Dekodierung weiterläuft.
+
 ## 2.13.1 – 2026-12-04 · Stabilere Wiedergabe und signierte Updates
 
 (2.13.0 wurde wegen eines Fehlers im Veröffentlichungsablauf nicht veröffentlicht; 2.13.1 enthält denselben Inhalt.)

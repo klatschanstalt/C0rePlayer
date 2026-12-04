@@ -408,4 +408,17 @@
     <string name="settings_update_install">Download and install</string>
     <string name="settings_update_later">Later</string>
     <string name="settings_update_dialog_title">Update %1$s available</string>
+    <string name="settings_diag_title">System diagnostics</string>
+    <string name="settings_diag_summary">Codecs, decoders, HDR and FFmpeg status of this device</string>
+    <string name="settings_diag_back">Back to playback</string>
+    <string name="settings_diag_share">Share report</string>
+    <string name="settings_diag_privacy">Contains no source URLs, credentials or user names</string>
+    <string name="settings_diag_loading">Reading device capabilities …</string>
+    <string name="settings_diag_search">Search …</string>
+    <string name="settings_diag_count">%1$d entries</string>
+    <string name="settings_diag_section_device">Device</string>
+    <string name="settings_diag_section_display">Display &amp; HDR</string>
+    <string name="settings_diag_section_ffmpeg">FFmpeg extension</string>
+    <string name="settings_diag_section_video">Video decoders</string>
+    <string name="settings_diag_section_audio">Audio decoders</string>
 </resources>

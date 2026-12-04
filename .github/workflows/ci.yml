@@ -161,6 +161,21 @@ jobs:
           if (Test-Path $report) { Get-Content $report }
           if ($p.ExitCode -ne 0) { throw "E2E-Test fehlgeschlagen (Exitcode $($p.ExitCode))" }
 
+      - name: Codec-/Container-Matrix (Information, macht den Job bei einzelnen Codec-Fehlern nicht rot)
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress }
+          $samples = Join-Path $PWD "codec-samples"
+          # Git-Bash explizit (bash im PATH kann auf WSL zeigen).
+          & "$env:ProgramFiles\Git\bin\bash.exe" scripts/make-codec-samples.sh ($samples -replace '\\','/')
+          if ($LASTEXITCODE -ne 0) { throw "Testmedien konnten nicht erzeugt werden" }
+          $exe = "app-desktop/build/compose/binaries/main/app/C0rePlayer/C0rePlayer.exe"
+          $json = Join-Path $PWD "codec-matrix-windows.json"
+          $p = Start-Process -FilePath $exe -ArgumentList "--codec-matrix","`"$samples`"","`"$json`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or -not (Test-Path $json)) { throw "Codec-Matrix: Absturz oder kein Ergebnis (Exitcode $($p.ExitCode))" }
+          Get-Content $json
+
       - name: Portables ZIP
         shell: pwsh
         run: Compress-Archive -Path app-desktop/build/compose/binaries/main/app/C0rePlayer -DestinationPath C0rePlayer-windows-x64-portable.zip
@@ -177,6 +192,7 @@ jobs:
             C0rePlayer-windows-x64-portable.zip
             desktop-selftest.txt
             desktop-e2e.txt
+            codec-matrix-windows.json
             msi-install.log
             update-e2e.txt
             update-msi.log
@@ -247,6 +263,21 @@ jobs:
           for f in linux-hs_err_*.log; do [ -f "$f" ] && { echo "== $f"; head -60 "$f"; }; done
           test "$code" -eq 0
 
+      - name: Codec-/Container-Matrix unter X11 (Information, macht den Job bei einzelnen Codec-Fehlern nicht rot)
+        timeout-minutes: 20
+        run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          bash scripts/make-codec-samples.sh "$PWD/codec-samples"
+          sudo locale-gen de_DE.UTF-8 >/dev/null
+          export LC_ALL=de_DE.UTF-8 LANG=de_DE.UTF-8
+          set +e
+          xvfb-run -a -s "-screen 0 1920x1080x24" c0replayer --codec-matrix "$PWD/codec-samples" "$PWD/linux-codec-matrix.json"
+          code=$?
+          set -e
+          echo "Codec-Matrix exit code: $code"
+          cat linux-codec-matrix.json || true
+          test "$code" -eq 0 && test -s linux-codec-matrix.json
+
       - name: Updater-Ende-zu-Ende (deb 99.0.0 per lokalem Release-Server über installierte Version)
         run: |
           rel="$PWD/build/update-release"; mkdir -p "$rel" build/deb-99
@@ -281,6 +312,7 @@ jobs:
             app-desktop/build/linux/*.pkg.tar.zst
             app-desktop/build/linux/*.txt
             linux-*.txt
+            linux-codec-matrix.json
             app-desktop/build/screens/*.png
 
   test-and-build:

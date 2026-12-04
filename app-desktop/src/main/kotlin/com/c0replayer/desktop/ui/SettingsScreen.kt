@@ -35,6 +35,7 @@ import com.c0replayer.desktop.ui.settings.AboutPage
 import com.c0replayer.desktop.ui.settings.AdvancedPage
 import com.c0replayer.desktop.ui.settings.AppearancePage
 import com.c0replayer.desktop.ui.settings.CategoriesPage
+import com.c0replayer.desktop.ui.settings.DiagnosticsPage
 import com.c0replayer.desktop.ui.settings.SourcesPage
 import com.c0replayer.desktop.ui.settings.EpgSyncPage
 import com.c0replayer.desktop.ui.settings.ParentalSection
@@ -95,7 +96,8 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     var section by remember { mutableStateOf(SettingsSection.SOURCES) }
     var message by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(section) { message = null }
+    var showDiagnostics by remember { mutableStateOf(false) }
+    LaunchedEffect(section) { message = null; showDiagnostics = false }
     val env = SettingsEnv(graph, texts, prefs, scope) { message = it }
 
     Row(Modifier.fillMaxSize()) {
@@ -139,7 +141,11 @@ fun SettingsScreen(
                     SettingsSection.CATEGORIES -> CategoriesPage(env)
                     SettingsSection.EPG_SYNC -> EpgSyncPage(env)
                     SettingsSection.APPEARANCE -> AppearancePage(env)
-                    SettingsSection.PLAYBACK -> PlaybackPage(env, renderMode, onRenderMode)
+                    SettingsSection.PLAYBACK -> if (showDiagnostics) {
+                        DiagnosticsPage(env, renderMode, version) { showDiagnostics = false }
+                    } else {
+                        PlaybackPage(env, renderMode, onRenderMode) { showDiagnostics = true }
+                    }
                     SettingsSection.SUBTITLES -> SubtitlesPage(env)
                     SettingsSection.ADVANCED -> AdvancedPage(env)
                     SettingsSection.PARENTAL -> SettingsCard { ParentalSection(graph, texts) }
