@@ -350,11 +350,17 @@ internal fun StoragePage(e: SettingsEnv, dataDir: File) {
 @Composable
 internal fun AboutPage(e: SettingsEnv, dataDir: File, version: String) {
     val t = e.texts
+    var showLicenses by remember { mutableStateOf(false) }
+    if (showLicenses) {
+        LicensesPage(e) { showLicenses = false }
+        return
+    }
     SettingsGroup(rows = listOf(
         { GlassInfoRow(C0reIcons.Info, t.stVersion, "C0rePlayer $version") },
         { GlassInfoRow(C0reIcons.Download, t.dataFolder, dataDir.absolutePath) },
         { GlassNavRow(t.dataFolder, icon = C0reIcons.Download, onClick = { runCatching { Desktop.getDesktop().open(dataDir) } }) },
         { GlassNavRow(t.privacy, icon = C0reIcons.Lock, onClick = { runCatching { Desktop.getDesktop().browse(URI(PRIVACY_URL)) } }) },
+        { GlassNavRow(t.licenses, icon = C0reIcons.Info, onClick = { showLicenses = true }) },
     ))
     InfoText(t.aboutText)
 }

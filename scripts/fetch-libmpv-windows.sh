@@ -19,4 +19,14 @@ curl -fsSL --retry 3 -o "$WORK/libmpv.7z" "$MIRROR" || curl -fsSL --retry 3 -o "
 echo "$SHA256  $WORK/libmpv.7z" | sha256sum -c -
 7z x -y -o"$WORK/x" "$WORK/libmpv.7z" libmpv-2.dll > /dev/null
 cp "$WORK/x/libmpv-2.dll" "$DEST/libmpv-2.dll"
+# Zusätzliche Prüfung der extrahierten DLL gegen packaging/windows/libmpv.sha256 (Platzhalter: nur Hash ausgeben, Warnung).
+DLL_SHA="$(sha256sum "$DEST/libmpv-2.dll" | cut -d' ' -f1)"
+echo "libmpv-2.dll SHA-256: $DLL_SHA"
+EXPECTED="$(grep -v '^#' packaging/windows/libmpv.sha256 2>/dev/null | awk 'NF {print $1; exit}')"
+if [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]; then
+  [ "$EXPECTED" = "$DLL_SHA" ] || { echo "::error::libmpv-2.dll SHA-256 weicht von packaging/windows/libmpv.sha256 ab (erwartet $EXPECTED, erhalten $DLL_SHA)"; exit 1; }
+  echo "libmpv-2.dll SHA-256 stimmt mit packaging/windows/libmpv.sha256 überein."
+else
+  echo "::warning::packaging/windows/libmpv.sha256 enthält noch keinen festen Hash (Platzhalter); Wert $DLL_SHA eintragen."
+fi
 echo "libmpv-2.dll -> $DEST ($(wc -c < "$DEST/libmpv-2.dll") bytes)"

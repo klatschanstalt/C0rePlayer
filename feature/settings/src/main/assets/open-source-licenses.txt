@@ -1,0 +1,25 @@
+C0rePlayer – Open-Source-Lizenzen / Open-source licenses
+
+C0rePlayer is licensed under the MIT License. It uses the following open-source components.
+Exact versions are listed in the CycloneDX SBOM files attached to each release; license texts and the full
+desktop list are in the repository (THIRD-PARTY-NOTICES.md, licenses/).
+
+- AndroidX (core, lifecycle, activity, navigation, work, glance, datastore, paging, room, profileinstaller,
+  Compose, Material3, splashscreen) - Apache-2.0
+- Media3 (ExoPlayer, HLS, DASH, RTSP, OkHttp data source, session, UI, decoder) - Apache-2.0
+- Dagger / Hilt - Apache-2.0
+- OkHttp, Okio, Retrofit - Apache-2.0
+- Kotlin standard library, kotlinx.coroutines, kotlinx.serialization - Apache-2.0
+- Coil 3 (compose, network-okhttp, svg) - Apache-2.0
+- Haze (dev.chrisbanes.haze) - Apache-2.0
+- ZXing core, zxing-android-embedded - Apache-2.0
+- XZ for Java (org.tukaani) - 0BSD / public domain
+- SQLite - public domain
+
+Variant play only:
+- Media3 FFmpeg audio-decoder extension, built separately from FFmpeg without --enable-gpl and
+  --enable-nonfree - LGPL-2.1-or-later (extension code: Apache-2.0). Source and build recipe:
+  https://github.com/klatschanstalt/C0rePlayer (workflow ffmpeg-extension.yml); FFmpeg: https://ffmpeg.org
+- Google Cast / Google Play services - proprietary Google terms, not part of the foss variant.
+
+Source code of C0rePlayer: https://github.com/klatschanstalt/C0rePlayer

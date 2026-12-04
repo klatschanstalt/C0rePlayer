@@ -1,0 +1,4 @@
+# SHA-256 der extrahierten libmpv-2.dll des in scripts/fetch-libmpv-windows.sh festgeschriebenen Builds.
+# Format: <64 Hex-Zeichen>  libmpv-2.dll. Solange PLACEHOLDER eingetragen ist, gibt das Skript den Hash nur aus (Warnung).
+# Den Wert aus dem CI-Log ("libmpv-2.dll SHA-256: ...") eintragen; bei jedem libmpv-Update gemeinsam mit FILE/SHA256 im Skript ändern.
+PLACEHOLDER  libmpv-2.dll

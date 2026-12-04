@@ -1,6 +1,7 @@
 // Init-Script: exportiert die tatsächlich aufgelösten Runtime-Abhängigkeiten der Release-Varianten als JSON
 // (Koordinaten, Artefakt-Datei + SHA-256, Abhängigkeitskanten). Grundlage für scripts/sbom.py (CycloneDX/SPDX).
 // Aufruf: scripts/gradle-local.sh --init-script scripts/sbom-deps.gradle.kts :app-mobile:exportReleaseDependencies
+// Desktop: ... :app-desktop:exportDesktopDependencies (Ausgabe app-desktop/build/sbom/desktop-runtime.json)
 // Ausgabe: app-mobile/build/sbom/<variante>-runtime.json. Configuration-Cache-kompatibel (nur Provider/Inputs).
 import groovy.json.JsonOutput
 import java.security.MessageDigest
@@ -64,6 +65,20 @@ abstract class ExportResolvedDependencies : DefaultTask() {
 }
 
 gradle.allprojects {
+    if (path == ":app-desktop") {
+        // Desktop: Runtime-Classpath der Anwendung (Windows und Linux teilen dieselben JVM-Abhängigkeiten).
+        tasks.register("exportDesktopDependencies", ExportResolvedDependencies::class.java) {
+            val cfg = configurations.named("runtimeClasspath")
+            variant.set("desktop")
+            rootComponent.set(cfg.flatMap { it.incoming.resolutionResult.rootComponent })
+            val artifacts = cfg.map { c -> c.incoming.artifactView { isLenient = true }.artifacts }
+            artifactIds.set(artifacts.flatMap { a -> a.resolvedArtifacts.map { list -> list.map { it.id } } })
+            artifactPaths.set(artifacts.flatMap { a -> a.resolvedArtifacts.map { list -> list.map { it.file.absolutePath } } })
+            artifactFiles.from(artifacts.map { it.artifactFiles })
+            output.set(layout.buildDirectory.file("sbom/desktop-runtime.json"))
+        }
+        return@allprojects
+    }
     if (path != ":app-mobile") return@allprojects
     val exports = listOf("fossRelease", "playRelease").map { variantName ->
         tasks.register("export${variantName.replaceFirstChar(Char::uppercase)}Dependencies", ExportResolvedDependencies::class.java) {

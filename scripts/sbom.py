@@ -3,6 +3,9 @@
 Bibliotheken eines APK. SPDX entsteht daraus per `syft convert` (scripts/security-scan.sh).
 
 Nutzung: sbom.py --deps <variante>-runtime.json [--apk <app.apk>] --version <app-version> --out <datei.cdx.json>
+Desktop (Export-Variante "desktop", Gradle-Task :app-desktop:exportDesktopDependencies):
+  sbom.py --deps desktop-runtime.json --version <v> --libmpv-script scripts/fetch-libmpv-windows.sh [--dll libmpv-2.dll] --out <datei>
+  Native Komponenten: libmpv (Windows, mit SHA-256 des Archivs bzw. der DLL) und libmpv (Linux, Systemabhängigkeit, extern).
 Nur Standardbibliothek; deterministisch (sortiert, Zeitstempel aus SOURCE_DATE_EPOCH falls gesetzt).
 """
 from __future__ import annotations
@@ -51,12 +54,60 @@ def native_components(apk: Path, ffmpeg_version: str | None):
     return comps
 
 
+def desktop_native_components(script: Path, dll: Path | None):
+    """libmpv für die Desktop-Pakete: Windows-Build (Archiv-Prüfsumme aus fetch-libmpv-windows.sh, optional DLL-Hash)
+    und Linux als Systemabhängigkeit der Distribution (nicht ausgeliefert, daher ohne Hash)."""
+    text = script.read_text(encoding="utf-8")
+    file_m = re.search(r'^FILE="([^"]+)"', text, re.M)
+    sha_m = re.search(r'^SHA256="([0-9a-f]{64})"', text, re.M)
+    if not file_m or not sha_m:
+        raise SystemExit(f"FEHLER: FILE/SHA256 nicht in {script} gefunden (Format geändert?)")
+    build = re.search(r"mpv-dev-x86_64-(\d+)-git-([0-9a-f]+)\.7z", file_m.group(1))
+    version = f"{build.group(1)}-git-{build.group(2)}" if build else file_m.group(1)
+    win = {
+        "type": "library",
+        "bom-ref": f"native:windows/libmpv@{version}",
+        "name": "libmpv",
+        "version": version,
+        "description": "libmpv-2.dll (mpv-winbuild-cmake, enthält FFmpeg), per JNA geladen; Windows-Pakete (MSI, ZIP)",
+        "licenses": [{"license": {"id": "GPL-2.0-or-later"}}],
+        "externalReferences": [
+            {"type": "vcs", "url": "https://github.com/shinchiro/mpv-winbuild-cmake"},
+            {"type": "website", "url": "https://mpv.io"},
+        ],
+        "hashes": [{"alg": "SHA-256", "content": sha_m.group(1)}],
+        "properties": [
+            {"name": "c0re:artifact", "value": file_m.group(1)},
+            {"name": "c0re:hash-subject", "value": "archive"},
+        ],
+    }
+    comps = [win]
+    if dll is not None and dll.is_file():
+        comps.append({
+            "type": "file",
+            "bom-ref": "native:windows/libmpv-2.dll",
+            "name": "libmpv-2.dll",
+            "hashes": [{"alg": "SHA-256", "content": hashlib.sha256(dll.read_bytes()).hexdigest()}],
+            "properties": [{"name": "c0re:upstream", "value": win["bom-ref"]}],
+        })
+    comps.append({
+        "type": "library",
+        "bom-ref": "native:linux/libmpv-system",
+        "name": "libmpv",
+        "description": "Systemabhängigkeit der Linux-Pakete (deb: libmpv2 | libmpv1, Arch: mpv); wird nicht ausgeliefert, Version und Lizenz stammen von der Distribution",
+        "properties": [{"name": "c0re:external", "value": "true"}],
+    })
+    return comps
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--deps", required=True)
     ap.add_argument("--apk")
     ap.add_argument("--version", required=True)
     ap.add_argument("--ffmpeg-version")
+    ap.add_argument("--libmpv-script", help="scripts/fetch-libmpv-windows.sh (nur Desktop)")
+    ap.add_argument("--dll", help="extrahierte libmpv-2.dll für den Datei-Hash (optional, nur Desktop)")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
@@ -83,7 +134,11 @@ def main() -> int:
             comp["properties"] = [{"name": "c0re:artifact", "value": a["file"]} for a in c["artifacts"]]
         components.append(comp)
 
-    app_ref = f"pkg:android/com.c0replayer.mobile@{args.version}?variant={variant}"
+    desktop = variant == "desktop"
+    if desktop:
+        app_ref = f"pkg:generic/c0replayer-desktop@{args.version}"
+    else:
+        app_ref = f"pkg:android/com.c0replayer.mobile@{args.version}?variant={variant}"
     project_refs = {c["id"] for c in data["components"] if "group" not in c}
     # Projektmodule (:core:*, :feature:*) gehören zur App: ihre Abhängigkeiten hängen am App-Knoten.
     deps_map: dict[str, set[str]] = {app_ref: set()}
@@ -96,7 +151,13 @@ def main() -> int:
             if d in ref_of:
                 targets.add(ref_of[d])
 
-    if args.apk:
+    if desktop:
+        if not args.libmpv_script:
+            raise SystemExit("FEHLER: --libmpv-script ist für die Desktop-SBOM erforderlich")
+        natives = desktop_native_components(Path(args.libmpv_script), Path(args.dll) if args.dll else None)
+        components += natives
+        deps_map[app_ref].update(n["bom-ref"] for n in natives)
+    elif args.apk:
         natives = native_components(Path(args.apk), args.ffmpeg_version)
         components += natives
         deps_map[app_ref].update(n["bom-ref"] for n in natives)

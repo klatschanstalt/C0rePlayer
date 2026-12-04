@@ -87,6 +87,13 @@ class Texts(val de: Boolean = Locale.getDefault().language == "de") {
     )
     val privacy = t("Datenschutz", "Privacy")
     val about = t("Über", "About")
+    val licenses = t("Open-Source-Lizenzen", "Open-source licenses")
+    val licensesBack = t("Zurück zu „Über“", "Back to About")
+    val licensesNote = t(
+        "Hinweise zu Drittkomponenten (u. a. libmpv unter GPL, JNA, Kotlin, Compose) und die Lizenztexte. Exakte Versionen stehen in der SBOM des Releases.",
+        "Notices for third-party components (including libmpv under GPL, JNA, Kotlin, Compose) and the license texts. Exact versions are listed in the release SBOM.",
+    )
+    val licensesMissing = t("Dieser Text ist in diesem Paket nicht enthalten.", "This text is not included in this package.")
     val aboutText = t(
         "C0rePlayer für Windows – kostenlos, ohne Werbung und ohne Tracking. Bring deine eigenen Inhalte mit.",
         "C0rePlayer for Windows – free, no ads, no tracking. Bring your own content.",
