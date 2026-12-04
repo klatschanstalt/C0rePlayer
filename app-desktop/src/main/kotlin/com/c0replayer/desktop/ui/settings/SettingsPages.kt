@@ -89,7 +89,8 @@ internal fun EpgSyncPage(e: SettingsEnv) {
         },
     ))
     InfoText(t.stRemindersSummary)
-    AndroidOnlyRow(t.stWifiOnly, t.stWifiOnlyReason, t.stAndroidOnly)
+    SettingsGroup(rows = listOf({ GlassToggleRow(t.stWifiOnly, e.prefs.syncWifiOnly, { v -> e.updatePrefs { it.copy(syncWifiOnly = v) } }) }))
+    InfoText(t.stWifiOnlyReason)
 }
 
 @Composable
@@ -122,7 +123,8 @@ internal fun AppearancePage(e: SettingsEnv) {
         { GlassToggleRow(t.stGlass, e.prefs.glassEffects, { v -> e.updatePrefs { it.copy(glassEffects = v) } }) },
     ))
     InfoText(t.stGlassSummary)
-    AndroidOnlyRow(t.stDynamicColor, t.stDynamicColorReason, t.stAndroidOnly)
+    SettingsGroup(rows = listOf({ GlassToggleRow(t.stDynamicColor, e.prefs.dynamicColor, { v -> e.updatePrefs { it.copy(dynamicColor = v) } }) }))
+    InfoText(t.stDynamicColorReason)
 }
 
 @Composable
@@ -164,7 +166,8 @@ internal fun PlaybackPage(e: SettingsEnv, renderMode: RenderMode, onRenderMode: 
     InfoText(t.stNightModeSummary)
     InfoText(t.stAutoPipSummary)
     InfoText(t.stBackgroundPlaybackSummary)
-    AndroidOnlyRow(t.stTunneling, t.stTunnelingReason, t.stAndroidOnly)
+    SettingsGroup(rows = listOf({ GlassToggleRow(t.stTunneling, e.player.tunneling, { v -> e.updatePlayer { it.copy(tunneling = v) } }) }))
+    InfoText(t.stTunnelingReason)
     SettingsGroup(footnote = t.renderHint, rows = listOf({
         ChoiceRow(
             t.renderMode,

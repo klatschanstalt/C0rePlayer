@@ -165,10 +165,9 @@ val Texts.stAutoPipSummary get() = t(
     "Desktop: open the mini player when minimizing during playback",
 )
 
-val Texts.stAndroidOnly get() = t("Nur unter Android verfügbar", "Only available on Android")
 val Texts.stDynamicColor get() = t("Dynamische Farben", "Dynamic colors")
-val Texts.stDynamicColorReason get() = t("Farben aus dem Android-Hintergrundbild (Android 12+)", "Colors from the Android wallpaper (Android 12+)")
+val Texts.stDynamicColorReason get() = t("Desktop: Farben aus dem Systemakzent (Windows, GNOME, KDE)", "Desktop: colors from the system accent (Windows, GNOME, KDE)")
 val Texts.stTunneling get() = t("Tunneling (4K HDR / Dolby Vision)", "Tunneling (4K HDR / Dolby Vision)")
-val Texts.stTunnelingReason get() = t("Betrifft nur den Android-Hardware-Decoder", "Only affects the Android hardware decoder")
+val Texts.stTunnelingReason get() = t("Desktop: direkter Hardware-Pfad mit allen verfügbaren Decodern (bei Bildfehlern ausschalten)", "Desktop: direct hardware path with all available decoders (turn off if you see glitches)")
 val Texts.stWifiOnly get() = t("Nur im WLAN", "Wi-Fi only")
-val Texts.stWifiOnlyReason get() = t("Der Desktop-Abgleich nutzt keine getaktete Verbindungserkennung", "Desktop sync has no metered-connection detection")
+val Texts.stWifiOnlyReason get() = t("Desktop: Hintergrund-Abgleich nicht über getaktete Verbindungen", "Desktop: no background sync on metered connections")

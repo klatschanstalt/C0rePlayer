@@ -75,3 +75,12 @@ class MpvHwdecModeTest {
         org.junit.Assert.assertEquals("auto-safe", com.c0replayer.desktop.mpv.hwdecFor(nat, "auto-safe"))
     }
 }
+
+class MpvZeroCopyTest {
+    @Test
+    fun tunnelingUsesAllHardwareDecoders() {
+        assertEquals("auto", PlayerSettings(tunneling = true).toMpvOptions()["hwdec"])
+        assertEquals("auto-safe", PlayerSettings(tunneling = false).toMpvOptions()["hwdec"])
+        assertEquals("auto", PlayerSettings(decoderMode = com.c0replayer.core.model.DecoderMode.HARDWARE_ONLY).toMpvOptions()["hwdec"])
+    }
+}

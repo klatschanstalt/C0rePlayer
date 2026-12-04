@@ -6,7 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import com.c0replayer.desktop.app.SystemAccent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,8 +49,34 @@ fun DesktopTheme(graph: AppGraph, content: @Composable () -> Unit) {
         themeMode = prefs.themeMode.toC0reThemeMode(),
         oledBlack = prefs.oledBlack,
         glassEnabled = prefs.glassEffects,
-        content = content,
-    )
+    ) {
+        val accent = if (prefs.dynamicColor) SystemAccent.color else null
+        if (accent == null) content() else AccentOverride(accent, content)
+    }
+}
+
+/**
+ * „Dynamische Farben“ auf dem Desktop: Primaer-/Sekundaerfarben aus dem Systemakzent, restliches Schema und
+ * Glas-Look unveraendert (Huelle um `MaterialTheme`, ohne das Designsystem-Modul zu aendern).
+ */
+@Composable
+private fun AccentOverride(accent: Color, content: @Composable () -> Unit) {
+    val base = MaterialTheme.colorScheme
+    val scheme = remember(base, accent) {
+        val onAccent = if (accent.luminance() > 0.5f) Color.Black else Color.White
+        val container = lerp(base.surface, accent, 0.30f)
+        base.copy(
+            primary = accent,
+            onPrimary = onAccent,
+            primaryContainer = container,
+            onPrimaryContainer = if (container.luminance() > 0.5f) Color.Black else Color.White,
+            secondary = accent,
+            onSecondary = onAccent,
+            tertiary = accent,
+            surfaceTint = accent,
+        )
+    }
+    MaterialTheme(colorScheme = scheme, shapes = MaterialTheme.shapes, typography = MaterialTheme.typography, content = content)
 }
 
 /** Ab dieser Fensterbreite steht die Navigation als Rail links, darunter als Leiste unten. */

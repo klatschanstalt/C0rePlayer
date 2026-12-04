@@ -17,10 +17,11 @@ fun PlayerSettings.toMpvOptions(): Map<String, String> = buildMap {
     put("sub-scale", String.format(Locale.ROOT, "%.2f", subtitleStyle.textSizeScale.coerceIn(0.3f, 3f)))
     put("sub-back-color", mpvColor(subtitleStyle.backgroundColor))
     put("sub-border-size", if (subtitleStyle.edgeOutline) "3" else "0")
+    // Tunneling-Gegenstück: direkter Hardware-Pfad mit allen Decodern statt geprüfter Auswahl (Standard bleibt *-safe).
     put(
         "hwdec",
         when (decoderMode) {
-            DecoderMode.HARDWARE_PREFERRED -> "auto-safe"
+            DecoderMode.HARDWARE_PREFERRED -> if (tunneling) "auto" else "auto-safe"
             DecoderMode.HARDWARE_ONLY -> "auto"
             DecoderMode.SOFTWARE_PREFERRED -> "no"
         },
