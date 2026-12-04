@@ -8,7 +8,9 @@ import javax.crypto.spec.PBEKeySpec
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class PinHash(val salt: String, val hash: String, val iterations: Int)
+data class PinHash(val salt: String, val hash: String, val iterations: Int) {
+    override fun toString(): String = "PinHash(***)"
+}
 
 /** PBKDF2-HMAC-SHA256 mit zufälligem Salt; der Klartext-PIN wird nie gespeichert. */
 class PinHasher(private val iterations: Int = DEFAULT_ITERATIONS) {

@@ -5,6 +5,7 @@ import com.c0replayer.core.data.source.SourceUrlProtection
 import com.c0replayer.core.data.sync.SourceSessions
 import com.c0replayer.core.database.dao.BackupDao
 import com.c0replayer.core.database.entity.FavoriteEntity
+import com.c0replayer.core.database.entity.WatchProgressEntity
 import com.c0replayer.core.database.entity.ProfileEntity
 import com.c0replayer.core.database.entity.asEntity
 import com.c0replayer.core.database.entity.asModel
@@ -13,6 +14,8 @@ import com.c0replayer.core.datastore.SourceUrlSecrets
 import com.c0replayer.core.datastore.UserPreferencesRepository
 import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.Profile
+import com.c0replayer.core.model.ProgressType
+import com.c0replayer.core.model.WatchProgress
 import com.c0replayer.core.model.SourceCredentials
 import com.c0replayer.core.model.SourceType
 import javax.inject.Inject
@@ -28,6 +31,12 @@ import kotlinx.serialization.SerializationException
 interface SourceResync {
     /** `true` bei Erfolg. */
     suspend fun resync(sourceId: Long): Boolean
+
+    /**
+     * Laedt die Episoden der Serie (lokale Room-ID) nach, damit Episoden-Fortschritt zugeordnet werden kann
+     * (Episoden entstehen nicht im Sync, sondern erst beim Oeffnen einer Serie). Standard: nichts tun.
+     */
+    suspend fun loadEpisodes(seriesId: Long): Boolean = false
 }
 
 /** Lokaler, verschluesselter Snapshot des Ausgangsbestands waehrend eines Restores (App-Speicher). */
@@ -56,13 +65,23 @@ data class BackupSummary(
     val favorites: Int,
     /** Nur nach dem Import: Quellen, deren Neu-Sync fehlschlug (Kategorie-/Favoriten-Anpassungen dann ggf. nicht angewendet). */
     val failedSyncs: Int = 0,
+    /** Anzahl gesicherter Fortschrittseintraege (Filme/Episoden/Sender). */
+    val progress: Int = 0,
+    val hasParentalPin: Boolean = false,
+    val hasOpenSubtitles: Boolean = false,
+    val hasTrakt: Boolean = false,
 )
 
 /**
  * Verschlüsseltes Backup (siehe [BackupCrypto]): Quellen inkl. Zugangsdaten, Favoriten/ausgeblendete Sender,
- * Kategorie-Anpassungen, Profile und Präferenzen (inkl. Player-Einstellungen). Inhalte (Sender, VOD, EPG) sind
- * nicht enthalten; sie werden nach dem Import durch einen Sync neu geladen, danach greifen die Anpassungen.
- * Nicht enthalten: Kindersicherungs-PIN, OpenSubtitles-/Trakt-Zugänge, Wiedergabefortschritt.
+ * Kategorie-Anpassungen, Profile und Präferenzen (inkl. Player-Einstellungen), Kindersicherungs-PIN (nur der
+ * PBKDF2-Hash), OpenSubtitles-/Trakt-Zugänge und Wiedergabefortschritt (Filme, Episoden, Sender; portabel über
+ * Quelle + Remote-ID). Inhalte (Sender, VOD, EPG) sind nicht enthalten; sie werden nach dem Import durch einen
+ * Sync neu geladen, danach greifen Anpassungen und Fortschritt. Nicht enthalten: Catch-up-Fortschritt (an
+ * flüchtige EPG-IDs gebunden), Downloads, Erinnerungen. Ein Restore ersetzt den lokalen Fortschritt vollständig
+ * (bei Backups ohne Fortschritt bleibt er leer, da die alten IDs nach dem Ersetzen der Quellen ungültig sind).
+ * Geheimnisse (PIN-Hash, Zugänge) liegen nur im passwortverschlüsselten Payload und werden nie geloggt; bei
+ * Backups älterer App-Versionen (`secretsIncluded = false`) bleiben lokale Werte unverändert.
  */
 @Singleton
 class BackupManager @Inject constructor(
@@ -94,6 +113,30 @@ class BackupManager @Inject constructor(
             favorites = dao.allFavorites().map { BackupFavorite(it.sourceId, it.remoteId, it.profileId, it.sortOrder) },
             profiles = dao.allProfiles().map { it.asModel() },
             preferences = preferences.preferences.first().copy(restoreInProgress = false),
+            secretsIncluded = true,
+            parentalPin = secureStorage.parentalPinHash(),
+            openSubtitles = secureStorage.openSubtitlesConfig().let { (key, user, pass) ->
+                if (key == null && user == null && pass == null) null else BackupOpenSubtitles(key, user, pass)
+            },
+            trakt = secureStorage.traktClient()?.let { (id, secret) ->
+                BackupTrakt(id, secret.takeIf(String::isNotEmpty), secureStorage.traktTokens())
+            },
+            watchProgress = exportProgress(),
+        )
+    }
+
+    /** Fortschritt mit portablem Schluessel; nicht aufloesbare Elemente und Catch-up entfallen. */
+    private suspend fun exportProgress(): List<BackupWatchProgress> = dao.allProgress().mapNotNull { p ->
+        val ref = when (p.type) {
+            ProgressType.MOVIE -> dao.vodRef(p.itemId)
+            ProgressType.EPISODE -> dao.episodeRef(p.itemId)
+            ProgressType.LIVE -> dao.channelRef(p.itemId)
+            ProgressType.CATCHUP -> null
+        } ?: return@mapNotNull null
+        BackupWatchProgress(
+            sourceRef = ref.sourceId, type = p.type.name, remoteId = ref.remoteId, seriesRemoteId = ref.seriesRemoteId,
+            title = p.title, posterUrl = p.posterUrl, streamUrl = p.streamUrl, positionMs = p.positionMs,
+            durationMs = p.durationMs, updatedAt = p.updatedAt, completed = p.completed, profileId = p.profileId,
         )
     }
 
@@ -116,6 +159,10 @@ class BackupManager @Inject constructor(
         profiles = payload.profiles.size,
         categories = payload.categories.size,
         favorites = payload.effectiveFavorites().size,
+        progress = payload.watchProgress.size,
+        hasParentalPin = payload.parentalPin != null,
+        hasOpenSubtitles = payload.openSubtitles != null,
+        hasTrakt = payload.trakt != null,
     )
 
     /** Nur fuer Tests: wird nach dem Room-Schritt aufgerufen (Fehler-/Abbruch-Simulation). */
@@ -157,6 +204,7 @@ class BackupManager @Inject constructor(
         for ((ref, newId) in refToNew) {
             if (resyncSources && !resync.resync(newId)) failed++
             applyFlags(payload, ref, newId)
+            applyProgress(payload, ref, newId, resyncSources)
         }
         return summarize(payload).copy(profiles = profiles.size, failedSyncs = failed)
     }
@@ -201,10 +249,21 @@ class BackupManager @Inject constructor(
         protectedSources.zip(newIds).forEach { (prot, newId) ->
             prot.second?.let { secureStorage.setSourceUrls(newId, SourceUrlSecrets(it.url, it.epgUrl)) }
         }
+        if (payload.secretsIncluded) applySecrets(payload)
         val active = payload.preferences.activeProfileId.takeIf { id -> profiles.any { it.id == id } } ?: Profile.DEFAULT_ID
         // Der Marker bleibt waehrend der Aktivierung gesetzt; ein Rollback setzt ihn selbst zurueck.
         preferences.update { payload.preferences.copy(activeProfileId = active, restoreInProgress = restoring) }
         return refToNew
+    }
+
+    /** Setzt PIN-Hash und Zugaenge exakt auf den Payload-Stand (fehlend = nicht eingerichtet). Nie loggen. */
+    private suspend fun applySecrets(payload: BackupPayload) {
+        secureStorage.setParentalPinHash(payload.parentalPin)
+        val os = payload.openSubtitles
+        secureStorage.setOpenSubtitles(os?.apiKey, os?.username, os?.password)
+        val trakt = payload.trakt
+        secureStorage.setTraktClient(trakt?.clientId, trakt?.clientSecret)
+        secureStorage.setTraktTokens(if (trakt?.clientId.isNullOrBlank()) null else trakt?.tokens)
     }
 
     /** Stellt den Ausgangsbestand wieder her; Inhalte (Sender/EPG) kommen durch den naechsten Sync zurueck. */
@@ -216,6 +275,7 @@ class BackupManager @Inject constructor(
         for ((ref, newId) in refToNew) {
             if (resyncSources) resync.resync(newId)
             applyFlags(snap, ref, newId)
+            applyProgress(snap, ref, newId, resyncSources)
         }
         true
     } catch (e: CancellationException) {
@@ -236,6 +296,51 @@ class BackupManager @Inject constructor(
             if (dao.profileCount(f.profileId) == 0) return@forEach
             val channelId = dao.channelId(newId, f.remoteId) ?: return@forEach
             dao.insertFavorite(FavoriteEntity(f.profileId, channelId, f.sortOrder))
+        }
+    }
+
+    /**
+     * Ordnet Fortschritt nach dem Sync den neuen Room-IDs zu (Quelle + Remote-ID). Best effort: nicht aufloesbare
+     * Elemente und Fehler einzelner Eintraege fuehren nicht zum Abbruch. Episoden werden bei Bedarf einmal je Serie
+     * nachgeladen ([SourceResync.loadEpisodes]; nur wenn [loadEpisodes]).
+     */
+    private suspend fun applyProgress(payload: BackupPayload, ref: Long, newId: Long, loadEpisodes: Boolean) {
+        val loadedSeries = HashSet<String>()
+        for (p in payload.watchProgress) {
+            if (p.sourceRef != ref) continue
+            try {
+                val type = p.progressType ?: continue
+                if (type == ProgressType.CATCHUP || dao.profileCount(p.profileId) == 0) continue
+                val itemId = when (type) {
+                    ProgressType.MOVIE -> dao.vodId(newId, ContentKind.MOVIE, p.remoteId)
+                    ProgressType.LIVE -> dao.channelId(newId, p.remoteId)
+                    ProgressType.EPISODE -> {
+                        val series = p.seriesRemoteId ?: continue
+                        dao.episodeId(newId, p.remoteId, series) ?: if (loadEpisodes && loadedSeries.add(series)) {
+                            dao.vodId(newId, ContentKind.SERIES, series)?.let { resync.loadEpisodes(it) }
+                            dao.episodeId(newId, p.remoteId, series)
+                        } else {
+                            null
+                        }
+                    }
+                    ProgressType.CATCHUP -> null
+                } ?: continue
+                val old = "c0re://source/$ref/"
+                dao.insertProgress(
+                    WatchProgressEntity(
+                        contentKey = WatchProgress.keyFor(type, itemId), type = type, itemId = itemId, title = p.title,
+                        posterUrl = p.posterUrl,
+                        // Credential-freie Platzhalter tragen die Quell-ID: auf die neue ID umschreiben.
+                        streamUrl = if (p.streamUrl.startsWith(old)) "c0re://source/$newId/" + p.streamUrl.removePrefix(old) else p.streamUrl,
+                        positionMs = p.positionMs, durationMs = p.durationMs, updatedAt = p.updatedAt,
+                        completed = p.completed, profileId = p.profileId,
+                    ),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Einzelner Eintrag nicht anwendbar: auslassen.
+            }
         }
     }
 

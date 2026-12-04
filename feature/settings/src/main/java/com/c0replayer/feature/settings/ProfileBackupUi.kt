@@ -182,8 +182,15 @@ internal fun BackupPasswordDialog(
 }
 
 @Composable
-internal fun BackupRestoreDialog(summary: com.c0replayer.core.data.backup.BackupSummary, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun BackupRestoreDialog(
+    summary: com.c0replayer.core.data.backup.BackupSummary,
+    pinRequired: Boolean,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var pin by remember { mutableStateOf("") }
     GlassDialog(
+        secure = pinRequired,
         onDismiss = onDismiss,
         title = stringResource(R.string.settings_backup_restore_title),
         text = stringResource(
@@ -193,16 +200,29 @@ internal fun BackupRestoreDialog(summary: com.c0replayer.core.data.backup.Backup
             pluralStringResource(R.plurals.settings_count_category_customizations, summary.categories, summary.categories),
             pluralStringResource(R.plurals.settings_count_favorites, summary.favorites, summary.favorites),
         ),
-        confirm = { DialogConfirmButton(stringResource(R.string.settings_backup_restore_confirm), onConfirm) },
+        confirm = { DialogConfirmButton(stringResource(R.string.settings_backup_restore_confirm), { onConfirm(pin) }, !pinRequired || pin.length >= 4) },
         dismiss = { DialogDismissButton(onClick = onDismiss) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val extras = buildList {
+                if (summary.progress > 0) add(pluralStringResource(R.plurals.settings_count_progress, summary.progress, summary.progress))
+                if (summary.hasParentalPin) add(stringResource(R.string.settings_backup_extra_pin))
+                if (summary.hasOpenSubtitles) add(stringResource(R.string.settings_backup_extra_opensubtitles))
+                if (summary.hasTrakt) add(stringResource(R.string.settings_backup_extra_trakt))
+            }
+            if (extras.isNotEmpty()) {
+                Text(stringResource(R.string.settings_backup_extras, extras.joinToString(", ")), style = MaterialTheme.typography.bodySmall)
+            }
             Text(stringResource(R.string.settings_backup_scope_included), style = MaterialTheme.typography.bodySmall)
             Text(
                 stringResource(R.string.settings_backup_scope_excluded),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (pinRequired) {
+                Text(stringResource(R.string.settings_backup_restore_pin_hint), style = MaterialTheme.typography.bodySmall)
+                PinField(stringResource(R.string.settings_pin_current), pin) { pin = it }
+            }
         }
     }
 }

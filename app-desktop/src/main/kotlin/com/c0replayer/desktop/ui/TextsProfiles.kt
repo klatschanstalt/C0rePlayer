@@ -44,8 +44,8 @@ val Texts.cancel: String get() = t("Abbrechen", "Cancel")
 
 val Texts.backupTitle: String get() = t("Backup", "Backup")
 val Texts.backupHint: String get() = t(
-    "Verschlüsseltes Backup (kompatibel zur Android-App) mit Quellen, Zugangsdaten, Profilen, Favoriten und Einstellungen. Nicht enthalten: PIN, Inhalte, Wiedergabefortschritt.",
-    "Encrypted backup (compatible with the Android app) with sources, credentials, profiles, favourites and settings. Not included: PIN, content, watch progress.",
+    "Verschlüsseltes Backup (kompatibel zur Android-App) mit Quellen, Zugangsdaten, Profilen, Favoriten und Einstellungen. Zusätzlich Kindersicherungs-PIN (als Hash), OpenSubtitles-/Trakt-Zugang und Wiedergabefortschritt. Nicht enthalten: Inhalte, Catch-up-Fortschritt.",
+    "Encrypted backup (compatible with the Android app) with sources, credentials, profiles, favourites and settings. Also parental-control PIN (as a hash), OpenSubtitles/Trakt access and watch progress. Not included: content, catch-up progress.",
 )
 val Texts.backupExport: String get() = t("Backup exportieren", "Export backup")
 val Texts.backupImport: String get() = t("Backup importieren", "Import backup")
@@ -64,10 +64,27 @@ val Texts.backupFailed: String get() = t("Vorgang fehlgeschlagen.", "Operation f
 val Texts.backupRestoreFailedRolledBack: String get() = t("Import fehlgeschlagen, der vorherige Stand wurde wiederhergestellt.", "Import failed, the previous state was restored.")
 val Texts.backupRestoreFailed: String get() = t("Import fehlgeschlagen.", "Import failed.")
 val Texts.backupReplaceTitle: String get() = t("Bestehende Daten ersetzen?", "Replace existing data?")
-fun Texts.backupReplaceText(sources: Int, profiles: Int, categories: Int, favorites: Int): String = t(
-    "Das Backup enthält $sources Quellen, $profiles Profile, $categories Kategorie-Anpassungen und $favorites Favoriten. Aktuelle Quellen, Profile und Einstellungen werden ersetzt.",
-    "The backup contains $sources sources, $profiles profiles, $categories category customisations and $favorites favourites. Current sources, profiles and settings will be replaced.",
+fun Texts.backupReplaceText(sources: Int, profiles: Int, categories: Int, favorites: Int, extrasDe: String = "", extrasEn: String = ""): String = t(
+    "Das Backup enthält $sources Quellen, $profiles Profile, $categories Kategorie-Anpassungen und $favorites Favoriten$extrasDe. Aktuelle Quellen, Profile und Einstellungen werden ersetzt.",
+    "The backup contains $sources sources, $profiles profiles, $categories category customisations and $favorites favourites$extrasEn. Current sources, profiles and settings will be replaced.",
 )
+
+/** Zusatzangaben (Fortschritt, PIN, Zugänge) für [backupReplaceText]; leer, wenn nichts davon enthalten ist. */
+fun backupExtras(progress: Int, pin: Boolean, openSubtitles: Boolean, trakt: Boolean): Pair<String, String> {
+    val de = buildList {
+        if (progress > 0) add("$progress Fortschrittseinträge")
+        if (pin) add("Kindersicherungs-PIN")
+        if (openSubtitles) add("OpenSubtitles-Zugang")
+        if (trakt) add("Trakt-Zugang")
+    }
+    val en = buildList {
+        if (progress > 0) add("$progress watch progress entries")
+        if (pin) add("parental-control PIN")
+        if (openSubtitles) add("OpenSubtitles access")
+        if (trakt) add("Trakt access")
+    }
+    return (if (de.isEmpty()) "" else " sowie " + de.joinToString(", ")) to (if (en.isEmpty()) "" else " and " + en.joinToString(", "))
+}
 val Texts.backupReplace: String get() = t("Ersetzen", "Replace")
 fun Texts.backupImported(failedSyncs: Int): String =
     if (failedSyncs == 0) t("Backup importiert.", "Backup imported.")

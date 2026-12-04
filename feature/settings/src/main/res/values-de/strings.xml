@@ -352,8 +352,17 @@
     <string name="settings_source_sync_progress">Synchronisierung</string>
     <string name="settings_source_sync_failed">Synchronisierung fehlgeschlagen.</string>
     <string name="settings_qr_plain_blocked">Die URL dieser Quelle kann Geheimnisse im Pfad enthalten. Es ist nur die verschlüsselte Variante (mit Zugangsdaten und Einmal-Code) möglich.</string>
-    <string name="settings_backup_scope_included">Enthalten: Quellen mit Zugangsdaten, Favoriten, ausgeblendete Sender, Kategorie-Anpassungen, Profile, App- und Player-Einstellungen.</string>
-    <string name="settings_backup_scope_excluded">Nicht enthalten: Kindersicherungs-PIN, Trakt- und OpenSubtitles-Zugang, Wiedergabefortschritt.</string>
+    <plurals name="settings_count_progress">
+        <item quantity="one">%d Fortschrittseintrag</item>
+        <item quantity="other">%d Fortschrittseinträge</item>
+    </plurals>
+    <string name="settings_backup_extras">Außerdem: %1$s.</string>
+    <string name="settings_backup_restore_pin_hint">Die Kindersicherung ist aktiv. Zum Wiederherstellen die aktuelle PIN eingeben.</string>
+    <string name="settings_backup_extra_pin">Kindersicherungs-PIN</string>
+    <string name="settings_backup_extra_opensubtitles">OpenSubtitles-Zugang</string>
+    <string name="settings_backup_extra_trakt">Trakt-Zugang</string>
+    <string name="settings_backup_scope_included">Enthalten: Quellen mit Zugangsdaten, Favoriten, ausgeblendete Sender, Kategorie-Anpassungen, Profile, App- und Player-Einstellungen, Kindersicherungs-PIN (als Hash), OpenSubtitles- und Trakt-Zugang, Wiedergabefortschritt.</string>
+    <string name="settings_backup_scope_excluded">Nicht enthalten: Sender- und Medieninhalte (kommen per Sync zurück), Catch-up-Fortschritt, Downloads.</string>
     <string name="settings_msg_backup_restore_rolled_back">Wiederherstellung fehlgeschlagen. Deine bisherigen Daten wurden wiederhergestellt.</string>
     <string name="settings_msg_backup_restore_failed">Wiederherstellung fehlgeschlagen; die bisherigen Daten konnten nicht vollständig zurückgespielt werden. Beim nächsten App-Start wird es erneut versucht.</string>
     <string name="settings_msg_test_m3u">Adresse übernommen – der Inhalt wird beim Synchronisieren geprüft.</string>

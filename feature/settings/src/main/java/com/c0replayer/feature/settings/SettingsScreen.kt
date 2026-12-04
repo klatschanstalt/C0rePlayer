@@ -326,7 +326,7 @@ fun SettingsRoute(
         )
     }
     restorePreview?.let { summary ->
-        BackupRestoreDialog(summary, onConfirm = viewModel::confirmRestore, onDismiss = viewModel::cancelRestore)
+        BackupRestoreDialog(summary, pinRequired = state.isPinSet, onConfirm = viewModel::confirmRestore, onDismiss = viewModel::cancelRestore)
     }
 
     qrSharing?.let { source ->
