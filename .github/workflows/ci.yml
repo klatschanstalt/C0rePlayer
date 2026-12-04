@@ -176,6 +176,19 @@ jobs:
       - name: Arch-Paket (.pkg.tar.zst, im Container archlinux:base-devel)
         run: bash scripts/build-arch-in-container.sh
 
+      - name: Signierte Paketquellen (APT + pacman) mit kurzlebigem Testschlüssel
+        run: |
+          export GNUPGHOME="$RUNNER_TEMP/gnupg" && mkdir -m 700 -p "$GNUPGHOME"
+          gpg --batch --quiet --passphrase '' --quick-gen-key "C0rePlayer CI Test <ci@example.invalid>" rsa3072 sign 1d
+          export REPO_KEY_FPR=$(gpg --batch --with-colons --list-keys ci@example.invalid | awk -F: '/^fpr/{print $10; exit}')
+          echo "REPO_KEY_FPR=$REPO_KEY_FPR" >> "$GITHUB_ENV"
+          gpg --batch --armor --export "$REPO_KEY_FPR" > app-desktop/build/linux/repo-key.asc
+          gpg --batch --export "$REPO_KEY_FPR" > app-desktop/build/linux/repo-key.gpg
+          bash scripts/build-linux-repos.sh
+
+      - name: Installation über die signierten Quellen (Debian 12, Ubuntu 22.04/24.04, Arch)
+        run: bash scripts/test-linux-repos.sh
+
       - name: Installation und Selbsttest in Debian 12, Ubuntu 22.04, Ubuntu 24.04, Arch
         run: bash scripts/test-linux-packages.sh
 

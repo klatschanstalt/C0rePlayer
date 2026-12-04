@@ -283,6 +283,29 @@ jobs:
       - name: Arch-Paket (.pkg.tar.zst, im Container archlinux:base-devel)
         run: bash scripts/build-arch-in-container.sh
 
+      - name: Signierte Paketquellen (APT + pacman) mit dem Release-Schlüssel
+        env:
+          LINUX_SIGNING_KEY: ${{ secrets.LINUX_SIGNING_KEY }}
+          LINUX_SIGNING_KEY_FPR: ${{ secrets.LINUX_SIGNING_KEY_FPR }}
+        run: |
+          test -n "$LINUX_SIGNING_KEY" || { echo "::error::Secret LINUX_SIGNING_KEY fehlt"; exit 1; }
+          export GNUPGHOME="$RUNNER_TEMP/gnupg" && mkdir -m 700 -p "$GNUPGHOME"
+          printf '%s\n' "$LINUX_SIGNING_KEY" | gpg --batch --quiet --import
+          export REPO_KEY_FPR="$LINUX_SIGNING_KEY_FPR"
+          echo "REPO_KEY_FPR=$REPO_KEY_FPR" >> "$GITHUB_ENV"
+          # Öffentlicher Schlüssel muss dem im Repo veröffentlichten entsprechen.
+          gpg --batch --export "$REPO_KEY_FPR" > app-desktop/build/linux/repo-key.gpg
+          gpg --batch --armor --export "$REPO_KEY_FPR" > app-desktop/build/linux/repo-key.asc
+          cmp app-desktop/build/linux/repo-key.gpg packaging/linux/c0replayer-archive-keyring.gpg
+          bash scripts/build-linux-repos.sh
+          rm -rf "$GNUPGHOME"
+          # Release-Assets liegen flach (Basis-URL …/releases/latest/download für apt und pacman).
+          cd app-desktop/build/linux/repo
+          cp Packages Packages.gz Release InRelease Release.gpg c0replayer.db c0replayer.db.sig c0replayer.files c0replayer.files.sig c0replayer-bin-*.pkg.tar.zst c0replayer-bin-*.pkg.tar.zst.sig ..
+
+      - name: Installation über die signierten Quellen (Debian 12, Ubuntu 22.04/24.04, Arch)
+        run: bash scripts/test-linux-repos.sh
+
       - name: Installation und Selbsttest in Debian 12, Ubuntu 22.04, Ubuntu 24.04, Arch
         run: bash scripts/test-linux-packages.sh
 
@@ -314,6 +337,17 @@ jobs:
           path: |
             app-desktop/build/linux/C0rePlayer-linux-amd64.deb
             app-desktop/build/linux/C0rePlayer-linux-x86_64.pkg.tar.zst
+            app-desktop/build/linux/Packages
+            app-desktop/build/linux/Packages.gz
+            app-desktop/build/linux/Release
+            app-desktop/build/linux/InRelease
+            app-desktop/build/linux/Release.gpg
+            app-desktop/build/linux/c0replayer.db
+            app-desktop/build/linux/c0replayer.db.sig
+            app-desktop/build/linux/c0replayer.files
+            app-desktop/build/linux/c0replayer.files.sig
+            app-desktop/build/linux/c0replayer-bin-*.pkg.tar.zst
+            app-desktop/build/linux/c0replayer-bin-*.pkg.tar.zst.sig
 
   # CP-07: Emulator-Smoke und Upgrade-Test (eigener Workflow, auch manuell startbar).
   release-gate:
