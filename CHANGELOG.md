@@ -2,7 +2,7 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
-## Unveröffentlicht
+## 2.18.0 – 2026-12-04 · Untertitel-Versatz auf Android, gemeinsames Theme
 ### Neu
 - Android: Untertitel-Versatz im Untertitel-Menü (−/+ 100 ms, bis ±10 s, für die laufende Sitzung) – damit sind Untertitel-Funktionen auf allen Plattformen gleich.
 ### Intern

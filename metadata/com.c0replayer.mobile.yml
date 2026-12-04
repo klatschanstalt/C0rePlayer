@@ -413,9 +413,30 @@ Builds:
     gradleprops:
       - c0re.ffmpegAar=ffmpeg-out/media3-decoder-ffmpeg-1.11.1.aar
 
+  - versionName: 2.18.0
+    versionCode: 33
+    commit: v2.18.0
+    subdir: app-mobile
+    sudo:
+      - apt-get update
+      - apt-get install -y cmake make yasm
+    gradle:
+      - foss
+    srclibs:
+      - FFmpeg@573f2b81ebd97da81def2ba762e81b0328547004
+      - media3@1.11.1
+    rm:
+      - app-mobile/libs
+    prebuild: cd .. && MEDIA3_TAG=1.11.1 FFMPEG_COMMIT=573f2b81ebd97da81def2ba762e81b0328547004
+      MEDIA3_SRC_DIR=$$media3$$ FFMPEG_SRC_DIR=$$FFmpeg$$ NDK_PATH=$$NDK$$ NDK_LABEL=r26b
+      WORK_DIR=$PWD/../c0re-ffmpeg-work OUT_DIR=$PWD/ffmpeg-out bash scripts/build-ffmpeg-extension.sh
+    ndk: r26b
+    gradleprops:
+      - c0re.ffmpegAar=ffmpeg-out/media3-decoder-ffmpeg-1.11.1.aar
+
 AllowedAPKSigningKeys: 639236bef7bc2e844a9ea65205ac204e639d2236fc16c42f7884dedbba2fd374
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 2.17.0
-CurrentVersionCode: 32
+CurrentVersion: 2.18.0
+CurrentVersionCode: 33

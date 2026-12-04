@@ -1,0 +1,1 @@
+Neu: Untertitel-Versatz im Untertitel-Menü (−/+ 100 ms bis ±10 s).
