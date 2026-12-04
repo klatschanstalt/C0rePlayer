@@ -1,0 +1,1 @@
+New: system diagnostics under Settings → Playback with a sanitized export. Desktop: adaptive playback on decoder problems, optional handoff to external players, playback statistics.

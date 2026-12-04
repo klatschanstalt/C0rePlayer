@@ -1,0 +1,1 @@
+Neu: Systemdiagnose unter Einstellungen → Wiedergabe mit bereinigtem Export. Desktop: adaptive Wiedergabe bei Decoder-Problemen, optionale Übergabe an externe Player, Wiedergabe-Statistik.
