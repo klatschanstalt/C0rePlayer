@@ -88,6 +88,7 @@ class ScreenRenderTest {
     @Test
     fun rendersMainScreensWithImportedData() {
         listOf(
+            "home" to Destination.HOME,
             "live" to Destination.LIVE,
             "guide" to Destination.GUIDE,
             "downloads" to Destination.DOWNLOADS,

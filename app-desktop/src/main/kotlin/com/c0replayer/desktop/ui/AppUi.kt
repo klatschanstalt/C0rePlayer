@@ -40,7 +40,7 @@ import com.c0replayer.core.designsystem.icons.C0reIcons
 import com.c0replayer.desktop.app.DesktopUpdater
 import com.c0replayer.desktop.ui.shell.DesktopShell
 
-enum class Destination { LIVE, GUIDE, MOVIES, SERIES, SEARCH, DOWNLOADS, SOURCES, SETTINGS }
+enum class Destination { HOME, LIVE, GUIDE, MOVIES, SERIES, SEARCH, DOWNLOADS, SOURCES, SETTINGS }
 
 /** Hält den Navigations- und Wiedergabezustand der Desktop-App. */
 class AppState(
@@ -51,13 +51,14 @@ class AppState(
 ) {
     val playback = Playback(graph)
     val externalPlayers = ExternalPlayerLauncher(settings)
-    var destination by mutableStateOf(Destination.LIVE)
+    var destination by mutableStateOf(Destination.HOME)
     var detail by mutableStateOf<VodItem?>(null)
     var playing by mutableStateOf<PlaybackRequest?>(null)
     var renderMode by mutableStateOf(settings.renderMode)
         private set
     val downloads = DownloadManager(graph)
     val recorder = LiveRecorder(graph)
+    val reminders = com.c0replayer.desktop.app.DesktopReminders(graph)
     val cast by lazy { DesktopCast() }
 
     /** Miniplayer (Bild-im-Bild): eigenes, immer sichtbares Fenster. */
@@ -107,6 +108,26 @@ fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowStat
         }
     }
 
+    // Sendungs-Erinnerungen: Klick auf die Tray-Benachrichtigung bzw. den In-App-Hinweis öffnet den Sender.
+    fun openChannelById(channelId: Long) {
+        scope.launch {
+            val channel = state.graph.live.getChannel(channelId) ?: return@launch
+            state.playingChannel = channel
+            launchPlayback { state.playback.forChannel(channel) }
+        }
+    }
+    LaunchedEffect(Unit) { state.reminders.openChannel.collect { openChannelById(it) } }
+    LaunchedEffect(Unit) {
+        state.reminders.fallback.collect { reminder ->
+            val result = snackbar.showSnackbar(
+                texts.reminderText(reminder.title, reminder.channelName),
+                actionLabel = texts.reminderOpen,
+                duration = androidx.compose.material3.SnackbarDuration.Long,
+            )
+            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) openChannelById(reminder.channelId)
+        }
+    }
+
     // Fenster minimiert: Auto-PiP (Miniplayer) bzw. Pause, wenn Hintergrundwiedergabe aus ist.
     LaunchedEffect(windowState) {
         snapshotFlow { windowState.isMinimized }.collect { minimized ->
@@ -135,6 +156,10 @@ fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowStat
             texts = texts,
             onClose = { state.closePlayer() },
             externalPlayers = state.externalPlayers,
+            extras = com.c0replayer.desktop.ui.player.PlayerExtras.forGraph(state.graph, state.playingChannel) { channel ->
+                state.playingChannel = channel
+                launchPlayback { state.playback.forChannel(channel) }
+            },
             onProgress = { pos, dur -> state.graph.scope.launch { state.playback.saveProgress(playing, pos, dur) } },
             onScrobble = { action, percent ->
                 val target = playing.progress
@@ -171,6 +196,7 @@ fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowStat
     LaunchedEffect(Unit) { com.c0replayer.desktop.mpv.MpvUserDefaults.updateDesktop(state.settings.playbackOptions) }
     LaunchedEffect(Unit) { state.graph.preferences.playerSettings.collect { com.c0replayer.desktop.mpv.MpvUserDefaults.update(it) } }
     val navEntries = listOf(
+        Destination.HOME to GlassNavItem(texts.navHome, C0reIcons.Home),
         Destination.LIVE to GlassNavItem(texts.navLive, C0reIcons.LiveTv),
         Destination.GUIDE to GlassNavItem(texts.navGuide, C0reIcons.Epg),
         Destination.MOVIES to GlassNavItem(texts.navMovies, C0reIcons.Movie),
@@ -222,6 +248,31 @@ fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowStat
                     )
                 } else {
                     when (state.destination) {
+                        Destination.HOME -> HomeScreen(
+                            state.graph, texts,
+                            onPlayChannel = { channel -> state.playingChannel = channel; launchPlayback { state.playback.forChannel(channel) } },
+                            onResume = { progress ->
+                                scope.launch {
+                                    when (progress.type) {
+                                        ProgressType.MOVIE -> state.graph.vod.getItem(progress.itemId)?.let { item ->
+                                            launchPlayback { state.withLocalFile(state.playback.forMovie(item, resume = true)) }
+                                        } ?: run { pendingMessage = texts.playbackUnavailable }
+                                        ProgressType.EPISODE -> {
+                                            val episode = state.graph.vod.getEpisode(progress.itemId)
+                                            val series = episode?.let { state.graph.vod.getItem(it.seriesId) }
+                                            if (episode != null && series != null) {
+                                                launchPlayback { state.withLocalFile(state.playback.forEpisode(series, episode, resume = true)) }
+                                            } else {
+                                                pendingMessage = texts.playbackUnavailable
+                                            }
+                                        }
+                                        else -> pendingMessage = texts.playbackUnavailable
+                                    }
+                                }
+                            },
+                            onOpenVod = { state.detail = it },
+                            onAddSource = { state.destination = Destination.SOURCES },
+                        )
                         Destination.LIVE -> LiveScreen(
                             state.graph, texts,
                             onPlay = { channel -> state.playingChannel = channel; launchPlayback { state.playback.forChannel(channel) } },

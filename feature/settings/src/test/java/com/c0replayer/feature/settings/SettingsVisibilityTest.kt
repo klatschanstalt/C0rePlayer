@@ -52,9 +52,9 @@ class SettingsVisibilityTest {
         assertThat(visibleSettings(SettingsSection.EPG_SYNC, UserPreferences(), 0, 35)).containsAtLeast(SettingKey.WIFI_ONLY, SettingKey.REMINDER_LEAD)
 
         val subtitlesOff = visibleSettings(SettingsSection.SUBTITLES, UserPreferences(), 0, 35)
-        assertThat(subtitlesOff).containsExactly(SettingKey.SUBTITLES_ENABLED, SettingKey.PREFERRED_SUBTITLES)
+        assertThat(subtitlesOff).containsExactly(SettingKey.SUBTITLES_ENABLED, SettingKey.PREFERRED_SUBTITLES, SettingKey.FORCED_SUBTITLES).inOrder()
         val subtitlesOn = visibleSettings(SettingsSection.SUBTITLES, UserPreferences(player = PlayerSettings(subtitlesEnabled = true)), 0, 35)
-        assertThat(subtitlesOn).contains(SettingKey.SUBTITLE_SIZE)
+        assertThat(subtitlesOn).containsAtLeast(SettingKey.SUBTITLE_SIZE, SettingKey.SUBTITLE_POSITION)
     }
 
     @Test

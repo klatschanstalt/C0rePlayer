@@ -94,6 +94,7 @@ import com.c0replayer.core.designsystem.component.GlassHeaderBar
 import com.c0replayer.core.designsystem.icons.C0reIcons
 import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.designsystem.theme.C0reTransitions
+import com.c0replayer.core.model.ChannelLayout
 import com.c0replayer.core.model.DecoderMode
 import com.c0replayer.core.model.FrameRateMode
 import com.c0replayer.core.model.PlayerSettings
@@ -735,6 +736,25 @@ private fun SettingEntry(
         SettingKey.LOUDNESS_NORMALIZATION -> ToggleRow(stringResource(R.string.settings_loudness), stringResource(R.string.settings_loudness_summary), player.loudnessNormalization) { v ->
             actions.updatePlayer { it.copy(loudnessNormalization = v) }
         }
+        SettingKey.DIALOG_BOOST -> ToggleRow(stringResource(R.string.settings_dialog_boost), stringResource(R.string.settings_dialog_boost_summary), player.dialogBoost) { v ->
+            actions.updatePlayer { it.copy(dialogBoost = v) }
+        }
+        SettingKey.CHANNEL_LAYOUT -> ChoiceRow(
+            title = stringResource(R.string.settings_channel_layout),
+            options = listOf(
+                ChannelLayout.AUTO to stringResource(R.string.settings_channel_layout_auto),
+                ChannelLayout.STEREO to stringResource(R.string.settings_channel_layout_stereo),
+            ),
+            selected = player.channelLayout,
+            onSelect = { v -> actions.updatePlayer { it.copy(channelLayout = v) } },
+        )
+        SettingKey.FORCED_SUBTITLES -> ToggleRow(stringResource(R.string.settings_forced_subtitles), stringResource(R.string.settings_forced_subtitles_summary), player.forcedSubtitlesOnly) { v ->
+            actions.updatePlayer { it.copy(forcedSubtitlesOnly = v) }
+        }
+        SettingKey.SUBTITLE_POSITION -> SliderRow(
+            stringResource(R.string.settings_subtitle_position), player.subtitleStyle.bottomPaddingFraction, 0f..0.5f,
+            stringResource(R.string.settings_value_percent, (player.subtitleStyle.bottomPaddingFraction * 100).roundToInt()), steps = 24,
+        ) { v -> actions.updatePlayer { it.copy(subtitleStyle = it.subtitleStyle.copy(bottomPaddingFraction = (v * 50).roundToInt() / 50f)) } }
         SettingKey.EXTERNAL_PLAYER_OFFER -> ToggleRow(stringResource(R.string.settings_external_offer), stringResource(R.string.settings_external_offer_summary), player.offerExternalPlayerOnError) { v ->
             actions.updatePlayer { it.copy(offerExternalPlayerOnError = v) }
         }

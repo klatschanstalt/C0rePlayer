@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -25,6 +26,7 @@ import com.c0replayer.core.common.AppResult
 import com.c0replayer.core.data.sync.SourceSessions
 import com.c0replayer.core.data.sync.SyncPhase
 import com.c0replayer.core.data.sync.SyncStatus
+import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.SourceConfig
 import com.c0replayer.core.model.SourceCredentials
 import com.c0replayer.core.model.SourceType
@@ -61,6 +63,8 @@ data class SourceDraft(
     val secret: String = "",
     val epgUrl: String = "",
     val userAgent: String = "",
+    /** EPG-Zeitversatz dieser Quelle in Minuten (−720 bis 720), zusätzlich zum globalen Versatz. */
+    val epgOffsetMinutes: Int = 0,
 ) {
     val requiresUsername: Boolean get() = type in setOf(SourceType.XTREAM, SourceType.JELLYFIN, SourceType.EMBY)
     val requiresSecret: Boolean get() = type in setOf(SourceType.XTREAM, SourceType.PLEX, SourceType.JELLYFIN, SourceType.EMBY)
@@ -75,6 +79,7 @@ fun SourcesScreen(graph: AppGraph, sync: DesktopSync, texts: Texts, dataStrings:
     val status by graph.sync.status.collectAsState()
     var editing by remember { mutableStateOf<SourceDraft?>(null) }
     var deleting by remember { mutableStateOf<SourceConfig?>(null) }
+    var sharing by remember { mutableStateOf<SourceConfig?>(null) }
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().padding(C0reTheme.spacing.xl), verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m)) {
@@ -92,6 +97,7 @@ fun SourcesScreen(graph: AppGraph, sync: DesktopSync, texts: Texts, dataStrings:
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
                         Column(Modifier.weight(1f)) {
                             Text(source.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                            SourceStatsLine(graph, source, status, texts)
                             Text(
                                 "${source.type.label()}  ·  " + (source.lastSyncedAt?.let { "${texts.lastSynced} ${dateTime(it)}" } ?: texts.neverSynced),
                                 style = MaterialTheme.typography.bodySmall,
@@ -105,10 +111,11 @@ fun SourcesScreen(graph: AppGraph, sync: DesktopSync, texts: Texts, dataStrings:
                                 editing = SourceDraft(
                                     id = source.id, type = source.type, name = source.name, url = full.url,
                                     username = source.username.orEmpty(), epgUrl = full.epgUrl.orEmpty(),
-                                    userAgent = source.userAgent.orEmpty(),
+                                    userAgent = source.userAgent.orEmpty(), epgOffsetMinutes = source.epgOffsetMinutes,
                                 )
                             }
                         }) { Text(texts.editSource) }
+                        GlassButton(onClick = { sharing = source }, style = GlassButtonStyle.Secondary, leadingIcon = C0reIcons.Qr) { Text(texts.qrShare) }
                         GlassButton(onClick = { deleting = source }, style = GlassButtonStyle.Ghost, leadingIcon = C0reIcons.Delete) { Text(texts.delete) }
                     }
                 }
@@ -131,6 +138,7 @@ fun SourcesScreen(graph: AppGraph, sync: DesktopSync, texts: Texts, dataStrings:
             },
         )
     }
+    sharing?.let { source -> SourceQrDialog(graph, source, texts) { sharing = null } }
     deleting?.let { source ->
         GlassDialog(
             onDismiss = { deleting = null },
@@ -162,6 +170,7 @@ private suspend fun saveSource(graph: AppGraph, draft: SourceDraft, count: Int):
         username = draft.username.trim().ifEmpty { null },
         epgUrl = draft.epgUrl.trim().ifEmpty { null },
         userAgent = draft.userAgent.trim().ifEmpty { null },
+        epgOffsetMinutes = draft.epgOffsetMinutes.coerceIn(SourceRules.MIN_EPG_OFFSET, SourceRules.MAX_EPG_OFFSET),
         sortOrder = existing?.sortOrder ?: count,
         lastSyncedAt = existing?.lastSyncedAt,
         createdAt = existing?.createdAt ?: graph.clock.nowMs(),
@@ -228,6 +237,9 @@ private fun SourceDialog(
                         }
                     }
                 }
+                if (CleartextWarning.isCleartext(draft.url)) {
+                    Text(texts.sourceCleartextWarning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
                 if (draft.requiresUsername) Field(texts.username, draft.username) { draft = draft.copy(username = it) }
                 if (draft.requiresSecret) {
                     Field(
@@ -239,6 +251,13 @@ private fun SourceDialog(
                 }
                 if (draft.type == SourceType.M3U || draft.type == SourceType.XTREAM) {
                     Field(texts.epgUrl, draft.epgUrl) { draft = draft.copy(epgUrl = it) }
+                    var offsetText by remember { mutableStateOf(initial.epgOffsetMinutes.toString()) }
+                    Field(texts.sourceEpgOffset, offsetText) { value ->
+                        if (SourceRules.isOffsetInput(value)) {
+                            offsetText = value
+                            draft = draft.copy(epgOffsetMinutes = SourceRules.parseOffset(value))
+                        }
+                    }
                     Field(texts.userAgent, draft.userAgent) { draft = draft.copy(userAgent = it) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m)) {
@@ -339,3 +358,27 @@ private fun chooseFile(): File? {
 
 private fun dateTime(ms: Long): String = java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT)
     .format(java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()))
+
+/** Bestand je Quelle (Sender, Filme, Serien, Sendungen), neu gezählt nach jedem abgeschlossenen Abgleich. */
+@Composable
+private fun SourceStatsLine(graph: AppGraph, source: SourceConfig, status: SyncStatus, texts: Texts) {
+    val stats by produceState<SourceStats?>(null, source.id, source.lastSyncedAt, status is SyncStatus.Finished) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                SourceStats(
+                    channels = graph.database.channelDao().countBySource(source.id),
+                    movies = graph.database.vodDao().countBySourceAndKind(source.id, ContentKind.MOVIE),
+                    series = graph.database.vodDao().countBySourceAndKind(source.id, ContentKind.SERIES),
+                    programs = graph.database.epgDao().countBySource(source.id),
+                )
+            }.getOrNull()
+        }
+    }
+    stats?.let {
+        Text(
+            texts.sourceStats(it.channels, it.movies, it.series, it.programs),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}

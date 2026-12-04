@@ -160,4 +160,6 @@
     <string name="playerui_external_cancel">Cancel</string>
     <string name="playerui_external_chooser">Open with</string>
     <string name="playerui_external_failed">No app could open this stream.</string>
+    <string name="playerui_subtitle_local_file">Local subtitle file…</string>
+    <string name="playerui_subtitle_position">Subtitle position: %1$d%%</string>
 </resources>

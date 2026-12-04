@@ -78,4 +78,7 @@ interface EpgDao {
 
     @Query("SELECT COUNT(*) FROM epg_programs")
     suspend fun count(): Int
+
+    @Query("SELECT COUNT(*) FROM epg_programs WHERE sourceId = :sourceId")
+    suspend fun countBySource(sourceId: Long): Int
 }

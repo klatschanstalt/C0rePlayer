@@ -409,4 +409,12 @@
     <string name="settings_diag_section_ffmpeg">FFmpeg-Erweiterung</string>
     <string name="settings_diag_section_video">Video-Decoder</string>
     <string name="settings_diag_section_audio">Audio-Decoder</string>
+    <string name="settings_dialog_boost">Dialog-Verstärkung</string>
+    <string name="settings_dialog_boost_summary">Hebt Sprachfrequenzen (um 2,5 kHz) mit einem System-Equalizer samt Limiter an. Standardmäßig aus. Nicht bei Audio-Passthrough.</string>
+    <string name="settings_channel_layout">Kanal-Layout</string>
+    <string name="settings_channel_layout_auto">Automatisch</string>
+    <string name="settings_channel_layout_stereo">Stereo erzwingen</string>
+    <string name="settings_forced_subtitles">Nur erzwungene Untertitel</string>
+    <string name="settings_forced_subtitles_summary">Zeigt automatisch nur erzwungene Untertitel (z. B. fremdsprachige Passagen). Andere Spuren bleiben im Player wählbar.</string>
+    <string name="settings_subtitle_position">Untertitel-Position (Abstand vom unteren Rand)</string>
 </resources>

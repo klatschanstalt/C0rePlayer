@@ -36,6 +36,8 @@ dependencies {
     implementation(libs.androidx.paging.common)
     // XmlPull-Implementierung für den XMLTV-Parser (auf Android Teil der Plattform).
     runtimeOnly(libs.kxml2)
+    // QR-Code für „Quelle per QR teilen“ (gleiche Bibliothek wie Android, reine Java-Bibliothek).
+    implementation(libs.zxing.core)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     testImplementation(kotlin("test"))

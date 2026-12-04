@@ -1,0 +1,57 @@
+package com.c0replayer.desktop.ui.player
+
+import com.c0replayer.desktop.ui.Texts
+
+val Texts.pmMenu get() = t("Optionen", "Options")
+val Texts.pmMenuTip get() = t("Player-Optionen (M)", "Player options (M)")
+val Texts.pmClose get() = t("Schließen", "Close")
+val Texts.pmAudioDelay get() = t("Audio-Verzögerung", "Audio delay")
+val Texts.pmAudioDelayTip get() = t("Ton gegenüber dem Bild verschieben (, und . in 50-ms-Schritten)", "Shift audio against video (, and . in 50 ms steps)")
+val Texts.pmReset get() = t("Zurücksetzen", "Reset")
+val Texts.pmSpeed get() = t("Geschwindigkeit", "Speed")
+val Texts.pmSpeedTip get() = t("Wiedergabegeschwindigkeit ([ langsamer, ] schneller)", "Playback speed ([ slower, ] faster)")
+val Texts.pmSpeedLiveOff get() = t("Bei Live-Sendern nicht verfügbar.", "Not available for live channels.")
+val Texts.pmZoom get() = t("Bildmodus", "Picture mode")
+val Texts.pmZoomTip get() = t("Zoom und Seitenverhältnis (Z wechselt)", "Zoom and aspect ratio (Z cycles)")
+val Texts.pmZoomFit get() = t("Einpassen", "Fit")
+val Texts.pmZoomFill get() = t("Füllen (strecken)", "Fill (stretch)")
+val Texts.pmZoomCrop get() = t("Zoom (zuschneiden)", "Zoom (crop)")
+val Texts.pmSleep get() = t("Sleep-Timer", "Sleep timer")
+val Texts.pmSleepTip get() = t("Wiedergabe nach Ablauf pausieren (T wechselt die Stufe)", "Pause playback when it runs out (T cycles the step)")
+val Texts.pmSleepOff get() = t("Aus", "Off")
+val Texts.pmSleepEndOfItem get() = t("Ende der Folge", "End of episode")
+fun Texts.pmSleepMinutes(minutes: Int) = t("$minutes Min.", "$minutes min")
+fun Texts.pmSleepRemaining(time: String) = t("Pause in $time", "Pausing in $time")
+val Texts.pmSleepAtEndActive get() = t("Pause am Ende der Folge", "Pausing at the end of the episode")
+val Texts.pmQuality get() = t("Qualität", "Quality")
+val Texts.pmQualityAuto get() = t("Automatisch", "Auto")
+val Texts.pmQualityNone get() = t("Keine Varianten verfügbar.", "No variants available.")
+val Texts.pmStats get() = t("Statistik", "Statistics")
+val Texts.pmStatsTip get() = t("Wiedergabe-Info ein/aus (I)", "Toggle playback info (I)")
+val Texts.pmExternal get() = t("In externem Player öffnen", "Open in external player")
+val Texts.pmExternalTip get() = t("Stream an einen installierten Player übergeben", "Hand the stream to an installed player")
+val Texts.pmOpenSubs get() = t("Untertitel suchen (OpenSubtitles)", "Search subtitles (OpenSubtitles)")
+val Texts.pmOpenSubsTip get() = t("Untertitel über OpenSubtitles suchen und laden", "Search and download subtitles via OpenSubtitles")
+val Texts.pmSubsQuery get() = t("Suchbegriff", "Search term")
+val Texts.pmSubsSearch get() = t("Suchen", "Search")
+val Texts.pmSubsNoKey get() = t(
+    "Kein OpenSubtitles-API-Key hinterlegt. Trage ihn unter Einstellungen → Dienste → OpenSubtitles ein.",
+    "No OpenSubtitles API key saved. Enter it under Settings → Services → OpenSubtitles.",
+)
+val Texts.pmSubsNone get() = t("Keine Untertitel gefunden.", "No subtitles found.")
+val Texts.pmSubsSearching get() = t("Suche läuft …", "Searching …")
+val Texts.pmSubsFailed get() = t("Suche oder Download fehlgeschlagen.", "Search or download failed.")
+val Texts.pmSubsLoaded get() = t("Untertitel geladen.", "Subtitle loaded.")
+val Texts.pmSubsLoading get() = t("Lade Untertitel …", "Downloading subtitle …")
+val Texts.pmNextChannel get() = t("Nächster Sender", "Next channel")
+val Texts.pmNextChannelTip get() = t("Nächster Sender (Bild ↑)", "Next channel (Page Up)")
+val Texts.pmPrevChannel get() = t("Vorheriger Sender", "Previous channel")
+val Texts.pmPrevChannelTip get() = t("Vorheriger Sender (Bild ↓)", "Previous channel (Page Down)")
+val Texts.pmLastChannel get() = t("Zurück", "Recall")
+val Texts.pmLastChannelTip get() = t("Zum zuletzt gesehenen Sender (Rücktaste)", "Back to the last channel (Backspace)")
+val Texts.pmNowLabel get() = t("Jetzt", "Now")
+val Texts.pmNextLabel get() = t("Weiter", "Next")
+val Texts.pmShortcutsExtra get() = t(
+    "M Optionen · Z Bildmodus · [ ] Tempo · , . Audio-Versatz · T Sleep-Timer · Bild ↑/↓ Sender · ⌫ letzter Sender",
+    "M options · Z picture mode · [ ] speed · , . audio delay · T sleep timer · PgUp/PgDn channel · ⌫ last channel",
+)

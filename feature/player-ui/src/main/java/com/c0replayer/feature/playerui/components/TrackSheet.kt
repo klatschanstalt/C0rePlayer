@@ -85,6 +85,7 @@ fun TrackSheet(
     onDisableSubtitles: () -> Unit,
     onSearch: (query: String, language: String) -> Unit,
     onDownload: (SubtitleResult) -> Unit,
+    onPickLocalSubtitle: () -> Unit,
     onStylePreview: (SubtitleStyle) -> Unit,
     onSaveStyle: (SubtitleStyle) -> Unit,
     onDismiss: () -> Unit,
@@ -139,6 +140,9 @@ fun TrackSheet(
                 ) { onSelectTrack(track) }
             }
 
+            item {
+                SelectableRow(stringResource(R.string.playerui_subtitle_local_file), selected = false, onClick = onPickLocalSubtitle)
+            }
             item { SectionHeader(stringResource(R.string.playerui_opensubtitles_search)) }
             if (!hasApiKey) {
                 item { Hint(stringResource(R.string.playerui_opensubtitles_missing_key)) }
@@ -277,6 +281,15 @@ private fun SubtitleStyler(style: SubtitleStyle, onChange: (SubtitleStyle) -> Un
             value = style.textSizeScale,
             onValueChange = { onChange(style.copy(textSizeScale = (it * 20).roundToInt() / 20f)) },
             valueRange = 0.5f..2.0f,
+        )
+        Text(
+            stringResource(R.string.playerui_subtitle_position, (style.bottomPaddingFraction * 100).roundToInt()),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        GlassSlider(
+            value = style.bottomPaddingFraction.coerceIn(0f, 0.5f),
+            onValueChange = { onChange(style.copy(bottomPaddingFraction = (it * 50).roundToInt() / 50f)) },
+            valueRange = 0f..0.5f,
         )
         Text(stringResource(R.string.playerui_background_opacity, (backgroundAlpha * 100).roundToInt()), style = MaterialTheme.typography.bodyMedium)
         GlassSlider(

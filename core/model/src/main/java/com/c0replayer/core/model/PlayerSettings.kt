@@ -16,6 +16,10 @@ enum class AspectMode { FIT, FILL, ZOOM }
 @Serializable
 enum class FrameRateMode { OFF, SEAMLESS, ALWAYS }
 
+/** Kanal-Layout der Tonausgabe: [AUTO] unverändert, [STEREO] Mehrkanalton auf Stereo herunter mischen. */
+@Serializable
+enum class ChannelLayout { AUTO, STEREO }
+
 @Serializable
 data class SubtitleStyle(
     val textSizeScale: Float = 1.0f,
@@ -54,6 +58,12 @@ data class PlayerSettings(
     val loudnessNormalization: Boolean = false,
     /** Bei endgültig nicht abspielbaren Streams im Overlay anbieten, den Stream in einer anderen App zu öffnen. */
     val offerExternalPlayerOnError: Boolean = false,
+    /** Nur erzwungene (forced) Untertitel automatisch wählen; Standard aus. */
+    val forcedSubtitlesOnly: Boolean = false,
+    /** Dialog-Verstärkung (Equalizer-Anhebung um 2,5 kHz, nur PCM); Standard aus. */
+    val dialogBoost: Boolean = false,
+    /** Kanal-Layout; Standard [ChannelLayout.AUTO]. */
+    val channelLayout: ChannelLayout = ChannelLayout.AUTO,
 ) {
     companion object {
         const val AUDIO_DELAY_MIN_MS = -2000

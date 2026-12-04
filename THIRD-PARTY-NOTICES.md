@@ -60,6 +60,7 @@ the CI license check (`scripts/check-licenses.py`) covers the Android runtime cl
 | Haze (haze, haze-blur) | Apache-2.0 | https://github.com/chrisbanes/haze |
 | JNA, JNA platform | Apache-2.0 OR LGPL-2.1-or-later (dual) | https://github.com/java-native-access/jna; used under Apache-2.0 |
 | JmDNS | Apache-2.0 | https://github.com/jmdns/jmdns |
+| ZXing core (QR-Code-Erzeugung) | Apache-2.0 | https://github.com/zxing/zxing |
 | kXML 2 (XmlPull implementation) | BSD-style (to be verified) | http://kxml.sourceforge.net |
 | XZ for Java | 0BSD / public domain | https://tukaani.org/xz/java.html |
 | javax.inject | Apache-2.0 | |

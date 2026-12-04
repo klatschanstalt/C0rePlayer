@@ -15,9 +15,11 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import com.c0replayer.core.model.ChannelLayout
 import com.c0replayer.core.model.DecoderMode
 import com.c0replayer.core.model.PlayerSettings
 import com.c0replayer.core.player.audio.AudioDelayProcessor
+import com.c0replayer.core.player.audio.DownmixProcessor
 import com.c0replayer.core.player.audio.DynamicRangeCompressor
 import com.c0replayer.core.player.audio.LoudnessNormalizer
 import com.c0replayer.core.player.download.OfflineDownloadManager
@@ -47,6 +49,8 @@ class PlayerFactory @Inject constructor(
         val loudness: LoudnessNormalizer,
         /** HTTP-Header (User-Agent/Referrer) des Players; lassen sich ohne Neubau des Players austauschen. */
         val httpHeaders: SwitchableHttpDataSourceFactory,
+        /** Stereo-Downmix für Mehrkanal-PCM (Kanal-Layout). */
+        val downmix: DownmixProcessor,
     )
 
     fun dataSourceFactory(userAgent: String? = null, referrer: String? = null): DataSource.Factory =
@@ -66,7 +70,11 @@ class PlayerFactory @Inject constructor(
     ): Built {
         val audioDelay = AudioDelayProcessor().apply { delayMs = settings.audioDelayMs }
         val compressor = DynamicRangeCompressor().apply { enabled = settings.nightMode }
-        val loudness = LoudnessNormalizer().apply { enabled = settings.loudnessNormalization }
+        val loudness = LoudnessNormalizer().apply {
+            enabled = settings.loudnessNormalization
+            dialogBoost = settings.dialogBoost
+        }
+        val downmix = DownmixProcessor().apply { enabled = settings.channelLayout == ChannelLayout.STEREO }
         val preferSoftware = slotPlan?.decoder == DecoderPreference.SOFTWARE || settings.decoderMode == DecoderMode.SOFTWARE_PREFERRED
         val hardwareOnly = slotPlan?.decoder != DecoderPreference.SOFTWARE && settings.decoderMode == DecoderMode.HARDWARE_ONLY
 
@@ -77,7 +85,7 @@ class PlayerFactory @Inject constructor(
                 DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                    .setAudioProcessors(arrayOf(audioDelay, compressor))
+                    .setAudioProcessors(arrayOf(downmix, audioDelay, compressor))
                     .build()
         }
             // Strikter HW-Modus: kein Decoder-Fallback (ein fehlgeschlagener Hardware-Decoder darf nicht still auf
@@ -91,8 +99,7 @@ class PlayerFactory @Inject constructor(
             parameters = buildUponParameters()
                 .setTunnelingEnabled(settings.tunneling && slotPlan == null)
                 .setPreferredAudioLanguage(settings.preferredAudioLanguage)
-                .setPreferredTextLanguage(settings.preferredSubtitleLanguage)
-                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !settings.subtitlesEnabled)
+                .apply { applyTextAndChannelPreferences(settings) }
                 .apply {
                     if (slotPlan != null && !slotPlan.isUnlimited) {
                         setMaxVideoSize(Int.MAX_VALUE, slotPlan.maxVideoHeight)
@@ -132,7 +139,7 @@ class PlayerFactory @Inject constructor(
             .setSeekForwardIncrementMs(settings.seekIncrementMs.toLong())
             .build()
 
-        return Built(player, trackSelector, audioDelay, compressor, loudness, httpHeaders)
+        return Built(player, trackSelector, audioDelay, compressor, loudness, httpHeaders, downmix)
     }
 
     private fun codecSelector(preferSoftware: Boolean, hardwareOnly: Boolean): MediaCodecSelector =
@@ -176,4 +183,18 @@ class SwitchableHttpDataSourceFactory(
             referrer?.let { setDefaultRequestProperties(mapOf("Referer" to it)) }
         }.createDataSource()
     }
+}
+
+/**
+ * Untertitel-/Kanal-Vorgaben des Track-Selectors. „Nur erzwungene Untertitel“: keine bevorzugte Sprache, nicht
+ * erzwungene Standardspuren werden ignoriert (Media3 wählt erzwungene Spuren passend zur Audiosprache selbst);
+ * der Text-Renderer bleibt dafür aktiv. Stereo-Layout bevorzugt Spuren mit höchstens zwei Kanälen.
+ */
+@UnstableApi
+internal fun DefaultTrackSelector.Parameters.Builder.applyTextAndChannelPreferences(settings: PlayerSettings) {
+    val forced = settings.forcedSubtitlesOnly
+    setPreferredTextLanguage(if (forced) null else settings.preferredSubtitleLanguage)
+    setIgnoredTextSelectionFlags(if (forced) C.SELECTION_FLAG_DEFAULT else 0)
+    setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !settings.subtitlesEnabled && !forced)
+    setMaxAudioChannelCount(if (settings.channelLayout == ChannelLayout.STEREO) 2 else Int.MAX_VALUE)
 }

@@ -153,4 +153,6 @@
     <string name="playerui_external_cancel">Abbrechen</string>
     <string name="playerui_external_chooser">Öffnen mit</string>
     <string name="playerui_external_failed">Keine App konnte diesen Stream öffnen.</string>
+    <string name="playerui_subtitle_local_file">Lokale Untertiteldatei laden …</string>
+    <string name="playerui_subtitle_position">Untertitel-Position: %1$d %%</string>
 </resources>
