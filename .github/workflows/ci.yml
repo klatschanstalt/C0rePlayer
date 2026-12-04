@@ -137,8 +137,14 @@ jobs:
           "installierte Version vorher: $before"
           $exe = "app-desktop/build/compose/binaries/main/app/C0rePlayer/C0rePlayer.exe"
           $report = Join-Path $PWD "update-e2e.txt"
+          $msiLog = Join-Path $PWD "update-msi.log"
+          $env:JAVA_TOOL_OPTIONS = "-Dc0re.msiLog=$msiLog"
           $t = Start-Process -FilePath $exe -ArgumentList "--update-test","`"$rel`"","`"$report`"" -Wait -PassThru
+          Remove-Item Env:JAVA_TOOL_OPTIONS
           if (Test-Path $report) { Get-Content $report }
+          $i = New-Object -ComObject WindowsInstaller.Installer
+          foreach ($c in $i.ProductsEx("", "", 7)) { if ($c.InstallProperty("ProductName") -eq "C0rePlayer") { "Produkt: $($c.ProductCode) $($c.InstallProperty('VersionString')) Kontext $($c.Context)" } }
+          if (Test-Path $msiLog) { Get-Content $msiLog -Encoding Unicode | Select-String -Pattern "FindRelatedProducts|MajorUpgrade|Installation success|Installation failed|Return value 3|Error \d|ALLUSERS|Product: |RemoveExistingProducts|Windows Installer installed" | Select-Object -First 40 | ForEach-Object { $_.Line } }
           if ($t.ExitCode -ne 0) { throw "Updater-E2E fehlgeschlagen (Exitcode $($t.ExitCode))" }
           $after = Get-C0reVersion
           "installierte Version nachher: $after"
@@ -173,6 +179,7 @@ jobs:
             desktop-e2e.txt
             msi-install.log
             update-e2e.txt
+            update-msi.log
             installed-selftest.txt
             app-desktop/build/screens/*.png
 

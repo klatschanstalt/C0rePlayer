@@ -83,7 +83,8 @@ object UpdateEndToEndTest {
 
     private fun installNonInteractive(file: File, kind: PackageKind): Int {
         val cmd: List<String> = when (kind) {
-            PackageKind.WINDOWS_MSI -> listOf("msiexec", "/i", file.absolutePath, "/passive", "/norestart")
+            PackageKind.WINDOWS_MSI -> listOf("msiexec", "/i", file.absolutePath, "/passive", "/norestart") +
+                (System.getProperty("c0re.msiLog")?.let { listOf("/l*v", it) } ?: emptyList())
             PackageKind.LINUX_DEB -> {
                 val root = runCatching { ProcessBuilder("id", "-u").start().inputStream.bufferedReader().readText().trim() == "0" }
                     .getOrDefault(false)
