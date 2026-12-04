@@ -35,6 +35,8 @@ enum class SettingKey {
     PREFERRED_AUDIO,
     SMART_RECONNECT,
     NIGHT_MODE,
+    LOUDNESS_NORMALIZATION,
+    EXTERNAL_PLAYER_OFFER,
 
     // Untertitel – PlayerFactory (Sprache, an/aus) und VideoSurface (Stil)
     SUBTITLES_ENABLED,
@@ -118,6 +120,8 @@ fun visibleSettings(
             add(SettingKey.PREFERRED_AUDIO)
             add(SettingKey.SMART_RECONNECT)
             add(SettingKey.NIGHT_MODE)
+            add(SettingKey.LOUDNESS_NORMALIZATION)
+            add(SettingKey.EXTERNAL_PLAYER_OFFER)
         }
         SettingsSection.SUBTITLES -> {
             add(SettingKey.SUBTITLES_ENABLED)

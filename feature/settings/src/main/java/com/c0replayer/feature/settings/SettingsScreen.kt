@@ -732,6 +732,12 @@ private fun SettingEntry(
         SettingKey.NIGHT_MODE -> ToggleRow(stringResource(R.string.settings_night_mode), stringResource(R.string.settings_night_mode_summary), player.nightMode) { v ->
             actions.updatePlayer { it.copy(nightMode = v) }
         }
+        SettingKey.LOUDNESS_NORMALIZATION -> ToggleRow(stringResource(R.string.settings_loudness), stringResource(R.string.settings_loudness_summary), player.loudnessNormalization) { v ->
+            actions.updatePlayer { it.copy(loudnessNormalization = v) }
+        }
+        SettingKey.EXTERNAL_PLAYER_OFFER -> ToggleRow(stringResource(R.string.settings_external_offer), stringResource(R.string.settings_external_offer_summary), player.offerExternalPlayerOnError) { v ->
+            actions.updatePlayer { it.copy(offerExternalPlayerOnError = v) }
+        }
         SettingKey.SUBTITLES_ENABLED -> ToggleRow(stringResource(R.string.settings_subtitles_enabled), stringResource(R.string.settings_subtitles_enabled_summary), player.subtitlesEnabled) { v ->
             actions.updatePlayer { it.copy(subtitlesEnabled = v) }
         }

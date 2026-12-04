@@ -57,6 +57,10 @@ import com.c0replayer.feature.playerui.components.ErrorCard
 import com.c0replayer.feature.playerui.components.GestureHudView
 import com.c0replayer.feature.playerui.components.HudPill
 import com.c0replayer.feature.playerui.components.OverlayActions
+import com.c0replayer.core.common.url.ExternalPlaybackUrls
+import com.c0replayer.core.common.url.SourceUrls
+import com.c0replayer.feature.playerui.external.ExternalPlayerConsentDialog
+import com.c0replayer.feature.playerui.external.openInExternalPlayer
 import com.c0replayer.feature.playerui.components.PlaybackSheet
 import com.c0replayer.feature.playerui.components.PlaybackSheetActions
 import com.c0replayer.feature.playerui.components.PlayerOverlay
@@ -138,6 +142,10 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
         android.widget.Toast.makeText(castContext, resources.getString(R.string.playerui_recording_started, time), android.widget.Toast.LENGTH_LONG).show()
         viewModel.consumeRecordingNotice()
     }
+    // Aufgelöste Stream-URL (kein c0re://-Platzhalter) für die Übergabe an externe Player; wird nie geloggt.
+    val externalUrl = playback.request?.url?.takeIf {
+        !playback.isCasting && ExternalPlaybackUrls.isLaunchable(it) && !SourceUrls.isPlaceholder(it)
+    }
     var statsVisible by rememberSaveable { mutableStateOf(false) }
     // Erfassung nur, solange das Overlay sichtbar ist; beim Verlassen des Players wieder aus.
     DisposableEffect(statsVisible, expertMode) {
@@ -150,6 +158,7 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
     var overlayVisible by remember { mutableStateOf(true) }
     var interactions by remember { mutableIntStateOf(0) }
     var sheet by remember { mutableStateOf<PlayerSheet?>(null) }
+    var externalConsent by remember { mutableStateOf(false) }
     var gestureHud by remember { mutableStateOf<GestureHud?>(null) }
     var toast by remember { mutableStateOf<Pair<Int, AspectMode>?>(null) }
     var zoom by remember { mutableStateOf(ZoomState.Identity) }
@@ -497,12 +506,31 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                     onRetry = viewModel::retry,
                     onBack = onBack,
                     retryFocusRequester = retryFocus,
+                    onOpenExternal = if (externalUrl != null && settings.offerExternalPlayerOnError) {
+                        { externalConsent = true }
+                    } else {
+                        null
+                    },
                     modifier = Modifier
                         .align(Alignment.Center)
                         .onFocusChanged { errorFocused = it.hasFocus },
                 )
             }
         }
+    }
+
+    val pendingExternalUrl = externalUrl
+    if (!inPip && externalConsent && pendingExternalUrl != null) {
+        ExternalPlayerConsentDialog(
+            url = pendingExternalUrl,
+            onConfirm = {
+                externalConsent = false
+                if (!openInExternalPlayer(castContext, pendingExternalUrl, playback.request?.mimeType)) {
+                    android.widget.Toast.makeText(castContext, R.string.playerui_external_failed, android.widget.Toast.LENGTH_LONG).show()
+                }
+            },
+            onDismiss = { externalConsent = false },
+        )
     }
 
     if (!inPip) {
@@ -548,6 +576,14 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                     onResetZoom = { zoom = ZoomState.Identity },
                     onToggleStats = if (expertMode) {
                         { statsVisible = !statsVisible }
+                    } else {
+                        null
+                    },
+                    onOpenExternal = if (externalUrl != null) {
+                        {
+                            sheet = null
+                            externalConsent = true
+                        }
                     } else {
                         null
                     },

@@ -47,6 +47,13 @@ data class PlayerSettings(
     val nightMode: Boolean = false,
     /** Hintergrundwiedergabe (nur Ton) beim Verlassen des Players, statt Pause. */
     val backgroundPlayback: Boolean = false,
+    /**
+     * Lautstärke angleichen: Android-Systemeffekt (DynamicsProcessing, Fallback LoudnessEnhancer) mit
+     * konservativem Kompressor/Limiter über die Audio-Session. Standard aus; unabhängig vom [nightMode].
+     */
+    val loudnessNormalization: Boolean = false,
+    /** Bei endgültig nicht abspielbaren Streams im Overlay anbieten, den Stream in einer anderen App zu öffnen. */
+    val offerExternalPlayerOnError: Boolean = false,
 ) {
     companion object {
         const val AUDIO_DELAY_MIN_MS = -2000

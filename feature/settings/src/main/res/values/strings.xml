@@ -233,6 +233,10 @@
     <string name="settings_frame_rate_always">Always (switch display mode, e.g. TV)</string>
     <string name="settings_night_mode">Night mode</string>
     <string name="settings_night_mode_summary">Evens out loudness: quiet dialogue louder, loud scenes softer (not with audio passthrough)</string>
+    <string name="settings_loudness">Match volume</string>
+    <string name="settings_loudness_summary">Gentle system compressor and limiter against loudness jumps between channels and ads. Not with audio passthrough.</string>
+    <string name="settings_external_offer">Offer external player on errors</string>
+    <string name="settings_external_offer_summary">If a stream cannot be played, offer to open it in another app (after confirmation; the address is shared with that app).</string>
     <!-- Profile -->
     <string name="settings_section_profiles">Profiles</string>
     <string name="settings_profile_default_name">Default</string>

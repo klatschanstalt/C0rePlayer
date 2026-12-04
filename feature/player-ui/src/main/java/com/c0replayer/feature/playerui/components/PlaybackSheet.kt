@@ -60,6 +60,8 @@ data class PlaybackSheetActions(
     val onCancelSleepTimer: () -> Unit,
     val onResetZoom: () -> Unit,
     val onToggleStats: (() -> Unit)? = null,
+    /** Öffnet den Stream in einer anderen App (nach Einwilligung); `null` blendet den Menüpunkt aus. */
+    val onOpenExternal: (() -> Unit)? = null,
 )
 
 internal fun formatSpeed(speed: Float, locale: Locale): String =
@@ -165,6 +167,10 @@ fun PlaybackSheetContent(
 
         if (zoomed) {
             GlassButton(onClick = actions.onResetZoom, style = GlassButtonStyle.Secondary) { Text(stringResource(R.string.playerui_zoom_reset)) }
+        }
+
+        actions.onOpenExternal?.let { open ->
+            GlassButton(onClick = open, style = GlassButtonStyle.Secondary) { Text(stringResource(R.string.playerui_external_open)) }
         }
 
         actions.onToggleStats?.let { toggle ->

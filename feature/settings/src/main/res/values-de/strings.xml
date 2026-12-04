@@ -213,6 +213,10 @@
     <string name="settings_frame_rate_always">Immer (Display-Modus wechseln, z. B. TV)</string>
     <string name="settings_night_mode">Nachtmodus</string>
     <string name="settings_night_mode_summary">Gleicht die Lautstärke an: leise Dialoge lauter, laute Szenen leiser (nicht bei Audio-Passthrough)</string>
+    <string name="settings_loudness">Lautstärke angleichen</string>
+    <string name="settings_loudness_summary">Sanfter System-Kompressor mit Limiter gegen Lautstärkesprünge zwischen Sendern und Werbung. Nicht bei Audio-Passthrough.</string>
+    <string name="settings_external_offer">Externen Player bei Fehlern anbieten</string>
+    <string name="settings_external_offer_summary">Lässt sich ein Stream nicht abspielen, wird angeboten, ihn in einer anderen App zu öffnen (nach Bestätigung; die Adresse wird an diese App übergeben).</string>
     <!-- Profile -->
     <string name="settings_section_profiles">Profile</string>
     <string name="settings_profile_default_name">Standard</string>

@@ -29,6 +29,9 @@ import com.c0replayer.core.designsystem.component.GlassSection
 import com.c0replayer.core.designsystem.component.GlassNavRow
 import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.desktop.app.AppGraph
+import com.c0replayer.desktop.app.DesktopSettings
+import com.c0replayer.desktop.mpv.LibMpv
+import com.c0replayer.desktop.ui.settings.AudioVideoPage
 import com.c0replayer.desktop.app.DesktopUpdater
 import com.c0replayer.desktop.mpv.RenderMode
 import com.c0replayer.desktop.ui.settings.AboutPage
@@ -93,6 +96,8 @@ fun SettingsScreen(
     version: String,
     updater: DesktopUpdater,
     externalPlayers: ExternalPlayerLauncher? = null,
+    desktopSettings: DesktopSettings? = null,
+    lib: LibMpv? = null,
     onOpenSources: () -> Unit = {},
 ) {
     val prefs by graph.preferences.preferences.collectAsState(initial = UserPreferences())
@@ -101,7 +106,8 @@ fun SettingsScreen(
     var message by remember { mutableStateOf<String?>(null) }
     var showDiagnostics by remember { mutableStateOf(false) }
     var showExternal by remember { mutableStateOf(false) }
-    LaunchedEffect(section) { message = null; showDiagnostics = false; showExternal = false }
+    var showAudioVideo by remember { mutableStateOf(false) }
+    LaunchedEffect(section) { message = null; showDiagnostics = false; showExternal = false; showAudioVideo = false }
     val env = SettingsEnv(graph, texts, prefs, scope) { message = it }
 
     Row(Modifier.fillMaxSize()) {
@@ -147,6 +153,8 @@ fun SettingsScreen(
                     SettingsSection.APPEARANCE -> AppearancePage(env)
                     SettingsSection.PLAYBACK -> if (showDiagnostics) {
                         DiagnosticsPage(env, renderMode, version) { showDiagnostics = false }
+                    } else if (showAudioVideo && desktopSettings != null) {
+                        AudioVideoPage(env, desktopSettings, lib) { showAudioVideo = false }
                     } else if (showExternal && externalPlayers != null) {
                         ExternalPlayersPage(env, externalPlayers) { showExternal = false }
                     } else {
@@ -154,6 +162,7 @@ fun SettingsScreen(
                             env, renderMode, onRenderMode,
                             onOpenDiagnostics = { showDiagnostics = true },
                             onOpenExternalPlayers = externalPlayers?.let { { showExternal = true } },
+                            onOpenAudioVideo = desktopSettings?.let { { showAudioVideo = true } },
                         )
                     }
                     SettingsSection.SUBTITLES -> SubtitlesPage(env)

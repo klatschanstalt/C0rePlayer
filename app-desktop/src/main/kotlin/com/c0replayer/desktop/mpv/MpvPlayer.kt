@@ -155,6 +155,8 @@ class MpvPlayer(
         if (MpvUserDefaults.smartReconnect) option("stream-lavf-o", MpvUserDefaults.NETWORK_RECONNECT_OPTIONS)
         // Nutzer-Einstellungen (Sprachen, Untertitelstil, Decoder, Puffer) überschreiben die Standardwerte.
         MpvUserDefaults.options.forEach { (name, value) ->
+            // Im Software-Modus bleibt die Ausgabe `libmpv` (ein Profil darf `vo` nur für das native Fenster ändern).
+            if (name == "vo" && mode == RenderMode.Software) return@forEach
             option(name, if (name == "hwdec") hwdecFor(mode, value) else value)
         }
     }
@@ -185,6 +187,18 @@ class MpvPlayer(
     fun cycleAudio() = command("cycle", "aid")
     fun cycleSubtitles() = command("cycle", "sid")
     fun stop() = command("stop")
+
+    /** Wählt eine Spur (`aid`/`sid`); `null` schaltet sie ab. */
+    fun selectTrack(property: String, id: Int?) = setProperty(property, id?.toString() ?: "no")
+
+    /** Lädt eine externe Untertiteldatei und wählt sie aus (`sub-add … select`). */
+    fun addSubtitleFile(path: String) = command("sub-add", path, "select")
+
+    /** Verschiebt den Untertitel um [deltaSeconds] (`add sub-delay`). */
+    fun adjustSubtitleDelay(deltaSeconds: Double) = command("add", "sub-delay", "%.2f".format(java.util.Locale.ROOT, deltaSeconds))
+
+    /** Setzt den Untertitel-Versatz zurück. */
+    fun resetSubtitleDelay() = setProperty("sub-delay", "0")
 
     /** Setzt eine mpv-Eigenschaft (z. B. `stream-record` für Aufnahmen, `mute`), asynchron auf dem Befehls-Thread. */
     fun setProperty(name: String, value: String) {

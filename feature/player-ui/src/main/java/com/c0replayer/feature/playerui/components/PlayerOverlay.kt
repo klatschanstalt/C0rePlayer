@@ -682,6 +682,8 @@ fun ErrorCard(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     retryFocusRequester: FocusRequester = remember { FocusRequester() },
+    /** Bietet bei nicht abspielbaren Streams an, sie in einer anderen App zu öffnen (`null` = kein Angebot). */
+    onOpenExternal: (() -> Unit)? = null,
 ) {
     GlassCard(
         modifier = modifier
@@ -696,6 +698,9 @@ fun ErrorCard(
                 Text(stringResource(R.string.playerui_playback_impossible), style = MaterialTheme.typography.titleMedium)
             }
             Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            onOpenExternal?.let { open ->
+                GlassButton(onClick = open, style = GlassButtonStyle.Ghost) { Text(stringResource(R.string.playerui_external_open)) }
+            }
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m, Alignment.End),

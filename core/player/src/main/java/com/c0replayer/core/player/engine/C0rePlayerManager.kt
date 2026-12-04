@@ -10,8 +10,11 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
+import androidx.media3.common.util.Size
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DecoderCounters
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import com.c0replayer.core.common.dispatchers.C0reDispatchers
 import com.c0replayer.core.common.dispatchers.Dispatcher
@@ -21,6 +24,7 @@ import com.c0replayer.core.database.entity.asEntity
 import com.c0replayer.core.datastore.UserPreferencesRepository
 import com.c0replayer.core.common.url.SourceUrls
 import com.c0replayer.core.model.ContentResolver
+import com.c0replayer.core.model.DecoderMode
 import com.c0replayer.core.model.FrameRateMode
 import com.c0replayer.core.model.PlaybackAction
 import com.c0replayer.core.model.PlaybackEvent
@@ -96,6 +100,22 @@ class C0rePlayerManager @Inject constructor(
     /** Index der nächsten noch nicht versuchten Alternative in [PlaybackRequest.alternatives]. */
     private var nextAlternative = 0
 
+    /** Hängt-Erkennung (Puffern, eingefrorene Position/Frames); wird pro [play] mit den Einstellungen neu angelegt. */
+    private var watchdog = StallWatchdog(clock::nowMs)
+
+    /** Zähler gerenderter Video-Frames des aktiven Video-Renderers (für die Erkennung eingefrorener Bilder). */
+    @Volatile
+    private var videoCounters: DecoderCounters? = null
+    private val frameCounterListener = object : AnalyticsListener {
+        override fun onVideoEnabled(eventTime: AnalyticsListener.EventTime, decoderCounters: DecoderCounters) {
+            videoCounters = decoderCounters
+        }
+
+        override fun onVideoDisabled(eventTime: AnalyticsListener.EventTime, decoderCounters: DecoderCounters) {
+            if (videoCounters === decoderCounters) videoCounters = null
+        }
+    }
+
     private val statsCollector = StatsCollector { format ->
         _state.update { it.copy(videoFrameRate = format.frameRate.coerceAtLeast(0f)) }
     }
@@ -158,6 +178,10 @@ class C0rePlayerManager @Inject constructor(
         override fun onPlayerError(error: PlaybackException) {
             handleError(error)
         }
+
+        override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            built?.loudness?.attach(audioSessionId)
+        }
     }
 
     suspend fun play(request: PlaybackRequest) {
@@ -175,6 +199,12 @@ class C0rePlayerManager @Inject constructor(
         nextAlternative = 0
         statsCollector.reset()
         current.compressor.enabled = settings.nightMode
+        current.loudness.enabled = settings.loudnessNormalization
+        current.loudness.attach(current.player.audioSessionId)
+        watchdog = StallWatchdog(
+            clock::nowMs,
+            StallWatchdog.Config(maxAttempts = settings.maxReconnectAttempts.coerceAtLeast(1)),
+        )
         current.player.setVideoChangeFrameRateStrategy(
             if (settings.frameRateMode == FrameRateMode.OFF) {
                 C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
@@ -253,6 +283,7 @@ class C0rePlayerManager @Inject constructor(
         return factory.build(settings, isLive = { _state.value.isLive }, userAgent = userAgent, referrer = referrer).also {
             it.player.addListener(listener)
             it.player.addAnalyticsListener(statsCollector)
+            it.player.addAnalyticsListener(frameCounterListener)
             built = it
             _currentPlayer.value = it.player
         }
@@ -327,17 +358,78 @@ class C0rePlayerManager @Inject constructor(
         }
     }
 
-    private fun giveUp(error: PlaybackException) {
+    private fun giveUp(error: PlaybackException) = giveUp(describe(error))
+
+    private fun giveUp(message: String) {
         _state.update {
-            it.copy(errorMessage = describe(error), reconnectAttempt = 0, failover = it.failover?.copy(inProgress = false))
+            it.copy(errorMessage = message, reconnectAttempt = 0, failover = it.failover?.copy(inProgress = false))
         }
+    }
+
+    /**
+     * Reaktion auf einen vom [StallWatchdog] erkannten Stillstand ohne Player-Fehler. Teilt sich Versuchsgrenze
+     * ([PlayerSettings.maxReconnectAttempts]), Backoff und Failover-Kette mit [handleError]: Live wird mit
+     * `seekToDefaultPosition` + `prepare` neu aufgebaut, VOD mit `prepare` an der aktuellen Position; sind die
+     * Versuche aufgebraucht, wechselt Live auf eine Alternative, sonst erscheint die Fehlerkarte.
+     */
+    private fun handleStall(verdict: StallWatchdog.Verdict) {
+        val current = built ?: return
+        val state = _state.value
+        if (reconnectJob?.isActive == true) return
+        if (verdict.exhausted) {
+            val request = state.request
+            if (state.isLive && request != null && nextAlternative < request.alternatives.size) {
+                reconnectJob = scope.launch { failover(null) }
+            } else {
+                giveUp("Wiedergabe hängt – keine Daten vom Stream")
+            }
+            return
+        }
+        val resumeAt = current.player.currentPosition
+        val live = state.isLive
+        _state.update { it.copy(reconnectAttempt = verdict.attempt, errorMessage = null) }
+        reconnectJob = scope.launch {
+            delay(verdict.delayMs)
+            if (live) current.player.seekToDefaultPosition() else current.player.seekTo(resumeAt)
+            current.player.prepare()
+            current.player.playWhenReady = true
+        }
+    }
+
+    private fun stallSample(p: ExoPlayer): StallWatchdog.Sample {
+        val phase = when (p.playbackState) {
+            Player.STATE_BUFFERING -> StallWatchdog.Phase.BUFFERING
+            Player.STATE_READY -> StallWatchdog.Phase.READY
+            else -> StallWatchdog.Phase.IDLE
+        }
+        val counters = videoCounters?.also { it.ensureUpdated() }
+        // Nur bei sichtbarem Video: ohne Oberfläche (Hintergrund, PiP-Wechsel) steht das Bild legitim still.
+        val videoActive = counters != null && p.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO) && p.surfaceSize != Size.ZERO
+        return StallWatchdog.Sample(
+            phase = phase,
+            playWhenReady = p.playWhenReady,
+            isLive = _state.value.isLive,
+            positionMs = p.currentPosition,
+            renderedFrames = counters?.renderedOutputBufferCount?.toLong() ?: 0L,
+            videoActive = videoActive,
+        )
+    }
+
+    private fun checkStall() {
+        val p = built?.player ?: return
+        val state = _state.value
+        if (!settings.smartReconnect || state.isCasting || state.errorMessage != null || state.request == null) {
+            watchdog.reset()
+            return
+        }
+        watchdog.check(stallSample(p))?.let(::handleStall)
     }
 
     /**
      * Wechselt auf die nächste auflösbare Alternative (gleiche `tvg-id`). Titel, EPG und Fortschritts-
      * schlüssel bleiben die des ursprünglichen Senders; nur URL und HTTP-Header ändern sich.
      */
-    private suspend fun failover(error: PlaybackException) {
+    private suspend fun failover(error: PlaybackException?) {
         val current = built ?: return
         val request = _state.value.request ?: return
         val alternatives = request.alternatives
@@ -366,7 +458,7 @@ class C0rePlayerManager @Inject constructor(
             current.player.playWhenReady = true
             return
         }
-        giveUp(error)
+        if (error != null) giveUp(error) else giveUp("Wiedergabe hängt – keine Daten vom Stream")
     }
 
     private suspend fun resolveAlternative(alternative: StreamAlternative) = try {
@@ -377,7 +469,19 @@ class C0rePlayerManager @Inject constructor(
         null // nicht auflösbar (z. B. Stremio-Addon offline) → nächste Alternative
     }
 
-    private fun describe(error: PlaybackException): String = when (error.errorCode) {
+    private fun describe(error: PlaybackException): String = when {
+        settings.decoderMode == DecoderMode.HARDWARE_ONLY && isDecoderError(error.errorCode) ->
+            "Kein Hardware-Decoder für dieses Video verfügbar (Einstellung „Nur Hardware“)"
+        else -> describeByCode(error)
+    }
+
+    private fun isDecoderError(code: Int): Boolean =
+        code == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
+            code == PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED ||
+            code == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED ||
+            code == PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES
+
+    private fun describeByCode(error: PlaybackException): String = when (error.errorCode) {
         PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
             SmartReconnectLoadErrorPolicy.permanentHttpResponseCode(error)
                 ?.let { "Stream nicht verfügbar (HTTP $it)" }
@@ -616,6 +720,7 @@ class C0rePlayerManager @Inject constructor(
                     }
                 }
                 if (statsEnabled) publishStats()
+                checkStall()
                 if (++ticks % 20 == 0) saveProgress() // alle ~10 s
                 delay(500)
             }
@@ -674,6 +779,9 @@ class C0rePlayerManager @Inject constructor(
     private fun release(target: PlayerFactory.Built) {
         target.player.removeListener(listener)
         target.player.removeAnalyticsListener(statsCollector)
+        target.player.removeAnalyticsListener(frameCounterListener)
+        videoCounters = null
+        target.loudness.release()
         target.player.release()
     }
 

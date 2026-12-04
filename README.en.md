@@ -98,6 +98,7 @@ Screenshots come from the app's UI tests and show sample data.
 - Playback speed, zoom modes, a sleep timer, and audio sync adjustment from −2 to +2 seconds.
 - Automatic reconnection with increasing delays and support for fallback stream URLs.
 - Technical stream statistics, embedded subtitles, and optional OpenSubtitles search with your own API key.
+- Windows and Linux: audio device, passthrough to an AV receiver, loudness normalization, quality profiles, tone mapping and a track menu with external subtitles.
 - Windows and Linux: adaptive playback that tries alternative decoder settings on decoder or output problems, plus optional handoff to external players such as VLC or mpv (only after confirmation).
 - System diagnostics under Settings → Playback with a sanitized export; the [compatibility overview](docs/compatibility.md) shows which codecs and containers are tested automatically.
 - HDR, Dolby Vision, refresh-rate matching, UDP/RTP multicast, and Google Cast depend on device, source, network permissions, or APK variant. Multi-View capacity also depends on available hardware decoders.
