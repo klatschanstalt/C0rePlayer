@@ -76,8 +76,24 @@ fun main(args: Array<String>) {
  * in Shutdown-Hooks von AWT/JNA (nativer Kontext bereits freigegeben); Testmodi haben nichts zu sichern.
  */
 private fun exitTest(code: Int): Nothing {
-    System.out.flush()
-    System.err.flush()
+    // Flush in eigenem Thread mit Zeitlimit: Ein anderer Thread kann die PrintStream-Sperre halten.
+    Thread { System.out.flush(); System.err.flush() }.apply { isDaemon = true; start() }.join(2_000)
+    // Diagnose, falls selbst halt nicht zurückkehrt: Thread-Dump direkt auf den Dateideskriptor (ohne PrintStream-Sperre).
+    Thread {
+        Thread.sleep(10_000)
+        runCatching {
+            java.io.FileOutputStream(java.io.FileDescriptor.err).use { out ->
+                val dump = buildString {
+                    append("exitTest: halt hängt, Thread-Dump:\n")
+                    Thread.getAllStackTraces().forEach { (t, st) ->
+                        append("\"").append(t.name).append("\" ").append(t.state).append('\n')
+                        st.take(25).forEach { append("    at ").append(it).append('\n') }
+                    }
+                }
+                out.write(dump.toByteArray())
+            }
+        }
+    }.apply { isDaemon = true; start() }
     Runtime.getRuntime().halt(code)
     throw IllegalStateException("unreachable")
 }
