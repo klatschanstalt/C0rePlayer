@@ -2,7 +2,7 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
-## Unveröffentlicht
+## 2.17.0 – 2026-12-04 · Gleicher Funktionsumfang auf Windows, Linux und Android
 ### Neu
 - Windows und Linux: Startseite wie auf Android (Weiterschauen, Live-Events der nächsten Stunden, Favoriten mit laufender Sendung, neue Filme und Serien).
 - Windows und Linux: Player-Optionen (Taste `M`): Audioverzögerung, Wiedergabegeschwindigkeit, Sleep-Timer, Bildmodus/Zoom, Qualitätswahl, OpenSubtitles-Suche (mit eigenem API-Schlüssel), Statistik und „In externem Player öffnen“; Senderwechsel im Player (Bild ↑/↓, Rücktaste für den letzten Sender) und aktuelle/nächste Sendung bei Live-TV.
