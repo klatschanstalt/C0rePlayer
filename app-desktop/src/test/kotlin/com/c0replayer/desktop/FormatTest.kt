@@ -50,6 +50,7 @@ class FormatTest {
         kotlin.test.assertFalse(com.c0replayer.desktop.mpv.MpvPlayer.isUserFacing("ffmpeg", "Cannot load libcuda.so.1"))
         kotlin.test.assertFalse(com.c0replayer.desktop.mpv.MpvPlayer.isUserFacing("vd", "Failed to open hardware decoder"))
         kotlin.test.assertFalse(com.c0replayer.desktop.mpv.MpvPlayer.isUserFacing("ffmpeg", "AVHWFramesContext: Error creating an internal frame pool"))
+        kotlin.test.assertFalse(com.c0replayer.desktop.mpv.MpvPlayer.isUserFacing("ffmpeg", "libva: vaGetDriverNames() failed with unknown libva error"))
         kotlin.test.assertTrue(com.c0replayer.desktop.mpv.MpvPlayer.isUserFacing("stream", "Failed to open http://example.invalid/live.ts."))
         kotlin.test.assertTrue(com.c0replayer.desktop.mpv.MpvPlayer.isUserFacing("cplayer", "Failed to recognize file format."))
     }

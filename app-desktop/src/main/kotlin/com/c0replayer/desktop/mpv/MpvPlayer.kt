@@ -346,7 +346,7 @@ class MpvPlayer(
         // auf Software-Dekodierung zurück (in der CI-Codec-Matrix belegt).
         private val HWDEC_PROBE_HINTS = listOf(
             "libcuda", "cuda", "nvdec", "vdpau", "vaapi", "vulkan", "drm", "d3d11va", "dxva2",
-            "avhwframescontext", "hwframe", "hw_frames", "picture size 0x0",
+            "avhwframescontext", "hwframe", "hw_frames", "picture size 0x0", "libva", "vagetdrivernames",
         )
         const val DEFAULT_USER_AGENT = "C0rePlayer/2 (Windows)"
         private const val POLL_INTERVAL_MS = 250L
