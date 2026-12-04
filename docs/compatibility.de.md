@@ -6,63 +6,64 @@ Wiedergabe-Unterstützung der Desktop-App (libmpv/FFmpeg), gemessen mit der CI-C
 
 | Format | Windows | Linux |
 |---|---|---|
-| H.264 8-Bit 4:2:0 | Noch nicht verifiziert | Noch nicht verifiziert |
-| H.264 High 10 (10-Bit) | Noch nicht verifiziert | Noch nicht verifiziert |
-| H.264 4:2:2 | Noch nicht verifiziert | Noch nicht verifiziert |
-| H.264 4:4:4 | Noch nicht verifiziert | Noch nicht verifiziert |
-| H.264 interlaced (Halbbilder) | Noch nicht verifiziert | Noch nicht verifiziert |
-| HEVC 8-Bit | Noch nicht verifiziert | Noch nicht verifiziert |
-| HEVC 10-Bit | Noch nicht verifiziert | Noch nicht verifiziert |
-| AV1 | Noch nicht verifiziert | Noch nicht verifiziert |
-| VP8 | Noch nicht verifiziert | Noch nicht verifiziert |
-| VP9 8-Bit | Noch nicht verifiziert | Noch nicht verifiziert |
-| VP9 10-Bit | Noch nicht verifiziert | Noch nicht verifiziert |
-| MPEG-2 | Noch nicht verifiziert | Noch nicht verifiziert |
-| MPEG-4 Part 2 | Noch nicht verifiziert | Noch nicht verifiziert |
-| Theora | Noch nicht verifiziert | Noch nicht verifiziert |
-| Motion JPEG | Noch nicht verifiziert | Noch nicht verifiziert |
-| ProRes | Noch nicht verifiziert | Noch nicht verifiziert |
+| H.264 8-Bit 4:2:0 | Unterstützt und getestet | Unterstützt und getestet |
+| H.264 High 10 (10-Bit) | Unterstützt und getestet | Unterstützt und getestet |
+| H.264 4:2:2 | Unterstützt und getestet | Unterstützt und getestet |
+| H.264 4:4:4 | Unterstützt und getestet | Unterstützt und getestet |
+| H.264 interlaced (Halbbilder) | Unterstützt und getestet | Unterstützt und getestet |
+| HEVC 8-Bit | Unterstützt und getestet | Unterstützt und getestet |
+| HEVC 10-Bit | Unterstützt und getestet | Unterstützt und getestet |
+| AV1 | Unterstützt und getestet | Unterstützt und getestet |
+| VP8 | Unterstützt und getestet | Unterstützt und getestet |
+| VP9 8-Bit | Unterstützt und getestet | Unterstützt und getestet |
+| VP9 10-Bit | Unterstützt und getestet | Unterstützt und getestet |
+| MPEG-2 | Unterstützt und getestet | Unterstützt und getestet |
+| MPEG-4 Part 2 | Unterstützt und getestet | Unterstützt und getestet |
+| Theora | Unterstützt und getestet | Unterstützt und getestet |
+| Motion JPEG | Unterstützt und getestet | Unterstützt und getestet |
+| ProRes | Unterstützt und getestet | Unterstützt und getestet |
 
 ## Audio-Codecs
 
 | Format | Windows | Linux |
 |---|---|---|
-| AAC | Noch nicht verifiziert | Noch nicht verifiziert |
-| MP3 | Noch nicht verifiziert | Noch nicht verifiziert |
-| AC-3 | Noch nicht verifiziert | Noch nicht verifiziert |
-| E-AC-3 | Noch nicht verifiziert | Noch nicht verifiziert |
-| Opus | Noch nicht verifiziert | Noch nicht verifiziert |
-| Vorbis | Noch nicht verifiziert | Noch nicht verifiziert |
-| FLAC | Noch nicht verifiziert | Noch nicht verifiziert |
-| PCM | Noch nicht verifiziert | Noch nicht verifiziert |
-| ALAC | Noch nicht verifiziert | Noch nicht verifiziert |
-| DTS | Noch nicht verifiziert | Noch nicht verifiziert |
+| AAC | Unterstützt und getestet | Unterstützt und getestet |
+| MP3 | Unterstützt und getestet | Unterstützt und getestet |
+| AC-3 | Unterstützt und getestet | Unterstützt und getestet |
+| E-AC-3 | Unterstützt und getestet | Unterstützt und getestet |
+| Opus | Unterstützt und getestet | Unterstützt und getestet |
+| Vorbis | Unterstützt und getestet | Unterstützt und getestet |
+| FLAC | Unterstützt und getestet | Unterstützt und getestet |
+| PCM | Unterstützt und getestet | Unterstützt und getestet |
+| ALAC | Unterstützt und getestet | Unterstützt und getestet |
+| DTS | Unterstützt und getestet | Unterstützt und getestet |
 
 ## Container
 
 | Format | Windows | Linux |
 |---|---|---|
-| MP4 | Noch nicht verifiziert | Noch nicht verifiziert |
-| Matroska (MKV) | Noch nicht verifiziert | Noch nicht verifiziert |
-| WebM | Noch nicht verifiziert | Noch nicht verifiziert |
-| MPEG-TS | Noch nicht verifiziert | Noch nicht verifiziert |
-| QuickTime MOV | Noch nicht verifiziert | Noch nicht verifiziert |
-| AVI | Noch nicht verifiziert | Noch nicht verifiziert |
-| Ogg | Noch nicht verifiziert | Noch nicht verifiziert |
-| FLV | Noch nicht verifiziert | Noch nicht verifiziert |
+| MP4 | Unterstützt und getestet | Unterstützt und getestet |
+| Matroska (MKV) | Unterstützt und getestet | Unterstützt und getestet |
+| WebM | Unterstützt und getestet | Unterstützt und getestet |
+| MPEG-TS | Unterstützt und getestet | Unterstützt und getestet |
+| QuickTime MOV | Unterstützt und getestet | Unterstützt und getestet |
+| AVI | Unterstützt und getestet | Unterstützt und getestet |
+| Ogg | Unterstützt und getestet | Unterstützt und getestet |
+| FLV | Unterstützt und getestet | Unterstützt und getestet |
 
 ## Untertitel
 
 | Format | Windows | Linux |
 |---|---|---|
-| SRT (eingebettet) | Noch nicht verifiziert | Noch nicht verifiziert |
-| ASS/SSA (eingebettet) | Noch nicht verifiziert | Noch nicht verifiziert |
-| WebVTT (eingebettet) | Noch nicht verifiziert | Noch nicht verifiziert |
-| mov_text (eingebettet) | Noch nicht verifiziert | Noch nicht verifiziert |
+| SRT (eingebettet) | Unterstützt und getestet | Unterstützt und getestet |
+| ASS/SSA (eingebettet) | Unterstützt und getestet | Unterstützt und getestet |
+| WebVTT (eingebettet) | Unterstützt und getestet | Unterstützt und getestet |
+| mov_text (eingebettet) | Unterstützt und getestet | Unterstützt und getestet |
 
 ## Testumgebung
 
-Noch keine Messung vorhanden.
+- Windows: Windows Server 2025 amd64, mpv v0.42.0-38-gbcde6b93c, FFmpeg N-128766-gcd4e96eb3
+- Linux: Linux amd64, mpv 0.37.0, FFmpeg 6.1.1-3ubuntu5
 
 Hardware-Dekodierung, HDR und Audio-Passthrough hängen von Gerät, Treiber und Codec ab und sind noch nicht verifiziert; die Tabelle betrifft nur Wiedergabe mit Software-Dekodierung.
 

@@ -119,7 +119,7 @@ def render(lang, data):
         for platform in ("windows", "linux"):
             if platform in data:
                 m = data[platform]["meta"]
-                lines.append(f"- {platform.capitalize()}: {m.get('os', '')} {m.get('arch', '')}, mpv {m.get('mpvVersion', '?')}, FFmpeg {m.get('ffmpegVersion', '?')}")
+                lines.append(f"- {platform.capitalize()}: {m.get('os', '')} {m.get('arch', '')}, mpv {str(m.get('mpvVersion', '?')).removeprefix('mpv ')}, FFmpeg {m.get('ffmpegVersion', '?')}")
     else:
         lines.append(t["env_none"])
     lines += ["", t["hw"], "", f"## {t['android']}", "", t["android_text"], ""]

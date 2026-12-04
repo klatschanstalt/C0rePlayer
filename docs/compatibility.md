@@ -6,63 +6,64 @@ Playback support of the desktop app (libmpv/FFmpeg), measured by the CI codec ma
 
 | Format | Windows | Linux |
 |---|---|---|
-| H.264 8-bit 4:2:0 | Not yet verified | Not yet verified |
-| H.264 High 10 (10-bit) | Not yet verified | Not yet verified |
-| H.264 4:2:2 | Not yet verified | Not yet verified |
-| H.264 4:4:4 | Not yet verified | Not yet verified |
-| H.264 interlaced | Not yet verified | Not yet verified |
-| HEVC 8-bit | Not yet verified | Not yet verified |
-| HEVC 10-bit | Not yet verified | Not yet verified |
-| AV1 | Not yet verified | Not yet verified |
-| VP8 | Not yet verified | Not yet verified |
-| VP9 8-bit | Not yet verified | Not yet verified |
-| VP9 10-bit | Not yet verified | Not yet verified |
-| MPEG-2 | Not yet verified | Not yet verified |
-| MPEG-4 Part 2 | Not yet verified | Not yet verified |
-| Theora | Not yet verified | Not yet verified |
-| Motion JPEG | Not yet verified | Not yet verified |
-| ProRes | Not yet verified | Not yet verified |
+| H.264 8-bit 4:2:0 | Supported and tested | Supported and tested |
+| H.264 High 10 (10-bit) | Supported and tested | Supported and tested |
+| H.264 4:2:2 | Supported and tested | Supported and tested |
+| H.264 4:4:4 | Supported and tested | Supported and tested |
+| H.264 interlaced | Supported and tested | Supported and tested |
+| HEVC 8-bit | Supported and tested | Supported and tested |
+| HEVC 10-bit | Supported and tested | Supported and tested |
+| AV1 | Supported and tested | Supported and tested |
+| VP8 | Supported and tested | Supported and tested |
+| VP9 8-bit | Supported and tested | Supported and tested |
+| VP9 10-bit | Supported and tested | Supported and tested |
+| MPEG-2 | Supported and tested | Supported and tested |
+| MPEG-4 Part 2 | Supported and tested | Supported and tested |
+| Theora | Supported and tested | Supported and tested |
+| Motion JPEG | Supported and tested | Supported and tested |
+| ProRes | Supported and tested | Supported and tested |
 
 ## Audio codecs
 
 | Format | Windows | Linux |
 |---|---|---|
-| AAC | Not yet verified | Not yet verified |
-| MP3 | Not yet verified | Not yet verified |
-| AC-3 | Not yet verified | Not yet verified |
-| E-AC-3 | Not yet verified | Not yet verified |
-| Opus | Not yet verified | Not yet verified |
-| Vorbis | Not yet verified | Not yet verified |
-| FLAC | Not yet verified | Not yet verified |
-| PCM | Not yet verified | Not yet verified |
-| ALAC | Not yet verified | Not yet verified |
-| DTS | Not yet verified | Not yet verified |
+| AAC | Supported and tested | Supported and tested |
+| MP3 | Supported and tested | Supported and tested |
+| AC-3 | Supported and tested | Supported and tested |
+| E-AC-3 | Supported and tested | Supported and tested |
+| Opus | Supported and tested | Supported and tested |
+| Vorbis | Supported and tested | Supported and tested |
+| FLAC | Supported and tested | Supported and tested |
+| PCM | Supported and tested | Supported and tested |
+| ALAC | Supported and tested | Supported and tested |
+| DTS | Supported and tested | Supported and tested |
 
 ## Containers
 
 | Format | Windows | Linux |
 |---|---|---|
-| MP4 | Not yet verified | Not yet verified |
-| Matroska (MKV) | Not yet verified | Not yet verified |
-| WebM | Not yet verified | Not yet verified |
-| MPEG-TS | Not yet verified | Not yet verified |
-| QuickTime MOV | Not yet verified | Not yet verified |
-| AVI | Not yet verified | Not yet verified |
-| Ogg | Not yet verified | Not yet verified |
-| FLV | Not yet verified | Not yet verified |
+| MP4 | Supported and tested | Supported and tested |
+| Matroska (MKV) | Supported and tested | Supported and tested |
+| WebM | Supported and tested | Supported and tested |
+| MPEG-TS | Supported and tested | Supported and tested |
+| QuickTime MOV | Supported and tested | Supported and tested |
+| AVI | Supported and tested | Supported and tested |
+| Ogg | Supported and tested | Supported and tested |
+| FLV | Supported and tested | Supported and tested |
 
 ## Subtitles
 
 | Format | Windows | Linux |
 |---|---|---|
-| SRT (embedded) | Not yet verified | Not yet verified |
-| ASS/SSA (embedded) | Not yet verified | Not yet verified |
-| WebVTT (embedded) | Not yet verified | Not yet verified |
-| mov_text (embedded) | Not yet verified | Not yet verified |
+| SRT (embedded) | Supported and tested | Supported and tested |
+| ASS/SSA (embedded) | Supported and tested | Supported and tested |
+| WebVTT (embedded) | Supported and tested | Supported and tested |
+| mov_text (embedded) | Supported and tested | Supported and tested |
 
 ## Test environment
 
-No measurement available yet.
+- Windows: Windows Server 2025 amd64, mpv v0.42.0-38-gbcde6b93c, FFmpeg N-128766-gcd4e96eb3
+- Linux: Linux amd64, mpv 0.37.0, FFmpeg 6.1.1-3ubuntu5
 
 Hardware decoding, HDR and audio passthrough depend on the device, driver and codec and are pending verification; the table covers software-decodable playback only.
 
