@@ -1,0 +1,1 @@
+Neu: Gesperrte Kategorien ausblenden (mit PIN), Untertitel-Position, nur erzwungene Untertitel, lokale Untertiteldatei, Dialog-Verstärkung und Stereo-Downmix.
