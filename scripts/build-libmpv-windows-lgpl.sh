@@ -125,20 +125,35 @@ strip --strip-unneeded "$DLL"
 STAGE="$WORK_DIR/stage"
 mkdir -p "$STAGE/licenses"
 cp "$DLL" "$STAGE/libmpv-2.dll"
-NTLDD_OUT="$(ntldd -R "$STAGE/libmpv-2.dll")"
-echo "$NTLDD_OUT"
+# Breitensuche über DIREKTE Abhängigkeiten (ntldd ohne -R): Rekursion nur in mitgelieferte (MSYS2-)DLLs, nicht in
+# Windows-Systembibliotheken. API-Set-Namen (api-ms-*, ext-ms-*) sind virtuell und werden vom System aufgelöst.
 EXTRA_DLLS=""
-while IFS= read -r line; do
-  name="$(awk '{print $1}' <<<"$line")"
-  case "$name" in ""|libmpv-2.dll|api-ms-win-*|ext-ms-win-*) continue ;; esac
-  if grep -q 'not found' <<<"$line"; then echo "Nicht auflösbare Abhängigkeit: $line" >&2; exit 1; fi
-  path="$(sed -E 's/^[^=]*=>[[:space:]]*(.*)[[:space:]]\(0x[0-9a-fA-F]+\)[[:space:]]*$/\1/' <<<"$line")"
-  upath="$(cygpath -u "$path" 2>/dev/null || echo "$path")"
-  # System-DLLs (Windows) werden nicht mitgeliefert.
-  if grep -qiE '/windows/' <<<"$upath"; then continue; fi
-  cp -f "$upath" "$STAGE/$name"
-  EXTRA_DLLS="$EXTRA_DLLS $name"
-done < <(grep '=>' <<<"$NTLDD_OUT")
+QUEUE=("$STAGE/libmpv-2.dll")
+declare -A SEEN=([libmpv-2.dll]=1)
+while [ "${#QUEUE[@]}" -gt 0 ]; do
+  current="${QUEUE[0]}"; QUEUE=("${QUEUE[@]:1}")
+  echo "== Abhängigkeiten von $(basename "$current")"
+  while IFS= read -r line; do
+    echo "$line"
+    name="$(awk '{print $1}' <<<"$line")"
+    lname="${name,,}"
+    case "$lname" in ""|api-ms-*|ext-ms-*) continue ;; esac
+    [ -n "${SEEN[$lname]:-}" ] && continue
+    SEEN[$lname]=1
+    if grep -q 'not found' <<<"$line"; then
+      # Fehlt eine System-DLL im Runner, ist das unkritisch, wenn sie unter Windows immer vorhanden ist; eine fehlende
+      # Nicht-System-DLL dagegen bricht ab.
+      echo "Nicht auflösbare Abhängigkeit von $(basename "$current"): $line" >&2; exit 1
+    fi
+    path="$(sed -E 's/^[^=]*=>[[:space:]]*(.*)[[:space:]]\(0x[0-9a-fA-F]+\)[[:space:]]*$/\1/' <<<"$line")"
+    upath="$(cygpath -u "$path" 2>/dev/null || echo "$path")"
+    # System-DLLs (Windows) werden weder mitgeliefert noch weiter verfolgt.
+    if grep -qiE '/windows/' <<<"$upath"; then continue; fi
+    cp -f "$upath" "$STAGE/$name"
+    EXTRA_DLLS="$EXTRA_DLLS $name"
+    QUEUE+=("$STAGE/$name")
+  done < <(ntldd "$current" | grep '=>')
+done
 if grep -qiE '^(libx26[45]|librubberband|libdvd|libcdio)' <<<"$(tr ' ' '\n' <<<"$EXTRA_DLLS")"; then
   echo "Mitgelieferte DLLs enthalten GPL-Bibliotheken – Abbruch." >&2; exit 1
 fi
