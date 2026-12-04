@@ -7,7 +7,7 @@ Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatsc
 - Lizenzkonformität: `THIRD-PARTY-NOTICES.md` (Drittkomponenten, GPL-Hinweis zu libmpv unter Windows, schriftliches Quellangebot) und `licenses/` (vollständige Lizenztexte GPL-2.0, GPL-3.0, LGPL-2.1, LGPL-3.0, Apache-2.0) liegen jetzt in MSI, ZIP, deb (mit `copyright` im Debian-Format) und Arch-Paket bei.
 - Desktop (Einstellungen → Über) und Android (Einstellungen → Datenschutz): „Open-Source-Lizenzen“ zeigt die Hinweise zu Drittkomponenten.
 - Releases enthalten CycloneDX-SBOMs für Android (play, foss) und Desktop (inkl. libmpv) und führen sie in `SHA256SUMS`.
-- Windows-Build: Der Hash der entpackten `libmpv-2.dll` wird ausgegeben und gegen `packaging/windows/libmpv.sha256` geprüft (solange dort ein Platzhalter steht, nur Warnung).
+- Windows-Build: Der Hash der entpackten `libmpv-2.dll` wird ausgegeben und gegen `packaging/windows/libmpv.sha256` geprüft (Abweichung bricht den Build ab).
 
 ## 2.15.0 – 2026-12-04 · Audio, Bild, Untertitel und stabilere Android-Wiedergabe
 ### Neu
