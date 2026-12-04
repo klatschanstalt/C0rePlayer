@@ -17,8 +17,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.c0replayer.core.designsystem.component.GlassTextField
+import com.c0replayer.core.designsystem.icons.C0reIcons
 import androidx.compose.material3.Text
+import com.c0replayer.core.designsystem.theme.OnVideoColors
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -140,10 +142,10 @@ fun MultiViewScreen(
             },
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onClose) { Text("← ${texts.back}", color = Color(0xFFE8F2FF)) }
-            Text(texts.multiView, color = Color(0xFFE8F2FF), style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = onClose) { Text("← ${texts.back}", color = OnVideoColors.Content) }
+            Text(texts.multiView, color = OnVideoColors.Content, style = MaterialTheme.typography.titleMedium)
             Box(Modifier.weight(1f))
-            Text(texts.multiViewHint, color = Color(0xB8FFFFFF), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(texts.multiViewHint, color = OnVideoColors.ContentSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         val max = maximized
         @Composable
@@ -198,13 +200,13 @@ private fun Tile(
 ) {
     val player = slot?.player
     val state by (player?.state ?: remember(player) { MutableStateFlow(PlayerState()) }).collectAsState()
-    val border = if (focused) MaterialTheme.colorScheme.primary else Color(0xFF303030)
+    val border = if (focused) MaterialTheme.colorScheme.primary else OnVideoColors.ProgressTrack
     Box(
         modifier.background(Color(0xFF0A0A0A)).border(2.dp, border)
             .pointerInput(index) { detectTapGestures(onTap = { onFocus() }, onDoubleTap = { onToggleMax() }) },
     ) {
         if (slot == null) {
-            TextButton(onClick = onPick, modifier = Modifier.align(Alignment.Center)) { Text("+  ${texts.addChannel}") }
+            TextButton(onClick = onPick, modifier = Modifier.align(Alignment.Center)) { Text("+  ${texts.addChannel}", color = OnVideoColors.Accent) }
             return@Box
         }
         player?.softwareRenderer?.let { SoftwareCanvas(it, Modifier.fillMaxSize()) }
@@ -212,20 +214,20 @@ private fun Tile(
         if (error != null) {
             Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.align(Alignment.Center).padding(8.dp))
         } else if (player != null && (state.buffering || !state.loaded)) {
-            CircularProgressIndicator(Modifier.align(Alignment.Center))
+            CircularProgressIndicator(Modifier.align(Alignment.Center), color = OnVideoColors.Accent)
         }
         Row(
-            Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color(0x88000000)),
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().background(OnVideoColors.Scrim),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 "${index + 1}  ${slot.channel.name}" + if (focused) "  🔊" else "",
-                color = Color(0xFFE8F2FF), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = OnVideoColors.Content, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
             )
-            TextButton(onClick = onPick) { Text("⇄", color = Color(0xFFE8F2FF)) }
-            TextButton(onClick = onRemove) { Text("✕", color = Color(0xFFE8F2FF)) }
+            TextButton(onClick = onPick) { Text("⇄", color = OnVideoColors.Content) }
+            TextButton(onClick = onRemove) { Text("✕", color = OnVideoColors.Content) }
         }
     }
 }
@@ -243,7 +245,7 @@ private fun ChannelPickerDialog(graph: AppGraph, texts: Texts, onDismiss: () -> 
         title = { Text(texts.chooseChannel) },
         text = {
             Column {
-                OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true, placeholder = { Text(texts.filter) }, modifier = Modifier.fillMaxWidth())
+                GlassTextField(value = query, onValueChange = { query = it }, placeholder = texts.filter, leadingIcon = C0reIcons.Search, modifier = Modifier.fillMaxWidth())
                 if (filtered.isEmpty()) {
                     Text(texts.noChannelsFound, modifier = Modifier.padding(top = 12.dp))
                 } else {

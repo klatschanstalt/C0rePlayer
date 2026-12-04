@@ -31,6 +31,7 @@ dependencies {
     implementation(libs.jmdns)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(project(":core:data-jvm"))
+    implementation(project(":core:designsystem-jvm"))
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.paging.common)
     // XmlPull-Implementierung für den XMLTV-Parser (auf Android Teil der Plattform).

@@ -1,5 +1,7 @@
 package com.c0replayer.desktop.ui
 
+import com.c0replayer.desktop.mpv.MpvUserDefaults
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -17,10 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -60,6 +60,13 @@ import com.c0replayer.desktop.mpv.PlayerState
 import com.c0replayer.desktop.mpv.RenderMode
 import com.c0replayer.desktop.mpv.SoftwareRenderer
 import com.sun.jna.Native
+import com.c0replayer.core.designsystem.component.GlassButton
+import com.c0replayer.core.designsystem.component.GlassButtonStyle
+import com.c0replayer.core.designsystem.component.GlassIconButton
+import com.c0replayer.core.designsystem.component.GlassSlider
+import com.c0replayer.core.designsystem.glass.GlassSurface
+import com.c0replayer.core.designsystem.icons.C0reIcons
+import com.c0replayer.core.designsystem.theme.C0reTheme
 import java.awt.Canvas
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -135,8 +142,8 @@ class PlaybackController(val lib: Result<LibMpv>) {
             }
             Key.F, Key.F11 -> windowState.toggleFullscreen()
             Key.Spacebar -> p?.togglePause()
-            Key.DirectionLeft -> p?.seekRelative(-10)
-            Key.DirectionRight -> p?.seekRelative(10)
+            Key.DirectionLeft -> p?.seekRelative(-MpvUserDefaults.seekSeconds)
+            Key.DirectionRight -> p?.seekRelative(MpvUserDefaults.seekSeconds)
             Key.DirectionUp -> p?.changeVolume(5)
             Key.DirectionDown -> p?.changeVolume(-5)
             Key.A -> p?.cycleAudio()
@@ -216,12 +223,18 @@ fun PlayerScreen(
             }
             val message = libError?.let { texts.libMissing } ?: controller.startError ?: state.error
             if (message != null) {
-                Text(
-                    message,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(16.dp)
-                        .background(Color(0xCC000000), MaterialTheme.shapes.small).padding(12.dp),
-                )
+                GlassSurface(
+                    state = null,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(C0reTheme.spacing.l),
+                    shape = MaterialTheme.shapes.medium,
+                ) {
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(C0reTheme.spacing.m),
+                    )
+                }
             }
         }
         if (effectiveMode == RenderMode.Native && player != null) {
@@ -321,8 +334,14 @@ private fun Controls(
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
-    val textColor = Color(0xFFE8F2FF)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    val textColor = MaterialTheme.colorScheme.onSurface
+    val seekable = !request.isLive && state.durationSec > 0
+    GlassSurface(
+        state = null,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.m),
+        shape = MaterialTheme.shapes.large,
+    ) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = C0reTheme.spacing.l, vertical = C0reTheme.spacing.m)) {
         Text(
             listOfNotNull(request.title, request.subtitle).joinToString("  ·  "),
             color = textColor,
@@ -330,8 +349,8 @@ private fun Controls(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (!request.isLive && state.durationSec > 0) {
-            Slider(
+        if (seekable) {
+            GlassSlider(
                 value = if (dragging) dragValue else state.positionSec.toFloat(),
                 valueRange = 0f..state.durationSec.toFloat(),
                 onValueChange = {
@@ -342,41 +361,46 @@ private fun Controls(
                     player.seekAbsolute(dragValue.toDouble())
                     dragging = false
                 },
+                onVideo = true,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = onClose) { Text("← ${texts.back}", color = textColor) }
-            TextButton(onClick = player::togglePause) { Text(if (state.paused) "▶" else "❚❚", color = textColor) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.xs)) {
+            GlassIconButton(icon = C0reIcons.Back, contentDescription = texts.back, onClick = onClose)
+            GlassIconButton(
+                icon = if (state.paused) C0reIcons.Play else C0reIcons.Pause,
+                contentDescription = null,
+                onClick = player::togglePause,
+            )
             if (!request.isLive) {
-                TextButton(onClick = { player.seekRelative(-10) }) { Text("−10 s", color = textColor) }
-                TextButton(onClick = { player.seekRelative(10) }) { Text("+10 s", color = textColor) }
+                GlassButton(onClick = { player.seekRelative(-MpvUserDefaults.seekSeconds) }, style = GlassButtonStyle.Ghost) { Text("−${MpvUserDefaults.seekSeconds} s") }
+                GlassButton(onClick = { player.seekRelative(MpvUserDefaults.seekSeconds) }, style = GlassButtonStyle.Ghost) { Text("+${MpvUserDefaults.seekSeconds} s") }
             }
             Text(
-                if (!request.isLive && state.durationSec > 0) {
-                    "${formatTime(state.positionSec)} / ${formatTime(state.durationSec)}"
-                } else {
-                    texts.live
-                },
+                if (seekable) "${formatTime(state.positionSec)} / ${formatTime(state.durationSec)}" else texts.live,
                 color = textColor,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = C0reTheme.spacing.s),
             )
-            Spacer(Modifier.width(12.dp))
-            TextButton(onClick = { player.changeVolume(-5) }) { Text("🔉", color = textColor) }
-            Text("${state.volume} %", color = textColor)
-            TextButton(onClick = { player.changeVolume(5) }) { Text("🔊", color = textColor) }
-            TextButton(onClick = player::cycleAudio) { Text("${texts.audio}: ${state.audioTrack ?: "–"}", color = textColor) }
-            TextButton(onClick = player::cycleSubtitles) { Text("${texts.subtitles}: ${state.subtitleTrack ?: "–"}", color = textColor) }
+            Spacer(Modifier.width(C0reTheme.spacing.s))
+            GlassButton(onClick = { player.changeVolume(-5) }, style = GlassButtonStyle.Ghost) { Text("−") }
+            Text("${state.volume} %", color = textColor, style = MaterialTheme.typography.labelLarge)
+            GlassButton(onClick = { player.changeVolume(5) }, style = GlassButtonStyle.Ghost) { Text("+") }
+            GlassButton(onClick = player::cycleAudio, style = GlassButtonStyle.Ghost, leadingIcon = C0reIcons.Audio) {
+                Text("${texts.audio}: ${state.audioTrack ?: "–"}")
+            }
+            GlassButton(onClick = player::cycleSubtitles, style = GlassButtonStyle.Ghost, leadingIcon = C0reIcons.Subtitles) {
+                Text("${texts.subtitles}: ${state.subtitleTrack ?: "–"}")
+            }
             Spacer(Modifier.weight(1f))
             extraControls(player)
             if (onMiniPlayer != null) {
-                TextButton(onClick = { onMiniPlayer((state.positionSec * 1000).toLong()) }) {
-                    Text(texts.miniPlayer, color = textColor)
+                GlassButton(onClick = { onMiniPlayer((state.positionSec * 1000).toLong()) }, style = GlassButtonStyle.Ghost, leadingIcon = C0reIcons.Pip) {
+                    Text(texts.miniPlayer)
                 }
             }
-            TextButton(onClick = { windowState.toggleFullscreen() }) {
-                Text(
-                    if (windowState.placement == WindowPlacement.Fullscreen) texts.exitFullscreen else texts.fullscreen,
-                    color = textColor,
-                )
+            GlassButton(onClick = { windowState.toggleFullscreen() }, style = GlassButtonStyle.Ghost) {
+                Text(if (windowState.placement == WindowPlacement.Fullscreen) texts.exitFullscreen else texts.fullscreen)
             }
         }
         val info = listOfNotNull(
@@ -387,11 +411,12 @@ private fun Controls(
         ).joinToString("  ·  ")
         Text(
             if (info.isEmpty()) texts.shortcuts else "$info  ·  ${texts.shortcuts}",
-            color = Color(0xB8FFFFFF),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
     }
 }
 

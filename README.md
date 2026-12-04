@@ -106,6 +106,12 @@ Die Screenshots stammen aus UI-Tests der App und zeigen Beispieldaten.
 - Deutsche und englische App-Oberfläche, anpassbare Layouts sowie Bedienung per Touch, Steuerkreuz oder Tastatur.
 - Profile mit individueller Weiterschauen-Liste und Kinderprofil, das sich per PIN verlassen lässt.
 - Favoriten-Widget, App-Verknüpfungen und Deep Links für den direkten Einstieg.
+- Gleiches Design und gleiche Einstellungen auf Android, Windows und Linux.
+
+### Updates
+
+- Eingebauter Updater für Installationen von GitHub: Die App vergleicht ihre Version mit dem neuesten Release (automatisch höchstens einmal am Tag, abschaltbar). Ein neues Release lädst du direkt herunter und installierst es über die vorhandene Version. Vor der Installation prüft die App die SHA-256-Prüfsumme.
+- Bei Installation aus Google Play oder F-Droid kommen Updates über den Store. Unter Linux kann die signierte Paketquelle die Updates übernehmen.
 
 ## Download
 
@@ -116,7 +122,7 @@ Die Screenshots stammen aus UI-Tests der App und zeigen Beispieldaten.
 - **`C0rePlayer-android.apk` (play).** Die Variante für Google Cast und zusätzliche FFmpeg-Softwaredecoder für AC‑3, E‑AC‑3, DTS und MP2.
 - **`C0rePlayer-android-foss.apk` (foss).** Die Variante ohne Google-Play-Dienste und ohne die zusätzliche FFmpeg-Audioerweiterung.
 
-Beide GitHub-APKs verwenden die Paket-ID `com.c0replayer.mobile` und dasselbe Signaturzertifikat. Ein kompatibles Update kannst du über die vorhandene App installieren, damit Quellen und Einstellungen erhalten bleiben.
+Beide GitHub-APKs verwenden die Paket-ID `com.c0replayer.mobile` und dasselbe Signaturzertifikat. Ein kompatibles Update kannst du über die vorhandene App installieren, damit Quellen und Einstellungen erhalten bleiben. Der eingebaute Updater (Einstellungen → Updates) erledigt das auf Wunsch automatisch.
 
 ### Windows 10 und 11 (Beta, x64)
 
@@ -186,7 +192,7 @@ gh attestation verify C0rePlayer-android.apk \
 
 ## Datenschutz und Sicherheit
 
-Zugangsdaten und API-Schlüssel werden auf dem Gerät verschlüsselt gespeichert. Für Sicherung und Wiederherstellung stehen verschlüsselte Backups zur Verfügung. Beim Abruf deiner Inhalte oder bei optionalen Integrationen wie Trakt und OpenSubtitles kommuniziert die App mit den jeweils eingerichteten Diensten.
+Zugangsdaten und API-Schlüssel werden auf dem Gerät verschlüsselt gespeichert. Für Sicherung und Wiederherstellung stehen verschlüsselte Backups zur Verfügung. Beim Abruf deiner Inhalte oder bei optionalen Integrationen wie Trakt und OpenSubtitles kommuniziert die App mit den jeweils eingerichteten Diensten. Für die Update-Prüfung fragt sie bei GitHub die neueste Version ab, ohne persönliche Daten zu senden; die automatische Prüfung lässt sich abschalten.
 
 [Datenschutzerklärung](https://c0re.pw/privacy/) · [Sicherheitsrichtlinie](SECURITY.md) · [Sicherheitsproblem privat melden](https://github.com/klatschanstalt/C0rePlayer/security/advisories/new)
 

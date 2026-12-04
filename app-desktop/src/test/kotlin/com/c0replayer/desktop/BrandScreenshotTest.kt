@@ -108,7 +108,7 @@ class BrandScreenshotTest {
         )
         state.destination = destination
         val scene = ImageComposeScene(width = 1600, height = 1000, density = Density(1.15f)) {
-            MaterialTheme(colorScheme = C0reColors) {
+            com.c0replayer.core.designsystem.theme.C0reTheme(themeMode = com.c0replayer.core.designsystem.theme.C0reThemeMode.DARK) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppUi(state, Texts(de = false), AndroidStrings(R.names, R.RESOURCE_DIR, Locale.ENGLISH), WindowState(), "2.11")
                 }

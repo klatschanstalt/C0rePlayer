@@ -391,4 +391,21 @@
     <string name="settings_privacy_title">Privacy</string>
     <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_privacy_policy_summary">Opens c0re.pw in your browser</string>
+    <!-- In-App-Updates -->
+    <string name="settings_update_title">Updates</string>
+    <string name="settings_update_version">Installed version</string>
+    <string name="settings_update_auto">Check for updates automatically</string>
+    <string name="settings_update_auto_summary">At most once every 24 hours; only for installs outside an app store</string>
+    <string name="settings_update_check">Check for updates</string>
+    <string name="settings_update_checking">Checking…</string>
+    <string name="settings_update_current">You are up to date</string>
+    <string name="settings_update_available">Version %1$s is available</string>
+    <string name="settings_update_downloading">Downloading update…</string>
+    <string name="settings_update_installing">Installing…</string>
+    <string name="settings_update_permission">Allow installing from this app, then tap again</string>
+    <string name="settings_update_error">Update failed: %1$s</string>
+    <string name="settings_update_store">Updates are delivered through the store this app was installed from.</string>
+    <string name="settings_update_install">Download and install</string>
+    <string name="settings_update_later">Later</string>
+    <string name="settings_update_dialog_title">Update %1$s available</string>
 </resources>

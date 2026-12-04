@@ -106,6 +106,12 @@ Screenshots come from the app's UI tests and show sample data.
 - English and German interface, adaptive layouts, and touch, D-pad, and keyboard navigation.
 - Profiles with separate Continue Watching lists and a kids profile with a PIN to exit.
 - Favorites widget, app shortcuts, and deep links for quick access.
+- The same design and settings on Android, Windows, and Linux.
+
+### Updates
+
+- Built-in updater for installs from GitHub: the app compares its version with the latest release (automatically at most once a day, can be turned off). Download a new release directly and install it over the existing version. The app verifies the SHA-256 checksum before installing.
+- For installs from Google Play or F-Droid, updates come through the store. On Linux, the signed package repository can handle updates.
 
 ## Download
 
@@ -116,7 +122,7 @@ Open **[GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases/l
 - **`C0rePlayer-android.apk` (play).** Choose this for Google Cast and additional FFmpeg software decoding for AC‑3, E‑AC‑3, DTS, and MP2.
 - **`C0rePlayer-android-foss.apk` (foss).** Choose this build to use the player without Google Play services or the additional FFmpeg audio extension.
 
-Both GitHub APKs use the package ID `com.c0replayer.mobile` and the same signing certificate. Install a compatible update over the existing app to keep your sources and settings.
+Both GitHub APKs use the package ID `com.c0replayer.mobile` and the same signing certificate. Install a compatible update over the existing app to keep your sources and settings. The built-in updater (Settings → Updates) can do this for you.
 
 ### Windows 10 and 11 (beta, x64)
 

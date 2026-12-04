@@ -29,7 +29,7 @@ import com.c0replayer.desktop.app.DesktopSync
 import com.c0replayer.desktop.mpv.LibMpv
 import com.c0replayer.desktop.ui.AppState
 import com.c0replayer.desktop.ui.AppUi
-import com.c0replayer.desktop.ui.C0reColors
+import com.c0replayer.desktop.ui.shell.DesktopTheme
 import com.c0replayer.desktop.ui.PlaybackController
 import com.c0replayer.desktop.ui.Texts
 import com.c0replayer.desktop.ui.MiniPlayerWindow
@@ -72,15 +72,16 @@ private fun runApp() {
         }
         val windowState = rememberWindowState(size = DpSize(1360.dp, 820.dp))
         val appIcon = remember { loadAppIcon() }
+        val shutdown: () -> Unit = {
+            state.recorder.stop(state.playbackController.player)
+            state.playbackController.release()
+            runCatching { state.cast.close() }
+            graph.close()
+            exitApplication()
+        }
         Window(
             icon = appIcon,
-            onCloseRequest = {
-                state.recorder.stop(state.playbackController.player)
-                state.playbackController.release()
-                runCatching { state.cast.close() }
-                graph.close()
-                exitApplication()
-            },
+            onCloseRequest = shutdown,
             title = texts.appTitle,
             state = windowState,
             onPreviewKeyEvent = { event ->
@@ -94,14 +95,14 @@ private fun runApp() {
                 }
             },
         ) {
-            MaterialTheme(colorScheme = C0reColors) {
+            DesktopTheme(graph) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    AppUi(state, texts, dataStrings, windowState, appVersion)
+                    AppUi(state, texts, dataStrings, windowState, appVersion, onExit = shutdown)
                 }
             }
         }
         state.miniPlayer?.let { mini ->
-            MaterialTheme(colorScheme = C0reColors) {
+            DesktopTheme(graph) {
                 MiniPlayerWindow(
                     request = mini,
                     lib = state.playbackController.lib,

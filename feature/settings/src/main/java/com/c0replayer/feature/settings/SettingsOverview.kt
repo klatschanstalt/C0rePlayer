@@ -38,6 +38,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.c0replayer.core.common.time.LocalizedTimeFormat
+import com.c0replayer.feature.settings.update.LocalUpdateViewModel
+import com.c0replayer.feature.settings.update.UpdatesSectionContent
 import com.c0replayer.core.data.sync.SyncPhase
 import com.c0replayer.core.data.sync.SyncStatus
 import com.c0replayer.core.designsystem.component.GlassIconButton
@@ -159,6 +161,12 @@ private fun ExpandableRow(title: String, body: String) {
 
 /** Hilfe (FAQ) und Aenderungsprotokoll als aufklappbare Zeilen auf der Info-Seite. */
 internal fun LazyListScope.helpAndChangelogItems() {
+    item(key = "updates") {
+        val updates = LocalUpdateViewModel.current
+        if (updates != null) {
+            GlassSection(title = stringResource(R.string.settings_update_title)) { UpdatesSectionContent(updates) }
+        }
+    }
     item(key = "privacy") {
         GlassSection(title = stringResource(R.string.settings_privacy_title)) {
             PrivacyPolicyRow()

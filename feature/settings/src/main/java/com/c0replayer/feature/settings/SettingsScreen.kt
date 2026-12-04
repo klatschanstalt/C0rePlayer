@@ -47,6 +47,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import com.c0replayer.feature.settings.update.LocalUpdateViewModel
+import com.c0replayer.feature.settings.update.UpdateViewModel
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -265,15 +268,18 @@ fun SettingsRoute(
         }
     }
 
-    SettingsContent(
-        state = state.copy(backupBusy = backupBusy),
-        diagnostics = diagnostics,
-        crashReport = crashReport,
-        selected = selected,
-        onSelect = { selected = it },
-        actions = actions,
-        snackbarHost = { GlassSnackbarHost(snackbar) },
-    )
+    val updateViewModel: UpdateViewModel = hiltViewModel()
+    CompositionLocalProvider(LocalUpdateViewModel provides updateViewModel) {
+        SettingsContent(
+            state = state.copy(backupBusy = backupBusy),
+            diagnostics = diagnostics,
+            crashReport = crashReport,
+            selected = selected,
+            onSelect = { selected = it },
+            actions = actions,
+            snackbarHost = { GlassSnackbarHost(snackbar) },
+        )
+    }
 
     editing?.let { draft ->
         SourceEditorDialog(

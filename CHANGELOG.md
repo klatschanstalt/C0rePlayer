@@ -2,6 +2,17 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## 2.12.0 – 2026-12-04 · Updater und einheitliches Design
+### Neu
+- **Updater in allen Apps:** C0rePlayer vergleicht die installierte Version mit dem neuesten GitHub-Release (automatisch höchstens einmal am Tag, abschaltbar, oder per „Nach Updates suchen“). Ist eine neuere Version verfügbar, lädt „Herunterladen und installieren“ das passende Paket, prüft seine SHA-256-Prüfsumme gegen `SHA256SUMS` und installiert es über die bestehende Version (Einstellungen und Daten bleiben erhalten).
+  - Android: Installation über den System-Paketinstaller (einmalige Freigabe „Unbekannte Apps installieren“). Bei Installation aus Google Play oder F-Droid ist der Updater aus; dort kommen Updates über den Store.
+  - Windows: Das MSI aktualisiert die bestehende Installation, danach startet die App neu. Die portable Version öffnet die Release-Seite.
+  - Linux: Installation des `.deb` bzw. Arch-Pakets nach Bestätigung (pkexec). Wer die signierte Paketquelle nutzt, bekommt Updates weiterhin über die Systemaktualisierung.
+- **Einheitliches Design:** Windows und Linux nutzen jetzt dasselbe Designsystem „C0re Liquid Glass“ wie die Android-App (Glas-Navigation, Karten, Schalter, Dialoge, Player-Leiste, Farben und Schrift).
+- **Desktop-Einstellungen wie unter Android:** gleiche Gliederung und gleiche Texte, u. a. Darstellung (Hell/Dunkel/System, OLED-Schwarz, Glaseffekte), Wiedergabe (Spulschritt, bevorzugte Tonspur, Smart-Reconnect), Untertitel (Sprache, Größe, Hintergrund, Umriss), TV-Guide (Zeitversatz, Aufbewahrung, Hintergrund-Abgleich, Erinnerungen), Dienste (OpenSubtitles, Trakt), Speicher (Cache, TV-Guide leeren, Backup) und Erweitert (Decoder, Puffer). Sprache, Untertitelstil, Decoder und Puffer wirken direkt im Desktop-Player.
+### Verbessert
+- Navigationsleiste auf Tablets, TV und Desktop etwas breiter, damit lange Beschriftungen nicht abgeschnitten werden.
+
 ## 2.11.1 – 2026-12-04 · Linux: signierte Paketquelle und Systemsprache
 ### Neu
 - Linux: Signierte Paketquellen für Debian/Ubuntu (apt) und Arch (pacman). Nach einmaliger Einrichtung kommt jede neue Version mit dem normalen Systemupdate (`apt full-upgrade` bzw. `pacman -Syu`), apt bzw. pacman prüfen die Signatur jedes Pakets (Schlüssel-Fingerabdruck `FF840C31127D19B79FA58540AA680D5E0E4B9FF5`). Anleitung im README.

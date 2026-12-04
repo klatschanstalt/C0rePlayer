@@ -268,7 +268,7 @@ object EndToEndTest {
         val ui = Thread {
             androidx.compose.ui.window.application(exitProcessOnExit = false) {
                 if (open.value) {
-                    androidx.compose.material3.MaterialTheme(colorScheme = com.c0replayer.desktop.ui.C0reColors) {
+                    com.c0replayer.core.designsystem.theme.C0reTheme(themeMode = com.c0replayer.core.designsystem.theme.C0reThemeMode.DARK) {
                         com.c0replayer.desktop.ui.MiniPlayerWindow(
                             request = request, lib = Result.success(lib), texts = com.c0replayer.desktop.ui.Texts(),
                             onClose = { open.value = false }, onExpand = {},

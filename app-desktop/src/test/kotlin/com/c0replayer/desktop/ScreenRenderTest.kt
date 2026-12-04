@@ -67,7 +67,7 @@ class ScreenRenderTest {
         state.destination = destination
         val texts = Texts(de = locale.language == "de")
         val scene = ImageComposeScene(width = 1360, height = 820, density = Density(1f)) {
-            MaterialTheme(colorScheme = C0reColors) {
+            com.c0replayer.core.designsystem.theme.C0reTheme(themeMode = com.c0replayer.core.designsystem.theme.C0reThemeMode.DARK) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppUi(state, texts, AndroidStrings(R.names, R.RESOURCE_DIR, locale), WindowState(), "test")
                 }
