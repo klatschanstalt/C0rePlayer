@@ -552,6 +552,7 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
                 onSearch = viewModel::searchSubtitles,
                 onDownload = viewModel::downloadSubtitle,
                 onPickLocalSubtitle = { localSubtitlePicker.launch(arrayOf("*/*")) },
+                onSubtitleDelay = viewModel::setSubtitleDelay,
                 onStylePreview = { stylePreview = it },
                 onSaveStyle = {
                     viewModel.saveSubtitleStyle(it)

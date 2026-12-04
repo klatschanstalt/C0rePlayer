@@ -1,5 +1,6 @@
 package com.c0replayer.feature.playerui.components
 
+import com.c0replayer.core.player.text.SubtitleOffset
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -86,6 +87,7 @@ fun TrackSheet(
     onSearch: (query: String, language: String) -> Unit,
     onDownload: (SubtitleResult) -> Unit,
     onPickLocalSubtitle: () -> Unit,
+    onSubtitleDelay: (Long) -> Unit,
     onStylePreview: (SubtitleStyle) -> Unit,
     onSaveStyle: (SubtitleStyle) -> Unit,
     onDismiss: () -> Unit,
@@ -143,6 +145,7 @@ fun TrackSheet(
             item {
                 SelectableRow(stringResource(R.string.playerui_subtitle_local_file), selected = false, onClick = onPickLocalSubtitle)
             }
+            item { SubtitleDelayRow(playback.subtitleDelayMs, onSubtitleDelay) }
             item { SectionHeader(stringResource(R.string.playerui_opensubtitles_search)) }
             if (!hasApiKey) {
                 item { Hint(stringResource(R.string.playerui_opensubtitles_missing_key)) }
@@ -326,6 +329,32 @@ private fun SubtitleStyler(style: SubtitleStyle, onChange: (SubtitleStyle) -> Un
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
             GlassButton(onClick = { onChange(SubtitleStyle()) }, style = GlassButtonStyle.Ghost) { Text(stringResource(R.string.playerui_default)) }
             GlassButton(onClick = onSave) { Text(stringResource(R.string.playerui_save)) }
+        }
+    }
+}
+
+/** Untertitel-Versatz (Sitzung): −/+ 100 ms und Zurücksetzen; positiv = Untertitel später. */
+@Composable
+private fun SubtitleDelayRow(delayMs: Long, onChange: (Long) -> Unit) {
+    val step = SubtitleOffset.STEP_MS
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            stringResource(R.string.playerui_subtitle_delay, delayMs.toInt()),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        GlassButton(onClick = { onChange(delayMs - step) }, style = GlassButtonStyle.Ghost, enabled = delayMs > SubtitleOffset.MIN_DELAY_MS) {
+            Text(stringResource(R.string.playerui_subtitle_delay_minus))
+        }
+        GlassButton(onClick = { onChange(delayMs + step) }, style = GlassButtonStyle.Ghost, enabled = delayMs < SubtitleOffset.MAX_DELAY_MS) {
+            Text(stringResource(R.string.playerui_subtitle_delay_plus))
+        }
+        GlassButton(onClick = { onChange(0) }, style = GlassButtonStyle.Ghost, enabled = delayMs != 0L) {
+            Text(stringResource(R.string.playerui_default))
         }
     }
 }

@@ -155,4 +155,7 @@
     <string name="playerui_external_failed">Keine App konnte diesen Stream öffnen.</string>
     <string name="playerui_subtitle_local_file">Lokale Untertiteldatei laden …</string>
     <string name="playerui_subtitle_position">Untertitel-Position: %1$d %%</string>
+    <string name="playerui_subtitle_delay">Untertitel-Versatz: %1$d ms</string>
+    <string name="playerui_subtitle_delay_minus">−100 ms</string>
+    <string name="playerui_subtitle_delay_plus">+100 ms</string>
 </resources>

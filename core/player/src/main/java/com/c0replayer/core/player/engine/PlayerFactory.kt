@@ -1,5 +1,10 @@
 package com.c0replayer.core.player.engine
 
+import android.os.Looper
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.text.TextOutput
+import com.c0replayer.core.player.text.SubtitleOffset
+import com.c0replayer.core.player.text.SubtitleOffsetRenderer
 import android.content.Context
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -51,6 +56,8 @@ class PlayerFactory @Inject constructor(
         val httpHeaders: SwitchableHttpDataSourceFactory,
         /** Stereo-Downmix für Mehrkanal-PCM (Kanal-Layout). */
         val downmix: DownmixProcessor,
+        /** Untertitel-Versatz der Sitzung (live änderbar). */
+        val subtitleOffset: SubtitleOffset = SubtitleOffset(),
     )
 
     fun dataSourceFactory(userAgent: String? = null, referrer: String? = null): DataSource.Factory =
@@ -78,7 +85,21 @@ class PlayerFactory @Inject constructor(
         val preferSoftware = slotPlan?.decoder == DecoderPreference.SOFTWARE || settings.decoderMode == DecoderMode.SOFTWARE_PREFERRED
         val hardwareOnly = slotPlan?.decoder != DecoderPreference.SOFTWARE && settings.decoderMode == DecoderMode.HARDWARE_ONLY
 
+        val subtitleOffset = SubtitleOffset()
         val renderersFactory = object : DefaultRenderersFactory(context) {
+            // Untertitel-Versatz: jeden Text-Renderer einhüllen (Media3 bietet kein Cue-Offset).
+            override fun buildTextRenderers(
+                context: Context,
+                output: TextOutput,
+                outputLooper: Looper,
+                extensionRendererMode: Int,
+                out: ArrayList<Renderer>,
+            ) {
+                val text = ArrayList<Renderer>()
+                super.buildTextRenderers(context, output, outputLooper, extensionRendererMode, text)
+                text.mapTo(out) { SubtitleOffsetRenderer(it, subtitleOffset) }
+            }
+
             // Der dritte Parameter steuert die Wiedergabegeschwindigkeit über das Audio-Ausgabegerät; Media3 1.11
             // benennt den Builder-Setter in setEnableAudioOutputPlaybackParameters um (gleiche Bedeutung).
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
@@ -139,7 +160,7 @@ class PlayerFactory @Inject constructor(
             .setSeekForwardIncrementMs(settings.seekIncrementMs.toLong())
             .build()
 
-        return Built(player, trackSelector, audioDelay, compressor, loudness, httpHeaders, downmix)
+        return Built(player, trackSelector, audioDelay, compressor, loudness, httpHeaders, downmix, subtitleOffset)
     }
 
     private fun codecSelector(preferSoftware: Boolean, hardwareOnly: Boolean): MediaCodecSelector =
