@@ -1,1 +1,1 @@
-Linux-Beta: Videos starten jetzt auch bei deutscher Systemsprache (vorher „mpv_create failed“). Desktop: Steuerleiste blendet sich nach 5 Sekunden aus, harmlose Decoder-Meldungen erscheinen nicht mehr als Fehler. Android: keine Funktionsänderung.
+Linux-Beta: neue signierte Paketquelle für automatische Updates; Videos starten auch bei deutscher Systemsprache; Steuerleiste blendet sich nach 5 Sekunden aus. Android: keine Funktionsänderung.

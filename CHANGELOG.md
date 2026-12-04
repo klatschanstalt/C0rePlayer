@@ -2,7 +2,9 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
-## 2.11.1 – 2026-12-04 · Linux: Systemsprache
+## 2.11.1 – 2026-12-04 · Linux: signierte Paketquelle und Systemsprache
+### Neu
+- Linux: Signierte Paketquellen für Debian/Ubuntu (apt) und Arch (pacman). Nach einmaliger Einrichtung kommt jede neue Version mit dem normalen Systemupdate (`apt full-upgrade` bzw. `pacman -Syu`), apt bzw. pacman prüfen die Signatur jedes Pakets (Schlüssel-Fingerabdruck `FF840C31127D19B79FA58540AA680D5E0E4B9FF5`). Anleitung im README.
 ### Behoben
 - Linux (Beta): Bei deutscher oder einer anderen Systemsprache mit Dezimalkomma startete kein Video („mpv_create failed“), danach schloss sich die App. libmpv bekommt jetzt das benötigte Zahlenformat.
 - Windows und Linux: Ein Fehler beim Start des Players wird angezeigt und beendet die App nicht mehr (auch in Multi-View und Miniplayer).
