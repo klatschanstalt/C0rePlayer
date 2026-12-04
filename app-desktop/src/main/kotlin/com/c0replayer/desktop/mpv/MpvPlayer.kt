@@ -219,7 +219,11 @@ class MpvPlayer(
                             recentLog.addLast("[$level] $prefix: $text")
                             while (recentLog.size > MAX_LOG_LINES) recentLog.removeFirst()
                         }
-                        if (level == "error" || level == "fatal") _state.update { it.copy(error = text.take(MAX_ERROR_LENGTH)) }
+                        // Nur echte Wiedergabefehler anzeigen; Fehlversuche beim Durchprobieren der Hardware-Decoder
+                        // (z. B. "Cannot load libcuda.so.1" ohne NVIDIA-Treiber) sind harmlos.
+                        if ((level == "error" || level == "fatal") && isUserFacing(prefix, text)) {
+                            _state.update { it.copy(error = text.take(MAX_ERROR_LENGTH)) }
+                        }
                         if (level == "fatal" && "video_out" in text) _state.update { it.copy(videoOutputFailed = true) }
                     }
                 }
@@ -239,6 +243,15 @@ class MpvPlayer(
     }
 
     companion object {
+        /** Logzeilen, die als Fehler angezeigt werden: nicht aus Decoder-/Hardware-Probes. */
+        internal fun isUserFacing(prefix: String, text: String): Boolean {
+            val p = prefix.lowercase()
+            val t = text.lowercase()
+            if (p.startsWith("vd") || p.startsWith("ffmpeg/video") || p.contains("hwdec") || p.startsWith("vo/")) return false
+            return HWDEC_PROBE_HINTS.none { it in t }
+        }
+
+        private val HWDEC_PROBE_HINTS = listOf("libcuda", "cuda", "nvdec", "vdpau", "vaapi", "vulkan", "drm", "d3d11va", "dxva2")
         const val DEFAULT_USER_AGENT = "C0rePlayer/2 (Windows)"
         private const val POLL_INTERVAL_MS = 250L
         private const val EVENT_THREAD_JOIN_MS = 2_000L
