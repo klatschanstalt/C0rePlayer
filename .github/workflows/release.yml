@@ -406,8 +406,11 @@ jobs:
           export GNUPGHOME="$RUNNER_TEMP/gnupg-sums" && mkdir -m 700 -p "$GNUPGHOME"
           trap 'rm -rf "$GNUPGHOME"' EXIT
           printf '%s\n' "$LINUX_SIGNING_KEY" | gpg --batch --quiet --import
-          gpg --batch --export "$LINUX_SIGNING_KEY_FPR" > "$RUNNER_TEMP/sums-key.gpg"
-          cmp "$RUNNER_TEMP/sums-key.gpg" packaging/linux/c0replayer-archive-keyring.gpg
+          # Kein Checkout in diesem Job: Schlüssel über den fest erwarteten Fingerabdruck absichern
+          # (derselbe, der im Updater eingebettet ist).
+          expected=FF840C31127D19B79FA58540AA680D5E0E4B9FF5
+          actual=$(gpg --batch --with-colons --list-secret-keys | awk -F: '/^fpr/{print $10; exit}')
+          [ "$actual" = "$expected" ] && [ "$LINUX_SIGNING_KEY_FPR" = "$expected" ] || { echo "::error::Unerwarteter Signaturschlüssel"; exit 1; }
           cd release-dist
           gpg --batch --armor --detach-sign --digest-algo SHA512 -u "$LINUX_SIGNING_KEY_FPR" -o SHA256SUMS.asc SHA256SUMS
           gpg --batch --verify SHA256SUMS.asc SHA256SUMS
