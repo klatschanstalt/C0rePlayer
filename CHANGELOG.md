@@ -2,6 +2,14 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## 2.12.2 – 2026-12-04 · Desktop: letzte Einstellungen mit echter Funktion
+### Neu
+- Windows und Linux: Die bisher als „Nur unter Android“ markierten Einstellungen haben jetzt echte Desktop-Gegenstücke:
+  - **Dynamische Farben:** übernimmt die Akzentfarbe des Systems (Windows-Akzentfarbe, GNOME- bzw. KDE-Akzent).
+  - **Nur im WLAN:** Der automatische Abgleich pausiert bei getakteten Verbindungen (z. B. mobiler Hotspot). Der manuelle Abgleich bleibt jederzeit möglich.
+  - **Tunneling:** direkter Hardware-Pfad mit allen verfügbaren Decodern. Standard bleibt die geprüfte Decoder-Auswahl.
+- Desktop: Trakt-Scrobbling. Filme und Episoden werden beim Abspielen, Pausieren und Beenden an Trakt gemeldet, sofern Trakt verbunden ist.
+
 ## 2.12.1 – 2026-12-04 · Desktop: volle Einstellungen, Steuerleiste im GPU-Modus
 ### Behoben
 - Windows und Linux: Im GPU-Modus (Standard unter Windows) blieben Steuerleiste und Mauszeiger beim Abspielen dauerhaft sichtbar. Beide verschwinden jetzt nach 5 Sekunden ohne Maus- oder Tastatureingabe, das Video nutzt dann die volle Höhe.

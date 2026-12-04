@@ -34,6 +34,7 @@ import com.c0replayer.desktop.ui.PlaybackController
 import com.c0replayer.desktop.ui.Texts
 import com.c0replayer.desktop.ui.MiniPlayerWindow
 import com.c0replayer.desktop.app.DesktopBackup
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.system.exitProcess
@@ -63,7 +64,10 @@ fun main(args: Array<String>) {
 
 private fun runApp() {
     val graph = AppGraph()
-    val sync = DesktopSync(graph.scope, graph.sources, graph.sync).apply { start() }
+    val sync = DesktopSync(
+        graph.scope, graph.sources, graph.sync,
+        wifiOnly = { runCatching { graph.preferences.preferences.first().syncWifiOnly }.getOrDefault(false) },
+    ).apply { start() }
     val state = AppState(graph, sync, DesktopSettings(), PlaybackController(runCatching { LibMpv.load() }))
     val texts = Texts()
     val dataStrings = AndroidStrings(R.names, R.RESOURCE_DIR)

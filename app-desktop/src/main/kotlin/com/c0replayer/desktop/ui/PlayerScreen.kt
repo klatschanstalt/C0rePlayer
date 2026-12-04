@@ -172,6 +172,8 @@ fun PlayerScreen(
     onProgress: (positionMs: Long, durationMs: Long) -> Unit,
     extraControls: @Composable RowScope.(MpvPlayer) -> Unit = {},
     onMiniPlayer: ((positionMs: Long) -> Unit)? = null,
+    /** Trakt-Scrobbling (Start/Pause/Stop mit Fortschritt in Prozent); nur fuer Filme/Episoden aufgerufen. */
+    onScrobble: (com.c0replayer.core.model.PlaybackAction, Double) -> Unit = { _, _ -> },
 ) {
     val player = controller.player
     val state by (player?.state ?: remember { MutableStateFlow(PlayerState()) }).collectAsState()
@@ -202,9 +204,17 @@ fun PlayerScreen(
         onDispose {
             controller.player?.state?.value?.let { s ->
                 if (s.durationSec > 0) onProgress((s.positionSec * 1000).toLong(), (s.durationSec * 1000).toLong())
+                if (request.progress != null && s.loaded) {
+                    onScrobble(com.c0replayer.core.model.PlaybackAction.STOP, scrobblePercent(s.positionSec, s.durationSec))
+                }
             }
             controller.release()
         }
+    }
+    LaunchedEffect(request, state.loaded, state.paused) {
+        if (request.progress == null || !state.loaded) return@LaunchedEffect
+        val action = if (state.paused) com.c0replayer.core.model.PlaybackAction.PAUSE else com.c0replayer.core.model.PlaybackAction.START
+        onScrobble(action, scrobblePercent(state.positionSec, state.durationSec))
     }
     LaunchedEffect(player, request) {
         if (request.progress == null) return@LaunchedEffect
@@ -463,3 +473,7 @@ private val HiddenCursor: androidx.compose.ui.input.pointer.PointerIcon by lazy 
 }
 private const val PROGRESS_INTERVAL_MS = 10_000L
 private const val START_ATTEMPTS = 50
+
+/** Fortschritt in Prozent (0..100) fuer das Scrobbling. */
+internal fun scrobblePercent(positionSec: Double, durationSec: Double): Double =
+    if (durationSec > 0) (positionSec / durationSec * 100.0).coerceIn(0.0, 100.0) else 0.0

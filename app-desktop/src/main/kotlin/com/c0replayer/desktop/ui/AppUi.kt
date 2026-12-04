@@ -130,6 +130,18 @@ fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowStat
             texts = texts,
             onClose = { state.closePlayer() },
             onProgress = { pos, dur -> state.graph.scope.launch { state.playback.saveProgress(playing, pos, dur) } },
+            onScrobble = { action, percent ->
+                val target = playing.progress
+                if (target != null) {
+                    state.graph.scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching {
+                            state.graph.traktScrobbler.onPlaybackEvent(
+                                com.c0replayer.core.model.PlaybackEvent(target.type, target.itemId, action, percent),
+                            )
+                        }
+                    }
+                }
+            },
             extraControls = { player ->
                 val channel = state.playingChannel
                 if (playing.isLive && channel != null) RecordButton(state.recorder, player, channel.name, texts)
