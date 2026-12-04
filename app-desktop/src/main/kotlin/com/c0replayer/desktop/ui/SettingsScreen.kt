@@ -34,6 +34,8 @@ import com.c0replayer.desktop.mpv.RenderMode
 import com.c0replayer.desktop.ui.settings.AboutPage
 import com.c0replayer.desktop.ui.settings.AdvancedPage
 import com.c0replayer.desktop.ui.settings.AppearancePage
+import com.c0replayer.desktop.ui.settings.CategoriesPage
+import com.c0replayer.desktop.ui.settings.SourcesPage
 import com.c0replayer.desktop.ui.settings.EpgSyncPage
 import com.c0replayer.desktop.ui.settings.ParentalSection
 import com.c0replayer.desktop.ui.settings.PlaybackPage
@@ -54,7 +56,7 @@ private class OverviewGroup(val title: Texts.() -> String?, val sections: List<S
 // Gliederung wie Android (SettingsOverview). Der Bereich "Quellen" hat auf dem Desktop einen eigenen Menuepunkt;
 // "Updates" ist neu und kommt vor "Diagnose & Ueber".
 private val OVERVIEW_GROUPS = listOf(
-    OverviewGroup({ null }, listOf(SettingsSection.EPG_SYNC)),
+    OverviewGroup({ null }, listOf(SettingsSection.SOURCES, SettingsSection.CATEGORIES, SettingsSection.EPG_SYNC)),
     OverviewGroup({ stGroupGeneral }, listOf(SettingsSection.APPEARANCE, SettingsSection.PLAYBACK, SettingsSection.SUBTITLES, SettingsSection.ADVANCED)),
     OverviewGroup({ stGroupProfiles }, listOf(SettingsSection.PARENTAL, SettingsSection.PROFILES)),
     OverviewGroup({ stGroupIntegrations }, listOf(SettingsSection.SERVICES)),
@@ -63,6 +65,8 @@ private val OVERVIEW_GROUPS = listOf(
 )
 
 private fun Texts.title(section: SettingsSection): String = when (section) {
+    SettingsSection.SOURCES -> stSectionSources
+    SettingsSection.CATEGORIES -> stManageCategories
     SettingsSection.EPG_SYNC -> stSectionEpgSync
     SettingsSection.APPEARANCE -> stSectionAppearance
     SettingsSection.PLAYBACK -> stSectionPlayback
@@ -85,10 +89,11 @@ fun SettingsScreen(
     onRenderMode: (RenderMode) -> Unit,
     version: String,
     updater: DesktopUpdater,
+    onOpenSources: () -> Unit = {},
 ) {
     val prefs by graph.preferences.preferences.collectAsState(initial = UserPreferences())
     val scope = rememberCoroutineScope()
-    var section by remember { mutableStateOf(SettingsSection.EPG_SYNC) }
+    var section by remember { mutableStateOf(SettingsSection.SOURCES) }
     var message by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(section) { message = null }
     val env = SettingsEnv(graph, texts, prefs, scope) { message = it }
@@ -130,6 +135,8 @@ fun SettingsScreen(
             message?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium) }
             Column(Modifier.fillMaxWidth().widthIn720(), verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m)) {
                 when (section) {
+                    SettingsSection.SOURCES -> SourcesPage(env, onOpenSources)
+                    SettingsSection.CATEGORIES -> CategoriesPage(env)
                     SettingsSection.EPG_SYNC -> EpgSyncPage(env)
                     SettingsSection.APPEARANCE -> AppearancePage(env)
                     SettingsSection.PLAYBACK -> PlaybackPage(env, renderMode, onRenderMode)

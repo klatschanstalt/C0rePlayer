@@ -115,3 +115,60 @@ val Texts.stMsgEpgCleared get() = t(
     "EPG-Daten gelöscht – sie werden bei der nächsten Synchronisierung neu geladen",
     "EPG data deleted – it will be reloaded on the next sync",
 )
+
+// Neue Eintraege fuer den vollen Android-Umfang (Texte 1:1 aus feature/settings, Desktop-Zusaetze markiert).
+val Texts.stSectionSources get() = t("Playlists & Quellen", "Playlists & sources")
+val Texts.stSourcesEmpty get() = t("Noch keine Quellen", "No sources yet")
+val Texts.stAddSourceTypes get() = t("M3U, Xtream Codes, Plex, Jellyfin, Emby oder Stremio", "M3U, Xtream Codes, Plex, Jellyfin, Emby or Stremio")
+val Texts.stSyncAll get() = t("Alle synchronisieren", "Sync all")
+val Texts.stSyncAllStarted get() = t("Abgleich gestartet", "Sync started")
+val Texts.stManageCategories get() = t("Kategorien verwalten", "Manage categories")
+val Texts.stManageCategoriesSummary get() = t("Umbenennen, sortieren, ausblenden, sperren", "Rename, sort, hide, lock")
+val Texts.stHideLockedCategories get() = t("Gesperrte Kategorien ausblenden", "Hide locked categories")
+val Texts.stRename get() = t("Umbenennen", "Rename")
+val Texts.stCategoryName get() = t("Name", "Name")
+val Texts.stMoveUp get() = t("Nach oben", "Move up")
+val Texts.stMoveDown get() = t("Nach unten", "Move down")
+val Texts.stHide get() = t("Ausblenden", "Hide")
+val Texts.stLock get() = t("Sperren", "Lock")
+val Texts.stPinNeededForLock get() = t("Zum Sperren zuerst unter Kindersicherung eine PIN festlegen.", "Set a PIN under Parental controls first to lock categories.")
+val Texts.stPinPrompt get() = t("PIN eingeben, um Sperren zu ändern", "Enter the PIN to change locks")
+
+val Texts.stTraktConnect get() = t("Verbinden", "Connect")
+val Texts.stTraktDisconnect get() = t("Trennen", "Disconnect")
+fun Texts.stTraktOpenUrl(url: String) = t("Öffne $url auf einem beliebigen Gerät und gib diesen Code ein:", "Open $url on any device and enter this code:")
+val Texts.stTraktOpenBrowser get() = t("Im Browser öffnen", "Open in browser")
+val Texts.stTraktCopyCode get() = t("Code kopieren", "Copy code")
+val Texts.stMsgTraktConnected get() = t("Mit Trakt verbunden", "Connected to Trakt")
+
+val Texts.stNightMode get() = t("Nachtmodus", "Night mode")
+val Texts.stNightModeSummary get() = t(
+    "Gleicht die Lautstärke an: leise Dialoge lauter, laute Szenen leiser (nicht bei Audio-Passthrough)",
+    "Evens out loudness: quiet dialogue louder, loud scenes softer (not with audio passthrough)",
+)
+val Texts.stFrameRate get() = t("Bildwiederholrate anpassen", "Match refresh rate")
+val Texts.stFrameRateOff get() = t("Aus", "Off")
+val Texts.stFrameRateSeamless get() = t("Nur ohne Unterbrechung", "Only if seamless")
+val Texts.stFrameRateAlways get() = t("Immer (Display-Modus wechseln, z. B. TV)", "Always (switch display mode, e.g. TV)")
+val Texts.stFrameRateDesktopHint get() = t(
+    "Desktop: gleicht die Bildrate weich an den Bildschirm an",
+    "Desktop: smoothly matches the frame rate to the screen",
+)
+val Texts.stBackgroundPlayback get() = t("Hintergrundwiedergabe", "Background playback")
+val Texts.stBackgroundPlaybackSummary get() = t(
+    "Desktop: Ton läuft weiter, wenn das Fenster minimiert wird; aus = Wiedergabe pausiert",
+    "Desktop: audio keeps playing when the window is minimized; off = playback pauses",
+)
+val Texts.stAutoPip get() = t("Bild-in-Bild automatisch", "Automatic picture-in-picture")
+val Texts.stAutoPipSummary get() = t(
+    "Desktop: beim Minimieren während der Wiedergabe den Miniplayer öffnen",
+    "Desktop: open the mini player when minimizing during playback",
+)
+
+val Texts.stAndroidOnly get() = t("Nur unter Android verfügbar", "Only available on Android")
+val Texts.stDynamicColor get() = t("Dynamische Farben", "Dynamic colors")
+val Texts.stDynamicColorReason get() = t("Farben aus dem Android-Hintergrundbild (Android 12+)", "Colors from the Android wallpaper (Android 12+)")
+val Texts.stTunneling get() = t("Tunneling (4K HDR / Dolby Vision)", "Tunneling (4K HDR / Dolby Vision)")
+val Texts.stTunnelingReason get() = t("Betrifft nur den Android-Hardware-Decoder", "Only affects the Android hardware decoder")
+val Texts.stWifiOnly get() = t("Nur im WLAN", "Wi-Fi only")
+val Texts.stWifiOnlyReason get() = t("Der Desktop-Abgleich nutzt keine getaktete Verbindungserkennung", "Desktop sync has no metered-connection detection")

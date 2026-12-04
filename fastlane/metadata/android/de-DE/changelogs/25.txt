@@ -1,0 +1,1 @@
+Desktop: Steuerleiste und Mauszeiger verschwinden auch im GPU-Modus nach 5 Sekunden; Einstellungen mit vollem Android-Umfang. Android: Updater lädt nur über HTTPS.

@@ -104,6 +104,9 @@ class MpvPlayer(
                 // Notfalls auch Software-OpenGL (VMs, fehlende Treiber, Remote-Desktop); Hardware bleibt bevorzugt.
                 option("gpu-sw", "yes")
                 option("hwdec", "auto-safe")
+                // mpv blendet den Zeiger über seinem eigenen Fenster nach 5 s Ruhe aus (auch außerhalb des Vollbilds).
+                option("cursor-autohide", "5000")
+                option("cursor-autohide-fs-only", "no")
             }
         }
         // Nutzer-Einstellungen (Sprachen, Untertitelstil, Decoder, Puffer) überschreiben die Standardwerte.

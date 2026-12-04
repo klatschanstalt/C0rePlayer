@@ -1,6 +1,7 @@
 package com.c0replayer.desktop.mpv
 
 import com.c0replayer.core.model.DecoderMode
+import com.c0replayer.core.model.FrameRateMode
 import com.c0replayer.core.model.PlayerSettings
 import java.util.Locale
 
@@ -24,6 +25,13 @@ fun PlayerSettings.toMpvOptions(): Map<String, String> = buildMap {
             DecoderMode.SOFTWARE_PREFERRED -> "no"
         },
     )
+    // Nachtmodus: Dynamikkompression (leise Dialoge lauter, laute Szenen leiser).
+    if (nightMode) put("af", NIGHT_MODE_FILTER)
+    // Bildrate anpassen: Desktop-Gegenstueck = weiches Angleichen an die Bildschirmfrequenz.
+    if (frameRateMode != FrameRateMode.OFF) {
+        put("video-sync", "display-resample")
+        put("interpolation", "yes")
+    }
     put("cache", "yes")
     put("cache-secs", (maxBufferMs / 1000).coerceAtLeast(1).toString())
     put("demuxer-readahead-secs", (minBufferMs / 1000).coerceAtLeast(1).toString())
@@ -34,6 +42,7 @@ fun PlayerSettings.toMpvOptions(): Map<String, String> = buildMap {
 internal fun mpvColor(argb: Long): String = String.format(Locale.ROOT, "#%08X", argb and 0xFFFFFFFFL)
 
 private const val DEMUXER_MAX_MIB = 150
+internal const val NIGHT_MODE_FILTER = "acompressor=threshold=-20dB:ratio=4:makeup=6dB"
 
 /**
  * Prozessweit gültige Nutzer-Einstellungen für neue Player (Hauptplayer, Miniplayer, Multi-View).

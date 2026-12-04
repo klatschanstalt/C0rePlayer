@@ -2,6 +2,23 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## 2.12.1 – 2026-12-04 · Desktop: volle Einstellungen, Steuerleiste im GPU-Modus
+### Behoben
+- Windows und Linux: Im GPU-Modus (Standard unter Windows) blieben Steuerleiste und Mauszeiger beim Abspielen dauerhaft sichtbar. Beide verschwinden jetzt nach 5 Sekunden ohne Maus- oder Tastatureingabe, das Video nutzt dann die volle Höhe.
+### Neu
+- Desktop-Einstellungen mit dem vollen Umfang der Android-App:
+  - Trakt-Anmeldung per Gerätecode
+  - Kategorien verwalten (umbenennen, sortieren, ausblenden, per PIN sperren)
+  - Quellen-Übersicht mit „Quelle hinzufügen“ und „Alle synchronisieren“
+  - Nachtmodus (Dynamikkompression)
+  - Bildrate (weiche Anpassung an den Bildschirm)
+  - Hintergrundwiedergabe und automatischer Miniplayer beim Minimieren
+- Punkte, die es technisch nur unter Android gibt (Dynamische Farben, Tunneling, Nur im WLAN), erscheinen auf dem Desktop als „Nur unter Android verfügbar“.
+### Sicherheit
+- Der Updater lädt ausschließlich über HTTPS.
+### Intern
+- Neuer Ende-zu-Ende-Test des Updaters in der CI: Unter Windows (MSI) und Linux (deb) wird eine installierte Version über den Updater auf eine neuere Version aktualisiert und das Ergebnis geprüft.
+
 ## 2.12.0 – 2026-12-04 · Updater und einheitliches Design
 ### Neu
 - **Updater in allen Apps:** C0rePlayer vergleicht die installierte Version mit dem neuesten GitHub-Release (automatisch höchstens einmal am Tag, abschaltbar, oder per „Nach Updates suchen“). Ist eine neuere Version verfügbar, lädt „Herunterladen und installieren“ das passende Paket, prüft seine SHA-256-Prüfsumme gegen `SHA256SUMS` und installiert es über die bestehende Version (Einstellungen und Daten bleiben erhalten).

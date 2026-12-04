@@ -1,6 +1,11 @@
 # Baut den Windows-Installer (MSI) aus dem jpackage-App-Ordner mit WiX 3 – ohne Custom-Action-DLLs.
 # Voraussetzung: ./gradlew :app-desktop:createDistributable. Ausgabe: app-desktop/build/compose/binaries/main/msi/C0rePlayer-<version>.msi
 # WiX-Binärdateien sind per SHA-256 festgeschrieben.
+param(
+    # Nur fuer den Updater-Test: abweichende Version/Ausgabe (z. B. -Version 99.0.0 -OutDir build/update-release).
+    [string]$Version = "",
+    [string]$OutDir = ""
+)
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
 
@@ -9,6 +14,7 @@ $wixSha = "6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31"
 $work = Join-Path ($env:RUNNER_TEMP ?? "build") "c0re-msi"
 $appDir = (Resolve-Path "app-desktop/build/compose/binaries/main/app/C0rePlayer").Path
 $version = [regex]::Match((Get-Content app-mobile/build.gradle.kts -Raw), 'versionName\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"').Groups[1].Value
+if ($Version) { $version = $Version }
 if (-not $version) { throw "versionName nicht gefunden" }
 
 Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
@@ -24,7 +30,7 @@ if ($LASTEXITCODE -ne 0) { throw "heat fehlgeschlagen" }
 & "$wix/candle.exe" -nologo -arch x64 "-dVersion=$version" "-dAppDir=$appDir" "-dIconFile=$((Resolve-Path app-desktop/icons/c0replayer.ico).Path)" `
     -out "$work/obj/" app-desktop/installer/C0rePlayer.wxs "$work/files.wxs"
 if ($LASTEXITCODE -ne 0) { throw "candle fehlgeschlagen" }
-$outDir = "app-desktop/build/compose/binaries/main/msi"
+$outDir = if ($OutDir) { $OutDir } else { "app-desktop/build/compose/binaries/main/msi" }
 Remove-Item -Recurse -Force $outDir -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $outDir | Out-Null
 # -sval: Per-User-Installationen lösen bekannte ICE-Warnungen (ICE38/64/91) aus, die zur Laufzeit keine Rolle spielen.
