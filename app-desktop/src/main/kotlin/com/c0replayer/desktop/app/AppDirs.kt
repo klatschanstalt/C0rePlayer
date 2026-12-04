@@ -17,4 +17,7 @@ object AppDirs {
         }
         dir.apply { mkdirs() }
     }
+
+    /** Shader-Cache von libplacebo/mpv (natives GPU-Fenster): spart die Shader-Übersetzung ab dem zweiten Start. */
+    val shaderCache: File by lazy { File(data, "shader-cache").apply { mkdirs() } }
 }

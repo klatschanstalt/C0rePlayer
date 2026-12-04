@@ -248,6 +248,7 @@ jobs:
           if ($u.ExitCode -ne 0) { throw "Deinstallation fehlgeschlagen ($($u.ExitCode))" }
 
       - name: End-to-End-Test (HTTP-Playlist, Sync, Wiedergabe Software + GPU)
+        timeout-minutes: 20
         shell: pwsh
         run: |
           $exe = "app-desktop/build/compose/binaries/main/app/C0rePlayer/C0rePlayer.exe"
