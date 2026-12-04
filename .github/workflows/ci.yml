@@ -132,14 +132,15 @@ jobs:
           # Alte Version installieren (pro Benutzer), dann Updater aus dem App-Ordner starten.
           $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Installation der Basisversion fehlgeschlagen ($($p.ExitCode))" }
-          $before = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" | Where-Object DisplayName -eq "C0rePlayer").DisplayVersion
+          function Get-C0reVersion { $i = New-Object -ComObject WindowsInstaller.Installer; foreach ($c in $i.ProductsEx("", "", 7)) { if ($c.InstallProperty("ProductName") -eq "C0rePlayer") { return $c.InstallProperty("VersionString") } }; return $null }
+          $before = Get-C0reVersion
           "installierte Version vorher: $before"
           $exe = "app-desktop/build/compose/binaries/main/app/C0rePlayer/C0rePlayer.exe"
           $report = Join-Path $PWD "update-e2e.txt"
           $t = Start-Process -FilePath $exe -ArgumentList "--update-test","`"$rel`"","`"$report`"" -Wait -PassThru
           if (Test-Path $report) { Get-Content $report }
           if ($t.ExitCode -ne 0) { throw "Updater-E2E fehlgeschlagen (Exitcode $($t.ExitCode))" }
-          $after = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" | Where-Object DisplayName -eq "C0rePlayer").DisplayVersion
+          $after = Get-C0reVersion
           "installierte Version nachher: $after"
           if ($after -ne "99.0.0") { throw "Version nach Update ist $after statt 99.0.0" }
           $u = Start-Process msiexec.exe -ArgumentList "/x `"$((Get-ChildItem build/update-msi/*.msi | Select-Object -First 1).FullName)`" /qn /norestart" -Wait -PassThru
