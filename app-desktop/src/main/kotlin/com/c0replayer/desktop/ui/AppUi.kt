@@ -168,6 +168,7 @@ fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowStat
 
     val updater = remember { DesktopUpdater(state.graph, version).also { it.onExitRequested = onExit } }
     LaunchedEffect(Unit) { updater.autoCheckIfDue() }
+    LaunchedEffect(Unit) { com.c0replayer.desktop.mpv.MpvUserDefaults.updateDesktop(state.settings.playbackOptions) }
     LaunchedEffect(Unit) { state.graph.preferences.playerSettings.collect { com.c0replayer.desktop.mpv.MpvUserDefaults.update(it) } }
     val navEntries = listOf(
         Destination.LIVE to GlassNavItem(texts.navLive, C0reIcons.LiveTv),
@@ -247,7 +248,7 @@ fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowStat
                             }
                         }
                         Destination.SOURCES -> SourcesScreen(state.graph, state.sync, texts, dataStrings)
-                        Destination.SETTINGS -> SettingsScreen(state.graph, texts, state.graph.dataDir, state.renderMode, state::updateRenderMode, version, updater, externalPlayers = state.externalPlayers) {
+                        Destination.SETTINGS -> SettingsScreen(state.graph, texts, state.graph.dataDir, state.renderMode, state::updateRenderMode, version, updater, externalPlayers = state.externalPlayers, desktopSettings = state.settings, lib = state.playbackController.lib.getOrNull()) {
                             state.destination = Destination.SOURCES
                             state.detail = null
                         }

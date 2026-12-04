@@ -19,6 +19,7 @@ import com.c0replayer.core.model.DecoderMode
 import com.c0replayer.core.model.PlayerSettings
 import com.c0replayer.core.player.audio.AudioDelayProcessor
 import com.c0replayer.core.player.audio.DynamicRangeCompressor
+import com.c0replayer.core.player.audio.LoudnessNormalizer
 import com.c0replayer.core.player.download.OfflineDownloadManager
 import com.c0replayer.core.player.multiview.DecoderPreference
 import com.c0replayer.core.player.multiview.SlotPlan
@@ -42,6 +43,8 @@ class PlayerFactory @Inject constructor(
         val trackSelector: DefaultTrackSelector,
         val audioDelay: AudioDelayProcessor,
         val compressor: DynamicRangeCompressor,
+        /** Systemeffekt „Lautstärke angleichen“; wird nur vom Haupt-Player an die Audio-Session gehängt. */
+        val loudness: LoudnessNormalizer,
         /** HTTP-Header (User-Agent/Referrer) des Players; lassen sich ohne Neubau des Players austauschen. */
         val httpHeaders: SwitchableHttpDataSourceFactory,
     )
@@ -63,6 +66,7 @@ class PlayerFactory @Inject constructor(
     ): Built {
         val audioDelay = AudioDelayProcessor().apply { delayMs = settings.audioDelayMs }
         val compressor = DynamicRangeCompressor().apply { enabled = settings.nightMode }
+        val loudness = LoudnessNormalizer().apply { enabled = settings.loudnessNormalization }
         val preferSoftware = slotPlan?.decoder == DecoderPreference.SOFTWARE || settings.decoderMode == DecoderMode.SOFTWARE_PREFERRED
         val hardwareOnly = slotPlan?.decoder != DecoderPreference.SOFTWARE && settings.decoderMode == DecoderMode.HARDWARE_ONLY
 
@@ -76,7 +80,10 @@ class PlayerFactory @Inject constructor(
                     .setAudioProcessors(arrayOf(audioDelay, compressor))
                     .build()
         }
-            .setEnableDecoderFallback(true)
+            // Strikter HW-Modus: kein Decoder-Fallback (ein fehlgeschlagener Hardware-Decoder darf nicht still auf
+            // einen anderen Decoder ausweichen). Die FFmpeg-Erweiterung ist rein audioseitig; es gibt keine
+            // Software-Video-Erweiterung, die den Filter umgehen könnte.
+            .setEnableDecoderFallback(!hardwareOnly)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setMediaCodecSelector(codecSelector(preferSoftware, hardwareOnly))
 
@@ -125,7 +132,7 @@ class PlayerFactory @Inject constructor(
             .setSeekForwardIncrementMs(settings.seekIncrementMs.toLong())
             .build()
 
-        return Built(player, trackSelector, audioDelay, compressor, httpHeaders)
+        return Built(player, trackSelector, audioDelay, compressor, loudness, httpHeaders)
     }
 
     private fun codecSelector(preferSoftware: Boolean, hardwareOnly: Boolean): MediaCodecSelector =
@@ -133,9 +140,10 @@ class PlayerFactory @Inject constructor(
             val all = MediaCodecSelector.DEFAULT.getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)
             when {
                 // Audio-Decoder nie einschränken; nur Video wird priorisiert/gefiltert.
-                !mimeType.startsWith("video/") -> all
-                hardwareOnly -> all.filter { it.hardwareAccelerated }.ifEmpty { all }
-                preferSoftware -> all.sortedByDescending { it.softwareOnly }
+                !DecoderSelection.isVideo(mimeType) -> all
+                // Leere Liste ist gewollt: der Player meldet dann einen Decoderfehler (klare Meldung im Overlay).
+                hardwareOnly -> DecoderSelection.hardwareOnly(all) { it.hardwareAccelerated }
+                preferSoftware -> DecoderSelection.softwarePreferred(all) { it.softwareOnly }
                 else -> all
             }
         }

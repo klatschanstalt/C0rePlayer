@@ -3,6 +3,7 @@ package com.c0replayer.desktop.mpv
 import com.c0replayer.core.model.DecoderMode
 import com.c0replayer.core.model.FrameRateMode
 import com.c0replayer.core.model.PlayerSettings
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.Locale
 
 /**
@@ -28,12 +29,12 @@ fun PlayerSettings.toMpvOptions(): Map<String, String> = buildMap {
     )
     // Nachtmodus: Dynamikkompression (leise Dialoge lauter, laute Szenen leiser).
     if (nightMode) put("af", NIGHT_MODE_FILTER)
-    // Bildrate anpassen: Desktop-Gegenstueck = weiches Angleichen an die Bildschirmfrequenz.
+    // Bildrate anpassen: Desktop-Gegenstück = weiches Angleichen an die Bildschirmfrequenz.
     if (frameRateMode != FrameRateMode.OFF) {
         put("video-sync", "display-resample")
         put("interpolation", "yes")
     }
-    // Audio-Verzoegerung (ms -> s).
+    // Audio-Verzögerung (ms -> s).
     put("audio-delay", String.format(Locale.ROOT, "%.3f", audioDelayMs / 1000.0))
     put("cache", "yes")
     put("cache-secs", (maxBufferMs / 1000).coerceAtLeast(1).toString())
@@ -52,19 +53,39 @@ internal const val NIGHT_MODE_FILTER = "acompressor=threshold=-20dB:ratio=4:make
  * Die App aktualisiert sie aus den gespeicherten Einstellungen; Tests/Selbsttest nutzen die leeren Standardwerte.
  */
 object MpvUserDefaults {
+    /** Zusammengeführte Optionen (PlayerSettings + Desktop-Einstellungen, Reihenfolge siehe [DesktopPlaybackOptions]). */
     @Volatile var options: Map<String, String> = emptyMap()
     @Volatile var seekSeconds: Int = 10
     @Volatile var smartReconnect: Boolean = true
     @Volatile var maxReconnectAttempts: Int = 8
 
+    @Volatile private var baseOptions: Map<String, String> = emptyMap()
+    @Volatile var desktop: DesktopPlaybackOptions = DesktopPlaybackOptions()
+        private set
+
+    /** Zur Laufzeit setzbare Optionen (siehe [liveOptionsOf]); laufende Player wenden Änderungen sofort an. */
+    val liveOptions = MutableStateFlow<Map<String, String>>(emptyMap())
+
     /** FFmpeg-Netzwerk-Reconnect (nur bei aktivem Smart-Reconnect). */
     const val NETWORK_RECONNECT_OPTIONS = "reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=8"
 
     fun update(settings: PlayerSettings) {
-        options = settings.toMpvOptions()
+        baseOptions = settings.toMpvOptions()
         seekSeconds = (settings.seekIncrementMs / 1000).coerceIn(1, 600)
         smartReconnect = settings.smartReconnect
         maxReconnectAttempts = settings.maxReconnectAttempts.coerceIn(1, 50)
+        recompute()
+    }
+
+    /** Übernimmt geänderte Desktop-Wiedergabe-Einstellungen (Audio, Bild, Untertitel, Profil). */
+    fun updateDesktop(value: DesktopPlaybackOptions) {
+        desktop = value
+        recompute()
+    }
+
+    private fun recompute() {
+        options = mergeMpvOptions(baseOptions, desktop)
+        liveOptions.value = liveOptionsOf(options)
     }
 }
 

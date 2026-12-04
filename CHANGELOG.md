@@ -2,6 +2,15 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## Unveröffentlicht
+### Neu
+- Windows und Linux: Einstellungen → Wiedergabe → Audio & Bild: Audiogerät, Passthrough (AC-3, E-AC-3, DTS, DTS-HD, TrueHD) für AV-Receiver, exklusiver Modus (Windows), Lautstärke angleichen, Dialog-Verstärkung, Kanal-Layout/Downmix, Deinterlacing, Tone-Mapping, Qualitätsprofile (Maximale Qualität, Kino, Live/Sport, Energiesparen, Kompatibilität) sowie Untertitel-Position, -Farbe, -Kodierung und „nur erzwungene Untertitel“. Passthrough, exklusiver Modus und HDR-Ausgabe sind hardwareabhängig und noch nicht auf echter Hardware geprüft.
+- Windows und Linux: Spurmenü im Player (Ton- und Untertitelspuren, externe Untertiteldatei laden, Untertitel-Versatz).
+- Android: Einstellung „Lautstärke angleichen“; „In externem Player öffnen“ im Player-Menü und optional bei nicht abspielbaren Streams (immer mit Rückfrage).
+### Verbessert
+- Android: Eine Wiedergabeüberwachung erkennt hängende Streams (zu langes Puffern, stehende Position bei Live, eingefrorenes Bild) und baut sie mit steigenden Wartezeiten neu auf; bei Live-Sendern mit Alternativ-Adressen wird danach gewechselt.
+- Android: Der Decoder-Modus „Nur Hardware“ nutzt jetzt ausschließlich Hardware-Decoder und meldet klar, wenn keiner verfügbar ist.
+
 ## 2.14.0 – 2026-12-04 · Systemdiagnose, adaptive Wiedergabe und externe Player
 ### Neu
 - Alle Plattformen: Systemdiagnose unter Einstellungen → Wiedergabe. Sie zeigt System, Decoder, Formate und Protokolle (Desktop über libmpv, Android über MediaCodec) und lässt sich bereinigt exportieren, ohne Quellen-Adressen, Zugangsdaten und Benutzernamen.

@@ -98,6 +98,7 @@ Die Screenshots stammen aus UI-Tests der App und zeigen Beispieldaten.
 - Wiedergabegeschwindigkeit, Zoommodi, Sleep-Timer und Audioverzögerung von −2 bis +2 Sekunden.
 - Automatischer Neuaufbau unterbrochener Verbindungen mit steigenden Wartezeiten und Unterstützung für alternative Stream-URLs.
 - Technische Stream-Statistiken, eingebettete Untertitel und optionale Untertitelsuche über OpenSubtitles mit eigenem API-Schlüssel.
+- Windows und Linux: Audiogerät, Passthrough zum AV-Receiver, Lautstärke angleichen, Qualitätsprofile, Tone-Mapping und Spurmenü mit externen Untertiteln.
 - Windows und Linux: adaptive Wiedergabe mit alternativen Decoder-Einstellungen bei Decoder- oder Ausgabeproblemen sowie optionale Übergabe an externe Player wie VLC oder mpv (nur nach Rückfrage).
 - Systemdiagnose unter Einstellungen → Wiedergabe mit bereinigtem Export; die [Kompatibilitätsübersicht](docs/compatibility.de.md) zeigt, welche Codecs und Container automatisch getestet sind.
 - HDR, Dolby Vision, Anpassung der Bildwiederholrate, UDP/RTP-Multicast sowie Google Cast abhängig von Gerät, Quelle, Netzwerkberechtigungen oder APK-Variante. Bei Multi-View bestimmt unter anderem die verfügbare Decoderleistung die Anzahl gleichzeitiger Streams.

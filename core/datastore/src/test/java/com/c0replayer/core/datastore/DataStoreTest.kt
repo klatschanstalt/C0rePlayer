@@ -203,4 +203,16 @@ class DataStoreTest {
         assertThat(prefs.oledBlack).isTrue()
         assertThat(prefs.themeMode).isEqualTo(ThemeMode.DARK)
     }
+
+    @Test
+    fun playerSettings_oldJsonWithoutNewPlaybackFlagsDecodesWithDefaultsOff() {
+        // Altbestand ohne „loudnessNormalization“/„offerExternalPlayerOnError“: Standard aus, bestehende Werte bleiben.
+        val legacy = """{"player":{"audioDelayMs":120,"nightMode":true,"smartReconnect":false}}"""
+        val prefs = EncryptedJsonSerializer.json.decodeFromString(UserPreferences.serializer(), legacy)
+        assertThat(prefs.player.loudnessNormalization).isFalse()
+        assertThat(prefs.player.offerExternalPlayerOnError).isFalse()
+        assertThat(prefs.player.audioDelayMs).isEqualTo(120)
+        assertThat(prefs.player.nightMode).isTrue()
+        assertThat(prefs.player.smartReconnect).isFalse()
+    }
 }

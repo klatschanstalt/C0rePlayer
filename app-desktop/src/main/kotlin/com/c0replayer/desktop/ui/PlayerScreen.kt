@@ -18,6 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -368,6 +369,13 @@ fun PlayerScreen(
     val player = controller.player
     val state by (player?.state ?: remember { MutableStateFlow(PlayerState()) }).collectAsState()
     val libError = controller.lib.exceptionOrNull()
+    // Geänderte Audio-/Bild-/Untertitel-Einstellungen sofort in den laufenden Player übernehmen (ohne den bereits
+    // beim Start angewandten Anfangswert).
+    LaunchedEffect(player) {
+        if (player != null) {
+            MpvUserDefaults.liveOptions.drop(1).collect { live -> live.forEach { (name, value) -> player.setProperty(name, value) } }
+        }
+    }
 
     // Player erzeugen (bei nativer Ausgabe erst, wenn das eingebettete Fenster existiert) und laden.
     // Scheitert die GPU-Ausgabe (kein nutzbarer Treiber), automatisch und an gleicher Stelle auf die kompatible
@@ -611,6 +619,7 @@ private fun Controls(
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
+    var showTracks by remember { mutableStateOf(false) }
     val textColor = MaterialTheme.colorScheme.onSurface
     val seekable = !request.isLive && state.durationSec > 0
     GlassSurface(
@@ -669,6 +678,9 @@ private fun Controls(
             GlassButton(onClick = player::cycleSubtitles, style = GlassButtonStyle.Ghost, leadingIcon = C0reIcons.Subtitles) {
                 Text("${texts.subtitles}: ${state.subtitleTrack ?: "–"}")
             }
+            GlassButton(onClick = { showTracks = !showTracks }, style = GlassButtonStyle.Ghost, leadingIcon = C0reIcons.Subtitles) {
+                Text(texts.avTracksButton)
+            }
             Spacer(Modifier.weight(1f))
             extraControls(player)
             if (onMiniPlayer != null) {
@@ -680,6 +692,7 @@ private fun Controls(
                 Text(if (windowState.placement == WindowPlacement.Fullscreen) texts.exitFullscreen else texts.fullscreen)
             }
         }
+        if (showTracks) PlayerTrackMenu(player, texts) { showTracks = false }
         val info = listOfNotNull(
             state.videoSize,
             state.fps?.let { "$it fps" },
