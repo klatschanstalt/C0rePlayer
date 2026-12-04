@@ -50,8 +50,10 @@ data class PlayerState(
     val eof: Boolean = false,
     /** Mindestens eine Videospur aktiv (false bei Audio-only). */
     val hasVideo: Boolean = true,
-    /** Zaehlt END_FILE-Ereignisse mit Fehler (fuer den Watchdog). */
+    /** Zählt END_FILE-Ereignisse mit Fehler (für den Watchdog). */
     val errorSeq: Int = 0,
+    /** mpv-Fehlercode des letzten END_FILE mit Fehler (0 = keiner). */
+    val errorCode: Int = 0,
 )
 
 /**
@@ -163,6 +165,7 @@ class MpvPlayer(
      */
     fun load(url: String, userAgent: String? = null, referrer: String? = null, startSec: Double = 0.0) {
         _state.update { it.copy(loaded = false, buffering = true, error = null, title = null) }
+        synchronized(recentLog) { recentLog.clear() }
         if (closed.get()) return
         scope.launch {
             lib.mpv_set_property_string(handle, "user-agent", userAgent ?: DEFAULT_USER_AGENT)
@@ -190,7 +193,7 @@ class MpvPlayer(
     }
 
     /**
-     * Liest eine mpv-Eigenschaft (laeuft auf dem Befehls-Thread, wartet max. 1 s; `null`, wenn nicht verfuegbar oder
+     * Liest eine mpv-Eigenschaft (läuft auf dem Befehls-Thread, wartet max. 1 s; `null`, wenn nicht verfügbar oder
      * geschlossen). Nicht auf dem UI-Thread aufrufen.
      */
     fun getProperty(name: String): String? {
@@ -263,8 +266,9 @@ class MpvPlayer(
                 LibMpv.EVENT_PLAYBACK_RESTART -> _state.update { it.copy(buffering = false) }
                 LibMpv.EVENT_END_FILE -> event.getPointer(EVENT_DATA_OFFSET)?.let { data ->
                     if (data.getInt(0) == LibMpv.END_FILE_REASON_ERROR) {
-                        val message = sanitize(lib.mpv_error_string(data.getInt(4)))
-                        _state.update { it.copy(loaded = false, buffering = false, error = message, errorSeq = it.errorSeq + 1) }
+                        val code = data.getInt(4)
+                        val message = sanitize(lib.mpv_error_string(code))
+                        _state.update { it.copy(loaded = false, buffering = false, error = message, errorSeq = it.errorSeq + 1, errorCode = code) }
                     }
                 }
                 LibMpv.EVENT_LOG_MESSAGE -> event.getPointer(EVENT_DATA_OFFSET)?.let { data ->
@@ -291,9 +295,9 @@ class MpvPlayer(
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         scope.cancel()
-        executor.shutdown() // queued Befehle pruefen `closed` und kehren sofort zurueck
+        executor.shutdown() // queued Befehle prüfen `closed` und kehren sofort zurück
         if (!awaitIdle(CLOSE_WAIT_MS)) {
-            // Ein Thread haengt noch in mpv: nicht unter ihm zerstoeren, sondern spaeter im Hintergrund nachholen.
+            // Ein Thread hängt noch in mpv: nicht unter ihm zerstören, sondern später im Hintergrund nachholen.
             Thread({
                 awaitIdle(LATE_CLOSE_WAIT_MS)
                 destroy()
@@ -303,7 +307,7 @@ class MpvPlayer(
         destroy()
     }
 
-    /** Weckt den Event-Thread wiederholt (mpv_wait_event kehrt nach mpv_wakeup zurueck) und wartet auf Executor. */
+    /** Weckt den Event-Thread wiederholt (mpv_wait_event kehrt nach mpv_wakeup zurück) und wartet auf Executor. */
     private fun awaitIdle(timeoutMs: Long): Boolean {
         val end = System.nanoTime() + timeoutMs * 1_000_000
         while (eventThread.isAlive && System.nanoTime() < end && Thread.currentThread() !== eventThread) {
@@ -342,7 +346,7 @@ class MpvPlayer(
         // auf Software-Dekodierung zurück (in der CI-Codec-Matrix belegt).
         private val HWDEC_PROBE_HINTS = listOf(
             "libcuda", "cuda", "nvdec", "vdpau", "vaapi", "vulkan", "drm", "d3d11va", "dxva2",
-            "avhwframescontext", "hwframe", "hw_frames", "picture size 0x0",
+            "avhwframescontext", "hwframe", "hw_frames", "picture size 0x0", "libva", "vagetdrivernames",
         )
         const val DEFAULT_USER_AGENT = "C0rePlayer/2 (Windows)"
         private const val POLL_INTERVAL_MS = 250L

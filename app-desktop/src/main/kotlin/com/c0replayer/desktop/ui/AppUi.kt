@@ -21,6 +21,7 @@ import com.c0replayer.core.model.VodItem
 import com.c0replayer.desktop.app.AndroidStrings
 import com.c0replayer.desktop.app.AppGraph
 import com.c0replayer.desktop.app.DesktopSettings
+import com.c0replayer.desktop.external.ExternalPlayerLauncher
 import com.c0replayer.desktop.app.DesktopSync
 import com.c0replayer.desktop.app.Playback
 import com.c0replayer.desktop.app.DesktopCast
@@ -49,6 +50,7 @@ class AppState(
     val playbackController: PlaybackController,
 ) {
     val playback = Playback(graph)
+    val externalPlayers = ExternalPlayerLauncher(settings)
     var destination by mutableStateOf(Destination.LIVE)
     var detail by mutableStateOf<VodItem?>(null)
     var playing by mutableStateOf<PlaybackRequest?>(null)
@@ -132,6 +134,7 @@ fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowStat
             windowState = windowState,
             texts = texts,
             onClose = { state.closePlayer() },
+            externalPlayers = state.externalPlayers,
             onProgress = { pos, dur -> state.graph.scope.launch { state.playback.saveProgress(playing, pos, dur) } },
             onScrobble = { action, percent ->
                 val target = playing.progress
@@ -244,7 +247,7 @@ fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowStat
                             }
                         }
                         Destination.SOURCES -> SourcesScreen(state.graph, state.sync, texts, dataStrings)
-                        Destination.SETTINGS -> SettingsScreen(state.graph, texts, state.graph.dataDir, state.renderMode, state::updateRenderMode, version, updater) {
+                        Destination.SETTINGS -> SettingsScreen(state.graph, texts, state.graph.dataDir, state.renderMode, state::updateRenderMode, version, updater, externalPlayers = state.externalPlayers) {
                             state.destination = Destination.SOURCES
                             state.detail = null
                         }

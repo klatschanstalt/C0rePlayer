@@ -152,4 +152,12 @@
     <string name="playerui_expert_section">Expert</string>
     <string name="playerui_stats_toggle">Show statistics</string>
     <string name="playerui_error_kids_blocked">This channel is not available in the kids profile.</string>
+    <string name="playerui_external_open">Open in external player</string>
+    <string name="playerui_external_title">Open in another app?</string>
+    <string name="playerui_external_text">The stream address is handed to the app you pick. Its privacy and logging behaviour is outside C0rePlayer.</string>
+    <string name="playerui_external_credentials">Warning: the address contains credentials. The other app can see them and may log them.</string>
+    <string name="playerui_external_confirm">Choose app</string>
+    <string name="playerui_external_cancel">Cancel</string>
+    <string name="playerui_external_chooser">Open with</string>
+    <string name="playerui_external_failed">No app could open this stream.</string>
 </resources>

@@ -35,7 +35,9 @@ import com.c0replayer.desktop.ui.settings.AboutPage
 import com.c0replayer.desktop.ui.settings.AdvancedPage
 import com.c0replayer.desktop.ui.settings.AppearancePage
 import com.c0replayer.desktop.ui.settings.CategoriesPage
+import com.c0replayer.desktop.external.ExternalPlayerLauncher
 import com.c0replayer.desktop.ui.settings.DiagnosticsPage
+import com.c0replayer.desktop.ui.settings.ExternalPlayersPage
 import com.c0replayer.desktop.ui.settings.SourcesPage
 import com.c0replayer.desktop.ui.settings.EpgSyncPage
 import com.c0replayer.desktop.ui.settings.ParentalSection
@@ -55,7 +57,7 @@ const val PRIVACY_URL = "https://c0re.pw/privacy/"
 private class OverviewGroup(val title: Texts.() -> String?, val sections: List<SettingsSection>)
 
 // Gliederung wie Android (SettingsOverview). Der Bereich "Quellen" hat auf dem Desktop einen eigenen Menuepunkt;
-// "Updates" ist neu und kommt vor "Diagnose & Ueber".
+// "Updates" ist neu und kommt vor "Diagnose & Über".
 private val OVERVIEW_GROUPS = listOf(
     OverviewGroup({ null }, listOf(SettingsSection.SOURCES, SettingsSection.CATEGORIES, SettingsSection.EPG_SYNC)),
     OverviewGroup({ stGroupGeneral }, listOf(SettingsSection.APPEARANCE, SettingsSection.PLAYBACK, SettingsSection.SUBTITLES, SettingsSection.ADVANCED)),
@@ -90,6 +92,7 @@ fun SettingsScreen(
     onRenderMode: (RenderMode) -> Unit,
     version: String,
     updater: DesktopUpdater,
+    externalPlayers: ExternalPlayerLauncher? = null,
     onOpenSources: () -> Unit = {},
 ) {
     val prefs by graph.preferences.preferences.collectAsState(initial = UserPreferences())
@@ -97,7 +100,8 @@ fun SettingsScreen(
     var section by remember { mutableStateOf(SettingsSection.SOURCES) }
     var message by remember { mutableStateOf<String?>(null) }
     var showDiagnostics by remember { mutableStateOf(false) }
-    LaunchedEffect(section) { message = null; showDiagnostics = false }
+    var showExternal by remember { mutableStateOf(false) }
+    LaunchedEffect(section) { message = null; showDiagnostics = false; showExternal = false }
     val env = SettingsEnv(graph, texts, prefs, scope) { message = it }
 
     Row(Modifier.fillMaxSize()) {
@@ -143,8 +147,14 @@ fun SettingsScreen(
                     SettingsSection.APPEARANCE -> AppearancePage(env)
                     SettingsSection.PLAYBACK -> if (showDiagnostics) {
                         DiagnosticsPage(env, renderMode, version) { showDiagnostics = false }
+                    } else if (showExternal && externalPlayers != null) {
+                        ExternalPlayersPage(env, externalPlayers) { showExternal = false }
                     } else {
-                        PlaybackPage(env, renderMode, onRenderMode) { showDiagnostics = true }
+                        PlaybackPage(
+                            env, renderMode, onRenderMode,
+                            onOpenDiagnostics = { showDiagnostics = true },
+                            onOpenExternalPlayers = externalPlayers?.let { { showExternal = true } },
+                        )
                     }
                     SettingsSection.SUBTITLES -> SubtitlesPage(env)
                     SettingsSection.ADVANCED -> AdvancedPage(env)

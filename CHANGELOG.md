@@ -7,6 +7,8 @@ Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatsc
 - Alle Plattformen: Systemdiagnose unter Einstellungen → Wiedergabe. Sie zeigt System, Decoder, Formate und Protokolle (Desktop über libmpv, Android über MediaCodec) und lässt sich bereinigt exportieren, ohne Quellen-Adressen, Zugangsdaten und Benutzernamen.
 - Windows und Linux: Wiedergabe-Statistik im Player (Taste `I`): Codec, Auflösung, Bildrate, Bitrate, Hardware-Dekodierung, Puffer, verworfene Bilder.
 - Kompatibilitätsübersicht (`docs/compatibility.md`), erstellt aus einer automatischen Codec-/Container-Testmatrix in der CI.
+- Windows und Linux: Adaptive Wiedergabe. Scheitert ein Stream am Hardware-Decoder oder an der Bildausgabe, versucht der Player bis zu drei alternative Einstellungen (andere Hardware-Dekodierung, Software-Dekodierung, Software-Ausgabe) und merkt sich die funktionierende Einstellung pro Sender (gespeichert wird nur ein Hash der Adresse).
+- Windows und Linux: Externe Player (VLC, mpv, MPC-HC/BE, PotPlayer, SMPlayer, Celluloid, eigener Player) werden erkannt und lassen sich unter Einstellungen → Wiedergabe → Externe Player festlegen. Auf Wunsch bietet der Player bei nicht abspielbaren Streams die Übergabe an, immer mit Rückfrage und mit Warnung, wenn die Adresse Zugangsdaten enthält.
 ### Behoben
 - Windows und Linux: Auf Rechnern ohne nutzbare Grafikbeschleunigung (z. B. virtuelle Maschinen) meldete der Player den gescheiterten Hardware-Decoder-Versuch als Fehler, obwohl die Wiedergabe per Software-Dekodierung weiterläuft.
 

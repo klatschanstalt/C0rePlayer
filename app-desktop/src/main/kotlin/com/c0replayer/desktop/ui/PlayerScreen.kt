@@ -2,6 +2,13 @@ package com.c0replayer.desktop.ui
 
 import com.c0replayer.desktop.mpv.MpvUserDefaults
 import com.c0replayer.desktop.mpv.PlaybackWatchdog
+import com.c0replayer.desktop.mpv.hwdecFor
+import com.c0replayer.desktop.playback.AdaptivePlaybackPolicy
+import com.c0replayer.desktop.playback.FailureClassifier
+import com.c0replayer.desktop.playback.FailureSignal
+import com.c0replayer.desktop.playback.FallbackOffer
+import com.c0replayer.desktop.playback.PlaybackConfigStore
+import com.c0replayer.desktop.playback.PolicyDecision
 import com.c0replayer.desktop.mpv.WatchdogAction
 import com.c0replayer.desktop.mpv.WatchdogInput
 import kotlinx.coroutines.CancellationException
@@ -35,6 +42,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -108,7 +116,10 @@ data class ProgressTarget(
 )
 
 /** Besitzt den aktiven libmpv-Player; ein Player pro Wiedergabe, beim Schließen freigegeben. */
-class PlaybackController(val lib: Result<LibMpv>) {
+class PlaybackController(
+    val lib: Result<LibMpv>,
+    private val configStore: Lazy<PlaybackConfigStore> = lazy { PlaybackConfigStore(java.io.File(com.c0replayer.desktop.app.AppDirs.data, "playback-config.txt")) },
+) {
     var player: MpvPlayer? by mutableStateOf(null)
         private set
     val nativeCanvas: Canvas by lazy { Canvas().apply { background = java.awt.Color.BLACK } }
@@ -121,7 +132,41 @@ class PlaybackController(val lib: Result<LibMpv>) {
     var reconnectStatus by mutableStateOf<String?>(null)
         private set
 
+    /** Endzustand der adaptiven Wiedergabe (Diagnose, optional Angebot "externer Player"); `null` im Normalbetrieb. */
+    var fallbackOffer by mutableStateOf<FallbackOffer?>(null)
+        private set
+
+    /** Die adaptive Kette verlangt den Wechsel von nativer GPU-Ausgabe auf die Software-Ausgabe (PlayerScreen setzt ihn um). */
+    var softwareRenderRequested by mutableStateOf(false)
+        private set
+
+    private var policy: AdaptivePlaybackPolicy? = null
+    private var policyRequest: PlaybackRequest? = null
+    private var configSaved = false
+
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Vor dem Laden aufrufen: legt die Policy pro Stream-Start an (bei Moduswechsel derselben Anfrage bleibt sie
+     * erhalten) und startet mit der gemerkten, zuvor erfolgreichen hwdec-Konfiguration dieses Streams.
+     */
+    fun prepare(p: MpvPlayer, request: PlaybackRequest) {
+        val existing = policy?.takeIf { policyRequest == request }
+        if (existing != null) {
+            existing.onRenderModeChanged(p.mode)
+            softwareRenderRequested = false
+            p.setProperty("hwdec", hwdecFor(p.mode, existing.currentHwdec))
+            return
+        }
+        fallbackOffer = null
+        configSaved = false
+        val raw = MpvUserDefaults.options["hwdec"] ?: if (p.mode == RenderMode.Native) "auto-safe" else "auto-copy-safe"
+        val remembered = runCatching { configStore.value.get(request.url) }.getOrNull()
+        val start = hwdecFor(p.mode, remembered ?: raw)
+        policy = AdaptivePlaybackPolicy(start, p.mode)
+        policyRequest = request
+        if (remembered != null) p.setProperty("hwdec", start)
+    }
 
     @Volatile
     private var closing: Job? = null
@@ -164,6 +209,14 @@ class PlaybackController(val lib: Result<LibMpv>) {
         closing = closeAsync(old)
     }
 
+    /** Beendet die Wiedergabesitzung (Screen verlassen): adaptive Kette und Endzustand zurücksetzen. */
+    fun endSession() {
+        policy = null
+        policyRequest = null
+        fallbackOffer = null
+        softwareRenderRequested = false
+    }
+
     /** Gibt den Player synchron frei (nur beim Beenden der App, begrenzt durch die Close-Timeouts). */
     fun releaseBlocking() {
         val old = player
@@ -173,7 +226,7 @@ class PlaybackController(val lib: Result<LibMpv>) {
     }
 
     /**
-     * Smart-Reconnect: ueberwacht [p] und laedt [request] bei Fehler/Stillstand mit Backoff neu (Live ohne Start,
+     * Smart-Reconnect: ueberwacht [p] und lädt [request] bei Fehler/Stillstand mit Backoff neu (Live ohne Start,
      * VOD an der letzten Position). Laeuft, bis die Coroutine abgebrochen wird oder die Versuche erschoepft sind.
      */
     suspend fun watch(p: MpvPlayer, request: PlaybackRequest, texts: Texts) {
@@ -190,6 +243,46 @@ class PlaybackController(val lib: Result<LibMpv>) {
                 if (s.positionSec > 0) lastGoodPos = s.positionSec
                 val errored = s.errorSeq != lastErrorSeq
                 lastErrorSeq = s.errorSeq
+                val pol = policy
+                if (pol != null && policyRequest == request) {
+                    if (pol.steps > 0 && !configSaved && s.loaded && s.positionSec > 1.0) {
+                        configSaved = true
+                        runCatching { configStore.value.put(request.url, pol.currentHwdec) }
+                    }
+                    if (errored) {
+                        val log = p.recentLog().takeLast(CLASSIFY_LOG_LINES)
+                        val category = FailureClassifier.classify(
+                            FailureSignal(
+                                errorCode = s.errorCode,
+                                logLines = log,
+                                hwdecActive = pol.currentHwdec != "no",
+                                videoOutputFailed = s.videoOutputFailed,
+                            ),
+                        )
+                        when (val decision = pol.onFailure(category, log.lastOrNull())) {
+                            PolicyDecision.Delegate -> Unit
+                            is PolicyDecision.GiveUp -> {
+                                fallbackOffer = decision.offer
+                                reconnectStatus = null
+                                return
+                            }
+                            is PolicyDecision.Retry -> {
+                                reconnectStatus = texts.alternativeDecoding(decision.step, decision.max)
+                                if (decision.switchToSoftwareRender) {
+                                    // PlayerScreen erzeugt den Player neu im Software-Modus und lädt an gleicher Stelle.
+                                    softwareRenderRequested = true
+                                    return
+                                }
+                                p.setProperty("hwdec", hwdecFor(p.mode, decision.hwdec))
+                                p.load(request.url, request.userAgent, request.referrer, if (request.isLive) 0.0 else lastGoodPos)
+                                dog.onLoadStarted(nowMs())
+                                lastErrorSeq = p.state.value.errorSeq
+                                reloaded = true
+                                continue
+                            }
+                        }
+                    }
+                }
                 val action = dog.onTick(
                     WatchdogInput(nowMs(), s.positionSec, s.paused, s.pausedForCache, s.loaded, s.eof, errored, request.isLive, s.hasVideo),
                 )
@@ -267,8 +360,10 @@ fun PlayerScreen(
     onProgress: (positionMs: Long, durationMs: Long) -> Unit,
     extraControls: @Composable RowScope.(MpvPlayer) -> Unit = {},
     onMiniPlayer: ((positionMs: Long) -> Unit)? = null,
-    /** Trakt-Scrobbling (Start/Pause/Stop mit Fortschritt in Prozent); nur fuer Filme/Episoden aufgerufen. */
+    /** Trakt-Scrobbling (Start/Pause/Stop mit Fortschritt in Prozent); nur für Filme/Episoden aufgerufen. */
     onScrobble: (com.c0replayer.core.model.PlaybackAction, Double) -> Unit = { _, _ -> },
+    /** Übergabe an externe Player, wenn die adaptive Kette aufgibt (nur bei aktivierter Einstellung). */
+    externalPlayers: com.c0replayer.desktop.external.ExternalPlayerLauncher? = null,
 ) {
     val player = controller.player
     val state by (player?.state ?: remember { MutableStateFlow(PlayerState()) }).collectAsState()
@@ -293,7 +388,14 @@ fun PlayerScreen(
             if (created != null || controller.startError != null) break
             delay(50)
         }
+        created?.let { controller.prepare(it, request) }
         created?.load(request.url, request.userAgent, request.referrer, resumeMs / 1000.0)
+    }
+    LaunchedEffect(controller.softwareRenderRequested, effectiveMode) {
+        if (controller.softwareRenderRequested && effectiveMode == RenderMode.Native) {
+            resumeMs = if (request.isLive) 0L else (controller.player?.state?.value?.positionSec?.times(1000))?.toLong()?.takeIf { it > 0 } ?: request.startPositionMs
+            effectiveMode = RenderMode.Software
+        }
     }
     LaunchedEffect(player, request) {
         val p = player ?: return@LaunchedEffect
@@ -308,6 +410,7 @@ fun PlayerScreen(
                 }
             }
             controller.release()
+            controller.endSession()
         }
     }
     LaunchedEffect(request, state.loaded, state.paused) {
@@ -333,20 +436,61 @@ fun PlayerScreen(
             if (controller.statsVisible && player != null) {
                 PlayerStatsOverlay(player, effectiveMode, texts, Modifier.align(Alignment.TopStart))
             }
-            val message = libError?.let { texts.libMissing } ?: controller.startError ?: controller.reconnectStatus ?: state.error
-            if (message != null) {
+            val offer = controller.fallbackOffer
+            val message = libError?.let { texts.libMissing } ?: controller.startError ?: controller.reconnectStatus
+                ?: state.error ?: offer?.diagnosis
+            val externalScope = rememberCoroutineScope()
+            var consent by remember { mutableStateOf<com.c0replayer.desktop.external.ExternalPlayerLauncher.OfferResult.Ready?>(null) }
+            var externalError by remember { mutableStateOf<String?>(null) }
+            val canOfferExternal = offer?.offerExternal == true && externalPlayers?.offerOnPlaybackError == true
+            if (message != null || externalError != null) {
                 GlassSurface(
                     state = null,
                     modifier = Modifier.align(Alignment.TopCenter).padding(C0reTheme.spacing.l),
                     shape = MaterialTheme.shapes.medium,
                 ) {
-                    Text(
-                        message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(C0reTheme.spacing.m),
-                    )
+                    Column(Modifier.padding(C0reTheme.spacing.m), verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
+                        Text(
+                            externalError ?: message.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        if (canOfferExternal && externalPlayers != null) {
+                            GlassButton(onClick = {
+                                externalScope.launch {
+                                    val headers = buildMap {
+                                        request.userAgent?.let { put("User-Agent", it) }
+                                        request.referrer?.let { put("Referer", it) }
+                                    }
+                                    when (val r = withContext(Dispatchers.IO) { externalPlayers.offer(request.url, headers) }) {
+                                        is com.c0replayer.desktop.external.ExternalPlayerLauncher.OfferResult.Ready ->
+                                            if (r.needsConsent) consent = r
+                                            else withContext(Dispatchers.IO) { externalPlayers.launch(r) }
+                                                .onFailure { externalError = texts.extStartFailed }
+                                        com.c0replayer.desktop.external.ExternalPlayerLauncher.OfferResult.NoPlayer -> externalError = texts.extNone
+                                        com.c0replayer.desktop.external.ExternalPlayerLauncher.OfferResult.InvalidUrl -> externalError = texts.extStartFailed
+                                    }
+                                }
+                            }) { Text(texts.extOpenExternal) }
+                        }
+                    }
                 }
+            }
+            consent?.let { ready ->
+                com.c0replayer.desktop.external.ExternalPlayerConsentDialog(
+                    texts = texts,
+                    player = ready.player,
+                    url = ready.url,
+                    credentialsWarning = ready.credentialsWarning,
+                    onConfirm = { dontAsk ->
+                        consent = null
+                        externalScope.launch {
+                            withContext(Dispatchers.IO) { externalPlayers?.launch(ready, dontAsk) }
+                                ?.onFailure { externalError = texts.extStartFailed }
+                        }
+                    },
+                    onDismiss = { consent = null },
+                )
             }
         }
         if (effectiveMode == RenderMode.Native && player != null) {
@@ -576,7 +720,8 @@ private val HiddenCursor: androidx.compose.ui.input.pointer.PointerIcon by lazy 
 private const val PROGRESS_INTERVAL_MS = 10_000L
 private const val START_ATTEMPTS = 50
 private const val WATCHDOG_TICK_MS = 1_000L
+private const val CLASSIFY_LOG_LINES = 15
 
-/** Fortschritt in Prozent (0..100) fuer das Scrobbling. */
+/** Fortschritt in Prozent (0..100) für das Scrobbling. */
 internal fun scrobblePercent(positionSec: Double, durationSec: Double): Double =
     if (durationSec > 0) (positionSec / durationSec * 100.0).coerceIn(0.0, 100.0) else 0.0
