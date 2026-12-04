@@ -1,0 +1,96 @@
+name: Build libmpv Windows (LGPL)
+
+# Baut libmpv-2.dll für die Windows-Desktop-App als reinen LGPL-Build aus festen Quellen
+# (scripts/build-libmpv-windows-lgpl.sh): FFmpeg aus Quelle ohne --enable-gpl/--enable-nonfree, mpv mit -Dgpl=false,
+# Abhängigkeiten aus MSYS2 (UCRT64) nur mit LGPL-/permissiven Lizenzen.
+# Ergebnis: ZIP (libmpv-2.dll + ggf. Laufzeit-DLLs + BUILDINFO + Lizenztexte), BUILDINFO.txt, SHA256SUMS als Assets eines
+# UNVERÄNDERLICHEN Pre-Releases "libmpv-windows-lgpl-<mpvref>-<ffmpegref>-<kurzSHA des Workflows>".
+# Existiert der Tag, bricht der Lauf ab (nie löschen/überschreiben). Fehlschlag des Smoke-Tests verhindert die Veröffentlichung.
+# Danach: scripts/fetch-libmpv-windows.sh und packaging/windows/libmpv.sha256 im selben PR umstellen.
+# Hinweis: workflow_dispatch steht erst zur Verfügung, wenn diese Datei auf dem Default-Branch liegt.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mpv_ref:
+        description: 'mpv-Release-Tag (fest, kein Branch) - VOR LAUF PRUEFEN, ob neuerer Tag existiert'
+        required: true
+        default: 'v0.42.0'
+      ffmpeg_ref:
+        description: 'FFmpeg-Release-Tag (fest, kein Branch) - VOR LAUF PRUEFEN (muss zur mpv-Version passen)'
+        required: true
+        default: 'n9.0.3'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    permissions:
+      contents: write # nur für den Publish-Schritt (Release-Upload)
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      MPV_REF: ${{ inputs.mpv_ref }}
+      FFMPEG_REF: ${{ inputs.ffmpeg_ref }}
+    steps:
+      - name: Eingaben prüfen und Tag bestimmen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$MPV_REF" =~ ^v[0-9][0-9A-Za-z._-]*$ ]] || { echo "::error::MPV_REF muss ein Release-Tag wie v0.42.0 sein"; exit 1; }
+          [[ "$FFMPEG_REF" =~ ^n[0-9][0-9A-Za-z._-]*$ ]] || { echo "::error::FFMPEG_REF muss ein Release-Tag wie n9.0.3 sein"; exit 1; }
+          git ls-remote --exit-code --tags https://github.com/mpv-player/mpv.git "refs/tags/$MPV_REF" > /dev/null || { echo "::error::mpv-Tag $MPV_REF existiert nicht"; exit 1; }
+          git ls-remote --exit-code --tags https://git.ffmpeg.org/ffmpeg.git "refs/tags/$FFMPEG_REF" > /dev/null || { echo "::error::FFmpeg-Tag $FFMPEG_REF existiert nicht"; exit 1; }
+          TAG="libmpv-windows-lgpl-${MPV_REF}-${FFMPEG_REF}-${GITHUB_SHA:0:7}"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          # Unveränderlich: nie löschen/überschreiben.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+             || git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$TAG" > /dev/null 2>&1; then
+            echo "::error::Tag $TAG existiert bereits (Releases sind unveränderlich) – andere Eingaben oder neuer Workflow-Commit nötig."
+            exit 1
+          fi
+
+      - name: Repository auschecken (Bauskript)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # TODO: SHA pinnen (Version-Tag auf Commit auflösen, sobald Netzzugriff beim Pflegen möglich ist).
+      - name: MSYS2 (UCRT64) einrichten
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          path-type: minimal
+          # UCRT64 statt MINGW64: nutzt die UCRT (ab Windows 10 Bestandteil des Systems), kein msvcrt.dll-Altbestand.
+          # Die Toolchain- und Bibliothekspakete installiert das Bauskript selbst (eine Quelle der Wahrheit).
+          install: git zip unzip diffutils make patch pacman-contrib
+
+      - name: libmpv bauen (LGPL) und Smoke-Test
+        shell: msys2 {0}
+        run: |
+          export WORK_DIR="$(cygpath -u "$RUNNER_TEMP")/libmpv-build-work"
+          export OUT_DIR="$(cygpath -u "$GITHUB_WORKSPACE")/out"
+          scripts/build-libmpv-windows-lgpl.sh
+
+      - name: Artefakt hochladen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: libmpv-windows-lgpl
+          path: out/
+          retention-days: 30
+
+      - name: Als unveränderliches Pre-Release veröffentlichen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Erneute Prüfung direkt vor dem Anlegen; bewusst kein "gh release delete".
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::Tag $RELEASE_TAG wurde zwischenzeitlich angelegt – Abbruch."
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "libmpv Windows LGPL (mpv ${MPV_REF}, FFmpeg ${FFMPEG_REF})" \
+            --notes-file out/BUILDINFO.txt \
+            out/*
