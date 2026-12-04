@@ -6,6 +6,9 @@ Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatsc
 ### Geändert
 - Windows und Linux gelten nicht mehr als Beta: Updater auf echten Geräten bestätigt, Funktionsumfang und Design gleich wie auf Android. Hardwareabhängige Funktionen (Passthrough, HDR-Ausgabe, Hardware-Dekodierung auf echter GPU) bleiben in der [Kompatibilitätsübersicht](docs/compatibility.de.md) als „noch nicht verifiziert“ gekennzeichnet.
 
+### Verbessert
+- Windows und Linux: Übersetzte Grafik-Shader des GPU-Modus werden dauerhaft zwischengespeichert – auf Rechnern ohne Grafiktreiber (Software-Grafik, VMs) startet die Wiedergabe ab dem zweiten Mal deutlich schneller.
+
 ## 2.18.0 – 2026-12-04 · Untertitel-Versatz auf Android, gemeinsames Theme
 ### Neu
 - Android: Untertitel-Versatz im Untertitel-Menü (−/+ 100 ms, bis ±10 s, für die laufende Sitzung) – damit sind Untertitel-Funktionen auf allen Plattformen gleich.

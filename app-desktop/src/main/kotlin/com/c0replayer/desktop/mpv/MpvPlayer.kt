@@ -145,6 +145,10 @@ class MpvPlayer(
                 option("vo", "gpu-next,gpu")
                 // Notfalls auch Software-OpenGL (VMs, fehlende Treiber, Remote-Desktop); Hardware bleibt bevorzugt.
                 option("gpu-sw", "yes")
+                // Übersetzte Shader dauerhaft zwischenspeichern: auf Software-Adaptern (WARP, llvmpipe) kostet die
+                // Übersetzung beim ersten Start mehrere Sekunden, danach entfällt sie.
+                runCatching { com.c0replayer.desktop.app.AppDirs.shaderCache.absolutePath }
+                    .onSuccess { option("gpu-shader-cache-dir", it) }
                 option("hwdec", "auto-safe")
                 // mpv blendet den Zeiger über seinem eigenen Fenster nach 5 s Ruhe aus (auch außerhalb des Vollbilds).
                 option("cursor-autohide", "5000")

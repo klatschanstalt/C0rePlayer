@@ -137,7 +137,10 @@ object EndToEndTest {
                 }.apply { isDaemon = true; start() }
             }
             player.load(url, userAgent = null, referrer = null, startSec = 5.0)
-            val started = waitFor(player, 20_000) { it.loaded && it.positionSec >= 5.0 && it.videoSize != null }
+            // Natives Fenster auf CI-Runnern ohne GPU: d3d11 über WARP übersetzt die libplacebo-Shader beim ersten
+            // Start ~10 s lang (HLSL→DXBC), solange steht die Ausgabe – daher großzügigere Zeitlimits.
+            val coldStart = mode == RenderMode.Native
+            val started = waitFor(player, if (coldStart) 60_000 else 20_000) { it.loaded && it.positionSec >= 5.0 && it.videoSize != null }
             drain(player)
             val afterStart = player.state.value
             val framesBefore = player.softwareRenderer?.frameNumber ?: 0
@@ -146,7 +149,7 @@ object EndToEndTest {
             drain(player)
             val playing = player.state.value
             player.seekRelative(5)
-            val seeked = waitFor(player, 10_000) { it.positionSec >= playing.positionSec + 4.0 }
+            val seeked = waitFor(player, if (coldStart) 30_000 else 10_000) { it.positionSec >= playing.positionSec + 4.0 }
             drain(player)
             val final = player.state.value
             val frames = player.softwareRenderer?.frameNumber
