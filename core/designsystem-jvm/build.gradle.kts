@@ -18,7 +18,7 @@ sourceSets.named("main") {
     kotlin.srcDir(rootProject.file("core/designsystem/src/main/java"))
     kotlin.exclude(
         "com/c0replayer/core/designsystem/glass/GlassCapability.kt",
-        "com/c0replayer/core/designsystem/theme/C0reTheme.kt",
+        "com/c0replayer/core/designsystem/theme/DynamicColor.kt",
         "com/c0replayer/core/designsystem/haptics/C0reHaptics.kt",
         "com/c0replayer/core/designsystem/component/TelevisionUi.kt",
         "com/c0replayer/core/designsystem/component/GlassDialogProperties.kt",

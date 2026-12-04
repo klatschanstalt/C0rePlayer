@@ -290,6 +290,7 @@ class C0rePlayerManager @Inject constructor(
             it.player.addListener(listener)
             it.player.addAnalyticsListener(statsCollector)
             it.player.addAnalyticsListener(frameCounterListener)
+            it.subtitleOffset.delayMs = _state.value.subtitleDelayMs
             built = it
             _currentPlayer.value = it.player
         }
@@ -531,6 +532,13 @@ class C0rePlayerManager @Inject constructor(
     }
 
     /** Audio-Delay live anpassen (-2000 … +2000 ms) und als Präferenz speichern. */
+    /** Untertitel-Versatz der laufenden Sitzung (live, nicht gespeichert – wie `sub-delay` auf dem Desktop). */
+    fun setSubtitleDelay(delayMs: Long) {
+        val clamped = com.c0replayer.core.player.text.SubtitleOffset.clamp(delayMs)
+        built?.subtitleOffset?.delayMs = clamped
+        _state.update { it.copy(subtitleDelayMs = clamped) }
+    }
+
     fun setAudioDelay(delayMs: Int) {
         val clamped = delayMs.coerceIn(AudioDelayProcessor.MIN_DELAY_MS, AudioDelayProcessor.MAX_DELAY_MS)
         built?.audioDelay?.delayMs = clamped

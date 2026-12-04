@@ -162,4 +162,7 @@
     <string name="playerui_external_failed">No app could open this stream.</string>
     <string name="playerui_subtitle_local_file">Local subtitle file…</string>
     <string name="playerui_subtitle_position">Subtitle position: %1$d%%</string>
+    <string name="playerui_subtitle_delay">Subtitle delay: %1$d ms</string>
+    <string name="playerui_subtitle_delay_minus">−100 ms</string>
+    <string name="playerui_subtitle_delay_plus">+100 ms</string>
 </resources>

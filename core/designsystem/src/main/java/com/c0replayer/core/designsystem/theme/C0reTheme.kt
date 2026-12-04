@@ -1,20 +1,16 @@
 package com.c0replayer.core.designsystem.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalContext
 import com.c0replayer.core.designsystem.glass.rememberGlassCapability
 
 /**
@@ -44,7 +40,7 @@ val LocalC0reShapes = staticCompositionLocalOf { C0reShapes }
 /**
  * Wurzel-Theme „C0re Liquid Glass“ (Farbschema wechselt animiert).
  *
- * @param dynamicColor Material You (API 31+); Markenfarben werden dann durch Systemfarben ersetzt.
+ * @param dynamicColor Systemfarben statt Markenfarben (Android: Material You ab API 31; Desktop: ohne Wirkung).
  * @param oledBlack im Dark Mode reines Schwarz für Hintergrund/Surface (auch mit Dynamic Color).
  * @param glassEnabled Nutzeroption; `false` erzwingt den deckenden Fallback ohne Blur. Auch bei `true`
  *   entscheidet die Geräteprüfung ([rememberGlassCapability]), ob tatsächlich geblurrt wird.
@@ -62,15 +58,10 @@ fun C0reTheme(
         C0reThemeMode.LIGHT -> false
         C0reThemeMode.DARK -> true
     }
-    val context = LocalContext.current
-    val useDynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val colorScheme = remember(isDark, useDynamic, oledBlack, context) {
-        val base = when {
-            useDynamic && isDark -> dynamicDarkColorScheme(context)
-            useDynamic -> dynamicLightColorScheme(context)
-            isDark -> C0reDarkColorScheme
-            else -> C0reLightColorScheme
-        }
+    // Einzige Plattformstelle: Systemfarben (Android: Material You ab API 31; Desktop: keine → Markenfarben).
+    val dynamicScheme = platformDynamicColorScheme(enabled = dynamicColor, isDark = isDark)
+    val colorScheme = remember(isDark, dynamicScheme, oledBlack) {
+        val base = dynamicScheme ?: if (isDark) C0reDarkColorScheme else C0reLightColorScheme
         if (isDark && oledBlack) base.withOledBlack() else base
     }
     val capability = rememberGlassCapability()

@@ -543,6 +543,8 @@ class PlayerViewModel @Inject constructor(
     fun disableSubtitles() = manager.setSubtitlesEnabled(false)
     fun setAudioDelay(delayMs: Int) = manager.setAudioDelay(delayMs)
 
+    fun setSubtitleDelay(delayMs: Long) = manager.setSubtitleDelay(delayMs)
+
     fun setNightMode(enabled: Boolean) = manager.setNightMode(enabled)
 
     // --- Wiedergabe-Menü ---

@@ -78,6 +78,8 @@ data class PlayerUiState(
     val textTracks: List<TrackOption> = emptyList(),
     val subtitlesEnabled: Boolean = false,
     val audioDelayMs: Int = 0,
+    /** Untertitel-Versatz der Sitzung in ms (positiv = später). */
+    val subtitleDelayMs: Long = 0,
     val nightMode: Boolean = false,
     val isCasting: Boolean = false,
     val failover: FailoverStatus? = null,

@@ -2,6 +2,12 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## Unveröffentlicht
+### Neu
+- Android: Untertitel-Versatz im Untertitel-Menü (−/+ 100 ms, bis ±10 s, für die laufende Sitzung) – damit sind Untertitel-Funktionen auf allen Plattformen gleich.
+### Intern
+- Designsystem: Das Theme (`C0reTheme`) ist jetzt eine gemeinsame Datei für Android und Desktop; plattformspezifisch sind nur noch kleine Anpassungspunkte (Systemfarben, Unschärfe-Fähigkeit, Vibration, TV-Erkennung, Dialog-Sicherheitsflag).
+
 ## 2.17.0 – 2026-12-04 · Gleicher Funktionsumfang auf Windows, Linux und Android
 ### Neu
 - Windows und Linux: Startseite wie auf Android (Weiterschauen, Live-Events der nächsten Stunden, Favoriten mit laufender Sendung, neue Filme und Serien).
