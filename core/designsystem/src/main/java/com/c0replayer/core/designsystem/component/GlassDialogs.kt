@@ -47,8 +47,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.SecureFlagPolicy
 import com.c0replayer.core.designsystem.glass.GlassSurface
 import com.c0replayer.core.designsystem.glass.GlassThickness
 import com.c0replayer.core.designsystem.theme.C0reTheme
@@ -78,10 +76,7 @@ fun GlassDialog(
     val shape: Shape = SmoothCornerShape(C0reTheme.radii.l + C0reTheme.spacing.xs)
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit,
-        ),
+        properties = glassDialogProperties(secure),
     ) {
         GlassSurface(
             state = null,

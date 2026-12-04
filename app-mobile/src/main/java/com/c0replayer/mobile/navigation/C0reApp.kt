@@ -40,6 +40,7 @@ import com.c0replayer.feature.playerui.PlayerArgs
 import com.c0replayer.feature.playerui.PlayerScreenRoute
 import com.c0replayer.feature.search.SearchRoute as SearchScreen
 import com.c0replayer.feature.settings.SettingsRoute as SettingsScreen
+import com.c0replayer.feature.settings.update.UpdatePrompt
 import com.c0replayer.feature.vod.DownloadsRoute as DownloadsScreen
 import com.c0replayer.feature.vod.VodBrowserRoute
 import com.c0replayer.feature.vod.VodDetailRoute as VodDetailScreen
@@ -100,6 +101,7 @@ fun C0reApp(navController: NavHostController = rememberNavController()) {
         ) { padding ->
             AppNavHost(navController, padding)
         }
+        if (!showOnboarding && !inPip) UpdatePrompt()
         if (showOnboarding) {
             OnboardingRoute(
                 onAddSource = {

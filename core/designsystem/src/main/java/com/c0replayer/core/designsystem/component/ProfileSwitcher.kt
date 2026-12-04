@@ -1,6 +1,5 @@
 package com.c0replayer.core.designsystem.component
 
-import android.content.res.Configuration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -55,10 +53,6 @@ object ProfileSwitcherLogic {
 
 @Composable
 private fun ProfileChoice.displayName(): String = if (isDefault) stringResource(R.string.c0re_profile_default_name) else name
-
-@Composable
-private fun isTelevisionUi(): Boolean =
-    (LocalConfiguration.current.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
 
 /** Runder Glas-Avatar des aktiven Profils (Initialen bzw. Kinder-Symbol) für Top-Bars. */
 @Composable

@@ -77,4 +77,8 @@ data class UserPreferences(
     val activeSourceId: Long = 0L,
     /** Fortschritts-Marker des Backup-Restores (true = unterbrochener Restore, beim Start Rollback). Neu, daher mit Default. */
     val restoreInProgress: Boolean = false,
+    /** Automatisch (höchstens alle 24 h) nach App-Updates suchen; nur für Nicht-Store-Installationen wirksam. Neu, daher mit Default. */
+    val autoUpdateCheck: Boolean = true,
+    /** Zeitpunkt (epoch ms) der letzten erfolgreichen Update-Prüfung. Neu, daher mit Default. */
+    val lastUpdateCheckMillis: Long = 0L,
 )

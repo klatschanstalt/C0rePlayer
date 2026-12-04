@@ -12,6 +12,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:database"))
     implementation(project(":core:datastore"))
+    implementation(project(":core:network"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.zxing.core)
     implementation(libs.zxing.android.embedded)
