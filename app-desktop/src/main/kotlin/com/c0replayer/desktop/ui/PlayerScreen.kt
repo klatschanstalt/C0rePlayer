@@ -91,16 +91,26 @@ class PlaybackController(val lib: Result<LibMpv>) {
         private set
     val nativeCanvas: Canvas by lazy { Canvas().apply { background = java.awt.Color.BLACK } }
 
+    /** Letzter Startfehler des Players (wird angezeigt, statt die App zu beenden). */
+    var startError by mutableStateOf<String?>(null)
+        private set
+
     fun start(mode: RenderMode): MpvPlayer? {
         val mpv = lib.getOrNull() ?: return null
         release()
+        startError = null
         val windowId = if (mode == RenderMode.Native) {
             if (!nativeCanvas.isDisplayable) return null
             Native.getComponentID(nativeCanvas)
         } else {
             null
         }
-        return MpvPlayer(mpv, mode, windowId).also { player = it }
+        return try {
+            MpvPlayer(mpv, mode, windowId).also { player = it }
+        } catch (t: Throwable) {
+            startError = t.message ?: t::class.simpleName
+            null
+        }
     }
 
     fun release() {
@@ -171,7 +181,7 @@ fun PlayerScreen(
         var created: MpvPlayer? = null
         for (attempt in 0 until START_ATTEMPTS) {
             created = controller.start(effectiveMode)
-            if (created != null) break
+            if (created != null || controller.startError != null) break
             delay(50)
         }
         created?.load(request.url, request.userAgent, request.referrer, resumeMs / 1000.0)
@@ -199,7 +209,7 @@ fun PlayerScreen(
                 RenderMode.Software -> SoftwareVideo(player, state, request, windowState, texts, onClose, extraControls, onMiniPlayer)
                 RenderMode.Native -> SwingPanel(factory = { controller.nativeCanvas }, modifier = Modifier.fillMaxSize())
             }
-            val message = libError?.let { texts.libMissing } ?: state.error
+            val message = libError?.let { texts.libMissing } ?: controller.startError ?: state.error
             if (message != null) {
                 Text(
                     message,

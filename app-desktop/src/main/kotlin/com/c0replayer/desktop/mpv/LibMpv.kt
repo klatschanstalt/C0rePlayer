@@ -115,6 +115,20 @@ interface LibMpv : Library {
         }
 
         fun appResourcesDir(): File? = System.getProperty("compose.application.resources.dir")?.let(::File)
+
+        /**
+         * libmpv verlangt unter Linux/macOS das Zahlenformat "C" (LC_NUMERIC), sonst liefert `mpv_create` NULL
+         * ("Non-C locale detected"). Die JVM übernimmt beim Start die Systemsprache (z. B. de_DE mit Dezimalkomma),
+         * deshalb vor jedem `mpv_create` zurücksetzen. Java selbst nutzt für Zahlen eigene Locale-Objekte.
+         */
+        fun ensureCNumericLocale() {
+            if (com.sun.jna.Platform.isWindows()) return
+            val lcNumeric = if (com.sun.jna.Platform.isMac()) 4 else 1 // glibc: LC_NUMERIC = 1, macOS: 4
+            runCatching {
+                com.sun.jna.NativeLibrary.getInstance(com.sun.jna.Platform.C_LIBRARY_NAME)
+                    .getFunction("setlocale").invokePointer(arrayOf<Any?>(lcNumeric, "C"))
+            }
+        }
     }
 }
 

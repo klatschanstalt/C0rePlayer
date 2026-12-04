@@ -57,7 +57,8 @@ class MpvPlayer(
 ) : AutoCloseable {
     private val handle: Pointer = run {
         if (mode == RenderMode.Native) X11ErrorHandler.capture()
-        lib.mpv_create() ?: error("mpv_create failed")
+        LibMpv.ensureCNumericLocale()
+        lib.mpv_create() ?: throw IllegalStateException("libmpv could not be started (mpv_create failed)")
     }
     private val closed = AtomicBoolean(false)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))

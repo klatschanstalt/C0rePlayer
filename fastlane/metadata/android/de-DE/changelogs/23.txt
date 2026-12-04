@@ -1,0 +1,1 @@
+Linux-Beta: Videos starten jetzt auch bei deutscher (und jeder anderen) Systemsprache – vorher Abbruch mit „mpv_create failed“. Ein Fehler beim Start des Players schließt die App nicht mehr. Android: keine Funktionsänderung.

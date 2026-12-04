@@ -1,0 +1,1 @@
+Linux beta: videos now start with German (and any other) system language – previously aborted with “mpv_create failed”. A player start error no longer closes the app. Android: no functional change.
