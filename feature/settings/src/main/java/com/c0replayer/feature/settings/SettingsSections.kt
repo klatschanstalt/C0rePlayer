@@ -65,6 +65,8 @@ enum class SettingKey {
 
     // Kindersicherung
     PARENTAL_PIN,
+    HIDE_LOCKED_CATEGORIES,
+    UNLOCK_LOCKED_CATEGORIES,
 
     // Profile – ProfileRepository (aktives Profil in UserPreferences.activeProfileId)
     PROFILE_LIST,
@@ -108,6 +110,7 @@ fun visibleSettings(
     prefs: UserPreferences,
     sourceCount: Int,
     sdkInt: Int = Build.VERSION.SDK_INT,
+    isPinSet: Boolean = true,
 ): List<SettingKey> = buildList {
     val player = prefs.player
     when (section) {
@@ -154,7 +157,14 @@ fun visibleSettings(
             add(SettingKey.REMINDERS)
             if (prefs.remindersEnabled) add(SettingKey.REMINDER_LEAD)
         }
-        SettingsSection.PARENTAL -> add(SettingKey.PARENTAL_PIN)
+        SettingsSection.PARENTAL -> {
+            add(SettingKey.PARENTAL_PIN)
+            // Ausblenden und Sitzungs-Entsperrung setzen eine PIN voraus (wie auf dem Desktop).
+            if (isPinSet) {
+                add(SettingKey.HIDE_LOCKED_CATEGORIES)
+                if (prefs.hideLockedCategories) add(SettingKey.UNLOCK_LOCKED_CATEGORIES)
+            }
+        }
         SettingsSection.PROFILES -> {
             add(SettingKey.PROFILE_LIST)
             add(SettingKey.ADD_PROFILE)

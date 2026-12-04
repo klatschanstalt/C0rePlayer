@@ -3,6 +3,7 @@ package com.c0replayer.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0replayer.core.common.time.Clock
+import com.c0replayer.core.data.profile.HiddenCategories
 import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.data.profile.ProfileSwitchController
 import com.c0replayer.core.data.recommendation.Recommender
@@ -16,7 +17,6 @@ import com.c0replayer.core.database.repository.VodRepository
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.ChannelProgram
 import com.c0replayer.core.model.ContentKind
-import com.c0replayer.core.model.ProfileFilter
 import com.c0replayer.core.model.ProgressType
 import com.c0replayer.core.model.VodItem
 import com.c0replayer.core.model.WatchProgress
@@ -82,6 +82,7 @@ class HomeViewModel @Inject constructor(
     sourceRepository: SourceRepository,
     private val clock: Clock,
     private val profileRepository: ProfileRepository,
+    hiddenCategories: HiddenCategories,
     private val activeSourceRepository: ActiveSourceRepository,
     private val syncRepository: SourceSyncRepository,
 ) : ViewModel() {
@@ -107,10 +108,8 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** Kinderprofil: Kategorien-IDs gesperrter Kategorien, deren Inhalte nirgends erscheinen dürfen. */
-    private val hidden = combine(liveRepository.lockedCategoryIds(), profileRepository.activeProfile) { ids, profile ->
-        ProfileFilter.hiddenCategoryIds(ids, profile)
-    }
+    /** Kinderprofil bzw. „Gesperrte Kategorien ausblenden“: Kategorien-IDs, deren Inhalte nirgends erscheinen dürfen. */
+    private val hidden = hiddenCategories.ids
 
     private val events = combine(
         minuteTicker.flatMapLatest { now ->

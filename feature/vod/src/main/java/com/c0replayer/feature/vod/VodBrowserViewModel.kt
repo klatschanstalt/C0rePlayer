@@ -8,6 +8,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
+import com.c0replayer.core.data.profile.HiddenCategories
 import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.data.profile.ProfileSwitchController
 import com.c0replayer.core.database.entity.asModel
@@ -69,6 +70,7 @@ class VodBrowserViewModel @Inject constructor(
     private val liveRepository: LiveRepository,
     private val parentalSession: ParentalSession,
     private val profileRepository: ProfileRepository,
+    private val hiddenCategories: HiddenCategories,
     private val activeSource: ActiveSourceIdSource,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -84,16 +86,21 @@ class VodBrowserViewModel @Inject constructor(
     private val selections = MutableStateFlow<Map<ContentKind, VodSelection>>(emptyMap())
 
     private val content: Flow<BrowserContent> = kind.flatMapLatest { k ->
-        combine(
+        // combine() ist typisiert nur bis fünf Flows: Kategorien vorab bündeln.
+        val categories = combine(
             liveRepository.categories(k),
             liveRepository.categories(k, includeHidden = true),
+        ) { visible, all -> visible to all }
+        combine(
+            categories,
             liveRepository.lockedCategoryIds(),
             parentalSession.unlocked,
             profileRepository.activeProfile,
-        ) { visible, all, locked, unlocked, profile ->
+            hiddenCategories.ids,
+        ) { (visible, all), locked, unlocked, profile, hiddenIds ->
             val effective = VodBrowserFilter.effectiveLocked(locked, unlocked)
-            val restricted = VodBrowserFilter.restrictedForProfile(VodBrowserFilter.restrictedCategoryIds(all, effective), locked, profile)
-            BrowserContent(ProfileFilter.visibleCategories(visible, profile), restricted, effective, locked, unlocked)
+            val restricted = VodBrowserFilter.restrictedForProfile(VodBrowserFilter.restrictedCategoryIds(all, effective), hiddenIds)
+            BrowserContent(ProfileFilter.visibleCategories(visible, profile).filterNot { it.id in hiddenIds }, restricted, effective, locked, unlocked)
         }
     }
 

@@ -8,6 +8,7 @@ Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatsc
 - Windows und Linux: Player-Optionen (Taste `M`): Audioverzögerung, Wiedergabegeschwindigkeit, Sleep-Timer, Bildmodus/Zoom, Qualitätswahl, OpenSubtitles-Suche (mit eigenem API-Schlüssel), Statistik und „In externem Player öffnen“; Senderwechsel im Player (Bild ↑/↓, Rücktaste für den letzten Sender) und aktuelle/nächste Sendung bei Live-TV.
 - Windows und Linux: Sendungs-Erinnerungen mit Vorlaufzeit als Systembenachrichtigung (im TV-Guide setzbar), Hintergrund-Abgleich im eingestellten Intervall, EPG-Zeitversatz je Quelle, Warnung bei unverschlüsselten `http://`-Quellen, Quelle per QR-Code teilen, Bestand je Quelle, Hilfe und Änderungsprotokoll, lokales Absturzprotokoll (Einstellungen → Über; kein Upload).
 - Windows und Linux: „Gesperrte Kategorien ausblenden“ wirkt jetzt in Live-TV, TV-Guide, Filmen, Serien, Suche und Startseite (Entsperren per PIN für die laufende Sitzung).
+- Android: „Gesperrte Kategorien ausblenden“ (Einstellungen → Kindersicherung, mit PIN) blendet gesperrte Kategorien in Live-TV, TV-Guide, Filmen, Serien, Downloads, Suche und Startseite aus; Entsperren für die laufende Sitzung per PIN.
 - Android: Untertitel-Position, „Nur erzwungene Untertitel“, lokale Untertiteldatei laden, Dialog-Verstärkung und Stereo-Downmix.
 - Android: Updater-Ende-zu-Ende-Test auf dem Emulator in der CI (installierte Version → neue Version über den Systemdialog).
 

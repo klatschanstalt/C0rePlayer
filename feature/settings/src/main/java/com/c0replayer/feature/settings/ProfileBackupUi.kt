@@ -117,14 +117,20 @@ internal fun ProfileDeleteDialog(profile: Profile, onConfirm: () -> Unit, onDism
 
 /** PIN-Abfrage zum Verlassen des Kinderprofils. */
 @Composable
-internal fun ProfilePinDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun ProfilePinDialog(
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+    title: String = stringResource(R.string.settings_profile_pin_title),
+    message: String = stringResource(R.string.settings_profile_pin_message),
+    confirmLabel: String = stringResource(R.string.settings_save),
+) {
     var pin by remember { mutableStateOf("") }
     GlassDialog(
         secure = true,
         onDismiss = onDismiss,
-        title = stringResource(R.string.settings_profile_pin_title),
-        text = stringResource(R.string.settings_profile_pin_message),
-        confirm = { DialogConfirmButton(stringResource(R.string.settings_save), { onConfirm(pin) }, pin.length >= 4) },
+        title = title,
+        text = message,
+        confirm = { DialogConfirmButton(confirmLabel, { onConfirm(pin) }, pin.length >= 4) },
         dismiss = { DialogDismissButton(onClick = onDismiss) },
     ) {
         PinField(stringResource(R.string.settings_pin_current), pin) { pin = it }

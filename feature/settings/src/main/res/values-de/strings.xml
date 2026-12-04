@@ -417,4 +417,12 @@
     <string name="settings_forced_subtitles">Nur erzwungene Untertitel</string>
     <string name="settings_forced_subtitles_summary">Zeigt automatisch nur erzwungene Untertitel (z. B. fremdsprachige Passagen). Andere Spuren bleiben im Player wählbar.</string>
     <string name="settings_subtitle_position">Untertitel-Position (Abstand vom unteren Rand)</string>
+    <string name="settings_hide_locked_categories">Gesperrte Kategorien ausblenden</string>
+    <string name="settings_hide_locked_categories_summary">Gesperrte Kategorien erscheinen nirgends, bis du sie per PIN freigibst</string>
+    <string name="settings_unlock_categories">Gesperrte Kategorien anzeigen (PIN)</string>
+    <string name="settings_relock_categories">Gesperrte Kategorien wieder ausblenden</string>
+    <string name="settings_locked_hidden_hint">Gesperrte Kategorien sind ausgeblendet, bis du sie per PIN für diese Sitzung einblendest.</string>
+    <string name="settings_unlock_categories_confirm">Entsperren</string>
+    <string name="settings_unlock_categories_title">PIN eingeben</string>
+    <string name="settings_unlock_categories_message">Gesperrte Kategorien werden für diese Sitzung eingeblendet.</string>
 </resources>

@@ -3,8 +3,6 @@ package com.c0replayer.feature.vod
 import com.c0replayer.core.database.repository.VodPageQuery
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.ContentKind
-import com.c0replayer.core.model.Profile
-import com.c0replayer.core.model.ProfileFilter
 import com.c0replayer.core.model.VodItem
 
 /** Auswahl im VOD-Browser: die virtuelle Kategorie „Neu“ oder eine echte Kategorie. */
@@ -22,9 +20,8 @@ object VodBrowserFilter {
     fun restrictedCategoryIds(allCategories: List<Category>, lockedIds: Set<Long>): Set<Long> =
         allCategories.filter { it.isHidden }.mapTo(HashSet()) { it.id } + lockedIds
 
-    /** Kinderprofil: gesperrte Kategorien zählen immer als eingeschränkt (unabhängig vom PIN-Tresor). */
-    fun restrictedForProfile(restrictedIds: Set<Long>, allLockedIds: Set<Long>, profile: Profile?): Set<Long> =
-        restrictedIds + ProfileFilter.hiddenCategoryIds(allLockedIds, profile)
+    /** Unsichtbare Kategorien (Kinderprofil, „Gesperrte Kategorien ausblenden“) zählen immer als eingeschränkt. */
+    fun restrictedForProfile(restrictedIds: Set<Long>, hiddenIds: Set<Long>): Set<Long> = restrictedIds + hiddenIds
 
     /** Entfernt Titel aus gesperrten bzw. ausgeblendeten Kategorien (relevant für die gemischte Liste „Neu“). */
     fun visibleItems(items: List<VodItem>, restrictedIds: Set<Long>): List<VodItem> =

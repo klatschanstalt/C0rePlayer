@@ -6,6 +6,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.c0replayer.core.common.AppResult
 import com.c0replayer.core.common.time.Clock
+import com.c0replayer.core.data.profile.HiddenCategories
 import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.database.dao.WatchProgressDao
 import com.c0replayer.feature.playerui.gesture.KidsChannelGuard
@@ -118,6 +119,7 @@ class PlayerViewModel @Inject constructor(
     private val recordingStore: RecordingStore,
     parentalSession: ParentalSession,
     private val profileRepository: ProfileRepository,
+    private val hiddenCategories: HiddenCategories,
     val pipState: PictureInPictureState,
     private val miniPlayerState: MiniPlayerState,
     private val localNetwork: com.c0replayer.core.common.net.LocalNetworkGate,
@@ -130,10 +132,10 @@ class PlayerViewModel @Inject constructor(
         liveRepository.visibleChannels(),
         liveRepository.lockedCategoryIds(),
         parentalSession.unlocked,
-        profileRepository.activeProfile,
-    ) { channels, locked, unlocked, profile ->
+        hiddenCategories.ids,
+    ) { channels, locked, unlocked, hiddenIds ->
         val byPin = if (unlocked || locked.isEmpty()) channels else channels.filter { it.categoryId !in locked }
-        KidsChannelGuard.filter(byPin, locked, profile)
+        KidsChannelGuard.filter(byPin, hiddenIds)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val playback: StateFlow<PlayerUiState> = manager.state

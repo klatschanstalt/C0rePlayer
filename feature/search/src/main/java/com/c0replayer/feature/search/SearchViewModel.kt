@@ -5,12 +5,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.c0replayer.core.common.time.Clock
-import com.c0replayer.core.data.profile.ProfileRepository
+import com.c0replayer.core.data.profile.HiddenCategories
 import com.c0replayer.core.database.repository.LiveRepository
 import com.c0replayer.core.database.repository.SearchRepository
 import com.c0replayer.core.database.repository.VodRepository
 import com.c0replayer.core.datastore.UserPreferencesRepository
-import com.c0replayer.core.model.ProfileFilter
 import com.c0replayer.core.model.SearchResult
 import com.c0replayer.core.model.SearchResultType
 import com.c0replayer.core.model.SearchResults
@@ -73,7 +72,7 @@ class SearchViewModel @Inject constructor(
     private val preferences: UserPreferencesRepository,
     private val clock: Clock,
     private val vodRepository: VodRepository,
-    profileRepository: ProfileRepository,
+    hiddenCategories: HiddenCategories,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -89,9 +88,7 @@ class SearchViewModel @Inject constructor(
     private val retryTrigger = MutableStateFlow(0)
 
     /** Kinderprofil: Kategorien gesperrter Inhalte, deren Treffer nicht erscheinen dürfen. */
-    private val hidden: Flow<Set<Long>> = combine(liveRepository.lockedCategoryIds(), profileRepository.activeProfile) { ids, profile ->
-        ProfileFilter.hiddenCategoryIds(ids, profile)
-    }.distinctUntilChanged()
+    private val hidden: Flow<Set<Long>> = hiddenCategories.ids
 
     private suspend fun categoryOf(result: SearchResult): Long? = when (result.type) {
         SearchResultType.CHANNEL -> liveRepository.getChannel(result.id)?.categoryId

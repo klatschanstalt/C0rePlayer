@@ -10,6 +10,7 @@ import com.c0replayer.core.common.text.UiText
 import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.database.C0reDatabase
 import com.c0replayer.core.database.repository.SourceRepository
+import com.c0replayer.core.data.profile.HiddenCategories
 import com.c0replayer.core.datastore.ParentalControl
 import com.c0replayer.core.datastore.PinCheck
 import com.c0replayer.core.datastore.SecureStorage
@@ -90,6 +91,8 @@ data class SettingsUiState(
     val backupBusy: Boolean = false,
     /** Android 17: `null` = nicht relevant (API < 37), sonst Status der Local-Network-Berechtigung. */
     val localNetworkGranted: Boolean? = null,
+    /** Gesperrte Kategorien sind für diese Sitzung per PIN freigegeben. */
+    val categoriesUnlocked: Boolean = false,
 )
 
 private data class BaseState(
@@ -115,6 +118,7 @@ class SettingsViewModel @Inject constructor(
     private val secureStorage: SecureStorage,
     private val sourceSecrets: SourceSecrets,
     private val parentalControl: ParentalControl,
+    private val hiddenCategories: HiddenCategories,
     private val database: C0reDatabase,
     private val connectionTester: SourceConnectionTester,
     private val traktRepository: TraktRepository,
@@ -156,6 +160,7 @@ class SettingsViewModel @Inject constructor(
             base.profiles, base.preferences.activeProfileId,
         )
     }.combine(localNetwork.status) { s, ln -> s.copy(localNetworkGranted = ln) }
+        .combine(hiddenCategories.unlocked) { s, open -> s.copy(categoriesUnlocked = open) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     /** Einmalige Snackbar-Meldung als sprachneutraler [UiText] (Auflösung erst in der UI). */
@@ -373,6 +378,20 @@ class SettingsViewModel @Inject constructor(
             }
         }
     }
+
+    /** Gesperrte Kategorien für diese Sitzung einblenden (PIN-geprüft); Fehlversuche zählen wie überall. */
+    fun unlockCategories(pin: String) {
+        viewModelScope.launch {
+            when (val result = runCatching { hiddenCategories.unlock(pin) }.getOrElse { null }) {
+                PinCheck.Success, PinCheck.NoPinSet -> Unit
+                is PinCheck.Wrong -> _message.value = UiText.Plural(R.plurals.settings_msg_pin_current_wrong, result.remainingAttempts)
+                is PinCheck.LockedOut -> _message.value = UiText.of(R.string.settings_msg_pin_locked_out)
+                null -> _message.value = UiText.of(R.string.settings_msg_pin_wrong)
+            }
+        }
+    }
+
+    fun relockCategories() = hiddenCategories.lock()
 
     fun clearPin(currentPin: String) {
         viewModelScope.launch {

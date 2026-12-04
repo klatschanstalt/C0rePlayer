@@ -2,6 +2,7 @@ package com.c0replayer.feature.vod
 
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.ContentKind
+import com.c0replayer.core.model.ProfileFilter
 import com.c0replayer.core.model.VodItem
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -64,13 +65,13 @@ class VodBrowserProfileTest {
         val kids = com.c0replayer.core.model.Profile(id = 2, name = "Kids", isKids = true)
         val adult = com.c0replayer.core.model.Profile(id = 1, name = "Default")
         // PIN-Tresor entsperrt: restricted ist leer, Kinderprofil sperrt trotzdem
-        assertThat(VodBrowserFilter.restrictedForProfile(emptySet(), setOf(5L), kids)).containsExactly(5L)
-        assertThat(VodBrowserFilter.restrictedForProfile(emptySet(), setOf(5L), adult)).isEmpty()
+        assertThat(VodBrowserFilter.restrictedForProfile(emptySet(), ProfileFilter.hiddenCategoryIds(setOf(5L), kids))).containsExactly(5L)
+        assertThat(VodBrowserFilter.restrictedForProfile(emptySet(), ProfileFilter.hiddenCategoryIds(setOf(5L), adult))).isEmpty()
         val items = listOf(
             VodItem(id = 1, sourceId = 1, categoryId = 5, remoteId = "a", kind = ContentKind.MOVIE, title = "A"),
             VodItem(id = 2, sourceId = 1, categoryId = 6, remoteId = "b", kind = ContentKind.MOVIE, title = "B"),
         )
-        val restricted = VodBrowserFilter.restrictedForProfile(emptySet(), setOf(5L), kids)
+        val restricted = VodBrowserFilter.restrictedForProfile(emptySet(), ProfileFilter.hiddenCategoryIds(setOf(5L), kids))
         assertThat(VodBrowserFilter.visibleItems(items, restricted).map { it.id }).containsExactly(2L)
     }
 }
