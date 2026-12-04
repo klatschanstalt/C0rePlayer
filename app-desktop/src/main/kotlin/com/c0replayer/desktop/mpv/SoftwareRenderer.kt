@@ -124,7 +124,8 @@ class SoftwareRenderer internal constructor(
     private fun ensureBuffers(width: Int, height: Int) {
         if (buffers != null && width == bufferWidth && height == bufferHeight) return
         val info = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.OPAQUE)
-        buffers?.forEach { it.close() }
+        // Alte Puffer NICHT schließen: die Oberfläche kann das zuletzt übergebene Bild noch zeichnen
+        // (Zugriff nach Freigabe → SIGSEGV in Skia). Skiko gibt sie frei, sobald sie nicht mehr referenziert sind.
         buffers = Array(2) { Bitmap().apply { allocPixels(info) } }
         bufferWidth = width
         bufferHeight = height
@@ -183,7 +184,7 @@ class SoftwareRenderer internal constructor(
             freed = true
             lib.mpv_render_context_set_update_callback(context, null, null)
             lib.mpv_render_context_free(context)
-            buffers?.forEach { it.close() }
+            // Puffer bewusst nicht schließen (siehe ensureBuffers); Referenz lösen genügt.
             buffers = null
         }
     }
