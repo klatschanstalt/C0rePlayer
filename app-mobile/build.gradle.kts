@@ -39,6 +39,10 @@ android {
         applicationId = "com.c0replayer.mobile"
         versionCode = 31
         versionName = "2.16.0"
+        // Nur für den Updater-Ende-zu-Ende-Test (android-update-e2e.yml). Die beiden Zeilen oben bleiben Literale, weil
+        // Desktop-Build, build-msi.ps1 und release.yml die Version per Regex daraus lesen.
+        providers.gradleProperty("c0re.versionCodeOverride").orNull?.toIntOrNull()?.let { versionCode = it }
+        providers.gradleProperty("c0re.versionNameOverride").orNull?.takeIf { it.isNotBlank() }?.let { versionName = it }
     }
 
     // Reproduzierbarkeit (F-Droid): Der Google-verschluesselte Abhaengigkeits-Block (DEPENDENCY_INFO) ist nicht

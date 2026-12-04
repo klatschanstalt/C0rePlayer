@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!--
+            Nur Debug-Build: Auslöser für den Updater-Ende-zu-Ende-Test (scripts/android-update-e2e.sh).
+            Bewusst exportiert, damit `adb shell am start` ihn starten kann; im Release-Manifest gibt es ihn nicht.
+        -->
+        <activity
+            android:name="com.c0replayer.mobile.e2e.UpdateE2EActivity"
+            android:exported="true"
+            android:excludeFromRecents="true" />
+    </application>
+</manifest>
