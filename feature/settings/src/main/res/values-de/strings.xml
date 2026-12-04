@@ -388,4 +388,17 @@
     <string name="settings_update_install">Herunterladen und installieren</string>
     <string name="settings_update_later">Später</string>
     <string name="settings_update_dialog_title">Update %1$s verfügbar</string>
+    <string name="settings_diag_title">Systemdiagnose</string>
+    <string name="settings_diag_summary">Codecs, Decoder, HDR und FFmpeg-Status dieses Geräts</string>
+    <string name="settings_diag_back">Zurück zur Wiedergabe</string>
+    <string name="settings_diag_share">Bericht teilen</string>
+    <string name="settings_diag_privacy">Enthält keine Quellen-URLs, Zugangsdaten oder Benutzernamen</string>
+    <string name="settings_diag_loading">Gerätefähigkeiten werden gelesen …</string>
+    <string name="settings_diag_search">Suchen …</string>
+    <string name="settings_diag_count">%1$d Einträge</string>
+    <string name="settings_diag_section_device">Gerät</string>
+    <string name="settings_diag_section_display">Display &amp; HDR</string>
+    <string name="settings_diag_section_ffmpeg">FFmpeg-Erweiterung</string>
+    <string name="settings_diag_section_video">Video-Decoder</string>
+    <string name="settings_diag_section_audio">Audio-Decoder</string>
 </resources>

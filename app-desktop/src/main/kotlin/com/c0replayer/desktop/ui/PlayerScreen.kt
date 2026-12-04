@@ -221,6 +221,9 @@ class PlaybackController(val lib: Result<LibMpv>) {
     /** Zeitpunkt der letzten echten Nutzereingabe (Maus bewegt, Taste) – steuert das Ausblenden der Leiste. */
     var lastActivityMs by mutableLongStateOf(System.currentTimeMillis())
 
+    /** Info-Overlay (Taste I). */
+    var statsVisible by mutableStateOf(false)
+
     fun handleKey(event: KeyEvent, windowState: WindowState, onBack: () -> Unit): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
         lastActivityMs = System.currentTimeMillis()
@@ -239,6 +242,7 @@ class PlaybackController(val lib: Result<LibMpv>) {
             Key.DirectionDown -> p?.changeVolume(-5)
             Key.A -> p?.cycleAudio()
             Key.S -> p?.cycleSubtitles()
+            Key.I -> statsVisible = !statsVisible
             else -> return false
         }
         return true
@@ -325,6 +329,9 @@ fun PlayerScreen(
             when (effectiveMode) {
                 RenderMode.Software -> SoftwareVideo(controller, player, state, request, windowState, texts, onClose, extraControls, onMiniPlayer)
                 RenderMode.Native -> SwingPanel(factory = { controller.nativeCanvas }, modifier = Modifier.fillMaxSize())
+            }
+            if (controller.statsVisible && player != null) {
+                PlayerStatsOverlay(player, effectiveMode, texts, Modifier.align(Alignment.TopStart))
             }
             val message = libError?.let { texts.libMissing } ?: controller.startError ?: controller.reconnectStatus ?: state.error
             if (message != null) {

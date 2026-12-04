@@ -52,6 +52,15 @@ fun main(args: Array<String>) {
     args.firstOrNull { it == "--e2e-test" || it.startsWith("--e2e-test=") }?.let { arg ->
         exitTest(EndToEndTest.run(arg.substringAfter('=', "").takeIf(String::isNotEmpty)?.let(::File)))
     }
+    args.indexOf("--codec-matrix").takeIf { it >= 0 }?.let { i ->
+        val dir = args.getOrNull(i + 1)?.let(::File)
+        val out = args.getOrNull(i + 2)?.let(::File)
+        if (dir == null || out == null) {
+            System.err.println("usage: --codec-matrix <samplesDir> <out.json>")
+            exitProcess(2)
+        }
+        exitTest(CodecMatrixTest.run(dir, out))
+    }
     args.indexOf("--update-test").takeIf { it >= 0 }?.let { i ->
         val dir = args.getOrNull(i + 1)?.let(::File) ?: run {
             System.err.println("usage: --update-test <release-dir> [report]")

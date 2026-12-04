@@ -582,6 +582,11 @@ private fun SettingsPage(
         )
         return
     }
+    var showDiagnostics by rememberSaveable { mutableStateOf(false) }
+    if (section == SettingsSection.PLAYBACK && showDiagnostics) {
+        DeviceDiagnosticsPage(diagnostics.appVersion, onBack = { showDiagnostics = false }, modifier = modifier)
+        return
+    }
     val keys = visibleSettings(section, state.preferences, state.sources.size, sdkInt)
     val groups = remember(keys) { settingGroups(keys) }
     LazyColumn(modifier, contentPadding = PaddingValues(top = C0reTheme.spacing.s, bottom = C0reTheme.spacing.xxl)) {
@@ -598,6 +603,15 @@ private fun SettingsPage(
         }
         groups.forEach { group -> groupItems(group, state, diagnostics, crashReport, actions, onSourceDetail) }
         if (section == SettingsSection.ABOUT) helpAndChangelogItems()
+        if (section == SettingsSection.PLAYBACK) {
+            item(key = "device-diagnostics") {
+                GlassGroup(
+                    rows = listOf({
+                        ClickRow(stringResource(R.string.settings_diag_title), stringResource(R.string.settings_diag_summary), C0reIcons.Info) { showDiagnostics = true }
+                    }),
+                )
+            }
+        }
     }
 }
 
