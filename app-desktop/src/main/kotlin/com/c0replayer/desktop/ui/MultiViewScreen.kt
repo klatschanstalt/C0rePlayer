@@ -98,7 +98,10 @@ fun MultiViewScreen(
                 slots[index] = Slot(channel, null, texts.multiViewResolveFailed)
                 return@launch
             }
-            val player = MpvPlayer(mpv, RenderMode.Software, null)
+            val player = runCatching { MpvPlayer(mpv, RenderMode.Software, null) }.getOrElse { e ->
+                slots[index] = Slot(channel, null, e.message ?: texts.multiViewResolveFailed)
+                return@launch
+            }
             if (index > 0) {
                 player.setProperty("vf", "lavfi=[scale=-2:min(ih\\,540)]")
                 player.setProperty("vd-lavc-skiploopfilter", "all")

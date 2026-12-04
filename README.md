@@ -126,6 +126,36 @@ Wähle `C0rePlayer-windows-x64.msi` zum Installieren (pro Benutzer, ohne Adminis
 
 Die Wiedergabe nutzt libmpv aus deiner Distribution (Hardware-Decoding über VA-API/NVDEC):
 
+**Empfohlen: signierte Paketquelle** (Updates kommen mit dem normalen Systemupdate, apt bzw. pacman prüfen die Signatur jedes Pakets). Fingerabdruck des Signaturschlüssels: `FF840C31127D19B79FA58540AA680D5E0E4B9FF5`.
+
+<details>
+<summary>Paketquelle für Debian, Ubuntu und Derivate einrichten</summary>
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://raw.githubusercontent.com/klatschanstalt/C0rePlayer/main/packaging/linux/c0replayer-archive-keyring.gpg | sudo tee /etc/apt/keyrings/c0replayer.gpg > /dev/null
+printf 'Types: deb\nURIs: https://github.com/klatschanstalt/C0rePlayer/releases/latest/download\nSuites: ./\nSigned-By: /etc/apt/keyrings/c0replayer.gpg\n' | sudo tee /etc/apt/sources.list.d/c0replayer.sources
+sudo apt update && sudo apt install c0replayer
+```
+
+</details>
+
+<details>
+<summary>Paketquelle für Arch Linux und Derivate einrichten</summary>
+
+```bash
+curl -fsSLo /tmp/c0replayer.asc https://raw.githubusercontent.com/klatschanstalt/C0rePlayer/main/packaging/linux/c0replayer-archive-keyring.asc
+sudo pacman-key --add /tmp/c0replayer.asc
+sudo pacman-key --lsign-key FF840C31127D19B79FA58540AA680D5E0E4B9FF5
+printf '\n[c0replayer]\nSigLevel = Required DatabaseRequired\nServer = https://github.com/klatschanstalt/C0rePlayer/releases/latest/download\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu c0replayer-bin
+```
+
+</details>
+
+Alternativ einzelne Paketdateien:
+
+
 - **Debian 12+, Ubuntu 22.04+ und Derivate** (z. B. Linux Mint, Pop!_OS, elementary OS): `C0rePlayer-linux-amd64.deb` herunterladen und mit `sudo apt install ./C0rePlayer-linux-amd64.deb` installieren. Abhängigkeiten wie libmpv installiert apt automatisch.
 - **Arch Linux und Derivate** (z. B. Manjaro, EndeavourOS): `C0rePlayer-linux-x86_64.pkg.tar.zst` herunterladen und mit `sudo pacman -U C0rePlayer-linux-x86_64.pkg.tar.zst` installieren. Das PKGBUILD liegt unter [`packaging/arch`](packaging/arch).
 

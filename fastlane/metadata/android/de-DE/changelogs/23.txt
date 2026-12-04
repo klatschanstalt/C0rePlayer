@@ -1,0 +1,1 @@
+Linux-Beta: neue signierte Paketquelle für automatische Updates; Videos starten auch bei deutscher Systemsprache; Steuerleiste blendet sich nach 5 Sekunden aus. Android: keine Funktionsänderung.

@@ -126,6 +126,36 @@ Choose `C0rePlayer-windows-x64.msi` to install (per user, no administrator right
 
 Playback uses libmpv from your distribution (hardware decoding via VA-API/NVDEC):
 
+**Recommended: signed package repository** (updates arrive with your regular system update; apt or pacman verify the signature of every package). Signing key fingerprint: `FF840C31127D19B79FA58540AA680D5E0E4B9FF5`.
+
+<details>
+<summary>Set up the repository for Debian, Ubuntu, and derivatives</summary>
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://raw.githubusercontent.com/klatschanstalt/C0rePlayer/main/packaging/linux/c0replayer-archive-keyring.gpg | sudo tee /etc/apt/keyrings/c0replayer.gpg > /dev/null
+printf 'Types: deb\nURIs: https://github.com/klatschanstalt/C0rePlayer/releases/latest/download\nSuites: ./\nSigned-By: /etc/apt/keyrings/c0replayer.gpg\n' | sudo tee /etc/apt/sources.list.d/c0replayer.sources
+sudo apt update && sudo apt install c0replayer
+```
+
+</details>
+
+<details>
+<summary>Set up the repository for Arch Linux and derivatives</summary>
+
+```bash
+curl -fsSLo /tmp/c0replayer.asc https://raw.githubusercontent.com/klatschanstalt/C0rePlayer/main/packaging/linux/c0replayer-archive-keyring.asc
+sudo pacman-key --add /tmp/c0replayer.asc
+sudo pacman-key --lsign-key FF840C31127D19B79FA58540AA680D5E0E4B9FF5
+printf '\n[c0replayer]\nSigLevel = Required DatabaseRequired\nServer = https://github.com/klatschanstalt/C0rePlayer/releases/latest/download\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Syu c0replayer-bin
+```
+
+</details>
+
+Alternatively, individual package files:
+
+
 - **Debian 12+, Ubuntu 22.04+, and derivatives** (for example Linux Mint, Pop!_OS, elementary OS): download `C0rePlayer-linux-amd64.deb` and install it with `sudo apt install ./C0rePlayer-linux-amd64.deb`. apt installs dependencies such as libmpv automatically.
 - **Arch Linux and derivatives** (for example Manjaro, EndeavourOS): download `C0rePlayer-linux-x86_64.pkg.tar.zst` and install it with `sudo pacman -U C0rePlayer-linux-x86_64.pkg.tar.zst`. The PKGBUILD is in [`packaging/arch`](packaging/arch).
 

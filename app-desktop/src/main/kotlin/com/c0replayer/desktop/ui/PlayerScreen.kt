@@ -44,6 +44,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -91,16 +92,26 @@ class PlaybackController(val lib: Result<LibMpv>) {
         private set
     val nativeCanvas: Canvas by lazy { Canvas().apply { background = java.awt.Color.BLACK } }
 
+    /** Letzter Startfehler des Players (wird angezeigt, statt die App zu beenden). */
+    var startError by mutableStateOf<String?>(null)
+        private set
+
     fun start(mode: RenderMode): MpvPlayer? {
         val mpv = lib.getOrNull() ?: return null
         release()
+        startError = null
         val windowId = if (mode == RenderMode.Native) {
             if (!nativeCanvas.isDisplayable) return null
             Native.getComponentID(nativeCanvas)
         } else {
             null
         }
-        return MpvPlayer(mpv, mode, windowId).also { player = it }
+        return try {
+            MpvPlayer(mpv, mode, windowId).also { player = it }
+        } catch (t: Throwable) {
+            startError = t.message ?: t::class.simpleName
+            null
+        }
     }
 
     fun release() {
@@ -109,8 +120,12 @@ class PlaybackController(val lib: Result<LibMpv>) {
     }
 
     /** Tastatursteuerung während der Wiedergabe; `true`, wenn verarbeitet. */
+    /** Zeitpunkt der letzten echten Nutzereingabe (Maus bewegt, Taste) – steuert das Ausblenden der Leiste. */
+    var lastActivityMs by mutableLongStateOf(System.currentTimeMillis())
+
     fun handleKey(event: KeyEvent, windowState: WindowState, onBack: () -> Unit): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
+        lastActivityMs = System.currentTimeMillis()
         val p = player
         when (event.key) {
             Key.Escape -> if (windowState.placement == WindowPlacement.Fullscreen) {
@@ -171,7 +186,7 @@ fun PlayerScreen(
         var created: MpvPlayer? = null
         for (attempt in 0 until START_ATTEMPTS) {
             created = controller.start(effectiveMode)
-            if (created != null) break
+            if (created != null || controller.startError != null) break
             delay(50)
         }
         created?.load(request.url, request.userAgent, request.referrer, resumeMs / 1000.0)
@@ -196,10 +211,10 @@ fun PlayerScreen(
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (effectiveMode) {
-                RenderMode.Software -> SoftwareVideo(player, state, request, windowState, texts, onClose, extraControls, onMiniPlayer)
+                RenderMode.Software -> SoftwareVideo(controller, player, state, request, windowState, texts, onClose, extraControls, onMiniPlayer)
                 RenderMode.Native -> SwingPanel(factory = { controller.nativeCanvas }, modifier = Modifier.fillMaxSize())
             }
-            val message = libError?.let { texts.libMissing } ?: state.error
+            val message = libError?.let { texts.libMissing } ?: controller.startError ?: state.error
             if (message != null) {
                 Text(
                     message,
@@ -220,6 +235,7 @@ fun PlayerScreen(
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun SoftwareVideo(
+    controller: PlaybackController,
     player: MpvPlayer?,
     state: PlayerState,
     request: PlaybackRequest,
@@ -230,21 +246,31 @@ private fun SoftwareVideo(
     onMiniPlayer: ((positionMs: Long) -> Unit)?,
 ) {
     val renderer = player?.softwareRenderer
-    var lastMove by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var lastPointer by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(500)
+            delay(250)
             now = System.currentTimeMillis()
         }
     }
-    val controlsVisible = state.paused || !state.loaded || now - lastMove < CONTROLS_TIMEOUT_MS
+    // Nur echte Eingaben zählen: Compose meldet auch bei Layoutänderungen unter dem ruhenden Zeiger „Move“.
+    val idle = now - controller.lastActivityMs >= CONTROLS_TIMEOUT_MS
+    val controlsVisible = state.paused || !state.loaded || !idle
 
     Box(
-        Modifier.fillMaxSize().onPointerEvent(PointerEventType.Move) {
-            lastMove = System.currentTimeMillis()
-            now = lastMove
-        },
+        Modifier.fillMaxSize()
+            .onPointerEvent(PointerEventType.Move) { event ->
+                val position = event.changes.firstOrNull()?.position ?: return@onPointerEvent
+                val last = lastPointer
+                lastPointer = position
+                if (last == null || (position - last).getDistance() > POINTER_SLOP_PX) {
+                    controller.lastActivityMs = System.currentTimeMillis()
+                    now = controller.lastActivityMs
+                }
+            }
+            .onPointerEvent(PointerEventType.Press) { controller.lastActivityMs = System.currentTimeMillis() }
+            .then(if (controlsVisible) Modifier else Modifier.pointerHoverIcon(HiddenCursor)),
     ) {
         if (renderer != null) {
             Canvas(Modifier.fillMaxSize().onSizeChanged { renderer.setSurfaceSize(it.width, it.height) }) {
@@ -369,6 +395,15 @@ private fun Controls(
     }
 }
 
-private const val CONTROLS_TIMEOUT_MS = 3_000L
+private const val CONTROLS_TIMEOUT_MS = 5_000L
+private const val POINTER_SLOP_PX = 3f
+
+/** Unsichtbarer Mauszeiger, solange die Steuerleiste ausgeblendet ist. */
+private val HiddenCursor: androidx.compose.ui.input.pointer.PointerIcon by lazy {
+    val image = java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+    androidx.compose.ui.input.pointer.PointerIcon(
+        java.awt.Toolkit.getDefaultToolkit().createCustomCursor(image, java.awt.Point(0, 0), "hidden"),
+    )
+}
 private const val PROGRESS_INTERVAL_MS = 10_000L
 private const val START_ATTEMPTS = 50

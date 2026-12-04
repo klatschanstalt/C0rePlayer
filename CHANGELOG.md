@@ -2,6 +2,18 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## 2.11.1 – 2026-12-04 · Linux: signierte Paketquelle und Systemsprache
+### Neu
+- Linux: Signierte Paketquellen für Debian/Ubuntu (apt) und Arch (pacman). Nach einmaliger Einrichtung kommt jede neue Version mit dem normalen Systemupdate (`apt full-upgrade` bzw. `pacman -Syu`), apt bzw. pacman prüfen die Signatur jedes Pakets (Schlüssel-Fingerabdruck `FF840C31127D19B79FA58540AA680D5E0E4B9FF5`). Anleitung im README.
+### Behoben
+- Linux (Beta): Bei deutscher oder einer anderen Systemsprache mit Dezimalkomma startete kein Video („mpv_create failed“), danach schloss sich die App. libmpv bekommt jetzt das benötigte Zahlenformat.
+- Windows und Linux: Ein Fehler beim Start des Players wird angezeigt und beendet die App nicht mehr (auch in Multi-View und Miniplayer).
+- Desktop: Im TV-Guide bleiben Sendungstitel am sichtbaren Rand stehen; Sender ohne Logo zeigen keinen leeren Kasten mehr.
+- Desktop: Die Steuerleiste im Player blendet sich nach 5 Sekunden ohne Maus- oder Tastatureingabe aus (vorher blieb sie dauerhaft sichtbar), der Mauszeiger ebenso; jede echte Bewegung oder Taste zeigt sie wieder.
+- Desktop: Harmlose Meldungen beim Durchprobieren der Hardware-Decoder (z. B. „Cannot load libcuda.so.1“) erscheinen nicht mehr als Fehler.
+### Intern
+- Linux-Tests in Debian, Ubuntu und Arch sowie der End-to-End-Test laufen mit deutscher Systemsprache.
+
 ## 2.11.0 – 2026-12-04 · Linux (Beta)
 ### Neu
 - **C0rePlayer für Linux (Beta, x86_64)** mit demselben Funktionsumfang wie unter Windows (TV-Guide, Multi-View, Miniplayer, Downloads, Aufnahme, Cast, Profile/PIN/Backup):

@@ -98,6 +98,7 @@ object EndToEndTest {
 
     /** libmpv im Encoding-Modus: lavfi-Testbild + Sinuston → Matroska (Encoder aus FFmpeg, immer vorhanden). */
     private fun encodeTestVideo(lib: LibMpv, out: File) {
+        LibMpv.ensureCNumericLocale()
         val h = lib.mpv_create() ?: error("mpv_create failed")
         try {
             listOf(

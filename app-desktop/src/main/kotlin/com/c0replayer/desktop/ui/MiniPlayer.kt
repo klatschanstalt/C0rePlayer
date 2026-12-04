@@ -71,7 +71,7 @@ fun MiniPlayerWindow(
     onExpand: (positionMs: Long) -> Unit,
 ) {
     val mpv = lib.getOrNull()
-    val player = remember(request, mpv) { mpv?.let { MpvPlayer(it, RenderMode.Software, null) } }
+    val player = remember(request, mpv) { mpv?.let { runCatching { MpvPlayer(it, RenderMode.Software, null) }.getOrNull() } }
     DisposableEffect(player) {
         MiniPlayerProbe.player = player
         onDispose {

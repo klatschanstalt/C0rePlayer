@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installiert die Linux-Pakete in frischen Containern der unterstützten Distributionen über deren Paketmanager
-# (zieht libmpv und alle Abhängigkeiten) und führt den Selbsttest der installierten App aus.
+# (zieht libmpv und alle Abhängigkeiten) und führt den Selbsttest der installierten App aus – mit deutscher
+# Systemsprache (de_DE.UTF-8, Dezimalkomma), weil libmpv unter Nicht-C-Zahlenformaten den Start verweigern kann.
 # Für CI (GitHub Actions, Docker vorhanden). Berichte: app-desktop/build/linux/selftest-<distro>.txt
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -13,7 +14,12 @@ run_deb() {
   echo "::group::$image"
   if docker run --rm -v "$PWD:/w" -w /w -e DEBIAN_FRONTEND=noninteractive "$image" bash -euo pipefail -c "
       apt-get update -qq
-      apt-get install -y -qq ./$DEB >/dev/null
+      apt-get install -y -qq locales ./$DEB >/dev/null
+      echo 'de_DE.UTF-8 UTF-8' >> /etc/locale.gen
+      locale-gen de_DE.UTF-8 >/dev/null 2>&1 || locale-gen >/dev/null
+      export LC_ALL=de_DE.UTF-8 LANG=de_DE.UTF-8
+      locale | grep -q 'LC_NUMERIC=\"de_DE.UTF-8\"' || locale | grep -q 'LC_ALL=de_DE.UTF-8'
+      echo \"locale: \$(locale | grep LC_NUMERIC)\"
       dpkg -s c0replayer | grep -E '^(Status|Version)'
       test -x /usr/bin/c0replayer
       test -f /usr/share/applications/pw.c0re.C0rePlayer.desktop
@@ -33,6 +39,13 @@ echo "::group::archlinux"
 if docker run --rm -v "$PWD:/w" -w /w archlinux:latest bash -euo pipefail -c "
     pacman -Syu --noconfirm >/dev/null
     pacman -U --noconfirm ./$PKG >/dev/null
+    # Das Arch-Image entfernt Locale-Daten (NoExtract); für den Test glibc mit Locales neu installieren.
+    sed -i '/NoExtract.*locale/d' /etc/pacman.conf
+    pacman -S --noconfirm glibc >/dev/null 2>&1 || true
+    echo 'de_DE.UTF-8 UTF-8' >> /etc/locale.gen
+    locale-gen >/dev/null
+    export LC_ALL=de_DE.UTF-8 LANG=de_DE.UTF-8
+    echo \"locale: \$(locale | grep LC_NUMERIC)\"
     pacman -Qi c0replayer-bin | grep -E '^(Name|Version)'
     test -x /usr/bin/c0replayer
     c0replayer --self-test=/w/app-desktop/build/linux/selftest-arch.txt
