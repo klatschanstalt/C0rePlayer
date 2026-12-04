@@ -12,17 +12,21 @@ SPDX identifier and official URL, see `licenses/README.txt`).
 ### libmpv / mpv (Windows package)
 - Component: `libmpv-2.dll`, the mpv player library (https://mpv.io), loaded at runtime as a separate shared
   library through JNA. It is not linked into the Java code at build time.
-- Origin: build `20261111` (mpv commit `bcde6b93cc`) of mpv-winbuild-cmake
-  (https://github.com/shinchiro/mpv-winbuild-cmake), archive `mpv-dev-x86_64-20261111-git-bcde6b93cc.7z`;
-  an unmodified copy is kept in the release `libmpv-windows-20261111-bcde6b93cc` of this repository.
-  The archive SHA-256 is pinned in `scripts/fetch-libmpv-windows.sh`.
-- License: this build includes GPL components. The DLL is therefore distributed under the GNU General Public
-  License, version 2 or later (GPL-2.0-or-later; version 3 where individual components require it). mpv itself is
-  GPL-2.0-or-later (LGPL-2.1-or-later when built with `-Dgpl=false`). Texts: `licenses/GPL-2.0-or-later.txt`,
-  `licenses/GPL-3.0.txt`.
-- The bundled build also contains FFmpeg, libass, and further libraries. Their licenses and versions are
-  defined by the upstream build recipes (see the source offer below); the complete list is **to be verified**
-  against the build recipes of the pinned build.
+- Origin: own LGPL build from fixed sources – mpv `v0.42.0` built with `-Dgpl=false`, FFmpeg `n9.0.3` configured
+  without `--enable-gpl`/`--enable-nonfree` and linked statically – produced by
+  `.github/workflows/libmpv-windows-lgpl.yml` (`scripts/build-libmpv-windows-lgpl.sh`) and published unchanged in the
+  pre-release `libmpv-windows-lgpl-v0.42.0-n9.0.3-fbb58fd` of this repository. The archive SHA-256 is pinned in
+  `scripts/fetch-libmpv-windows.sh`, the DLL SHA-256 in `packaging/windows/libmpv.sha256`.
+- License: LGPL-2.1-or-later (mpv with `-Dgpl=false`, FFmpeg "LGPL version 2.1 or later"). Text:
+  `licenses/LGPL-2.1.txt`. The build configuration, the exact source commits and the license of every bundled
+  library are listed in `BUILDINFO.txt`, shipped together with the libraries' license files in
+  `libmpv-licenses/` next to the DLL.
+- Statically included libraries (permissive or LGPL only): libass (ISC), FreeType (FTL), HarfBuzz (MIT),
+  FriBidi (LGPL-2.1-or-later), libplacebo (LGPL-2.1-or-later), Little CMS (MIT), dav1d (BSD-2-Clause),
+  libjpeg-turbo (BSD-style/IJG), zlib (Zlib), bzip2, xz/liblzma, uchardet (MPL-1.1), libiconv (LGPL).
+- Runtime DLLs shipped next to `libmpv-2.dll`: `libgcc_s_seh-1.dll` and `libstdc++-6.dll` (GCC runtime,
+  GPL-3.0 with the GCC Runtime Library Exception), `libwinpthread-1.dll` (MIT/BSD), `libshaderc_shared.dll`
+  and `libspirv-cross-c-shared.dll` (Apache-2.0), `vulkan-1.dll` (Vulkan loader, Apache-2.0).
 
 ### libmpv (Linux packages)
 - Not bundled. The deb package depends on the distribution package `libmpv2` (or `libmpv1`), the Arch package
@@ -67,16 +71,18 @@ The Android app lists its open-source components in Settings → About → Open-
 file `feature/settings/src/main/assets/open-source-licenses.txt`). The foss variant contains no Google Play
 services; the play variant additionally contains Google Cast (Play services) and the FFmpeg audio extension.
 
-## Written source offer (GPL components)
-For the GPL-licensed libmpv build distributed in the Windows packages, the corresponding source code is available:
+## Source code for the LGPL libraries
+For the LGPL-licensed libmpv build distributed in the Windows packages, the corresponding source code is available:
 
-1. Upstream sources: mpv (https://github.com/mpv-player/mpv), FFmpeg (https://ffmpeg.org) and the other
-   libraries of the build, in the versions defined by the build recipes
-   (https://github.com/shinchiro/mpv-winbuild-cmake, build `20261111`).
-2. The build scripts and configuration of that build are the repository above at the tag of the build.
-3. On request we provide these materials on a data carrier or by download. The offer is valid for three years
+1. Sources: mpv (https://github.com/mpv-player/mpv, tag `v0.42.0`) and FFmpeg (https://git.ffmpeg.org/ffmpeg.git,
+   tag `n9.0.3`); the exact commits and the versions of all other bundled libraries (MSYS2 UCRT64 packages) are
+   listed in `BUILDINFO.txt`.
+2. The complete build script and configuration are part of this repository
+   (`scripts/build-libmpv-windows-lgpl.sh`, `.github/workflows/libmpv-windows-lgpl.yml`).
+3. You may replace `libmpv-2.dll` with your own modified build of the same API; the application loads it at runtime.
+4. On request we provide these materials on a data carrier or by download. The offer is valid for three years
    after the respective release and for as long as we distribute the binary. Contact: open an issue at
    https://github.com/klatschanstalt/C0rePlayer/issues.
 
-This offer is made in good faith to fulfil the source-code obligations of the GPL and does not claim to be a
+This offer is made in good faith to fulfil the source-code obligations of the LGPL and does not claim to be a
 legal assessment.
