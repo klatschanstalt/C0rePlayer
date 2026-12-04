@@ -69,7 +69,7 @@ Release checks (tag vs. version, certificate pinning, assets) are described in [
 ## Further building blocks
 - **Adaptive UI:** phone, tablet, foldable and TV layouts with D-pad focus on top of `core:designsystem`.
 - **Profiles & parental control:** kids profiles hide PIN-locked categories in Live TV, VOD, Home, Search and the player.
-- **Backup & transfer:** encrypted backup format `C0RB` (PBKDF2 + AES-256-GCM, via the system file picker); QR transfer of a source.
+- **Backup & transfer:** encrypted backup format `C0RB` (PBKDF2 + AES-256-GCM, via the system file picker; contains sources with credentials, favorites, category customizations, profiles, settings, parental-PIN hash, OpenSubtitles/Trakt access and watch progress keyed by source + remote ID, re-mapped to new IDs after the post-import sync; no content, catch-up progress or downloads); QR transfer of a source.
 - **Entry points:** deep links `c0replayer://`, app shortcuts, Glance favourites widget.
 - **Recording:** `RecordingService` + `StreamRecorder` (unprotected TS/HLS only).
 - **Network security:** `network_security_config.xml` allows cleartext (many IPTV sources are HTTP-only) but trusts system CAs only; see [SECURITY.md](../SECURITY.md).

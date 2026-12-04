@@ -372,8 +372,17 @@
     <string name="settings_source_sync_progress">Synchronization</string>
     <string name="settings_source_sync_failed">Synchronization failed.</string>
     <string name="settings_qr_plain_blocked">This source URL may contain secrets in its path. Only the encrypted variant (with credentials and one-time code) is available.</string>
-    <string name="settings_backup_scope_included">Included: sources with credentials, favorites, hidden channels, category customizations, profiles, app and player settings.</string>
-    <string name="settings_backup_scope_excluded">Not included: parental-control PIN, Trakt and OpenSubtitles access, watch progress.</string>
+    <plurals name="settings_count_progress">
+        <item quantity="one">%d watch progress entry</item>
+        <item quantity="other">%d watch progress entries</item>
+    </plurals>
+    <string name="settings_backup_extras">Also: %1$s.</string>
+    <string name="settings_backup_restore_pin_hint">Parental controls are active. Enter the current PIN to restore.</string>
+    <string name="settings_backup_extra_pin">parental-control PIN</string>
+    <string name="settings_backup_extra_opensubtitles">OpenSubtitles access</string>
+    <string name="settings_backup_extra_trakt">Trakt access</string>
+    <string name="settings_backup_scope_included">Included: sources with credentials, favorites, hidden channels, category customizations, profiles, app and player settings, parental-control PIN (as a hash), OpenSubtitles and Trakt access, watch progress.</string>
+    <string name="settings_backup_scope_excluded">Not included: channel and media content (reloaded by a sync), catch-up progress, downloads.</string>
     <string name="settings_msg_backup_restore_rolled_back">Restoring failed. Your previous data was restored.</string>
     <string name="settings_msg_backup_restore_failed">Restoring failed and your previous data could not be fully restored. It will be retried on the next app start.</string>
     <string name="settings_msg_test_m3u">Address accepted - the content is checked during sync.</string>

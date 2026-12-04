@@ -196,7 +196,7 @@ gh attestation verify C0rePlayer-android.apk \
 
 ## Datenschutz und Sicherheit
 
-Zugangsdaten und API-Schlüssel werden auf dem Gerät verschlüsselt gespeichert. Für Sicherung und Wiederherstellung stehen verschlüsselte Backups zur Verfügung. Beim Abruf deiner Inhalte oder bei optionalen Integrationen wie Trakt und OpenSubtitles kommuniziert die App mit den jeweils eingerichteten Diensten. Für die Update-Prüfung fragt sie bei GitHub die neueste Version ab, ohne persönliche Daten zu senden; die automatische Prüfung lässt sich abschalten.
+Zugangsdaten und API-Schlüssel werden auf dem Gerät verschlüsselt gespeichert. Für Sicherung und Wiederherstellung stehen verschlüsselte Backups zur Verfügung; sie enthalten neben Quellen und Einstellungen auch Kindersicherungs-PIN (als Hash), OpenSubtitles- und Trakt-Zugang sowie den Wiedergabefortschritt. Beim Abruf deiner Inhalte oder bei optionalen Integrationen wie Trakt und OpenSubtitles kommuniziert die App mit den jeweils eingerichteten Diensten. Für die Update-Prüfung fragt sie bei GitHub die neueste Version ab, ohne persönliche Daten zu senden; die automatische Prüfung lässt sich abschalten.
 
 [Datenschutzerklärung](https://c0re.pw/privacy/) · [Sicherheitsrichtlinie](SECURITY.md) · [Sicherheitsproblem privat melden](https://github.com/klatschanstalt/C0rePlayer/security/advisories/new)
 

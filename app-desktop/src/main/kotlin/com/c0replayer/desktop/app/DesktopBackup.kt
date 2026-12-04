@@ -10,6 +10,8 @@ object DesktopBackup {
     fun create(graph: AppGraph): BackupManager {
         val resync = object : SourceResync {
             override suspend fun resync(sourceId: Long): Boolean = graph.sync.sync(sourceId)
+
+            override suspend fun loadEpisodes(seriesId: Long): Boolean = graph.contentResolver.loadEpisodes(seriesId)
         }
         val snapshots = FileRestoreSnapshotStore(AppFilesDir { graph.dataDir }, graph.secureStorage)
         return BackupManager(graph.database.backupDao(), graph.secureStorage, graph.preferences, resync, snapshots, graph.clock)

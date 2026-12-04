@@ -1,6 +1,7 @@
 package com.c0replayer.core.datastore
 
 import androidx.datastore.core.DataStore
+import com.c0replayer.core.datastore.crypto.PinHash
 import com.c0replayer.core.model.SourceConfig
 import com.c0replayer.core.model.SourceCredentials
 import javax.inject.Inject
@@ -86,6 +87,19 @@ class SecureStorage @Inject constructor(
 
     suspend fun setTraktTokens(tokens: TraktTokens?) {
         store.updateData { it.copy(traktTokens = tokens) }
+    }
+
+    /** PIN-Hash der Kindersicherung (nur fuer das Backup); setzt Fehlversuche und Sperre zurueck. */
+    suspend fun parentalPinHash(): PinHash? = store.data.first().parentalPin
+
+    suspend fun setParentalPinHash(hash: PinHash?) {
+        store.updateData { it.copy(parentalPin = hash, failedPinAttempts = 0, pinLockedUntil = 0, pinLockStartElapsed = 0, pinLockDurationMs = 0, pinLockBootCount = BootClock.UNKNOWN_BOOT_COUNT, pinLockBootWallMs = 0) }
+    }
+
+    /** OpenSubtitles-Zugang (API-Key, Benutzername, Passwort) im Klartext - nur fuer das verschluesselte Backup. */
+    suspend fun openSubtitlesConfig(): Triple<String?, String?, String?> {
+        val d = store.data.first()
+        return Triple(d.openSubtitlesApiKey, d.openSubtitlesUsername, d.openSubtitlesPassword)
     }
 
     /** Löscht alle Geheimnisse (z. B. "App zurücksetzen"). */

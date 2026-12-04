@@ -10,6 +10,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +23,7 @@ import com.c0replayer.core.data.backup.BackupException
 import com.c0replayer.core.data.backup.BackupPayload
 import com.c0replayer.core.data.backup.BackupSummary
 import com.c0replayer.core.data.backup.RestoreOutcome
+import com.c0replayer.core.datastore.PinCheck
 import com.c0replayer.desktop.app.AppGraph
 import com.c0replayer.desktop.app.DesktopBackup
 import com.c0replayer.desktop.ui.Texts
@@ -39,6 +41,7 @@ import com.c0replayer.desktop.ui.backupPasswordMismatch
 import com.c0replayer.desktop.ui.backupPasswordRepeat
 import com.c0replayer.desktop.ui.backupPasswordShort
 import com.c0replayer.desktop.ui.backupReplace
+import com.c0replayer.desktop.ui.backupExtras
 import com.c0replayer.desktop.ui.backupReplaceText
 import com.c0replayer.desktop.ui.backupReplaceTitle
 import com.c0replayer.desktop.ui.backupRestoreFailed
@@ -48,6 +51,9 @@ import com.c0replayer.desktop.ui.backupUnsupported
 import com.c0replayer.desktop.ui.backupWorking
 import com.c0replayer.desktop.ui.backupWrongPassword
 import com.c0replayer.desktop.ui.cancel
+import com.c0replayer.desktop.ui.pinCurrent
+import com.c0replayer.desktop.ui.pinLockedUntil
+import com.c0replayer.desktop.ui.pinWrong
 import com.c0replayer.desktop.ui.confirm
 import java.awt.FileDialog
 import java.io.File
@@ -193,16 +199,44 @@ fun BackupSection(graph: AppGraph, texts: Texts) {
         val payload = p.payload
         val summary = p.summary
         if (payload != null && summary != null) {
+            val pinSet by graph.parentalControl.isPinSet.collectAsState(false)
+            var pin by remember(p) { mutableStateOf("") }
+            var pinError by remember(p) { mutableStateOf<String?>(null) }
             AlertDialog(
                 onDismissRequest = { pending = null },
                 title = { Text(texts.backupReplaceTitle) },
-                text = { Text(texts.backupReplaceText(summary.sources, summary.profiles, summary.categories, summary.favorites)) },
+                text = {
+                    val (extrasDe, extrasEn) = backupExtras(summary.progress, summary.hasParentalPin, summary.hasOpenSubtitles, summary.hasTrakt)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(texts.backupReplaceText(summary.sources, summary.profiles, summary.categories, summary.favorites, extrasDe, extrasEn))
+                        if (pinSet) {
+                            OutlinedTextField(
+                                value = pin, onValueChange = { pin = it.filter(Char::isDigit).take(8) }, label = { Text(texts.pinCurrent) },
+                                singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                            )
+                            pinError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        }
+                    }
+                },
                 confirmButton = {
-                    TextButton(onClick = {
-                        pending = null
+                    TextButton(enabled = !pinSet || pin.length >= 4, onClick = {
                         scope.launch {
                             busy = true
                             try {
+                                // Mit gesetzter PIN nur nach erfolgreicher Pruefung (Fehlversuchszaehler/Sperre gelten).
+                                when (val check = graph.parentalControl.verify(pin)) {
+                                    PinCheck.Success, PinCheck.NoPinSet -> Unit
+                                    is PinCheck.Wrong -> {
+                                        pinError = texts.pinWrong(check.remainingAttempts)
+                                        return@launch
+                                    }
+                                    is PinCheck.LockedOut -> {
+                                        pending = null
+                                        report(texts.pinLockedUntil(formatTime(check.untilMs)), true)
+                                        return@launch
+                                    }
+                                }
+                                pending = null
                                 when (val outcome = manager.restoreCatching(payload)) {
                                     is RestoreOutcome.Success -> report(texts.backupImported(outcome.summary.failedSyncs), false)
                                     is RestoreOutcome.Failed ->

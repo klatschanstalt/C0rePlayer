@@ -196,7 +196,7 @@ gh attestation verify C0rePlayer-android.apk \
 
 ## Privacy and security
 
-Credentials and API keys are encrypted on the device. You can create and restore encrypted backups. When you load content or use optional integrations such as Trakt and OpenSubtitles, the app connects to the services you configure.
+Credentials and API keys are encrypted on the device. You can create and restore encrypted backups; besides sources and settings they contain the parental-control PIN (as a hash), OpenSubtitles and Trakt access, and watch progress. When you load content or use optional integrations such as Trakt and OpenSubtitles, the app connects to the services you configure.
 
 [Privacy policy](https://c0re.pw/privacy/) · [Security policy](SECURITY.md) · [Report a vulnerability privately](https://github.com/klatschanstalt/C0rePlayer/security/advisories/new)
 

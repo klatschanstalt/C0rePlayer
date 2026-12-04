@@ -513,11 +513,30 @@ class SettingsViewModel @Inject constructor(
         _restorePreview.value = null
     }
 
-    fun confirmRestore() {
+    /**
+     * Ersetzt die Daten durch das Backup. Ist eine Kindersicherungs-PIN gesetzt, wird [pin] unmittelbar vorher
+     * geprueft (Fehlversuchszaehler/Sperre inklusive); ohne korrekte PIN bleibt alles unveraendert.
+     */
+    fun confirmRestore(pin: String = "") {
         val payload = pendingRestore ?: return
-        cancelRestore()
         viewModelScope.launch {
             _backupBusy.value = true
+            val check = runCatching { parentalControl.verify(pin) }.getOrElse { PinCheck.Wrong(0) }
+            when (check) {
+                PinCheck.Success, PinCheck.NoPinSet -> Unit
+                is PinCheck.Wrong -> {
+                    _message.value = UiText.Plural(R.plurals.settings_msg_pin_current_wrong, check.remainingAttempts)
+                    _backupBusy.value = false
+                    return@launch
+                }
+                is PinCheck.LockedOut -> {
+                    _message.value = UiText.of(R.string.settings_msg_pin_locked_out)
+                    cancelRestore()
+                    _backupBusy.value = false
+                    return@launch
+                }
+            }
+            cancelRestore()
             _message.value = try {
                 when (val outcome = backupManager.restoreCatching(payload)) {
                     is RestoreOutcome.Failed ->

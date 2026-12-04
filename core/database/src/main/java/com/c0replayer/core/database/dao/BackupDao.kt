@@ -10,6 +10,7 @@ import com.c0replayer.core.database.entity.ChannelEntity
 import com.c0replayer.core.database.entity.FavoriteEntity
 import com.c0replayer.core.database.entity.ProfileEntity
 import com.c0replayer.core.database.entity.SourceEntity
+import com.c0replayer.core.database.entity.WatchProgressEntity
 import com.c0replayer.core.model.ContentKind
 
 /** Lese-/Schreibzugriffe für das verschlüsselte Backup (Export und ersetzender Import). */
@@ -44,8 +45,9 @@ interface BackupDao {
     @Insert
     suspend fun insertSource(source: SourceEntity): Long
 
-    @Query("DELETE FROM watch_progress WHERE profileId NOT IN (SELECT id FROM profiles)")
-    suspend fun deleteOrphanProgress()
+    /** Fortschritt haengt an Room-IDs der ersetzten Inhalte (veraltet nach dem Ersetzen); das Backup liefert ihn neu. */
+    @Query("DELETE FROM watch_progress")
+    suspend fun deleteAllProgress()
 
     /**
      * Ersetzt Quellen (samt Inhalten per Kaskade) und Profile atomar. Liefert die neuen Quell-IDs in
@@ -57,7 +59,7 @@ interface BackupDao {
         deleteAllEpg()
         deleteAllProfiles()
         insertProfiles(profiles)
-        deleteOrphanProgress()
+        deleteAllProgress()
         return sources.map { insertSource(it.copy(id = 0)) }
     }
 
@@ -96,6 +98,36 @@ interface BackupDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFavorite(favorite: FavoriteEntity)
+
+    @Query("SELECT * FROM watch_progress ORDER BY profileId, updatedAt DESC")
+    suspend fun allProgress(): List<WatchProgressEntity>
+
+    @Query("SELECT sourceId AS sourceId, remoteId AS remoteId, NULL AS seriesRemoteId FROM channels WHERE id = :id")
+    suspend fun channelRef(id: Long): ProgressRef?
+
+    @Query("SELECT sourceId AS sourceId, remoteId AS remoteId, NULL AS seriesRemoteId FROM vod_items WHERE id = :id")
+    suspend fun vodRef(id: Long): ProgressRef?
+
+    @Query(
+        "SELECT e.sourceId AS sourceId, e.remoteId AS remoteId, v.remoteId AS seriesRemoteId " +
+            "FROM episodes e INNER JOIN vod_items v ON v.id = e.seriesId WHERE e.id = :id",
+    )
+    suspend fun episodeRef(id: Long): ProgressRef?
+
+    @Query("SELECT id FROM vod_items WHERE sourceId = :sourceId AND kind = :kind AND remoteId = :remoteId LIMIT 1")
+    suspend fun vodId(sourceId: Long, kind: ContentKind, remoteId: String): Long?
+
+    @Query(
+        "SELECT e.id FROM episodes e INNER JOIN vod_items v ON v.id = e.seriesId " +
+            "WHERE e.sourceId = :sourceId AND e.remoteId = :remoteId AND v.remoteId = :seriesRemoteId LIMIT 1",
+    )
+    suspend fun episodeId(sourceId: Long, remoteId: String, seriesRemoteId: String): Long?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertProgress(progress: WatchProgressEntity)
 }
+
+/** Portabler Schluessel eines Inhalts (Quelle + Remote-ID); [seriesRemoteId] nur bei Episoden. */
+data class ProgressRef(val sourceId: Long, val remoteId: String, val seriesRemoteId: String?)
 
 data class FavoriteRow(val profileId: Long, val sourceId: Long, val remoteId: String, val sortOrder: Int)
