@@ -1,0 +1,1 @@
+New: loudness normalization, "Open in external player" in the player menu. Improved: stalled streams are detected and rebuilt; "Hardware only" now uses hardware decoders exclusively.

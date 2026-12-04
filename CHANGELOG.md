@@ -2,7 +2,7 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
-## Unveröffentlicht
+## 2.15.0 – 2026-12-04 · Audio, Bild, Untertitel und stabilere Android-Wiedergabe
 ### Neu
 - Windows und Linux: Einstellungen → Wiedergabe → Audio & Bild: Audiogerät, Passthrough (AC-3, E-AC-3, DTS, DTS-HD, TrueHD) für AV-Receiver, exklusiver Modus (Windows), Lautstärke angleichen, Dialog-Verstärkung, Kanal-Layout/Downmix, Deinterlacing, Tone-Mapping, Qualitätsprofile (Maximale Qualität, Kino, Live/Sport, Energiesparen, Kompatibilität) sowie Untertitel-Position, -Farbe, -Kodierung und „nur erzwungene Untertitel“. Passthrough, exklusiver Modus und HDR-Ausgabe sind hardwareabhängig und noch nicht auf echter Hardware geprüft.
 - Windows und Linux: Spurmenü im Player (Ton- und Untertitelspuren, externe Untertiteldatei laden, Untertitel-Versatz).
