@@ -13,8 +13,10 @@ $wixUrl = "https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix31
 $wixSha = "6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31"
 $work = Join-Path ($env:RUNNER_TEMP ?? "build") "c0re-msi"
 $appDir = (Resolve-Path "app-desktop/build/compose/binaries/main/app/C0rePlayer").Path
-$version = [regex]::Match((Get-Content app-mobile/build.gradle.kts -Raw), 'versionName\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"').Groups[1].Value
-if ($Version) { $version = $Version }
+# Achtung: PowerShell-Variablen sind nicht case-sensitiv ($Version == $version) – Parameter nur bei Bedarf ersetzen.
+if (-not $Version) {
+    $Version = [regex]::Match((Get-Content app-mobile/build.gradle.kts -Raw), 'versionName\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"').Groups[1].Value
+}
 if (-not $version) { throw "versionName nicht gefunden" }
 
 Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
