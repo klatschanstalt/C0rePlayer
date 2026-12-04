@@ -3,6 +3,8 @@ package com.c0replayer.desktop.app
 import com.c0replayer.core.common.time.Clock
 import com.c0replayer.core.data.profile.ProfileRepository
 import com.c0replayer.core.data.source.SourceSecrets
+import com.c0replayer.core.data.trakt.TraktRepository
+import com.c0replayer.core.data.trakt.TraktScrobbler
 import com.c0replayer.core.data.sync.EpgImporter
 import com.c0replayer.core.data.sync.FileLocalContentOpener
 import com.c0replayer.core.data.sync.HttpStreams
@@ -31,6 +33,7 @@ import com.c0replayer.core.network.json.C0reNetworkJson
 import com.c0replayer.core.network.mediabrowser.MediaBrowserClient
 import com.c0replayer.core.network.plex.PlexClient
 import com.c0replayer.core.network.stremio.StremioClient
+import com.c0replayer.core.network.trakt.TraktClient
 import com.c0replayer.core.network.xtream.XtreamClient
 import com.c0replayer.core.parsers.m3u.M3uParser
 import com.c0replayer.core.parsers.xmltv.SportEventClassifier
@@ -103,6 +106,12 @@ class AppGraph(val dataDir: File = AppDirs.data) {
         stremio = stremio,
         clock = clock,
     )
+    private val traktClient = TraktClient(okHttp, json, io, clock, TraktClient.DEFAULT_BASE_URL)
+
+    /** Trakt-Anmeldung (Geraete-Code) und Scrobbling; Client-ID/Secret stammen vom Nutzer (BYOC). */
+    val trakt = TraktRepository(secureStorage, traktClient, clock)
+    val traktScrobbler = TraktScrobbler(secureStorage, traktClient, database.vodDao(), clock)
+
     val connectionTester = SourceConnectionTester(xtream, plex, mediaBrowser, stremio, http)
     val contentResolver = SourceContentResolver(
         sources, database.vodDao(), sessions, xtream, plex, mediaBrowser, stremio,

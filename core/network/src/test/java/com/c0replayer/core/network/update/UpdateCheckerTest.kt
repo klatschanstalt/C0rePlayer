@@ -89,3 +89,14 @@ class UpdateCheckerTest {
         assertThat(File(target.path + ".part").exists()).isFalse()
     }
 }
+
+class UpdateDownloadUrlPolicyTest {
+    @org.junit.Test
+    fun onlyHttpsOrLocalhost() {
+        org.junit.Assert.assertTrue(UpdateDownloader.isAllowedDownloadUrl("https://github.com/x/releases/download/v1/a.apk"))
+        org.junit.Assert.assertTrue(UpdateDownloader.isAllowedDownloadUrl("http://127.0.0.1:8080/a.apk"))
+        org.junit.Assert.assertFalse(UpdateDownloader.isAllowedDownloadUrl("http://example.com/a.apk"))
+        org.junit.Assert.assertFalse(UpdateDownloader.isAllowedDownloadUrl("http://127.0.0.1.evil.com/a.apk"))
+        org.junit.Assert.assertFalse(UpdateDownloader.isAllowedDownloadUrl("ftp://github.com/a.apk"))
+    }
+}

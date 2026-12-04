@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +30,7 @@ import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.WatchProgress
 import com.c0replayer.core.model.ProgressType
 import com.c0replayer.desktop.mpv.RenderMode
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.c0replayer.core.designsystem.component.GlassNavItem
 import com.c0replayer.core.designsystem.icons.C0reIcons
@@ -98,6 +100,23 @@ fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowStat
         scope.launch {
             val request = runCatching { block() }.getOrNull()
             if (request == null) pendingMessage = texts.playbackUnavailable else state.playing = request
+        }
+    }
+
+    // Fenster minimiert: Auto-PiP (Miniplayer) bzw. Pause, wenn Hintergrundwiedergabe aus ist.
+    LaunchedEffect(windowState) {
+        snapshotFlow { windowState.isMinimized }.collect { minimized ->
+            val current = state.playing
+            if (!minimized || current == null) return@collect
+            val settings = state.graph.preferences.playerSettings.first()
+            val player = state.playbackController.player
+            if (settings.autoEnterPip) {
+                val posMs = ((player?.getProperty("time-pos")?.toDoubleOrNull() ?: 0.0) * 1000).toLong()
+                state.miniPlayer = current.copy(startPositionMs = if (current.isLive) 0 else posMs)
+                state.closePlayer()
+            } else if (!settings.backgroundPlayback) {
+                player?.setProperty("pause", "yes")
+            }
         }
     }
 
@@ -210,7 +229,10 @@ fun AppUi(state: AppState, texts: Texts, dataStrings: AndroidStrings, windowStat
                             }
                         }
                         Destination.SOURCES -> SourcesScreen(state.graph, state.sync, texts, dataStrings)
-                        Destination.SETTINGS -> SettingsScreen(state.graph, texts, state.graph.dataDir, state.renderMode, state::updateRenderMode, version, updater)
+                        Destination.SETTINGS -> SettingsScreen(state.graph, texts, state.graph.dataDir, state.renderMode, state::updateRenderMode, version, updater) {
+                            state.destination = Destination.SOURCES
+                            state.detail = null
+                        }
                     }
                 }
             }

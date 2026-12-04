@@ -106,6 +106,8 @@ internal fun SettingsCard(content: @Composable () -> Unit) {
 }
 
 internal val SectionIcons: Map<SettingsSection, ImageVector> = mapOf(
+    SettingsSection.SOURCES to C0reIcons.Add,
+    SettingsSection.CATEGORIES to C0reIcons.LiveTv,
     SettingsSection.EPG_SYNC to C0reIcons.Epg,
     SettingsSection.APPEARANCE to C0reIcons.Settings,
     SettingsSection.PLAYBACK to C0reIcons.Play,
@@ -119,7 +121,16 @@ internal val SectionIcons: Map<SettingsSection, ImageVector> = mapOf(
     SettingsSection.ABOUT to C0reIcons.Info,
 )
 
-/** Bereiche der Einstellungen (Gliederung wie Android; Quellen liegen auf dem Desktop im eigenen Bereich). */
-internal enum class SettingsSection { EPG_SYNC, APPEARANCE, PLAYBACK, SUBTITLES, ADVANCED, PARENTAL, PROFILES, SERVICES, STORAGE, UPDATES, ABOUT }
+/** Bereiche der Einstellungen (Gliederung wie Android; Quellen oeffnen den eigenen Quellen-Bereich). */
+internal enum class SettingsSection { SOURCES, CATEGORIES, EPG_SYNC, APPEARANCE, PLAYBACK, SUBTITLES, ADVANCED, PARENTAL, PROFILES, SERVICES, STORAGE, UPDATES, ABOUT }
 
 private val STEPPER_WIDTH = 240.dp
+
+/** Nur unter Android verfuegbare Einstellung: sichtbar, aber deaktiviert, mit kurzem Grund. */
+@Composable
+internal fun AndroidOnlyRow(label: String, reason: String, androidOnly: String) {
+    Column {
+        com.c0replayer.core.designsystem.component.GlassToggleRow(label, false, {}, enabled = false)
+        InfoText("$androidOnly - $reason")
+    }
+}

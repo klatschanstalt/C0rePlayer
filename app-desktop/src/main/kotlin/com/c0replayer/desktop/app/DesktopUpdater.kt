@@ -93,11 +93,13 @@ class DesktopUpdater(
     graph: AppGraph,
     val currentVersion: String,
     private val probe: SystemProbe = RealSystemProbe,
-    private val checker: UpdateChecker = UpdateChecker(graph.okHttp, C0reNetworkJson.default),
+    private val checker: UpdateChecker = defaultChecker(graph),
     private val downloader: UpdateDownloader = UpdateDownloader(graph.okHttp),
     private val dataDir: File = graph.dataDir,
     private val scope: kotlinx.coroutines.CoroutineScope = graph.scope,
     private val now: () -> Long = System::currentTimeMillis,
+    /** Nicht-interaktive Installation (Tests); liefert den Exit-Code. Ohne Angabe: normaler Ablauf (msiexec/pkexec). */
+    private val installer: ((File, PackageKind) -> Int)? = null,
 ) {
     /** Wird nach dem Start eines Installers bzw. Neustarts aufgerufen; Main verbindet das mit dem App-Ende. */
     var onExitRequested: () -> Unit = {}
@@ -207,6 +209,12 @@ class DesktopUpdater(
 
     private suspend fun install(file: File) {
         withContext(Dispatchers.IO) {
+            installer?.let { run ->
+                _state.value = UpdateState.Installing
+                val code = runCatching { run(file, packageKind) }.getOrElse { -1 }
+                _state.value = if (code == 0) UpdateState.Installed else UpdateState.Error("installer ($code)")
+                return@withContext
+            }
             if (packageKind == PackageKind.WINDOWS_MSI) {
                 _state.value = UpdateState.Installing
                 val ok = runCatching {
@@ -239,5 +247,15 @@ class DesktopUpdater(
 
     companion object {
         const val DAY_MS = 24L * 60 * 60 * 1000
+
+        /** System-Property fuer Tests: alternative API-Basis, nur 127.0.0.1/localhost wirksam. */
+        const val API_PROPERTY = "c0re.updateApi"
+
+        fun defaultChecker(graph: AppGraph): UpdateChecker {
+            val json = C0reNetworkJson.default
+            val local = UpdateChecker.localApiBaseOrNull(System.getProperty(API_PROPERTY))
+            return if (local != null) UpdateChecker.withApiBase(graph.okHttp, json, local)
+            else UpdateChecker(graph.okHttp, json)
+        }
     }
 }

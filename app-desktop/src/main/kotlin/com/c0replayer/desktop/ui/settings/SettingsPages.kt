@@ -26,6 +26,7 @@ import com.c0replayer.core.designsystem.component.GlassToggleRow
 import com.c0replayer.core.designsystem.icons.C0reIcons
 import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.model.DecoderMode
+import com.c0replayer.core.model.FrameRateMode
 import com.c0replayer.core.model.PlayerSettings
 import com.c0replayer.desktop.app.AppGraph
 import com.c0replayer.desktop.mpv.RenderMode
@@ -88,12 +89,12 @@ internal fun EpgSyncPage(e: SettingsEnv) {
         },
     ))
     InfoText(t.stRemindersSummary)
+    AndroidOnlyRow(t.stWifiOnly, t.stWifiOnlyReason, t.stAndroidOnly)
 }
 
 @Composable
 internal fun AppearancePage(e: SettingsEnv) {
     val t = e.texts
-    // Dynamic Color (Android 12+) entfaellt auf dem Desktop.
     SettingsGroup(rows = listOf(
         {
             ChoiceRow(
@@ -121,12 +122,12 @@ internal fun AppearancePage(e: SettingsEnv) {
         { GlassToggleRow(t.stGlass, e.prefs.glassEffects, { v -> e.updatePrefs { it.copy(glassEffects = v) } }) },
     ))
     InfoText(t.stGlassSummary)
+    AndroidOnlyRow(t.stDynamicColor, t.stDynamicColorReason, t.stAndroidOnly)
 }
 
 @Composable
 internal fun PlaybackPage(e: SettingsEnv, renderMode: RenderMode, onRenderMode: (RenderMode) -> Unit) {
     val t = e.texts
-    // Auto-PiP, Hintergrundwiedergabe, Tunneling, Bildrate und Nachtmodus sind Android-spezifisch bzw. auf dem Desktop (mpv) nicht abgebildet.
     SettingsGroup(rows = listOf(
         {
             StepperRow(t.stSeekStep, e.player.seekIncrementMs / 1000f, 5f..60f, t.stSeconds(e.player.seekIncrementMs / 1000), steps = 10) { v ->
@@ -144,6 +145,26 @@ internal fun PlaybackPage(e: SettingsEnv, renderMode: RenderMode, onRenderMode: 
         },
     ))
     InfoText(t.stSmartReconnectSummary)
+    SettingsGroup(footnote = t.stFrameRateDesktopHint, rows = listOf({
+        ChoiceRow(
+            t.stFrameRate,
+            listOf(
+                FrameRateMode.OFF to t.stFrameRateOff,
+                FrameRateMode.SEAMLESS to t.stFrameRateSeamless,
+                FrameRateMode.ALWAYS to t.stFrameRateAlways,
+            ),
+            e.player.frameRateMode,
+        ) { v -> e.updatePlayer { it.copy(frameRateMode = v) } }
+    }))
+    SettingsGroup(rows = listOf(
+        { GlassToggleRow(t.stNightMode, e.player.nightMode, { v -> e.updatePlayer { it.copy(nightMode = v) } }) },
+        { GlassToggleRow(t.stAutoPip, e.player.autoEnterPip, { v -> e.updatePlayer { it.copy(autoEnterPip = v) } }) },
+        { GlassToggleRow(t.stBackgroundPlayback, e.player.backgroundPlayback, { v -> e.updatePlayer { it.copy(backgroundPlayback = v) } }) },
+    ))
+    InfoText(t.stNightModeSummary)
+    InfoText(t.stAutoPipSummary)
+    InfoText(t.stBackgroundPlaybackSummary)
+    AndroidOnlyRow(t.stTunneling, t.stTunnelingReason, t.stAndroidOnly)
     SettingsGroup(footnote = t.renderHint, rows = listOf({
         ChoiceRow(
             t.renderMode,
@@ -254,7 +275,6 @@ internal fun ServicesPage(e: SettingsEnv) {
         footnote = t.stTraktSetupHint + " " + t.stCredentialsClearHint,
         rows = listOf({
             Column(Modifier.fillMaxWidth().padding(C0reTheme.spacing.l), verticalArrangement = Arrangement.spacedBy(C0reTheme.spacing.s)) {
-                // Der Geraete-Login (Verbinden) laeuft auf dem Desktop noch nicht; hier nur die eigenen App-Daten.
                 Text(
                     when {
                         traktConnected -> t.stTraktConnected
@@ -263,6 +283,7 @@ internal fun ServicesPage(e: SettingsEnv) {
                     },
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                TraktLogin(e, traktConfigured, traktConnected)
                 GlassTextField(clientId, { clientId = it }, Modifier.fillMaxWidth(), label = t.stTraktClientId)
                 GlassTextField(clientSecret, { clientSecret = it }, Modifier.fillMaxWidth(), label = t.stTraktClientSecret, secure = true)
                 GlassButton(onClick = {

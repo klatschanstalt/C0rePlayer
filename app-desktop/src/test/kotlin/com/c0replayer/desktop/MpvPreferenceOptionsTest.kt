@@ -41,6 +41,29 @@ class MpvPreferenceOptionsTest {
     }
 }
 
+class MpvNightAndFrameRateTest {
+    @Test
+    fun defaultsEnableFrameRateMatchingButNoNightMode() {
+        val o = PlayerSettings().toMpvOptions()
+        assertFalse("af" in o)
+        assertEquals("display-resample", o["video-sync"])
+        assertEquals("yes", o["interpolation"])
+    }
+
+    @Test
+    fun nightModeAddsCompressor() {
+        val o = PlayerSettings(nightMode = true).toMpvOptions()
+        assertEquals("acompressor=threshold=-20dB:ratio=4:makeup=6dB", o["af"])
+    }
+
+    @Test
+    fun frameRateOffOmitsDisplaySync() {
+        val o = PlayerSettings(frameRateMode = com.c0replayer.core.model.FrameRateMode.OFF).toMpvOptions()
+        assertFalse("video-sync" in o)
+        assertFalse("interpolation" in o)
+    }
+}
+
 class MpvHwdecModeTest {
     @org.junit.Test
     fun softwareModeUsesCopyVariants() {

@@ -118,6 +118,40 @@ jobs:
           "msiexec uninstall exit code: $($u.ExitCode)"
           if ($u.ExitCode -ne 0) { throw "Deinstallation fehlgeschlagen ($($u.ExitCode))" }
 
+      - name: Updater-Ende-zu-Ende (MSI 99.0.0 per lokalem Release-Server über installierte Version)
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem app-desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1).FullName
+          $rel = Join-Path $PWD "build/update-release"
+          New-Item -ItemType Directory -Force $rel | Out-Null
+          ./scripts/build-msi.ps1 -Version 99.0.0 -OutDir "$PWD/build/update-msi"
+          Copy-Item (Get-ChildItem build/update-msi/*.msi | Select-Object -First 1).FullName (Join-Path $rel "C0rePlayer-windows-x64.msi")
+          "99.0.0" | Set-Content -NoNewline (Join-Path $rel "version.txt")
+          $hash = (Get-FileHash (Join-Path $rel "C0rePlayer-windows-x64.msi") -Algorithm SHA256).Hash.ToLower()
+          "$hash  C0rePlayer-windows-x64.msi" | Set-Content (Join-Path $rel "SHA256SUMS")
+          # Alte Version installieren (pro Benutzer), dann Updater aus dem App-Ordner starten.
+          $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installation der Basisversion fehlgeschlagen ($($p.ExitCode))" }
+          function Get-C0reVersion { $i = New-Object -ComObject WindowsInstaller.Installer; foreach ($c in $i.ProductsEx("", "", 7)) { if ($c.InstallProperty("ProductName") -eq "C0rePlayer") { return $c.InstallProperty("VersionString") } }; return $null }
+          $before = Get-C0reVersion
+          "installierte Version vorher: $before"
+          $exe = "app-desktop/build/compose/binaries/main/app/C0rePlayer/C0rePlayer.exe"
+          $report = Join-Path $PWD "update-e2e.txt"
+          $msiLog = Join-Path $PWD "update-msi.log"
+          $env:JAVA_TOOL_OPTIONS = "-Dc0re.msiLog=$msiLog"
+          $t = Start-Process -FilePath $exe -ArgumentList "--update-test","`"$rel`"","`"$report`"" -Wait -PassThru
+          Remove-Item Env:JAVA_TOOL_OPTIONS
+          if (Test-Path $report) { Get-Content $report }
+          $i = New-Object -ComObject WindowsInstaller.Installer
+          foreach ($c in $i.ProductsEx("", "", 7)) { if ($c.InstallProperty("ProductName") -eq "C0rePlayer") { "Produkt: $($c.ProductCode) $($c.InstallProperty('VersionString')) Kontext $($c.Context)" } }
+          if (Test-Path $msiLog) { Get-Content $msiLog -Encoding Unicode | Select-String -Pattern "FindRelatedProducts|MajorUpgrade|Installation success|Installation failed|Return value 3|Error \d|ALLUSERS|Product: |RemoveExistingProducts|Windows Installer installed" | Select-Object -First 40 | ForEach-Object { $_.Line } }
+          if ($t.ExitCode -ne 0) { throw "Updater-E2E fehlgeschlagen (Exitcode $($t.ExitCode))" }
+          $after = Get-C0reVersion
+          "installierte Version nachher: $after"
+          if ($after -ne "99.0.0") { throw "Version nach Update ist $after statt 99.0.0" }
+          $u = Start-Process msiexec.exe -ArgumentList "/x `"$((Get-ChildItem build/update-msi/*.msi | Select-Object -First 1).FullName)`" /qn /norestart" -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "Deinstallation fehlgeschlagen ($($u.ExitCode))" }
+
       - name: End-to-End-Test (HTTP-Playlist, Sync, Wiedergabe Software + GPU)
         shell: pwsh
         run: |
@@ -144,6 +178,8 @@ jobs:
             desktop-selftest.txt
             desktop-e2e.txt
             msi-install.log
+            update-e2e.txt
+            update-msi.log
             installed-selftest.txt
             app-desktop/build/screens/*.png
 
@@ -209,6 +245,28 @@ jobs:
           cat linux-e2e.txt || true
           for f in linux-hs_err_*.log; do [ -f "$f" ] && { echo "== $f"; head -60 "$f"; }; done
           test "$code" -eq 0
+
+      - name: Updater-Ende-zu-Ende (deb 99.0.0 per lokalem Release-Server über installierte Version)
+        run: |
+          rel="$PWD/build/update-release"; mkdir -p "$rel" build/deb-99
+          dpkg-deb -R app-desktop/build/linux/C0rePlayer-linux-amd64.deb build/deb-99/root
+          sed -i 's/^Version: .*/Version: 99.0.0/' build/deb-99/root/DEBIAN/control
+          dpkg-deb --root-owner-group -Zxz --build build/deb-99/root "$rel/C0rePlayer-linux-amd64.deb"
+          printf '99.0.0' > "$rel/version.txt"
+          (cd "$rel" && sha256sum C0rePlayer-linux-amd64.deb > SHA256SUMS)
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-vulkan-drivers locales ./app-desktop/build/linux/C0rePlayer-linux-amd64.deb >/dev/null
+          sudo locale-gen de_DE.UTF-8 >/dev/null
+          export LC_ALL=de_DE.UTF-8 LANG=de_DE.UTF-8
+          echo "vorher: $(dpkg-query -W -f='${Version}' c0replayer)"
+          set +e
+          xvfb-run -a -s "-screen 0 1920x1080x24" c0replayer --update-test "$rel" "$PWD/linux-update-e2e.txt"
+          code=$?
+          set -e
+          cat linux-update-e2e.txt || true
+          test "$code" -eq 0
+          after="$(dpkg-query -W -f='${Version}' c0replayer)"
+          echo "nachher: $after"
+          test "$after" = "99.0.0"
 
       - name: Artefakte hochladen
         if: always()

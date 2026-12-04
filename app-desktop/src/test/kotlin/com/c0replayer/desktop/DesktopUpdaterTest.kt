@@ -63,3 +63,17 @@ class DesktopUpdaterTest {
         assertFalse(PackageDetector.hasSignedRepo(FakeProbe(isWindows = true, files = setOf("/etc/apt/sources.list.d/c0replayer.sources"))))
     }
 }
+
+class UpdateApiPropertyTest {
+    private fun base(v: String?) = com.c0replayer.core.network.update.UpdateChecker.localApiBaseOrNull(v)
+
+    @Test fun onlyLocalhostAllowed() {
+        assertEquals("http://127.0.0.1:8080", base("http://127.0.0.1:8080/"))
+        assertEquals("http://localhost:1", base("http://localhost:1"))
+        assertEquals(null, base("http://example.com"))
+        assertEquals(null, base("https://api.github.com"))
+        assertEquals(null, base("http://127.0.0.1.evil.com"))
+        assertEquals(null, base(""))
+        assertEquals(null, base(null))
+    }
+}

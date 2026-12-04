@@ -238,8 +238,29 @@ fun PlayerScreen(
             }
         }
         if (effectiveMode == RenderMode.Native && player != null) {
-            Surface(color = MaterialTheme.colorScheme.surface) {
-                Controls(player, state, request, windowState, texts, null, onClose, extraControls, onMiniPlayer)
+            // Das native Videofenster nimmt der App die Mausereignisse ab: Bewegungen über die systemweite
+            // Zeigerposition erkennen, damit Leiste und Zeiger auch hier nach 5 s ohne Eingabe verschwinden.
+            var nativeNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
+            LaunchedEffect(Unit) {
+                var last: java.awt.Point? = null
+                while (true) {
+                    delay(NATIVE_POINTER_POLL_MS)
+                    val p = runCatching { java.awt.MouseInfo.getPointerInfo()?.location }.getOrNull()
+                    if (p != null && last != null && p.distance(last) > POINTER_SLOP_PX) {
+                        controller.lastActivityMs = System.currentTimeMillis()
+                    }
+                    last = p
+                    nativeNow = System.currentTimeMillis()
+                }
+            }
+            val nativeControlsVisible = state.paused || !state.loaded || nativeNow - controller.lastActivityMs < CONTROLS_TIMEOUT_MS
+            LaunchedEffect(nativeControlsVisible) {
+                controller.nativeCanvas.cursor = if (nativeControlsVisible) java.awt.Cursor.getDefaultCursor() else BlankAwtCursor
+            }
+            if (nativeControlsVisible) {
+                Surface(color = MaterialTheme.colorScheme.surface) {
+                    Controls(player, state, request, windowState, texts, null, onClose, extraControls, onMiniPlayer)
+                }
             }
         }
     }
@@ -421,6 +442,16 @@ private fun Controls(
 }
 
 private const val CONTROLS_TIMEOUT_MS = 5_000L
+private const val NATIVE_POINTER_POLL_MS = 200L
+
+/** Unsichtbarer AWT-Zeiger für das native Videofenster. */
+private val BlankAwtCursor: java.awt.Cursor by lazy {
+    java.awt.Toolkit.getDefaultToolkit().createCustomCursor(
+        java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB),
+        java.awt.Point(0, 0),
+        "c0re-hidden",
+    )
+}
 private const val POINTER_SLOP_PX = 3f
 
 /** Unsichtbarer Mauszeiger, solange die Steuerleiste ausgeblendet ist. */

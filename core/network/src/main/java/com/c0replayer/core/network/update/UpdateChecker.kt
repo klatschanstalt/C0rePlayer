@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -82,6 +83,20 @@ class UpdateChecker internal constructor(
         const val REPO = "klatschanstalt/C0rePlayer"
         const val DEFAULT_API_BASE = "https://api.github.com"
 
+        /** Fuer Desktop-Ende-zu-Ende-Tests: Checker mit eigener API-Basis (nur ueber [localApiBaseOrNull] ermittelt). */
+        fun withApiBase(client: OkHttpClient, json: Json, apiBase: String): UpdateChecker =
+            UpdateChecker(client, json, apiBase.trimEnd('/'))
+
+        /**
+         * Liefert die Basis-URL aus einer Test-Property nur, wenn sie ein http(s)-Ziel auf 127.0.0.1/localhost ist;
+         * sonst null (dann gilt der Standard, nur https).
+         */
+        fun localApiBaseOrNull(value: String?): String? {
+            val v = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            val url = v.toHttpUrlOrNull() ?: return null
+            return if (url.host == "127.0.0.1" || url.host == "localhost") v.trimEnd('/') else null
+        }
+
         private fun parse(v: String): List<Int>? {
             val core = v.trim().removePrefix("v").substringBefore('-').substringBefore('+')
             val parts = core.split('.')
@@ -115,6 +130,9 @@ class UpdateDownloader @Inject constructor(private val client: OkHttpClient) {
                 ?: return@withContext AppResult.Error(AppError.NotFound("Asset fehlt: $assetName"))
             val sums = release.asset(SUMS_NAME)
                 ?: return@withContext AppResult.Error(AppError.NotFound("$SUMS_NAME fehlt"))
+            if (!isAllowedDownloadUrl(asset.url) || !isAllowedDownloadUrl(sums.url)) {
+                return@withContext AppResult.Error(AppError.Validation("Unsichere Download-Adresse (nur https)"))
+            }
             val expected = fetchSums(sums.url)[assetName]
                 ?: return@withContext AppResult.Error(AppError.Validation("Keine Pruefsumme fuer $assetName"))
             target.absoluteFile.parentFile?.mkdirs()
@@ -163,6 +181,12 @@ class UpdateDownloader @Inject constructor(private val client: OkHttpClient) {
 
     companion object {
         const val SUMS_NAME = "SHA256SUMS"
+
+        /** Updates nur über https; http ausschließlich für lokale Testserver (127.0.0.1/localhost). */
+        fun isAllowedDownloadUrl(url: String): Boolean {
+            val u = url.toHttpUrlOrNull() ?: return false
+            return u.isHttps || u.host == "127.0.0.1" || u.host == "localhost"
+        }
 
         /** Zeilen "<sha256>  <datei>" (optional "*datei" im Binaermodus). */
         fun parseSums(text: String): Map<String, String> = text.lineSequence().mapNotNull { line ->
