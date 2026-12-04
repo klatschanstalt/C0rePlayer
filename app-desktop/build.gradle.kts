@@ -54,6 +54,28 @@ tasks.withType<Test>().configureEach {
     providers.gradleProperty("c0re.brandShots").orNull?.let { systemProperty("c0re.brandShots", it) }
 }
 
+// Lizenzdateien (LICENSE, THIRD-PARTY-NOTICES.md, licenses/): einmal als Ressourcen im Jar (Einstellungen -> Über ->
+// Open-Source-Lizenzen) und einmal im App-Verzeichnis der Pakete (MSI, ZIP, deb, Arch: <App>/resources/legal).
+fun Sync.legalFiles() {
+    from(rootProject.file("LICENSE"))
+    from(rootProject.file("THIRD-PARTY-NOTICES.md"))
+    from(rootProject.file("licenses")) { into("licenses") }
+}
+val syncLegalJarResources = tasks.register<Sync>("syncLegalJarResources") {
+    destinationDir = layout.buildDirectory.dir("generated/legal-resources/legal").get().asFile
+    legalFiles()
+}
+val syncLegalAppResources = tasks.register<Sync>("syncLegalAppResources") {
+    destinationDir = project.layout.projectDirectory.dir("resources/common/legal").asFile
+    legalFiles()
+}
+sourceSets.named("main") {
+    resources.srcDir(layout.buildDirectory.dir("generated/legal-resources"))
+}
+tasks.named("processResources") { dependsOn(syncLegalJarResources) }
+tasks.matching { it.name != "syncLegalAppResources" && (it.name.contains("AppResources", ignoreCase = true) || it.name == "createDistributable") }
+    .configureEach { dependsOn(syncLegalAppResources) }
+
 compose.desktop {
     application {
         mainClass = "com.c0replayer.desktop.MainKt"

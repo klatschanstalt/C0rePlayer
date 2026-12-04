@@ -170,6 +170,8 @@ internal fun LazyListScope.helpAndChangelogItems() {
     item(key = "privacy") {
         GlassSection(title = stringResource(R.string.settings_privacy_title)) {
             PrivacyPolicyRow()
+            GlassSectionDivider()
+            OpenSourceLicensesRow()
         }
     }
     item(key = "help") {

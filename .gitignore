@@ -65,3 +65,6 @@ deps.txt
 # Windows-Desktop: native Bibliotheken werden in CI geladen (scripts/fetch-libmpv-windows.sh), nie committen
 /app-desktop/resources/windows/*
 !/app-desktop/resources/windows/.gitkeep
+
+# Erzeugt von :app-desktop:syncLegalAppResources (Quelle: LICENSE, THIRD-PARTY-NOTICES.md, licenses/)
+app-desktop/resources/common/legal/

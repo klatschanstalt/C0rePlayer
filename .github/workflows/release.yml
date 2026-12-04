@@ -116,8 +116,20 @@ jobs:
           test "$AAB_SHA" = "$PLAY" || { echo "::error::AAB-Zertifikat ($AAB_SHA) weicht von APK ($PLAY) ab"; exit 1; }
           echo "Alle Artefakte tragen das Zertifikat $PLAY."
 
-      # SBOM (Mindestersatz): aufgelöste Laufzeit-Abhängigkeiten der Variante play als Text.
-      - name: SBOM (Abhängigkeitsauflösung)
+      # SBOM: CycloneDX-JSON je Variante (aufgelöste Runtime-Abhängigkeiten + native Bibliotheken der APK) und der
+      # bisherige Text-Dump. Alle Dateien liegen in release-dist und damit in SHA256SUMS und in der Provenance.
+      - name: SBOM (CycloneDX play/foss)
+        run: |
+          set -euo pipefail
+          ./gradlew --init-script scripts/sbom-deps.gradle.kts :app-mobile:exportReleaseDependencies --no-daemon \
+            || { echo "::error::SBOM-Export der Abhängigkeiten fehlgeschlagen (scripts/sbom-deps.gradle.kts)"; exit 1; }
+          V="$(grep -oP 'versionName = "\K[^"]+' app-mobile/build.gradle.kts)"
+          python3 -I scripts/sbom.py --deps app-mobile/build/sbom/playRelease-runtime.json --apk release-dist/C0rePlayer-android.apk \
+            --version "$V" --out release-dist/C0rePlayer-android-sbom.cdx.json
+          python3 -I scripts/sbom.py --deps app-mobile/build/sbom/fossRelease-runtime.json --apk release-dist/C0rePlayer-android-foss.apk \
+            --version "$V" --out release-dist/C0rePlayer-android-foss-sbom.cdx.json
+
+      - name: SBOM (Abhängigkeitsauflösung, Text)
         run: ./gradlew :app-mobile:dependencies --configuration playReleaseRuntimeClasspath --no-daemon > release-dist/C0rePlayer-sbom-dependencies.txt
 
       - name: SHA256SUMS
@@ -170,6 +182,18 @@ jobs:
 
       - name: Tests, MSI und Distribution
         run: ./gradlew :core:database-jvm:test :core:datastore-jvm:test :core:data-jvm:test :app-desktop:test :app-desktop:createDistributable --no-daemon
+
+      # Desktop-SBOM (CycloneDX): Gradle-Runtime-Classpath von :app-desktop + libmpv (Windows mit SHA-256, Linux extern).
+      - name: SBOM (Desktop, CycloneDX)
+        run: |
+          set -euo pipefail
+          mkdir -p release-windows
+          ./gradlew --init-script scripts/sbom-deps.gradle.kts :app-desktop:exportDesktopDependencies --no-daemon \
+            || { echo "::error::Desktop-SBOM-Export fehlgeschlagen (scripts/sbom-deps.gradle.kts)"; exit 1; }
+          V="$(grep -oP 'versionName = "\K[^"]+' app-mobile/build.gradle.kts)"
+          python3 -I scripts/sbom.py --deps app-desktop/build/sbom/desktop-runtime.json --version "$V" \
+            --libmpv-script scripts/fetch-libmpv-windows.sh --dll app-desktop/resources/windows/libmpv-2.dll \
+            --out release-windows/C0rePlayer-desktop-sbom.cdx.json
 
       - name: MSI bauen (WiX, ohne Custom-Action-DLLs)
         shell: pwsh

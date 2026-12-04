@@ -395,6 +395,10 @@
     <string name="settings_privacy_title">Privacy</string>
     <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_privacy_policy_summary">Opens c0re.pw in your browser</string>
+    <string name="settings_licenses">Open-source licenses</string>
+    <string name="settings_licenses_summary">Third-party components and their licenses</string>
+    <string name="settings_licenses_close">Close</string>
+    <string name="settings_licenses_unavailable">Licenses could not be loaded</string>
     <!-- In-App-Updates -->
     <string name="settings_update_title">Updates</string>
     <string name="settings_update_version">Installed version</string>

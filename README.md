@@ -253,4 +253,4 @@ Wenn du C0rePlayer gern nutzt, kannst du das Projekt mit einem Stern auf GitHub 
 
 ## Lizenz
 
-C0rePlayer steht unter der [MIT-Lizenz](LICENSE). Die play-Variante nutzt für zusätzliche Audioformate die separat gebaute Media3-FFmpeg-Erweiterung unter der LGPL. [FFmpeg-Build-Workflow](.github/workflows/ffmpeg-extension.yml)
+C0rePlayer steht unter der [MIT-Lizenz](LICENSE). Die play-Variante nutzt für zusätzliche Audioformate die separat gebaute Media3-FFmpeg-Erweiterung unter der LGPL. [FFmpeg-Build-Workflow](.github/workflows/ffmpeg-extension.yml) Die Windows-Pakete enthalten libmpv als separate Bibliothek unter GPL (mit schriftlichem Quellangebot). Drittkomponenten, Lizenztexte und das Quellangebot: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) und [licenses/](licenses/); in den Apps unter Einstellungen → Über → Open-Source-Lizenzen. Zu jedem Release gehören CycloneDX-SBOMs (Android play/foss, Desktop).

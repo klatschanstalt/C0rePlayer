@@ -59,12 +59,36 @@ done
   echo "Copyright: klatschanstalt and C0rePlayer contributors"
   echo "License: MIT"
   echo
+  echo "Files: opt/c0replayer/lib/runtime/*"
+  echo "Copyright: Oracle and/or its affiliates and OpenJDK contributors (Eclipse Temurin build)"
+  echo "License: GPL-2 with Classpath-exception"
+  echo "Comment: Java runtime bundled by jpackage. Not verified per file; see THIRD-PARTY-NOTICES.md."
+  echo
+  echo "Files: opt/c0replayer/lib/app/*.jar"
+  echo "Copyright: the respective authors (Kotlin, JetBrains Compose, Square, JNA, and others)"
+  echo "License: Apache-2.0"
+  echo "Comment: Mostly Apache-2.0; exceptions (for example JNA dual-licensed with LGPL-2.1+, kXML BSD-style)"
+  echo " are listed in THIRD-PARTY-NOTICES.md."
+  echo
   echo "License: MIT"
   sed -e 's/^$/./' -e 's/^/ /' LICENSE
   echo
-  echo "Third-party components keep their own licenses; see THIRD_PARTY_NOTICES in the"
-  echo "source repository https://github.com/klatschanstalt/C0rePlayer."
+  echo "License: Apache-2.0"
+  echo " On Debian systems, the full text of the Apache License, Version 2.0 is in"
+  echo " /usr/share/common-licenses/Apache-2.0 and in /usr/share/doc/c0replayer/licenses/."
+  echo
+  echo "License: GPL-2 with Classpath-exception"
+  echo " On Debian systems, the full text of the GNU General Public License version 2 is in"
+  echo " /usr/share/common-licenses/GPL-2. The Classpath exception is described at"
+  echo " https://openjdk.org/legal/gplv2+ce.html."
+  echo
+  echo "Third-party components keep their own licenses; see THIRD-PARTY-NOTICES.md and licenses/ in"
+  echo "this directory. libmpv is not bundled in this package (dependency on the distribution package)."
 } > "$ROOT/usr/share/doc/c0replayer/copyright"
+cp THIRD-PARTY-NOTICES.md "$ROOT/usr/share/doc/c0replayer/THIRD-PARTY-NOTICES.md"
+cp -r licenses "$ROOT/usr/share/doc/c0replayer/licenses"
+find "$ROOT/usr/share/doc/c0replayer" -type d -exec chmod 0755 {} +
+find "$ROOT/usr/share/doc/c0replayer" -type f -exec chmod 0644 {} +
 chmod 0644 "$ROOT/usr/share/doc/c0replayer/copyright"
 
 if [ -f CHANGELOG.md ]; then
