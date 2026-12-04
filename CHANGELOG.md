@@ -2,7 +2,7 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
-## Unveröffentlicht
+## 2.14.0 – 2026-12-04 · Systemdiagnose, adaptive Wiedergabe und externe Player
 ### Neu
 - Alle Plattformen: Systemdiagnose unter Einstellungen → Wiedergabe. Sie zeigt System, Decoder, Formate und Protokolle (Desktop über libmpv, Android über MediaCodec) und lässt sich bereinigt exportieren, ohne Quellen-Adressen, Zugangsdaten und Benutzernamen.
 - Windows und Linux: Wiedergabe-Statistik im Player (Taste `I`): Codec, Auflösung, Bildrate, Bitrate, Hardware-Dekodierung, Puffer, verworfene Bilder.
