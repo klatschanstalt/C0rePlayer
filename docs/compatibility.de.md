@@ -62,7 +62,7 @@ Wiedergabe-Unterstützung der Desktop-App (libmpv/FFmpeg), gemessen mit der CI-C
 
 ## Testumgebung
 
-- Windows: Windows Server 2025 amd64, mpv v0.42.0-38-gbcde6b93c, FFmpeg N-128766-gcd4e96eb3
+- Windows: Windows Server 2025 amd64, mpv v0.42.0 (LGPL build), FFmpeg n9.0.3
 - Linux: Linux amd64, mpv 0.37.0, FFmpeg 6.1.1-3ubuntu5
 
 Hardware-Dekodierung, HDR und Audio-Passthrough hängen von Gerät, Treiber und Codec ab und sind noch nicht verifiziert; die Tabelle betrifft nur Wiedergabe mit Software-Dekodierung.
