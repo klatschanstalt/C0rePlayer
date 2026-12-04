@@ -37,8 +37,8 @@ android {
 
     defaultConfig {
         applicationId = "com.c0replayer.mobile"
-        versionCode = 30
-        versionName = "2.15.0"
+        versionCode = 31
+        versionName = "2.16.0"
     }
 
     // Reproduzierbarkeit (F-Droid): Der Google-verschluesselte Abhaengigkeits-Block (DEPENDENCY_INFO) ist nicht

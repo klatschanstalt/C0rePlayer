@@ -2,7 +2,7 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
-## Unveröffentlicht
+## 2.16.0 – 2026-12-04 · LGPL-libmpv für Windows, Lizenzhinweise und SBOM
 ### Neu
 - Lizenzkonformität: `THIRD-PARTY-NOTICES.md` (Drittkomponenten, Lizenz- und Quellenangaben) und `licenses/` (vollständige Lizenztexte GPL-2.0, GPL-3.0, LGPL-2.1, LGPL-3.0, Apache-2.0) liegen jetzt in MSI, ZIP, deb (mit `copyright` im Debian-Format) und Arch-Paket bei.
 - Desktop (Einstellungen → Über) und Android (Einstellungen → Datenschutz): „Open-Source-Lizenzen“ zeigt die Hinweise zu Drittkomponenten.
