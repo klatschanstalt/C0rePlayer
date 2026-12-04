@@ -86,28 +86,14 @@ class PlayerFactory @Inject constructor(
         val hardwareOnly = slotPlan?.decoder != DecoderPreference.SOFTWARE && settings.decoderMode == DecoderMode.HARDWARE_ONLY
 
         val subtitleOffset = SubtitleOffset()
-        val renderersFactory = object : DefaultRenderersFactory(context) {
-            // Untertitel-Versatz: jeden Text-Renderer einhüllen (Media3 bietet kein Cue-Offset).
-            override fun buildTextRenderers(
-                context: Context,
-                output: TextOutput,
-                outputLooper: Looper,
-                extensionRendererMode: Int,
-                out: ArrayList<Renderer>,
-            ) {
-                val text = ArrayList<Renderer>()
-                super.buildTextRenderers(context, output, outputLooper, extensionRendererMode, text)
-                text.mapTo(out) { SubtitleOffsetRenderer(it, subtitleOffset) }
-            }
-
+        val renderersFactory = OffsetRenderersFactory(context, subtitleOffset) { ctx, floatOutput, outputParams ->
             // Der dritte Parameter steuert die Wiedergabegeschwindigkeit über das Audio-Ausgabegerät; Media3 1.11
             // benennt den Builder-Setter in setEnableAudioOutputPlaybackParameters um (gleiche Bedeutung).
-            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
-                DefaultAudioSink.Builder(context)
-                    .setEnableFloatOutput(enableFloatOutput)
-                    .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                    .setAudioProcessors(arrayOf(downmix, audioDelay, compressor))
-                    .build()
+            DefaultAudioSink.Builder(ctx)
+                .setEnableFloatOutput(floatOutput)
+                .setEnableAudioOutputPlaybackParameters(outputParams)
+                .setAudioProcessors(arrayOf(downmix, audioDelay, compressor))
+                .build()
         }
             // Strikter HW-Modus: kein Decoder-Fallback (ein fehlgeschlagener Hardware-Decoder darf nicht still auf
             // einen anderen Decoder ausweichen). Die FFmpeg-Erweiterung ist rein audioseitig; es gibt keine
@@ -218,4 +204,30 @@ internal fun DefaultTrackSelector.Parameters.Builder.applyTextAndChannelPreferen
     setIgnoredTextSelectionFlags(if (forced) C.SELECTION_FLAG_DEFAULT else 0)
     setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !settings.subtitlesEnabled && !forced)
     setMaxAudioChannelCount(if (settings.channelLayout == ChannelLayout.STEREO) 2 else Int.MAX_VALUE)
+}
+
+/**
+ * Renderer-Fabrik des Players: hüllt jeden Text-Renderer in [SubtitleOffsetRenderer] (Untertitel-Versatz, den Media3
+ * nicht anbietet) und baut die Audio-Ausgabe über [audioSink].
+ */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+internal class OffsetRenderersFactory(
+    context: Context,
+    private val subtitleOffset: SubtitleOffset,
+    private val audioSink: (context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean) -> AudioSink,
+) : DefaultRenderersFactory(context) {
+    override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
+        audioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
+
+    override fun buildTextRenderers(
+        context: Context,
+        output: TextOutput,
+        outputLooper: Looper,
+        extensionRendererMode: Int,
+        out: ArrayList<Renderer>,
+    ) {
+        val text = ArrayList<Renderer>()
+        super.buildTextRenderers(context, output, outputLooper, extensionRendererMode, text)
+        text.mapTo(out) { SubtitleOffsetRenderer(it, subtitleOffset) }
+    }
 }
