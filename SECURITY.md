@@ -9,7 +9,7 @@ Include the affected version, steps to reproduce and the impact. We acknowledge 
 
 ## Supported versions
 
-Security fixes go into the latest release on the [Releases page](https://github.com/klatschanstalt/C0rePlayer/releases). Older versions are not patched; please update.
+Security fixes go into the latest release on the [Releases page](https://github.com/klatschanstalt/C0rePlayer/releases). Older versions are not patched; please update. Only the two newest releases stay on the Releases page; their Git tags remain for source reference.
 
 ## Privacy
 

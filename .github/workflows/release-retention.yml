@@ -1,0 +1,59 @@
+name: Release-Aufbewahrung
+
+# Behält nur die zwei neuesten veröffentlichten Produkt-Releases (vX.Y.Z, kein Draft/Pre-Release).
+# Aufruf automatisch aus release.yml nach publish; manuell standardmäßig als Dry-Run.
+on:
+  workflow_call:
+    inputs:
+      expect_latest:
+        type: string
+        required: true
+      dry_run:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Nur anzeigen, nichts löschen'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-retention
+  cancel-in-progress: false
+
+jobs:
+  retention:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Releases löschen (Tags bleiben)
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECT_LATEST: ${{ inputs.expect_latest }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Neues Release verifizieren
+        run: |
+          tag="${EXPECT_LATEST:-}"
+          [ -n "$tag" ] || tag="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          # Release-Assets sind kurz nach dem Upload eventuell noch nicht überall sichtbar.
+          for i in 1 2 3; do scripts/release-retention.sh verify "$tag" && exit 0; sleep $((i * 20)); done
+          exit 1
+
+      - name: Ältere Releases entfernen
+        run: |
+          args=(--keep 2 --expect-latest "$TAG")
+          [ "$DRY_RUN" = true ] && args+=(--dry-run)
+          scripts/release-retention.sh prune "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Ergebnis verifizieren
+        if: ${{ !inputs.dry_run }}
+        run: scripts/release-retention.sh verify "$TAG"

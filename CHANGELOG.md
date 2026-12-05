@@ -7,6 +7,7 @@ Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatsc
 - Sync-Warnungen (z. B. fehlgeschlagener EPG-Import, übersprungene Einträge, Teilfehler einzelner Bereiche) werden nach einer Aktualisierung wieder angezeigt – auf Android im Aktualisieren-Fenster, unter Windows und Linux in der Quellenübersicht.
 
 ### Geändert
+- Release-Aufbewahrung: Auf der Releases-Seite bleiben nur die zwei neuesten Versionen. Nach jeder Veröffentlichung prüft der Release-Workflow das neue Release (Dateien, Prüfsummen, Signatur, Latest-Links) und entfernt erst danach ältere Releases; Git-Tags bleiben erhalten.
 - Kompatibilitätsübersicht: Hardware-Dekodierung, HDR-Ausgabe, Audio-Passthrough zum AV-Receiver und Google Cast sind auf echter Hardware verifiziert und nicht mehr als „noch nicht verifiziert“ gekennzeichnet.
 
 ## 2.20.1 – 2026-12-05 · RTSP-Aufnahme auf Android

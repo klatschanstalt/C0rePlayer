@@ -53,6 +53,7 @@ Convention plugins in `build-logic` (`c0re.android.*`, plus `c0re.jvm.library`/`
 | `qa.yml` | Manual: R8 configuration analysis, SBOM, emulator smoke tests, phone/TV journeys with Perfetto triage |
 | `release.yml` | Tag `v*`: signed APK, validation, 16 KB page check, `SHA256SUMS`, emulator release gate, build provenance, GitHub release |
 | `release-gate.yml` | Reusable: emulator smoke and upgrade test of the release candidate |
+| `release-retention.yml` | Reusable (after `publish`) and manual dry run: verifies the new release (assets, checksums, signature, latest links), then keeps only the two newest product releases; tags, pre-releases and drafts stay |
 | `perf.yml` | Manual: macrobenchmark (cold start, APK size, method count) |
 | `ffmpeg-extension.yml` | Manual: builds the FFmpeg audio extension as immutable pre-releases |
 | `readme-assets.yml`, `readme-preview.yml` | README images and README preview rendering |
