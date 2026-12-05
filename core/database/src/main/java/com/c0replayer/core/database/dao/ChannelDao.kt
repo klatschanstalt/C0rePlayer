@@ -29,9 +29,6 @@ interface ChannelDao {
     @Query("SELECT * FROM channels WHERE id = :id")
     fun observeById(id: Long): Flow<ChannelEntity?>
 
-    @Query("SELECT * FROM channels WHERE id IN (:ids)")
-    suspend fun getByIds(ids: List<Long>): List<ChannelEntity>
-
     @Query("SELECT * FROM channels WHERE epgChannelId IN (:epgIds)")
     suspend fun getByEpgIds(epgIds: List<String>): List<ChannelEntity>
 
@@ -54,9 +51,6 @@ interface ChannelDao {
 
     @Upsert(entity = ChannelEntity::class)
     suspend fun upsertImports(items: List<ChannelImport>)
-
-    @Query("UPDATE channels SET isHidden = :hidden WHERE id = :id")
-    suspend fun setHidden(id: Long, hidden: Boolean)
 
     @Query("DELETE FROM channels WHERE sourceId = :sourceId AND syncToken != :syncToken")
     suspend fun deleteStale(sourceId: Long, syncToken: Long): Int

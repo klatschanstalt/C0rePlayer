@@ -16,7 +16,6 @@ val Texts.stSectionProfiles get() = t("Profile", "Profiles")
 val Texts.stSectionServices get() = t("Dienste (optional, kostenlos)", "Services (optional, free)")
 val Texts.stSectionStorage get() = t("Speicher & Cache", "Storage & cache")
 val Texts.stSectionAbout get() = t("Diagnose & Über", "Diagnostics & about")
-val Texts.stBack get() = t("Zurück", "Back")
 val Texts.stSave get() = t("Speichern", "Save")
 val Texts.stVersion get() = t("App-Version", "App version")
 
@@ -55,7 +54,6 @@ val Texts.stSmartReconnectSummary get() = t(
 val Texts.stMaxReconnects get() = t("Max. Reconnect-Versuche", "Max. reconnect attempts")
 
 val Texts.stSubtitlesEnabled get() = t("Untertitel standardmäßig zeigen", "Show subtitles by default")
-val Texts.stSubtitlesEnabledSummary get() = t("Untertitel automatisch einschalten, wenn vorhanden", "Turn on subtitles automatically when available")
 val Texts.stSubtitleSize get() = t("Textgröße", "Text size")
 val Texts.stSubtitleBackground get() = t("Hintergrund", "Background")
 val Texts.stSubtitleBgNone get() = t("Keiner", "None")

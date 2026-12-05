@@ -42,9 +42,6 @@ interface EpgDao {
     @Query("SELECT * FROM epg_programs WHERE epgChannelId = :epgChannelId AND endMs > :from ORDER BY startMs LIMIT :limit")
     fun observeUpcomingForChannel(epgChannelId: String, from: Long, limit: Int = 20): Flow<List<EpgProgramEntity>>
 
-    @Query("SELECT * FROM epg_programs WHERE epgChannelId = :epgChannelId AND startMs >= :from AND endMs <= :to ORDER BY startMs")
-    suspend fun getForChannelBetween(epgChannelId: String, from: Long, to: Long): List<EpgProgramEntity>
-
     @Query("SELECT * FROM epg_programs WHERE id = :id")
     suspend fun getById(id: Long): EpgProgramEntity?
 

@@ -99,10 +99,6 @@ class SourceSyncRepository @Inject constructor(
         }
     }
 
-    fun resetStatus() {
-        _status.value = SyncStatus.Idle
-    }
-
     /** Eigene User-Agent-Liste der Quelle, sonst der globale Standard (leer = Client-Standard). */
     private suspend fun syncUserAgent(source: SourceConfig): String? =
         UserAgents.format(UserAgents.effective(source.userAgent, preferences.preferences.first().defaultUserAgents))

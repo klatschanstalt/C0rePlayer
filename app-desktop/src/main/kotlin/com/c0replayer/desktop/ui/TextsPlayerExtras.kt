@@ -9,8 +9,6 @@ val Texts.multiViewHint: String
         "Click: pick audio · double-click or Enter: maximise · 1–4: select tile · Esc: back",
     )
 val Texts.addChannel: String get() = t("Sender hinzufügen", "Add channel")
-val Texts.replaceChannel: String get() = t("Sender ersetzen", "Replace channel")
-val Texts.removeChannel: String get() = t("Entfernen", "Remove")
 val Texts.chooseChannel: String get() = t("Sender wählen", "Choose channel")
 val Texts.noChannelsFound: String get() = t("Keine Sender gefunden.", "No channels found.")
 val Texts.castTitle: String get() = t("Auf Gerät übertragen", "Cast to device")

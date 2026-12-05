@@ -92,11 +92,6 @@ class LiveRepository @Inject constructor(
         return favoriteDao.toggle(profileId.first(), channelId).also { widgetUpdater.favoritesChanged() }
     }
 
-    suspend fun setChannelHidden(channelId: Long, hidden: Boolean) {
-        channelDao.setHidden(channelId, hidden)
-        widgetUpdater.favoritesChanged()
-    }
-
     // --- Kategorien-Editor ---
     suspend fun renameCategory(id: Long, name: String?) = categoryDao.rename(id, name?.trim()?.ifEmpty { null })
     suspend fun setCategoryHidden(id: Long, hidden: Boolean) {
@@ -128,9 +123,6 @@ class LiveRepository @Inject constructor(
 
     fun upcoming(epgChannelId: String, fromMs: Long, limit: Int = 20): Flow<List<EpgProgram>> =
         epgDao.observeUpcomingForChannel(epgChannelId, fromMs, limit).map { list -> list.map { it.asModel() } }
-
-    suspend fun pastPrograms(epgChannelId: String, fromMs: Long, toMs: Long): List<EpgProgram> =
-        epgDao.getForChannelBetween(epgChannelId, fromMs, toMs).map { it.asModel() }
 
     suspend fun program(id: Long): EpgProgram? = epgDao.getById(id)?.asModel()
 

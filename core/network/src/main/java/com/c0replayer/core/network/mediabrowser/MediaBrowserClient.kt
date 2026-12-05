@@ -93,15 +93,6 @@ class MediaBrowserClient internal constructor(
         )
     }
 
-    suspend fun getSeasons(session: MediaBrowserSession, seriesId: String): AppResult<List<MediaBrowserItem>> =
-        safeNetworkCall(ioDispatcher) {
-            val url = api(session, "Shows", seriesId, "Seasons")
-                .addQueryParameter("userId", session.userId)
-                .addQueryParameter("Fields", ITEM_FIELDS)
-                .build()
-            get(session, url).items
-        }
-
     /** Episoden einer Serie, optional auf eine Staffel eingeschränkt. */
     suspend fun getEpisodes(
         session: MediaBrowserSession,

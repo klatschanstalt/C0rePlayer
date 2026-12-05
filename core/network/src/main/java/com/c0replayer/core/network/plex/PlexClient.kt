@@ -93,9 +93,6 @@ object PlexUrls {
         return SourceUrls.path(sourceId, path)
     }
 
-    /** Direkte Stream-URL über den Part-Key, z. B. `/library/parts/123/1600000000/file.mkv`. */
-    fun streamUrlFromPartKey(server: PlexServer, partKey: String): String = withToken(server, partKey)
-
     /** Stream-URL über die Part-ID: `/library/parts/{part}/file?X-Plex-Token=...`. */
     fun streamUrl(server: PlexServer, partId: String): String =
         api(server, "library", "parts", partId, "file")

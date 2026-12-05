@@ -27,7 +27,6 @@ val Texts.sourceCleartextWarning get() = t(
     "Achtung: Diese Adresse nutzt http:// - die Verbindung ist unverschlüsselt und Zugangsdaten bzw. Token werden im Klartext übertragen. Nutze https://, falls der Server es unterstützt.",
     "Warning: this address uses http:// - the connection is unencrypted and credentials or tokens are sent in plain text. Use https:// if the server supports it.",
 )
-val Texts.sourceStatsLabel get() = t("Bestand", "Content")
 fun Texts.sourceStats(channels: Int, movies: Int, series: Int, programs: Int) = t(
     "$channels Sender · $movies Filme · $series Serien · $programs Sendungen",
     "$channels channels · $movies movies · $series series · $programs programmes",

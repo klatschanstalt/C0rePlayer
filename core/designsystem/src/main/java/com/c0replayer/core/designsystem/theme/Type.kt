@@ -24,13 +24,6 @@ private fun style(weight: FontWeight, size: TextUnit, lineHeight: TextUnit, trac
 /** Tabellarische Ziffern (gleich breit) – für Uhrzeiten, Zähler und Fortschrittsangaben, damit nichts springt. */
 fun TextStyle.tabularNumbers(): TextStyle = copy(fontFeatureSettings = "tnum")
 
-/** Fertige Zeit-Stile auf Basis der Typografie-Skala. */
-object C0reTextStyles {
-    val timeLarge: TextStyle = C0reTypography.titleMedium.tabularNumbers()
-    val timeMedium: TextStyle = C0reTypography.labelLarge.tabularNumbers()
-    val timeSmall: TextStyle = C0reTypography.labelSmall.tabularNumbers()
-}
-
 val C0reTypography: Typography = Typography(
     displayLarge = style(FontWeight.SemiBold, 56.sp, 64.sp, (-1.0).sp),
     displayMedium = style(FontWeight.SemiBold, 44.sp, 52.sp, (-0.75).sp),
