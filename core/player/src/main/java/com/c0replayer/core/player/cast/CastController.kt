@@ -11,6 +11,9 @@ enum class CastError {
 
     /** Übergabe an das Cast-Gerät ist fehlgeschlagen (z. B. Sitzung während der Übergabe getrennt). */
     TRANSFER_FAILED,
+
+    /** Stream braucht User-Agent/Referrer, das lokale Header-Relay konnte aber nicht starten (kein WLAN/LAN). */
+    RELAY_UNAVAILABLE,
 }
 
 /** Ein auswählbares Cast-Ziel (anbieterneutral, ohne Google-Typen). */

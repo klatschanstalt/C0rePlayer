@@ -40,6 +40,7 @@
     <!-- Cast -->
     <string name="playerui_cast_unsupported">This stream cannot be sent to the Cast device (format not supported).</string>
     <string name="playerui_cast_transfer_failed">Transfer to the Cast device failed.</string>
+    <string name="playerui_cast_relay_unavailable">This stream needs special request headers. Casting it requires a Wi-Fi/LAN connection on this device, but none was found.</string>
     <string name="playerui_cast_manage">Manage Cast session</string>
     <string name="playerui_cast_to_device">Cast to device</string>
     <string name="playerui_cast_session">Cast session</string>

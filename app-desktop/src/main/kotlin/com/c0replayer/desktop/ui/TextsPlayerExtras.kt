@@ -27,3 +27,13 @@ val Texts.castStop: String get() = t("Übertragung beenden", "Stop casting")
 val Texts.castFailed: String get() = t("Cast fehlgeschlagen", "Cast failed")
 val Texts.castRescan: String get() = t("Erneut suchen", "Search again")
 val Texts.multiViewResolveFailed: String get() = t("Stream konnte nicht aufgelöst werden.", "Stream could not be resolved.")
+val Texts.castRelayNoLan: String
+    get() = t(
+        "Dieser Stream braucht besondere Anfrage-Header; dafür ist eine LAN-/WLAN-Verbindung dieses PCs nötig, es wurde aber keine gefunden.",
+        "This stream needs special request headers; that requires a LAN/Wi-Fi connection on this PC, but none was found.",
+    )
+val Texts.castRelayFirewall: String
+    get() = t(
+        "Das Cast-Gerät erreicht den PC nicht. Bitte in der Firewall eingehende Verbindungen für C0rePlayer im privaten Netzwerk erlauben.",
+        "The Cast device cannot reach this PC. Please allow incoming connections for C0rePlayer on the private network in your firewall.",
+    )

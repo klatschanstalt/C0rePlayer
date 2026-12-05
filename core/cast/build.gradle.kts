@@ -11,6 +11,7 @@ android {
 
 dependencies {
     implementation(project(":core:player"))
+    implementation(project(":core:network"))
     api(libs.media3.cast)
     api(libs.play.services.cast)
     implementation(libs.kotlinx.coroutines.android)

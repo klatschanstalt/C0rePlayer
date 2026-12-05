@@ -83,7 +83,12 @@ fun CastButton(cast: DesktopCast, request: PlaybackRequest, texts: Texts, onCast
                 )
             }
             state.error?.let {
-                Text("${texts.castFailed}: $it", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                val message = when (it) {
+                    DesktopCast.ERROR_RELAY_NO_LAN -> texts.castRelayNoLan
+                    DesktopCast.ERROR_RELAY_FIREWALL -> texts.castRelayFirewall
+                    else -> it
+                }
+                Text("${texts.castFailed}: $message", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             }
             Text(texts.castReachableHint, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

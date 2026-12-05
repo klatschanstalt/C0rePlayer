@@ -128,6 +128,7 @@ private fun PlayerScreen(viewModel: PlayerViewModel, onBack: () -> Unit, onOpenM
         val message = when (error) {
             CastError.UNSUPPORTED_FORMAT -> R.string.playerui_cast_unsupported
             CastError.TRANSFER_FAILED -> R.string.playerui_cast_transfer_failed
+            CastError.RELAY_UNAVAILABLE -> R.string.playerui_cast_relay_unavailable
         }
         android.widget.Toast.makeText(castContext, message, android.widget.Toast.LENGTH_LONG).show()
         viewModel.clearCastError()

@@ -1,5 +1,8 @@
 package com.c0replayer.desktop.app
 
+import com.c0replayer.core.model.UserAgents
+import com.c0replayer.core.network.cast.HeaderRelay
+import com.c0replayer.desktop.mpv.MpvPlayer
 import com.c0replayer.desktop.ui.PlaybackRequest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -67,6 +70,10 @@ class DesktopCast : AutoCloseable {
     @Volatile private var mediaSessionId: Int? = null
     @Volatile private var pendingTransport: CompletableDeferred<String>? = null
     private var heartbeat: Job? = null
+    private var watchdog: Job? = null
+
+    /** Header-Relay fuer Streams mit User-Agent-/Referrer-Pflicht; nur waehrend einer Cast-Sitzung aktiv. */
+    private val relay = HeaderRelay()
     private val requestIds = AtomicInteger(1)
 
     private val serviceListener = object : ServiceListener {
@@ -214,6 +221,20 @@ class DesktopCast : AutoCloseable {
         scope.launch {
             try {
                 disconnectActive()
+                var contentId = request.url
+                if (HeaderRelay.needsRelay(request.userAgent, request.referrer, MpvPlayer.DEFAULT_USER_AGENT)) {
+                    val relayUrl = if (relay.start()) {
+                        relay.register(request.url, UserAgents.first(request.userAgent), request.referrer)
+                    } else {
+                        null
+                    }
+                    if (relayUrl == null) {
+                        relay.stop()
+                        _state.update { it.copy(error = ERROR_RELAY_NO_LAN) }
+                        return@launch
+                    }
+                    contentId = relayUrl
+                }
                 val deferred = CompletableDeferred<String>()
                 pendingTransport = deferred
                 var self: CastV2Connection? = null
@@ -224,6 +245,8 @@ class DesktopCast : AutoCloseable {
                         if (conn === self) {
                             conn = null
                             heartbeat?.cancel()
+                            watchdog?.cancel()
+                            relay.stop()
                             _state.update {
                                 it.copy(connected = null, playing = false, title = null, error = reason ?: it.error)
                             }
@@ -248,7 +271,7 @@ class DesktopCast : AutoCloseable {
                     put("autoplay", true)
                     put("currentTime", 0)
                     putJsonObject("media") {
-                        put("contentId", request.url)
+                        put("contentId", contentId)
                         put("contentType", contentTypeFor(request))
                         put("streamType", if (request.isLive) "LIVE" else "BUFFERED")
                         putJsonObject("metadata") {
@@ -264,6 +287,16 @@ class DesktopCast : AutoCloseable {
                         title = request.title,
                         error = null,
                     )
+                }
+                if (contentId != request.url) {
+                    // Erreicht den Empfaenger das Relay nicht (typisch: Firewall blockiert eingehende Verbindungen),
+                    // bleibt der Abrufzaehler bei 0.
+                    watchdog = scope.launch {
+                        delay(RELAY_CHECK_MS)
+                        if (relay.isRunning && relay.requestCount == 0) {
+                            _state.update { it.copy(playing = false, error = ERROR_RELAY_FIREWALL) }
+                        }
+                    }
                 }
                 onStarted()
             } catch (e: Exception) {
@@ -314,6 +347,9 @@ class DesktopCast : AutoCloseable {
     }
 
     private fun disconnectActive() {
+        watchdog?.cancel()
+        watchdog = null
+        relay.stop()
         val c = conn ?: return
         conn = null
         heartbeat?.cancel()
@@ -342,6 +378,11 @@ class DesktopCast : AutoCloseable {
     companion object {
         /** Default Media Receiver. */
         const val APP_ID = "CC1AD845"
+
+        /** Fehlerschluessel in [CastState.error]; die UI uebersetzt sie (DE/EN). */
+        const val ERROR_RELAY_NO_LAN = "relay:no-lan"
+        const val ERROR_RELAY_FIREWALL = "relay:firewall"
+        private const val RELAY_CHECK_MS = 20_000L
         private const val SERVICE_TYPE = "_googlecast._tcp.local."
         private const val RECEIVER = "receiver-0"
         private const val NS_CONNECTION = "urn:x-cast:com.google.cast.tp.connection"

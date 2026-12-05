@@ -8,6 +8,8 @@ import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.mediarouter.media.MediaRouter
+import com.c0replayer.core.model.UserAgents
+import com.c0replayer.core.network.cast.HeaderRelay
 import com.c0replayer.core.player.cast.CastController
 import com.c0replayer.core.player.cast.CastError
 import com.c0replayer.core.player.cast.CastRoute
@@ -41,6 +43,9 @@ class CastManager @Inject constructor(
     private val playerManager: C0rePlayerManager,
 ) : CastController {
     private var castPlayer: RemoteCastPlayer? = null
+
+    /** Header-Relay fuer Streams mit User-Agent-/Referrer-Pflicht; nur waehrend einer Cast-Sitzung aktiv. */
+    private val relay = HeaderRelay()
     private var routeCallback: MediaRouter.Callback? = null
     private var routeMap: Map<String, MediaRouter.RouteInfo> = emptyMap()
 
@@ -100,9 +105,22 @@ class CastManager @Inject constructor(
                 return
             }
         }
+        // Chromecast kann keine eigenen Header senden: Streams mit User-Agent/Referrer laufen ueber das lokale Relay.
+        val userAgent = UserAgents.first(request.userAgent)
+        var castUrl = request.url
+        if (HeaderRelay.needsRelay(userAgent, request.referrer)) {
+            val relayUrl = if (relay.start()) relay.register(request.url, userAgent, request.referrer) else null
+            if (relayUrl == null) {
+                relay.stop()
+                _lastError.value = CastError.RELAY_UNAVAILABLE
+                endCastSession()
+                return
+            }
+            castUrl = relayUrl
+        }
         val local = playerManager.player
         val position = if (request.isLive) C.TIME_UNSET else local?.currentPosition ?: 0L
-        val item = playerManager.buildMediaItem(request.copy(externalSubtitles = emptyList()))
+        val item = playerManager.buildMediaItem(request.copy(url = castUrl, externalSubtitles = emptyList()))
             .buildUpon()
             .setMimeType(mimeType)
             .build()
@@ -114,6 +132,7 @@ class CastManager @Inject constructor(
             // Keine Exception nach außen: lokale Wiedergabe bleibt unverändert.
             Log.w(TAG, "Übergabe an Cast fehlgeschlagen", e)
             _lastError.value = CastError.TRANSFER_FAILED
+            relay.stop()
             endCastSession()
             return
         }
@@ -130,6 +149,7 @@ class CastManager @Inject constructor(
         transferred = false
         val position = runCatching { cast?.currentPosition }.getOrNull() ?: 0L
         runCatching { cast?.stop() }
+        relay.stop()
         _casting.value = false
         playerManager.setCasting(false)
         // Wurde nichts übertragen (z. B. nicht unterstütztes Format), läuft die lokale Wiedergabe unverändert.
@@ -187,6 +207,7 @@ class CastManager @Inject constructor(
         castPlayer?.release()
         castPlayer = null
         transferred = false
+        relay.stop()
         _available.value = false
     }
 
