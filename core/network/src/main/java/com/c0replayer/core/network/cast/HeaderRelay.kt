@@ -53,6 +53,7 @@ class HeaderRelay(
     private val lock = Any()
     private var server: ServerSocket? = null
     private var executor: ExecutorService? = null
+    private var acceptThread: Thread? = null
     private var permits = Semaphore(maxConnections)
     private var token: String = ""
     private var origin: String = ""
@@ -83,7 +84,10 @@ class HeaderRelay(
         val pool = Executors.newCachedThreadPool { r -> Thread(r, "header-relay").apply { isDaemon = true } }
         server = socket
         executor = pool
-        pool.execute { acceptLoop(socket, pool) }
+        acceptThread = Thread({ acceptLoop(socket, pool) }, "header-relay-accept").apply {
+            isDaemon = true
+            start()
+        }
         true
     }
 
@@ -91,15 +95,23 @@ class HeaderRelay(
     fun stop() {
         val socket: ServerSocket?
         val pool: ExecutorService?
+        val acceptor: Thread?
         synchronized(lock) {
             socket = server
             pool = executor
+            acceptor = acceptThread
             server = null
             executor = null
+            acceptThread = null
             token = ""
             origin = ""
         }
         runCatching { socket?.close() }
+        // Der JDK gibt einen Listen-Socket erst frei, wenn der in accept() blockierte Thread aufgewacht ist;
+        // ohne Warten waere der Port nach stop() kurzzeitig noch belegt.
+        if (acceptor != null && acceptor !== Thread.currentThread()) {
+            runCatching { acceptor.join(ACCEPT_JOIN_TIMEOUT_MS) }
+        }
         pool?.shutdownNow()
         clients.toList().forEach { runCatching { it.close() } }
         clients.clear()
@@ -405,6 +417,7 @@ class HeaderRelay(
     }
 
     companion object {
+        private const val ACCEPT_JOIN_TIMEOUT_MS = 1_000L
         private const val READ_TIMEOUT_MS = 15_000
         private const val MAX_HEADER_BYTES = 16 * 1024
         private const val MAX_MANIFEST_BYTES = 8 * 1024 * 1024
