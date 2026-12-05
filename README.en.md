@@ -50,7 +50,7 @@ Bring your IPTV playlists and media servers into one app. Search your library, s
   <img src="docs/brand/desktop.png" width="100%" alt="Desktop app with the TV guide on a laptop">
 </p>
 
-**Desktop app for Windows and Linux.** The same source types as on Android, with live TV and a TV guide (program grid), movies, series, search, favorites, and resume. It also offers Multi-View with up to four streams, an always-on-top mini player, downloads, recording of unprotected live streams, Google Cast, profiles with a kids PIN, and encrypted backups compatible with the Android app. Video plays through libmpv, using the GPU or a compatibility (software) mode with automatic fallback.
+**Desktop app for Windows and Linux.** The same source types as on Android, with live TV and a TV guide (program grid), movies, series, search, favorites, and resume. It also offers Multi-View with up to four streams, an always-on-top mini player, downloads (including HLS movies and series without DRM), recording of unprotected live streams, Google Cast, profiles with a kids PIN, and encrypted backups compatible with the Android app. Video plays through libmpv, using the GPU or a compatibility (software) mode with automatic fallback.
 
 <details>
 <summary>See more screens</summary>

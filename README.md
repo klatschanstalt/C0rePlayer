@@ -50,7 +50,7 @@ Verbinde deine IPTV-Playlists und Medienserver in einer App. Durchsuche deine Bi
   <img src="docs/brand/desktop.png" width="100%" alt="Desktop-App mit TV-Guide auf einem Laptop">
 </p>
 
-**Desktop-App für Windows und Linux.** Dieselben Quellentypen wie auf Android, mit Live-TV und TV-Guide (Programmraster), Filmen, Serien, Suche, Favoriten und Fortsetzen. Dazu kommen Multi-View mit bis zu vier Streams, ein Miniplayer, der immer im Vordergrund bleibt, Downloads, Aufnahme ungeschützter Live-Streams, Google Cast, Profile mit Kinder-PIN und verschlüsselte Backups, die mit der Android-App kompatibel sind. Das Video läuft über libmpv, per GPU oder im Kompatibilitätsmodus (Software) mit automatischem Rückfall.
+**Desktop-App für Windows und Linux.** Dieselben Quellentypen wie auf Android, mit Live-TV und TV-Guide (Programmraster), Filmen, Serien, Suche, Favoriten und Fortsetzen. Dazu kommen Multi-View mit bis zu vier Streams, ein Miniplayer, der immer im Vordergrund bleibt, Downloads (auch HLS-Filme und -Serien ohne DRM), Aufnahme ungeschützter Live-Streams, Google Cast, Profile mit Kinder-PIN und verschlüsselte Backups, die mit der Android-App kompatibel sind. Das Video läuft über libmpv, per GPU oder im Kompatibilitätsmodus (Software) mit automatischem Rückfall.
 
 <details>
 <summary>Weitere Ansichten ansehen</summary>
