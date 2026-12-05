@@ -14,3 +14,8 @@ CC0-1.0
 
 # Ausnahmen: group:artifact # Begruendung (nur wenn Lizenz fehlt/unklar, aber manuell als frei verifiziert)
 [exceptions]
+com.google.android.gms:play-services-cast-framework # Google Cast SDK (Google-Dienste, Android SDK License); Laufzeit-Schnittstelle zu Google Cast, ersetzbar durch NoOpCastController
+com.google.android.gms:play-services-cast # Abhaengigkeit des Cast-SDK (Google-Dienste, Android SDK License)
+com.google.android.gms:play-services-base # Abhaengigkeit des Cast-SDK (Google-Dienste, Android SDK License)
+com.google.android.gms:play-services-basement # Abhaengigkeit des Cast-SDK (Google-Dienste, Android SDK License)
+com.google.android.gms:play-services-tasks # Abhaengigkeit des Cast-SDK (Google-Dienste, Android SDK License)

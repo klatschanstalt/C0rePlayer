@@ -1,17 +1,17 @@
-// Init-Script (CI): laedt die POMs aller aufgeloesten foss-Runtime-Abhaengigkeiten samt Parent-Kette
+// Init-Script (CI): laedt die POMs aller aufgeloesten Release-Runtime-Abhaengigkeiten samt Parent-Kette
 // in den Gradle-Cache. Noetig, weil Gradle bei Artefakten mit .module-Metadaten (Google Maven) das POM
-// nicht herunterlaedt. Aufruf: ./gradlew --init-script scripts/resolve-poms.gradle.kts resolveFossPoms
+// nicht herunterlaedt. Aufruf: ./gradlew --init-script scripts/resolve-poms.gradle.kts resolveReleasePoms
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import javax.xml.parsers.DocumentBuilderFactory
 
 // Task im App-Modul registrieren: Gradle verlangt, dass eine Konfiguration im eigenen Projekt aufgeloest wird.
 gradle.allprojects {
     if (path != ":app-mobile") return@allprojects
-    tasks.register("resolveFossPoms") {
+    tasks.register("resolveReleasePoms") {
         notCompatibleWithConfigurationCache("Init-Script, nur CI")
         doLast {
             val app = project
-            val classpath = app.configurations.getByName("fossReleaseRuntimeClasspath")
+            val classpath = app.configurations.getByName("releaseRuntimeClasspath")
             val queue = ArrayDeque<Triple<String, String, String>>()
             classpath.incoming.resolutionResult.allComponents
                 .map { it.id }

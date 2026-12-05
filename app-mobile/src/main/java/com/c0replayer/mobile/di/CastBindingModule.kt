@@ -8,7 +8,7 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/** Variante `play`: Cast über Google Cast (`:core:cast`). */
+/** Cast über Google Cast (`:core:cast`); ohne Google-Dienste bleibt der Cast-Button inaktiv. */
 @Module
 @InstallIn(SingletonComponent::class)
 @androidx.annotation.OptIn(UnstableApi::class)

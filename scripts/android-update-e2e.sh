@@ -8,7 +8,7 @@
 set -uo pipefail
 OLD="${1:?alt.apk}"; NEW="${2:?neu.apk}"; VERSION="${3:?neueVersion}"; OUT="${4:-update-e2e-results}"
 PKG="${C0RE_PKG:-com.c0replayer.mobile.debug}"
-ASSET="${C0RE_ASSET:-C0rePlayer-android-foss.apk}"   # entspricht UpdatePolicy.ASSET_FOSS (play: C0rePlayer-android.apk)
+ASSET="${C0RE_ASSET:-C0rePlayer-android.apk}"   # entspricht UpdatePolicy.ASSET
 ACTIVITY="$PKG/com.c0replayer.mobile.e2e.UpdateE2EActivity"
 TAGS="C0reUpdateE2E"
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"

@@ -4,7 +4,4 @@ package com.c0replayer.feature.settings.update
 interface AppBuildInfo {
     /** `BuildConfig.VERSION_NAME`. */
     val versionName: String
-
-    /** `BuildConfig.DISTRIBUTION`: "play" oder "foss". */
-    val distribution: String
 }

@@ -34,7 +34,7 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # FFmpeg-Audio-Erweiterung (nur Variante play) vom unveränderlichen Tag aus app-mobile/libs/media3-decoder-ffmpeg.tag;
+      # FFmpeg-Audio-Erweiterung vom unveränderlichen Tag aus app-mobile/libs/media3-decoder-ffmpeg.tag;
       # die im Repo festgeschriebene SHA-256 bleibt das Gate.
       - name: FFmpeg-Erweiterung laden und prüfen
         env:
@@ -42,7 +42,7 @@ jobs:
         run: bash scripts/fetch-ffmpeg-aar.sh
 
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest :app-mobile:testPlayDebugUnitTest :app-mobile:testFossDebugUnitTest --no-daemon
+        run: ./gradlew testDebugUnitTest --no-daemon
 
       - name: Keystore bereitstellen
         env:
@@ -50,50 +50,37 @@ jobs:
         run: echo "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/release.jks"
 
       # Signiert direkt über die signingConfig in app-mobile/build.gradle.kts (gleicher Schlüssel für alle Artefakte).
-      # play = GitHub-APK + Play-AAB; foss = ohne Google-Play-Dienste, ohne vorgebaute FFmpeg-AAR.
-      - name: Build signed Release (APK play/foss, AAB play)
+      - name: Build signed Release (APK)
         env:
           C0RE_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
           C0RE_KEYSTORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
           C0RE_KEY_ALIAS: ${{ secrets.ALIAS }}
           C0RE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app-mobile:assemblePlayRelease :app-mobile:assembleFossRelease :app-mobile:bundlePlayRelease --no-daemon
+        run: ./gradlew :app-mobile:assembleRelease --no-daemon
 
       - name: Artefakte benennen
         run: |
           DIST=release-dist
           mkdir -p "$DIST"
           O=app-mobile/build/outputs
-          cp $O/apk/play/release/app-mobile-play-release.apk "$DIST/C0rePlayer-android.apk"
-          cp $O/apk/foss/release/app-mobile-foss-release.apk "$DIST/C0rePlayer-android-foss.apk"
-          cp $O/bundle/playRelease/app-mobile-play-release.aab "$DIST/C0rePlayer-play.aab"
-          # R8-Mapping als separate Assets (nicht Teil der APK).
-          cp $O/mapping/playRelease/mapping.txt "$DIST/C0rePlayer-play-mapping.txt"
-          cp $O/mapping/fossRelease/mapping.txt "$DIST/C0rePlayer-foss-mapping.txt"
+          cp $O/apk/release/app-mobile-release.apk "$DIST/C0rePlayer-android.apk"
+          # Übergang: Installationen der früheren foss-Variante (bis 2.19.x) fragen beim Update diesen Dateinamen an.
+          # Byte-identische Kopie; entfernen, wenn sie nicht mehr gebraucht wird (z. B. ab 2027).
+          cp "$DIST/C0rePlayer-android.apk" "$DIST/C0rePlayer-android-foss.apk"
+          # R8-Mapping als separates Asset (nicht Teil der APK).
+          cp $O/mapping/release/mapping.txt "$DIST/C0rePlayer-android-mapping.txt"
           ls -l "$DIST"
 
-      # Universelle APK aus dem AAB (bundletool fest gepinnt, SHA-256-geprüft), mit demselben Schlüssel signiert; nur zur Prüfung.
-      - name: Universelle APK aus AAB erzeugen
-        env:
-          C0RE_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
-          C0RE_KEYSTORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
-          C0RE_KEY_ALIAS: ${{ secrets.ALIAS }}
-          C0RE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: bash scripts/bundletool-universal.sh release-dist/C0rePlayer-play.aab "$RUNNER_TEMP/aab-universal.apk"
-
       # 16-KB-Seiten: arm64-v8a/x86_64 Pflicht, armeabi-v7a/x86 nur Warnung.
-      - name: 16-KB-Seitenprüfung (APKs und AAB-Universal)
-        run: bash scripts/check-16kb.sh release-dist/C0rePlayer-android.apk release-dist/C0rePlayer-android-foss.apk "$RUNNER_TEMP/aab-universal.apk"
+      - name: 16-KB-Seitenprüfung (APK)
+        run: bash scripts/check-16kb.sh release-dist/C0rePlayer-android.apk
 
-      # CP-08: Tag == versionName, versionCode > Vorgänger, Paket-ID, Zertifikat (release/signing-cert.sha256, Fallback Vorgänger).
+      # CP-08: Tag == versionName, versionCode > Vorgänger, Paket-ID, Zertifikat (release/signing-cert.sha256, Fallback Vorgänger; Details in scripts/release-validate.sh).
       # Vorgänger gezielt per gh release list (nur v<major>.<minor>.<patch>, keine Pre-Releases/ffmpeg-Tags).
       - name: Release validieren
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          source scripts/android-tool.sh
-          APKSIGNER=$(android_tool apksigner)
-          digest() { "$APKSIGNER" verify --print-certs "$1" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}'; }
           TAG=-
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then TAG="$GITHUB_REF_NAME"; fi
           PREV_TAG=$(bash scripts/previous-release.sh "$TAG")
@@ -106,31 +93,20 @@ jobs:
             echo "Kein Vorgänger-Release gefunden."
           fi
           bash scripts/release-validate.sh "$TAG" release-dist/C0rePlayer-android.apk "$PREV_APK"
-          # foss und AAB-Universal müssen dasselbe Zertifikat tragen wie play.
-          PLAY=$(digest release-dist/C0rePlayer-android.apk)
-          for f in release-dist/C0rePlayer-android-foss.apk "$RUNNER_TEMP/aab-universal.apk"; do
-            test "$(digest "$f")" = "$PLAY" || { echo "::error::Zertifikat von $f weicht von play ab"; exit 1; }
-          done
-          # AAB ist jar-signiert: Fingerabdruck per keytool vergleichen.
-          AAB_SHA=$(keytool -printcert -jarfile release-dist/C0rePlayer-play.aab | grep -m1 'SHA256:' | awk '{print $2}' | tr -d ':' | tr 'A-F' 'a-f')
-          test "$AAB_SHA" = "$PLAY" || { echo "::error::AAB-Zertifikat ($AAB_SHA) weicht von APK ($PLAY) ab"; exit 1; }
-          echo "Alle Artefakte tragen das Zertifikat $PLAY."
 
-      # SBOM: CycloneDX-JSON je Variante (aufgelöste Runtime-Abhängigkeiten + native Bibliotheken der APK) und der
+      # SBOM: CycloneDX-JSON (aufgelöste Runtime-Abhängigkeiten + native Bibliotheken der APK) und der
       # bisherige Text-Dump. Alle Dateien liegen in release-dist und damit in SHA256SUMS und in der Provenance.
-      - name: SBOM (CycloneDX play/foss)
+      - name: SBOM (CycloneDX)
         run: |
           set -euo pipefail
           ./gradlew --init-script scripts/sbom-deps.gradle.kts :app-mobile:exportReleaseDependencies --no-daemon \
             || { echo "::error::SBOM-Export der Abhängigkeiten fehlgeschlagen (scripts/sbom-deps.gradle.kts)"; exit 1; }
           V="$(grep -oP 'versionName = "\K[^"]+' app-mobile/build.gradle.kts)"
-          python3 -I scripts/sbom.py --deps app-mobile/build/sbom/playRelease-runtime.json --apk release-dist/C0rePlayer-android.apk \
+          python3 -I scripts/sbom.py --deps app-mobile/build/sbom/release-runtime.json --apk release-dist/C0rePlayer-android.apk \
             --version "$V" --out release-dist/C0rePlayer-android-sbom.cdx.json
-          python3 -I scripts/sbom.py --deps app-mobile/build/sbom/fossRelease-runtime.json --apk release-dist/C0rePlayer-android-foss.apk \
-            --version "$V" --out release-dist/C0rePlayer-android-foss-sbom.cdx.json
 
       - name: SBOM (Abhängigkeitsauflösung, Text)
-        run: ./gradlew :app-mobile:dependencies --configuration playReleaseRuntimeClasspath --no-daemon > release-dist/C0rePlayer-sbom-dependencies.txt
+        run: ./gradlew :app-mobile:dependencies --configuration releaseRuntimeClasspath --no-daemon > release-dist/C0rePlayer-sbom-dependencies.txt
 
       - name: SHA256SUMS
         run: |

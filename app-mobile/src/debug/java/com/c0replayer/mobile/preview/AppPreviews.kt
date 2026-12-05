@@ -24,8 +24,8 @@ import com.c0replayer.mobile.navigation.TopLevelDestination
 import com.c0replayer.mobile.onboarding.OnboardingScreen
 
 /*
- * App-Shell und Onboarding (Variante egal: Code liegt in src/debug und gilt für fossDebug und playDebug).
- * Rendern: scripts/render-previews.sh :app-mobile@fossDebug
+ * App-Shell und Onboarding (Code liegt in src/debug).
+ * Rendern: scripts/render-previews.sh :app-mobile@debug
  */
 
 @Composable

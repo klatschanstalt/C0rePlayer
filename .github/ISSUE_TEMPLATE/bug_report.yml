@@ -43,18 +43,6 @@ body:
         - Linux (desktop app, beta)
     validations:
       required: true
-  - type: dropdown
-    id: variant
-    attributes:
-      label: Variant (Android)
-      description: Only for Android. Choose "Not applicable" on Windows and Linux.
-      options:
-        - play (APK from Releases)
-        - foss
-        - Not applicable (Windows / Linux)
-        - Not sure
-    validations:
-      required: true
   - type: input
     id: device
     attributes:

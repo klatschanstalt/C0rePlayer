@@ -5,10 +5,9 @@ useDefault = true
 
 [allowlist]
 description = "Geprüfte Fehlalarme"
-# F-Droid-Rezept: SHA-256 des ÖFFENTLICHEN Signaturzertifikats (kein Geheimnis, von F-Droid verlangt).
 regexTarget = "line"
 # Linux-Paketquellen: Fingerabdruck des ÖFFENTLICHEN GPG-Signaturschlüssels (zur Prüfung veröffentlicht).
-regexes = ['''AllowedAPKSigningKeys:\s*[0-9a-f]{64}''', '''FF840C31127D19B79FA58540AA680D5E0E4B9FF5''']
+regexes = ['''FF840C31127D19B79FA58540AA680D5E0E4B9FF5''']
 # Lokale, git-ignorierte Werkzeug-Caches und Berichte (JDK-Konfiguration der Android CLI u. a.).
 paths = [
   '''^\.android-home/''',

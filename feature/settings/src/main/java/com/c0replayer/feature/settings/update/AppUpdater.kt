@@ -4,7 +4,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
-import android.os.Build
 import android.provider.Settings
 import androidx.core.net.toUri
 import com.c0replayer.core.common.AppResult
@@ -40,13 +39,10 @@ sealed interface UpdateStatus {
     /** Die Berechtigung "Unbekannte Apps installieren" fehlt; Systemeinstellung wurde geöffnet. */
     data class NeedsInstallPermission(val release: AvailableRelease) : UpdateStatus
     data class Error(val message: String, val release: AvailableRelease? = null) : UpdateStatus
-    /** Store-Installation: Updates kommen über den Store ([store] = Installer-Paket). */
-    data class Unsupported(val store: String?) : UpdateStatus
 }
 
 /**
- * Updater für Installationen außerhalb von Stores (GitHub-APK). Prüft die neueste Version, lädt das variantenpassende
- * APK (SHA-256-geprüft) und installiert es über eine [PackageInstaller]-Session mit Systembestätigung.
+ * Updater für die GitHub-APK. Prüft die neueste Version, lädt das APK (SHA-256-geprüft) und installiert es über eine [PackageInstaller]-Session mit Systembestätigung.
  */
 @Singleton
 class AppUpdater @Inject constructor(
@@ -57,7 +53,7 @@ class AppUpdater @Inject constructor(
     private val preferences: UserPreferencesRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val _status = MutableStateFlow<UpdateStatus>(initialStatus())
+    private val _status = MutableStateFlow<UpdateStatus>(UpdateStatus.Idle)
     val status: StateFlow<UpdateStatus> = _status.asStateFlow()
     private var job: Job? = null
 
@@ -69,26 +65,8 @@ class AppUpdater @Inject constructor(
         }
     }
 
-    private fun installer(): String? = runCatching {
-        val pm = context.packageManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            pm.getInstallSourceInfo(context.packageName).installingPackageName
-        } else {
-            @Suppress("DEPRECATION")
-            pm.getInstallerPackageName(context.packageName)
-        }
-    }.getOrNull()
-
-    private fun initialStatus(): UpdateStatus {
-        val installer = installer()
-        return if (UpdatePolicy.isStoreInstall(installer)) UpdateStatus.Unsupported(installer) else UpdateStatus.Idle
-    }
-
-    val isSupported: Boolean get() = _status.value !is UpdateStatus.Unsupported
-
     /** Sucht nach einem Update. [manual] = false: nur, wenn Schalter an und die letzte Prüfung über 24 h her ist. */
     fun check(manual: Boolean) {
-        if (!isSupported) return
         val busy = _status.value
         if (busy is UpdateStatus.Checking || busy is UpdateStatus.Downloading || busy is UpdateStatus.Installing) return
         job = scope.launch {
@@ -127,7 +105,7 @@ class AppUpdater @Inject constructor(
             return
         }
         job = scope.launch {
-            val assetName = UpdatePolicy.assetName(buildInfo.distribution)
+            val assetName = UpdatePolicy.ASSET
             _status.value = UpdateStatus.Downloading(release, -1f)
             val dir = File(context.cacheDir, "updates")
             val target = withContext(Dispatchers.IO) {

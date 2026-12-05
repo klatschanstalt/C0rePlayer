@@ -117,7 +117,7 @@ journey_phone() {
     bad "Kaltstartzeit nicht messbar"
   fi
 
-  # Kaltstart mit kompiliertem Baseline-Profil (wie nach Play-Installation/Hintergrund-Dexopt).
+  # Kaltstart mit kompiliertem Baseline-Profil (wie nach Installation/Hintergrund-Dexopt).
   adb shell cmd package compile -f -m speed-profile "$PKG" > "$OUT/compile.txt" 2>&1
   times=()
   for _ in 1 2 3 4 5; do

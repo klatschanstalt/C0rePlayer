@@ -18,8 +18,8 @@ data class CastRoute(val id: String, val name: String, val description: String? 
 
 /**
  * Anbieterneutrale Cast-Schnittstelle. `:core:player` und die UI kennen nur diese Schnittstelle; die
- * Google-Cast-Implementierung liegt in `:core:cast` und wird nur in der Variante `play` gebunden. In der
- * Variante `foss` ist [NoOpCastController] gebunden (Cast nie verfügbar, keine Google-Play-Dienste).
+ * Google-Cast-Implementierung liegt in `:core:cast` und wird von `:app-mobile` gebunden. [NoOpCastController]
+ * ist der Standard ohne Cast (Tests, Vorschauen).
  *
  * Alle Methoden außer den Flows gehören auf den Main-Thread.
  */
@@ -58,7 +58,7 @@ interface CastController {
     fun release()
 }
 
-/** Standard ohne Cast (Variante `foss` bzw. Tests): nie verfügbar, alle Aktionen sind wirkungslos. */
+/** Standard ohne Cast (Tests, Vorschauen): nie verfügbar, alle Aktionen sind wirkungslos. */
 object NoOpCastController : CastController {
     private val availableFlow = MutableStateFlow(false).asStateFlow()
     private val castingFlow = MutableStateFlow(false).asStateFlow()

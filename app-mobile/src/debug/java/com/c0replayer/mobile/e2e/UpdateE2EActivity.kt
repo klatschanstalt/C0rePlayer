@@ -42,7 +42,6 @@ class UpdateE2EActivity : ComponentActivity() {
         is UpdateStatus.Installing -> "Installing"
         is UpdateStatus.Error -> "Error ${s.message}"
         is UpdateStatus.NeedsInstallPermission -> "NeedsInstallPermission"
-        is UpdateStatus.Unsupported -> "Unsupported"
         UpdateStatus.Idle -> "Idle"
         UpdateStatus.Checking -> "Checking"
         UpdateStatus.UpToDate -> "UpToDate"

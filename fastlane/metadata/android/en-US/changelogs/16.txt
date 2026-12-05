@@ -1,1 +1,0 @@
-New: C0rePlayer is now also available as a beta for Windows 10 and 11 (GitHub Releases). The Android app now shares its core for source sync, database and search with it; features and your data stay the same.

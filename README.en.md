@@ -17,7 +17,7 @@ Bring your IPTV playlists and media servers into one app. Search your library, s
 **Free, open source, and ad-free.** For phones, tablets, foldables, and Android TV running Android 10 or later, and as a desktop app for Windows 10 and 11 and Linux (Debian, Ubuntu, Arch, and derivatives). The app requires no account and includes no usage analytics.
 
 **[Download the latest APK](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** · **[Download for Windows](https://github.com/klatschanstalt/C0rePlayer/releases/latest)** · **[Download for Linux](https://github.com/klatschanstalt/C0rePlayer/releases/latest)**  
-[Compare variants](#download) · [Get started in three steps](#quick-start)
+[See downloads](#download) · [Get started in three steps](#quick-start)
 
 <p align="center">
   <img src="docs/brand/devices.png" width="100%" alt="C0rePlayer on a phone, a TV, and a laptop running the desktop app">
@@ -102,7 +102,7 @@ Screenshots come from the app's UI tests and show sample data.
 - Windows and Linux: audio device, passthrough to an AV receiver, loudness normalization, quality profiles, tone mapping and a track menu with external subtitles.
 - Windows and Linux: adaptive playback that tries alternative decoder settings on decoder or output problems, plus optional handoff to external players such as VLC or mpv (only after confirmation).
 - System diagnostics under Settings → Playback with a sanitized export; the [compatibility overview](docs/compatibility.md) shows which codecs and containers are tested automatically.
-- HDR, Dolby Vision, refresh-rate matching, UDP/RTP multicast, and Google Cast depend on device, source, network permissions, or APK variant. Multi-View capacity also depends on available hardware decoders.
+- HDR, Dolby Vision, refresh-rate matching, UDP/RTP multicast, and Google Cast depend on device, source, network permissions, or Google services on the device. Multi-View capacity also depends on available hardware decoders.
 
 ### Interface and profiles
 
@@ -115,7 +115,7 @@ Screenshots come from the app's UI tests and show sample data.
 ### Updates
 
 - Built-in updater for installs from GitHub: the app compares its version with the latest release (automatically at most once a day, can be turned off). Download a new release directly and install it over the existing version. The app verifies the SHA-256 checksum before installing; desktop updates additionally verify the OpenPGP signature of `SHA256SUMS` (`SHA256SUMS.asc`).
-- For installs from Google Play or F-Droid, updates come through the store. On Linux, the signed package repository can handle updates.
+- The app is distributed only through GitHub Releases. On Linux, the signed package repository can handle updates.
 
 ## Download
 
@@ -123,10 +123,10 @@ Open **[GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases/l
 
 ### Android
 
-- **`C0rePlayer-android.apk` (play).** Choose this for Google Cast and additional FFmpeg software decoding for AC‑3, E‑AC‑3, DTS, and MP2.
-- **`C0rePlayer-android-foss.apk` (foss).** Choose this build to use the player without Google Play services or the additional FFmpeg audio extension.
+- **`C0rePlayer-android.apk`.** The single Android APK for phones, tablets, and Android TV, with Google Cast and additional FFmpeg software decoding for AC‑3, E‑AC‑3, DTS, and MP2. On devices without Google services it runs without Cast.
+- **`C0rePlayer-android-foss.apk`.** Byte-identical transition copy of the same APK: installations of the former foss variant (up to 2.19.x) request this file name when updating. For a new install, use `C0rePlayer-android.apk`.
 
-Both GitHub APKs use the package ID `com.c0replayer.mobile` and the same signing certificate. Install a compatible update over the existing app to keep your sources and settings. The built-in updater (Settings → Updates) can do this for you.
+The APK uses the package ID `com.c0replayer.mobile` and the same signing certificate as all earlier versions. Install a compatible update over the existing app to keep your sources and settings. The built-in updater (Settings → Updates) can do this for you.
 
 ### Windows 10 and 11 (x64)
 
@@ -171,12 +171,12 @@ Alternatively, individual package files:
 
 Then start C0rePlayer from your application menu or with `c0replayer`.
 
-Google Play and F-Droid are planned. [Project website](https://c0re.pw/)
+[Project website](https://c0re.pw/)
 
 <details>
 <summary>Verify downloads and build provenance</summary>
 
-Download the file you want (APK, MSI, ZIP, DEB, or Arch package) and `SHA256SUMS` from the same release into one folder. Use GNU Coreutils to check the files you downloaded, on Windows for example in Git Bash or with `Get-FileHash` in PowerShell. The second command optionally verifies build provenance with GitHub CLI. Substitute the filename of the variant you downloaded.
+Download the file you want (APK, MSI, ZIP, DEB, or Arch package) and `SHA256SUMS` from the same release into one folder. Use GNU Coreutils to check the files you downloaded, on Windows for example in Git Bash or with `Get-FileHash` in PowerShell. The second command optionally verifies build provenance with GitHub CLI. Substitute the filename of the file you downloaded.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
@@ -212,7 +212,7 @@ Add your own playlist, media server, or another supported source. An XMLTV guide
 <details>
 <summary>Which APK should I install on Android TV or Google TV?</summary>
 
-Both variants include a TV launcher entry and remote navigation. Choose the play variant for Google Cast or the additional FFmpeg audio formats. Cast requires a compatible device with Google services.
+The same APK (`C0rePlayer-android.apk`) includes a TV launcher entry and remote navigation. Google Cast requires a compatible device with Google services.
 
 </details>
 
@@ -254,4 +254,4 @@ If you enjoy C0rePlayer, you can star the repository or share it with someone wh
 
 ## License
 
-C0rePlayer uses the [MIT License](LICENSE). The play variant uses a separately built LGPL-licensed Media3 FFmpeg audio extension for additional audio formats. [FFmpeg build workflow](.github/workflows/ffmpeg-extension.yml) The Windows packages contain libmpv as a separate library in our own LGPL build ([build workflow](.github/workflows/libmpv-windows-lgpl.yml)). Third-party components, license texts and the source offer: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [licenses/](licenses/); in the apps under "Open-source licenses" (desktop: Settings → About, Android: Settings → Privacy). Each release includes CycloneDX SBOMs (Android play/foss, desktop).
+C0rePlayer uses the [MIT License](LICENSE). The Android app uses a separately built LGPL-licensed Media3 FFmpeg audio extension for additional audio formats. [FFmpeg build workflow](.github/workflows/ffmpeg-extension.yml) The Windows packages contain libmpv as a separate library in our own LGPL build ([build workflow](.github/workflows/libmpv-windows-lgpl.yml)). Third-party components, license texts and the source offer: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [licenses/](licenses/); in the apps under "Open-source licenses" (desktop: Settings → About, Android: Settings → Privacy). Each release includes CycloneDX SBOMs (Android play/foss, desktop).

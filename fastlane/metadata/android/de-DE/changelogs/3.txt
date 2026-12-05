@@ -1,4 +1,0 @@
-Update über v1.0.x ohne Neuinstallation (gleiche Paket-ID und Signatur; Room-Migrationen bis v4).
-• Android TV in derselben APK: Leanback-Launcher, D-Pad-Fokus, 10-Fuß-Layouts; adaptive Layouts für Phone, Tablet, Foldable.
-• Designsystem „C0re Glass“ (Light/Dark/OLED, Dynamic Color optional), App-Icon, Splash, Onboarding; UI vollständig DE + EN.
-• Player: FFmpeg-Audio (AC3/EAC3/DTS/MP2, LGPL), Qualitätsauswahl, Geschwindigkeit, Sleep-Timer, Pinch-Zoom, Smart-Zapping, PiP-Aktionen…

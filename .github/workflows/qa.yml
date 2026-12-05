@@ -39,27 +39,25 @@ jobs:
 
       - run: chmod +x gradlew
 
-      # Play-Classpath enthält die vorgebaute FFmpeg-AAR (Prüfsumme im Repo bleibt das Gate).
+      # Der Classpath enthält die vorgebaute FFmpeg-AAR (Prüfsumme im Repo bleibt das Gate).
       - name: FFmpeg-Erweiterung laden und prüfen
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/fetch-ffmpeg-aar.sh
 
-      # R8 Configuration Analyzer (AGP >= 9.3): Keep-Regel-Reichweite für die foss-Release-Variante (ohne Signatur).
-      - name: R8-Konfigurationsanalyse (foss)
-        run: ./gradlew :app-mobile:analyzeFossReleaseR8Config --no-daemon
+      # R8 Configuration Analyzer (AGP >= 9.3): Keep-Regel-Reichweite für die Release-Variante (ohne Signatur).
+      - name: R8-Konfigurationsanalyse
+        run: ./gradlew :app-mobile:analyzeReleaseR8Config --no-daemon
 
-      # Tatsächlich aufgelöste Runtime-Graphen (foss/play) für die SBOM (scripts/sbom.py, lokal per security-scan.sh).
+      # Tatsächlich aufgelöste Runtime-Graphen für die SBOM (scripts/sbom.py, lokal per security-scan.sh).
       - name: Abhängigkeits-Export (SBOM-Grundlage)
         run: ./gradlew --init-script scripts/sbom-deps.gradle.kts :app-mobile:exportReleaseDependencies --no-daemon
 
       - name: CycloneDX-SBOM (ohne APK-Natives)
         run: |
           V="$(grep -oP 'versionName = "\K[^"]+' app-mobile/build.gradle.kts)"
-          for variant in foss play; do
-            python3 -I scripts/sbom.py --deps "app-mobile/build/sbom/${variant}Release-runtime.json" \
-              --version "$V" --out "app-mobile/build/sbom/c0replayer-$variant-$V.cdx.json"
-          done
+          python3 -I scripts/sbom.py --deps app-mobile/build/sbom/release-runtime.json \
+            --version "$V" --out "app-mobile/build/sbom/c0replayer-android-$V.cdx.json"
 
       - name: Upload QA-Berichte
         if: always()
@@ -72,8 +70,8 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
-  # UI-Smoke auf dem Emulator für den Stand dieses Branches: release-artige Benchmark-APKs (R8 an, gleiche Paket-ID,
-  # debug-signiert) für play und foss – Frischinstallation, Start, Crash-/ANR-Prüfung, UI-Dump (scripts/release-gate-emulator.sh).
+  # UI-Smoke auf dem Emulator für den Stand dieses Branches: release-artige Benchmark-APK (R8 an, gleiche Paket-ID,
+  # debug-signiert) – Frischinstallation, Start, Crash-/ANR-Prüfung, UI-Dump (scripts/release-gate-emulator.sh).
   emulator-smoke:
     # Release-PRs ändern nur die Version; Emulator-Prüfung übernimmt das Release-Gate des Tags.
     if: ${{ !startsWith(github.head_ref, 'release/') }}
@@ -98,8 +96,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/fetch-ffmpeg-aar.sh
 
-      - name: Benchmark-APKs bauen (play, foss)
-        run: ./gradlew :app-mobile:assemblePlayBenchmark :app-mobile:assembleFossBenchmark --no-daemon
+      - name: Benchmark-APK bauen
+        run: ./gradlew :app-mobile:assembleBenchmark --no-daemon
 
       - name: KVM aktivieren
         run: |
@@ -107,7 +105,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Emulator-Smoke play + foss (API 34)
+      - name: Emulator-Smoke (API 34)
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -115,9 +113,7 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            bash scripts/release-gate-emulator.sh "$(ls app-mobile/build/outputs/apk/play/benchmark/*.apk | head -1)" none smoke-results/play
-            adb uninstall com.c0replayer.mobile
-            bash scripts/release-gate-emulator.sh "$(ls app-mobile/build/outputs/apk/foss/benchmark/*.apk | head -1)" none smoke-results/foss
+            bash scripts/release-gate-emulator.sh "$(ls app-mobile/build/outputs/apk/benchmark/*.apk | head -1)" none smoke-results/android
 
       - name: Upload Smoke-Ergebnisse
         if: always()
@@ -140,12 +136,10 @@ jobs:
       matrix:
         include:
           - journey: phone
-            variant: play
             target: google_apis
             arch: x86_64
             profile: pixel_6
           - journey: tv
-            variant: foss
             target: android-tv
             arch: x86
             profile: tv_1080p
@@ -169,7 +163,7 @@ jobs:
         run: bash scripts/fetch-ffmpeg-aar.sh
 
       - name: Benchmark-APK bauen
-        run: ./gradlew :app-mobile:assemble${{ matrix.variant == 'play' && 'Play' || 'Foss' }}Benchmark --no-daemon
+        run: ./gradlew :app-mobile:assembleBenchmark --no-daemon
 
       - name: KVM aktivieren
         run: |
@@ -185,7 +179,7 @@ jobs:
           target: ${{ matrix.target }}
           profile: ${{ matrix.profile }}
           disable-animations: true
-          script: bash scripts/device-journeys.sh ${{ matrix.journey }} "$(ls app-mobile/build/outputs/apk/${{ matrix.variant }}/benchmark/*.apk | head -1)" journey-results/${{ matrix.journey }}
+          script: bash scripts/device-journeys.sh ${{ matrix.journey }} "$(ls app-mobile/build/outputs/apk/benchmark/*.apk | head -1)" journey-results/${{ matrix.journey }}
 
       - name: Perfetto-Trace auswerten (android-profiler-Triage)
         if: always() && matrix.journey == 'phone'

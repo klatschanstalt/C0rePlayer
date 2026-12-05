@@ -1,3 +1,0 @@
-• Import report counts unusable entries as faulty
-• Local schemes such as file:// are no longer imported
-• Key-event UI tests for player keys and D-pad navigation

@@ -1,7 +1,7 @@
 name: Build FFmpeg-Audio-Erweiterung
 
 # Baut die offizielle Media3-FFmpeg-Erweiterung (FfmpegAudioRenderer) aus festen Quellen
-# (scripts/build-ffmpeg-extension.sh, auch für Quellcode-Builds z. B. durch F-Droid nutzbar):
+# (scripts/build-ffmpeg-extension.sh, auch für lokale Quellcode-Builds nutzbar):
 # - androidx/media im Tag der verwendeten Media3-Version
 # - FFmpeg (LGPL, ohne --enable-gpl/--enable-nonfree) im festen Commit FFMPEG_COMMIT, nur Audio-Decoder
 # Ergebnis: AAR + BUILD-INFO + LGPL-/Apache-Lizenztexte + NOTICE als Assets eines UNVERÄNDERLICHEN Pre-Releases

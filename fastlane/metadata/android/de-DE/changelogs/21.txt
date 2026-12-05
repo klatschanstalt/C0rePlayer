@@ -1,1 +1,0 @@
-Windows-Beta: Der Installer funktioniert jetzt auch auf PCs ohne Visual-C++-Laufzeit (vorher Abbruch mit „A DLL required for this install …“). Android: keine Funktionsänderung.

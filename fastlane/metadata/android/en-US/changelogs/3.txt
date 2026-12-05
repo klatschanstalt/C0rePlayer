@@ -1,6 +1,0 @@
-• Android TV in the same APK: D-pad focus, 10-foot layouts
-• New design system, onboarding, German and English UI
-• Player: FFmpeg audio, quality selection, speed, sleep timer, PiP actions
-• Recording of unprotected live streams
-• Profiles incl. kids profile, encrypted backup, QR transfer
-• Deep links, shortcuts, favorites widget

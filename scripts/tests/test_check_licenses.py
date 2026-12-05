@@ -14,7 +14,7 @@ POM_APACHE = """<project xmlns="http://maven.apache.org/POM/4.0.0"><licenses><li
 POM_CHILD = """<project><parent><groupId>g</groupId><artifactId>parent</artifactId><version>1</version></parent></project>"""
 POM_UNKNOWN = "<project><name>x</name></project>"
 
-DEPS = """fossReleaseRuntimeClasspath
+DEPS = """releaseRuntimeClasspath
 +--- androidx.core:core-ktx:1.13.0 -> 1.15.0
 |    \\--- org.jetbrains.kotlin:kotlin-stdlib:2.0.0 (*)
 +--- project :core:model

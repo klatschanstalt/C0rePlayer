@@ -1,3 +1,0 @@
-• Favorites per profile (backups include them)
-• Compose UI tests for the core flows
-• Baseline profile generation on the CI emulator

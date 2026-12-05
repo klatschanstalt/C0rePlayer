@@ -1,8 +1,8 @@
-// Init-Script: exportiert die tatsächlich aufgelösten Runtime-Abhängigkeiten der Release-Varianten als JSON
+// Init-Script: exportiert die tatsächlich aufgelösten Runtime-Abhängigkeiten des Release-Builds als JSON
 // (Koordinaten, Artefakt-Datei + SHA-256, Abhängigkeitskanten). Grundlage für scripts/sbom.py (CycloneDX/SPDX).
 // Aufruf: scripts/gradle-local.sh --init-script scripts/sbom-deps.gradle.kts :app-mobile:exportReleaseDependencies
 // Desktop: ... :app-desktop:exportDesktopDependencies (Ausgabe app-desktop/build/sbom/desktop-runtime.json)
-// Ausgabe: app-mobile/build/sbom/<variante>-runtime.json. Configuration-Cache-kompatibel (nur Provider/Inputs).
+// Ausgabe: app-mobile/build/sbom/release-runtime.json. Configuration-Cache-kompatibel (nur Provider/Inputs).
 import groovy.json.JsonOutput
 import java.security.MessageDigest
 import org.gradle.api.artifacts.component.ComponentArtifactIdentifier
@@ -80,20 +80,17 @@ gradle.allprojects {
         return@allprojects
     }
     if (path != ":app-mobile") return@allprojects
-    val exports = listOf("fossRelease", "playRelease").map { variantName ->
-        tasks.register("export${variantName.replaceFirstChar(Char::uppercase)}Dependencies", ExportResolvedDependencies::class.java) {
-            val cfg = configurations.named("${variantName}RuntimeClasspath")
-            variant.set(variantName)
-            rootComponent.set(cfg.flatMap { it.incoming.resolutionResult.rootComponent })
-            val artifacts = cfg.map { c ->
-                // Ohne Attribut-Umschaltung: die veröffentlichten Artefakte (.aar/.jar) selbst, keine Transform-Ergebnisse.
-                c.incoming.artifactView { isLenient = true }.artifacts
-            }
-            artifactIds.set(artifacts.flatMap { a -> a.resolvedArtifacts.map { list -> list.map { it.id } } })
-            artifactPaths.set(artifacts.flatMap { a -> a.resolvedArtifacts.map { list -> list.map { it.file.absolutePath } } })
-            artifactFiles.from(artifacts.map { it.artifactFiles })
-            output.set(layout.buildDirectory.file("sbom/$variantName-runtime.json"))
+    tasks.register("exportReleaseDependencies", ExportResolvedDependencies::class.java) {
+        val cfg = configurations.named("releaseRuntimeClasspath")
+        variant.set("release")
+        rootComponent.set(cfg.flatMap { it.incoming.resolutionResult.rootComponent })
+        val artifacts = cfg.map { c ->
+            // Ohne Attribut-Umschaltung: die veröffentlichten Artefakte (.aar/.jar) selbst, keine Transform-Ergebnisse.
+            c.incoming.artifactView { isLenient = true }.artifacts
         }
+        artifactIds.set(artifacts.flatMap { a -> a.resolvedArtifacts.map { list -> list.map { it.id } } })
+        artifactPaths.set(artifacts.flatMap { a -> a.resolvedArtifacts.map { list -> list.map { it.file.absolutePath } } })
+        artifactFiles.from(artifacts.map { it.artifactFiles })
+        output.set(layout.buildDirectory.file("sbom/release-runtime.json"))
     }
-    tasks.register("exportReleaseDependencies") { dependsOn(exports) }
 }

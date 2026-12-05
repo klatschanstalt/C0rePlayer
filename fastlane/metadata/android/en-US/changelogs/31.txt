@@ -1,1 +1,0 @@
-New: open-source licenses under Settings → Privacy. Releases include machine-readable component lists (SBOM).
