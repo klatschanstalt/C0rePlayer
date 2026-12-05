@@ -85,7 +85,7 @@ Screenshots come from the app's UI tests and show sample data.
 
 - Program grid with a current-time marker, reminders, and sports and event collections based on guide data.
 - Favorite channels and categories you can rename, reorder, hide, or lock with a PIN.
-- Catch-up and timeshift on compatible Xtream, Flussonic, and shift sources, plus local recording of unprotected streams (HLS, DASH with fMP4, MPEG-TS, UDP/RTP; RTSP on Windows and Linux only).
+- Catch-up and timeshift on compatible Xtream, Flussonic, and shift sources, plus local recording of unprotected streams (HLS, DASH with fMP4, RTSP, MPEG-TS, UDP/RTP).
 
 ### Movies and series
 
