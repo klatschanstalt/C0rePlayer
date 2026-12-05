@@ -243,7 +243,7 @@ class SettingsViewModel @Inject constructor(
                 url = draft.url.trim(),
                 username = draft.username.trim().ifEmpty { null },
                 epgUrl = draft.epgUrl.trim().ifEmpty { null },
-                userAgent = draft.userAgent.trim().ifEmpty { null },
+                userAgent = com.c0replayer.core.model.UserAgents.format(com.c0replayer.core.model.UserAgents.parse(draft.userAgent)),
                 epgOffsetMinutes = draft.epgOffsetMinutes,
                 sortOrder = existing?.sortOrder ?: uiState.value.sources.size,
                 lastSyncedAt = existing?.lastSyncedAt,

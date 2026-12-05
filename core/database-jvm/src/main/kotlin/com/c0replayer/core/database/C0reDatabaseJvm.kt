@@ -3,6 +3,7 @@ package com.c0replayer.core.database
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
@@ -51,7 +52,7 @@ import kotlinx.coroutines.Dispatchers
         ProfileEntity::class,
         FavoriteEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = false,
 )
 abstract class C0reDatabase : RoomDatabase() {
@@ -93,7 +94,18 @@ abstract class C0reDatabase : RoomDatabase() {
         fun inMemory(): C0reDatabase =
             Room.inMemoryDatabaseBuilder<C0reDatabase>(factory = { C0reDatabase_Impl() }).configure().build()
 
+        /** v6 → v7: Pro-Eintrag-Header (`userAgent`, `referrer`) für Kanäle und VOD (gleiche Änderung wie auf Android). */
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(connection: SQLiteConnection) {
+                for (table in listOf("channels", "vod_items")) {
+                    connection.execSQL("ALTER TABLE `$table` ADD COLUMN `userAgent` TEXT DEFAULT NULL")
+                    connection.execSQL("ALTER TABLE `$table` ADD COLUMN `referrer` TEXT DEFAULT NULL")
+                }
+            }
+        }
+
         private fun Builder<C0reDatabase>.configure(): Builder<C0reDatabase> = this
+            .addMigrations(MIGRATION_6_7)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
             .addCallback(CALLBACK)

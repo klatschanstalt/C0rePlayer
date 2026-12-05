@@ -167,8 +167,13 @@ fun SourceEditorDialog(
                             modifier = fieldModifier,
                         )
                     }
-                    if (draft.type in setOf(SourceType.M3U, SourceType.XTREAM) && showSourceUserAgent(expertMode, initial.userAgent)) {
-                        GlassTextField(draft.userAgent, { draft = draft.copy(userAgent = it) }, label = stringResource(R.string.settings_source_user_agent), modifier = fieldModifier)
+                    if (draft.type in setOf(SourceType.M3U, SourceType.XTREAM)) {
+                        UserAgentPicker(
+                            rawValue = draft.userAgent,
+                            onRawChange = { draft = draft.copy(userAgent = it.orEmpty()) },
+                            title = stringResource(R.string.settings_source_user_agent),
+                            modifier = fieldModifier,
+                        )
                     }
                     Text(
                         stringResource(R.string.settings_source_privacy),

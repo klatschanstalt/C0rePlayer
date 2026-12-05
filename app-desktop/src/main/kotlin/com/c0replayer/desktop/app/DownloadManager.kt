@@ -1,6 +1,7 @@
 package com.c0replayer.desktop.app
 
 import com.c0replayer.core.model.DownloadState
+import com.c0replayer.core.model.UserAgents
 import com.c0replayer.desktop.ui.PlaybackRequest
 import java.io.File
 import java.io.IOException
@@ -147,11 +148,23 @@ class DownloadManager(private val graph: AppGraph) {
         try {
             update(id) { it.copy(state = DownloadState.DOWNLOADING) }
             var offset = if (part.isFile) part.length() else 0L
-            val builder = Request.Builder().url(url)
-            ua?.let { builder.header("User-Agent", it) }
-            ref?.let { builder.header("Referer", it) }
-            if (offset > 0) builder.header("Range", "bytes=$offset-")
-            graph.okHttp.newCall(builder.build()).execute().use { resp ->
+            // User-Agent-Liste: bei 401/403 wird der nächste Eintrag versucht.
+            val agents = UserAgents.parse(ua).ifEmpty { listOf(null) }
+            var response: okhttp3.Response? = null
+            for ((index, agent) in agents.withIndex()) {
+                val builder = Request.Builder().url(url)
+                agent?.let { builder.header("User-Agent", it) }
+                ref?.let { builder.header("Referer", it) }
+                if (offset > 0) builder.header("Range", "bytes=$offset-")
+                val attempt = graph.okHttp.newCall(builder.build()).execute()
+                if (attempt.code in UserAgents.PLAYBACK_RETRY_CODES && index < agents.lastIndex) {
+                    attempt.close()
+                    continue
+                }
+                response = attempt
+                break
+            }
+            checkNotNull(response).use { resp ->
                 if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
                 val type = resp.header("Content-Type").orEmpty().lowercase()
                 if ("mpegurl" in type) {

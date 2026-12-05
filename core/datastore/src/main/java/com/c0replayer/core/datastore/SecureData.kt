@@ -81,4 +81,6 @@ data class UserPreferences(
     val autoUpdateCheck: Boolean = true,
     /** Zeitpunkt (epoch ms) der letzten erfolgreichen Update-Prüfung. Neu, daher mit Default. */
     val lastUpdateCheckMillis: Long = 0L,
+    /** Globale User-Agent-Fallback-Liste für Quellen ohne eigene Liste; leer = C0rePlayer-Standard. Neu, daher mit Default. */
+    val defaultUserAgents: List<String> = emptyList(),
 )

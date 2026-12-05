@@ -454,7 +454,7 @@ fun PlayerScreen(
         if (launcher != null) {
             externalScope.launch {
                 val headers = buildMap {
-                    request.userAgent?.let { put("User-Agent", it) }
+                    com.c0replayer.core.model.UserAgents.first(request.userAgent)?.let { put("User-Agent", it) }
                     request.referrer?.let { put("Referer", it) }
                 }
                 when (val r = withContext(Dispatchers.IO) { launcher.offer(request.url, headers) }) {

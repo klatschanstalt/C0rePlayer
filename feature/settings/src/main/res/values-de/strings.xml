@@ -433,4 +433,7 @@
     <string name="settings_unlock_categories_confirm">Entsperren</string>
     <string name="settings_unlock_categories_title">PIN eingeben</string>
     <string name="settings_unlock_categories_message">Gesperrte Kategorien werden für diese Sitzung eingeblendet.</string>
+    <string name="settings_user_agent_default">C0rePlayer-Standard</string>
+    <string name="settings_default_user_agent">Standard-User-Agent</string>
+    <string name="settings_default_user_agent_summary">Gilt für Streams, Downloads und Aufnahmen von Quellen ohne eigenen User-Agent. Mehrere Einträge bilden eine Ersatzkette: Lehnt der Server den ersten ab (HTTP 401/403), wird der nächste versucht.</string>
 </resources>

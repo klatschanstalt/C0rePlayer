@@ -769,6 +769,15 @@ private fun SettingEntry(
         SettingKey.EXTERNAL_PLAYER_OFFER -> ToggleRow(stringResource(R.string.settings_external_offer), stringResource(R.string.settings_external_offer_summary), player.offerExternalPlayerOnError) { v ->
             actions.updatePlayer { it.copy(offerExternalPlayerOnError = v) }
         }
+        SettingKey.DEFAULT_USER_AGENT -> Column {
+            UserAgentPicker(
+                rawValue = com.c0replayer.core.model.UserAgents.format(prefs.defaultUserAgents),
+                onRawChange = { raw -> actions.updatePreferences { it.copy(defaultUserAgents = com.c0replayer.core.model.UserAgents.parse(raw)) } },
+                title = stringResource(R.string.settings_default_user_agent),
+                modifier = Modifier.padding(horizontal = C0reTheme.spacing.l),
+            )
+            InfoText(stringResource(R.string.settings_default_user_agent_summary), Modifier.padding(C0reTheme.spacing.l))
+        }
         SettingKey.SUBTITLES_ENABLED -> ToggleRow(stringResource(R.string.settings_subtitles_enabled), stringResource(R.string.settings_subtitles_enabled_summary), player.subtitlesEnabled) { v ->
             actions.updatePlayer { it.copy(subtitlesEnabled = v) }
         }

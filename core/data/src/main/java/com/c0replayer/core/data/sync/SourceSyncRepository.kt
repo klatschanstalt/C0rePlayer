@@ -18,6 +18,7 @@ import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.SourceConfig
 import com.c0replayer.core.model.SourceCredentials
 import com.c0replayer.core.model.SourceType
+import com.c0replayer.core.model.UserAgents
 import com.c0replayer.core.network.mediabrowser.MediaBrowserClient
 import com.c0replayer.core.network.mediabrowser.MediaBrowserItemType
 import com.c0replayer.core.network.mediabrowser.MediaBrowserMapper
@@ -102,6 +103,10 @@ class SourceSyncRepository @Inject constructor(
         _status.value = SyncStatus.Idle
     }
 
+    /** Eigene User-Agent-Liste der Quelle, sonst der globale Standard (leer = Client-Standard). */
+    private suspend fun syncUserAgent(source: SourceConfig): String? =
+        UserAgents.format(UserAgents.effective(source.userAgent, preferences.preferences.first().defaultUserAgents))
+
     private fun running(source: SourceConfig, phase: SyncPhase, processed: Int = 0) {
         _status.value = SyncStatus.Running(source.id, source.name, phase, processed)
     }
@@ -112,8 +117,9 @@ class SourceSyncRepository @Inject constructor(
         running(source, SyncPhase.CHANNELS)
         // Atomare Aktivierung: Import und Aufräumen laufen in EINER Transaktion. Bis zum Commit sieht die UI (WAL)
         // den alten Bestand; Abbruch (IOException), HTML-Antwort oder leere Playlist rollen alles zurück.
+        val userAgent = syncUserAgent(source)
         val result = database.inWriteTransaction {
-            val imported = http.open(source.url, source.userAgent, ::openLocal) { input ->
+            val imported = http.open(source.url, userAgent, ::openLocal) { input ->
                 playlistImporter.import(source.id, input, token, clock.nowMs()) { running(source, SyncPhase.CHANNELS, it) }
             }
             removeStale(source.id, token, ContentKind.entries)
@@ -374,7 +380,7 @@ class SourceSyncRepository @Inject constructor(
         if (known.isEmpty()) return 0
         val offset = source.epgOffsetMinutes + preferences.playerSettings.first().epgGlobalOffsetMinutes
         return try {
-            val count = http.open(url, source.userAgent, ::openLocal) { input ->
+            val count = http.open(url, syncUserAgent(source), ::openLocal) { input ->
                 epgImporter.import(source.id, input, known, token, offset, stats) { running(source, SyncPhase.EPG, it) }
             }
             database.epgDao().deleteStale(source.id, token)

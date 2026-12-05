@@ -1,6 +1,7 @@
 package com.c0replayer.desktop.mpv
 
 import com.c0replayer.core.common.crash.SensitiveDataRedactor
+import com.c0replayer.core.model.UserAgents
 import com.sun.jna.Pointer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -173,15 +174,39 @@ class MpvPlayer(
         _state.update { it.copy(loaded = false, buffering = true, error = null, title = null) }
         synchronized(recentLog) { recentLog.clear() }
         if (closed.get()) return
-        scope.launch {
-            lib.mpv_set_property_string(handle, "user-agent", userAgent ?: DEFAULT_USER_AGENT)
-            lib.mpv_set_property_string(handle, "referrer", referrer.orEmpty())
-            // Startposition als Eigenschaft statt loadfile-Option: der Index-Parameter von loadfile existiert erst ab
-            // mpv 0.38 (Ubuntu 24.04 hat 0.37, Ubuntu 22.04 0.34); "start" gilt für die nächste Datei, "none" setzt zurück.
-            lib.mpv_set_property_string(handle, "start", if (startSec > 1) "%.1f".format(java.util.Locale.ROOT, startSec) else "none")
-            val result = lib.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
-            if (result < 0) _state.update { it.copy(buffering = false, error = sanitize(lib.mpv_error_string(result))) }
+        // [userAgent] ist die gespeicherte (ggf. mehrzeilige) Liste: erster Eintrag zuerst, bei Ladefehler der nächste.
+        val agents = UserAgents.parse(userAgent)
+        fallback = if (agents.size > 1) UserAgentFallback(url, referrer, startSec, agents, nextIndex = 1) else null
+        scope.launch { startLoad(url, agents.firstOrNull(), referrer, startSec) }
+    }
+
+    /** Läuft auf dem Befehls-Thread. */
+    private fun startLoad(url: String, userAgent: String?, referrer: String?, startSec: Double) {
+        lib.mpv_set_property_string(handle, "user-agent", userAgent ?: DEFAULT_USER_AGENT)
+        lib.mpv_set_property_string(handle, "referrer", referrer.orEmpty())
+        // Startposition als Eigenschaft statt loadfile-Option: der Index-Parameter von loadfile existiert erst ab
+        // mpv 0.38 (Ubuntu 24.04 hat 0.37, Ubuntu 22.04 0.34); "start" gilt für die nächste Datei, "none" setzt zurück.
+        lib.mpv_set_property_string(handle, "start", if (startSec > 1) "%.1f".format(java.util.Locale.ROOT, startSec) else "none")
+        val result = lib.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
+        if (result < 0) _state.update { it.copy(buffering = false, error = sanitize(lib.mpv_error_string(result))) }
+    }
+
+    /** Offene User-Agent-Fallback-Kette des laufenden Ladevorgangs (nur bis zum ersten erfolgreichen Laden). */
+    private class UserAgentFallback(val url: String, val referrer: String?, val startSec: Double, val agents: List<String>, val nextIndex: Int)
+
+    @Volatile
+    private var fallback: UserAgentFallback? = null
+
+    /** Versucht nach einem Ladefehler den nächsten User-Agent; `true`, wenn ein weiterer Versuch gestartet wurde. */
+    private fun retryWithNextUserAgent(): Boolean {
+        val current = fallback ?: return false
+        if (current.nextIndex >= current.agents.size) {
+            fallback = null
+            return false
         }
+        fallback = UserAgentFallback(current.url, current.referrer, current.startSec, current.agents, current.nextIndex + 1)
+        scope.launch { if (!closed.get()) startLoad(current.url, current.agents[current.nextIndex], current.referrer, current.startSec) }
+        return true
     }
 
     fun togglePause() = command("cycle", "pause")
@@ -280,10 +305,13 @@ class MpvPlayer(
             when (event.getInt(0)) {
                 LibMpv.EVENT_NONE -> Unit
                 LibMpv.EVENT_SHUTDOWN -> return
-                LibMpv.EVENT_FILE_LOADED -> _state.update { it.copy(loaded = true, buffering = false, error = null) }
+                LibMpv.EVENT_FILE_LOADED -> {
+                    fallback = null
+                    _state.update { it.copy(loaded = true, buffering = false, error = null) }
+                }
                 LibMpv.EVENT_PLAYBACK_RESTART -> _state.update { it.copy(buffering = false) }
                 LibMpv.EVENT_END_FILE -> event.getPointer(EVENT_DATA_OFFSET)?.let { data ->
-                    if (data.getInt(0) == LibMpv.END_FILE_REASON_ERROR) {
+                    if (data.getInt(0) == LibMpv.END_FILE_REASON_ERROR && !retryWithNextUserAgent()) {
                         val code = data.getInt(4)
                         val message = sanitize(lib.mpv_error_string(code))
                         _state.update { it.copy(loaded = false, buffering = false, error = message, errorSeq = it.errorSeq + 1, errorCode = code) }

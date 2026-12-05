@@ -9,7 +9,9 @@ import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.ContentResolver
 import com.c0replayer.core.model.Episode
 import com.c0replayer.core.model.ResolvedStream
+import com.c0replayer.core.model.UserAgents
 import com.c0replayer.core.model.SourceType
+import kotlinx.coroutines.flow.first
 import com.c0replayer.core.network.mediabrowser.MediaBrowserClient
 import com.c0replayer.core.network.mediabrowser.MediaBrowserMapper
 import com.c0replayer.core.network.plex.PlexClient
@@ -34,6 +36,7 @@ class SourceContentResolver @Inject constructor(
     private val stremio: StremioClient,
     private val urlResolver: StreamUrlResolver,
     private val secureStorage: com.c0replayer.core.datastore.SecureStorage,
+    private val preferences: com.c0replayer.core.datastore.UserPreferencesRepository,
 ) : ContentResolver {
 
     override suspend fun loadEpisodes(seriesId: Long): Boolean {
@@ -78,9 +81,18 @@ class SourceContentResolver @Inject constructor(
         val persistent = url.takeIf { placeholder }
         val realUrl = if (placeholder) urlResolver.resolveOrNull(url) ?: return null else url
         val effectiveSourceId = if (placeholder) SourceUrls.parse(url)?.sourceId ?: sourceId else sourceId
-        val source = sources.get(effectiveSourceId)?.let { secureStorage.fullSource(it) } ?: return ResolvedStream(realUrl, persistentUrl = persistent)
+        val defaults = preferences.preferences.first().defaultUserAgents
+        val source = sources.get(effectiveSourceId)?.let { secureStorage.fullSource(it) }
+            ?: return ResolvedStream(realUrl, userAgent = UserAgents.format(defaults), persistentUrl = persistent)
         if (source.type != SourceType.STREMIO || !isStremioStreamEndpoint(realUrl)) {
-            return ResolvedStream(realUrl, userAgent = source.userAgent, persistentUrl = persistent)
+            // Pro-Eintrag-Header aus der M3U-Playlist haben Vorrang vor Quellen- und Standard-User-Agent.
+            val entry = if (source.type == SourceType.M3U) {
+                vodDao.channelHeadersByUrl(source.id, realUrl) ?: vodDao.vodHeadersByUrl(source.id, realUrl)
+            } else {
+                null
+            }
+            val agents = UserAgents.format(UserAgents.parse(entry?.userAgent).ifEmpty { UserAgents.effective(source.userAgent, defaults) })
+            return ResolvedStream(realUrl, userAgent = agents, referrer = entry?.referrer, persistentUrl = persistent)
         }
         val (base, type, id) = parseStremioStreamUrl(url) ?: return null
         val streams = stremio.getStreams(base, type, id).getOrNull() ?: return null
@@ -88,7 +100,8 @@ class SourceContentResolver @Inject constructor(
         val headers = playable.behaviorHints?.requestHeaders.orEmpty()
         return ResolvedStream(
             url = playable.url!!,
-            userAgent = headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value,
+            userAgent = headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
+                ?: UserAgents.format(defaults),
             referrer = headers.entries.firstOrNull { it.key.equals("Referer", true) }?.value,
         )
     }

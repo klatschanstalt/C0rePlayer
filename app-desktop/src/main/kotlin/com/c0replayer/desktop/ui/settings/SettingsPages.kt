@@ -28,6 +28,7 @@ import com.c0replayer.core.designsystem.theme.C0reTheme
 import com.c0replayer.core.model.DecoderMode
 import com.c0replayer.core.model.FrameRateMode
 import com.c0replayer.core.model.PlayerSettings
+import com.c0replayer.core.model.UserAgents
 import com.c0replayer.desktop.app.AppGraph
 import com.c0replayer.desktop.mpv.RenderMode
 import com.c0replayer.desktop.ui.PRIVACY_URL
@@ -147,6 +148,16 @@ internal fun PlaybackPage(e: SettingsEnv, renderMode: RenderMode, onRenderMode: 
         },
     ))
     InfoText(t.stSmartReconnectSummary)
+    SettingsGroup(rows = listOf({
+        UserAgentPicker(
+            texts = t,
+            rawValue = UserAgents.format(e.prefs.defaultUserAgents),
+            onRawChange = { raw -> e.updatePrefs { it.copy(defaultUserAgents = UserAgents.parse(raw)) } },
+            title = t.stDefaultUserAgent,
+            modifier = Modifier.padding(C0reTheme.spacing.l),
+        )
+    }))
+    InfoText(t.stDefaultUserAgentSummary)
     SettingsGroup(footnote = t.stFrameRateDesktopHint, rows = listOf({
         ChoiceRow(
             t.stFrameRate,

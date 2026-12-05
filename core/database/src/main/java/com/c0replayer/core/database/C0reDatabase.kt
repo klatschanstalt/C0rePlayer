@@ -46,7 +46,7 @@ import com.c0replayer.core.database.fts.install
         ProfileEntity::class,
         FavoriteEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class C0reDatabase : RoomDatabase() {
@@ -157,7 +157,17 @@ abstract class C0reDatabase : RoomDatabase() {
             }
         }
 
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        /** v7: pro Kanal/VOD-Eintrag optionale Header (`userAgent`, `referrer`) aus der M3U-Playlist. */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (table in listOf("channels", "vod_items")) {
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `userAgent` TEXT DEFAULT NULL")
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `referrer` TEXT DEFAULT NULL")
+                }
+            }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 
         /** Stellt das Standardprofil sicher (Neuinstallation legt Tabellen ohne Migration an). Idempotent. */
         val PROFILE_CALLBACK = object : Callback() {

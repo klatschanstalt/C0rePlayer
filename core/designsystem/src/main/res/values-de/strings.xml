@@ -21,4 +21,12 @@
     <string name="c0re_back">Zurück</string>
     <string name="c0re_decrease">Verringern</string>
     <string name="c0re_increase">Erhöhen</string>
+    <string name="c0re_multi_reset">Zurücksetzen</string>
+    <string name="c0re_multi_done">Fertig</string>
+    <string name="c0re_multi_order_hint">Reihenfolge = Ersatzkette: Lehnt der Server den ersten Eintrag ab, wird der nächste versucht.</string>
+    <string name="c0re_multi_move_up">%1$s nach oben</string>
+    <string name="c0re_multi_move_down">%1$s nach unten</string>
+    <string name="c0re_multi_remove">%1$s entfernen</string>
+    <string name="c0re_multi_custom_label">Eigener Wert</string>
+    <string name="c0re_multi_add">Hinzufügen</string>
 </resources>

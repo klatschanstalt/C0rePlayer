@@ -169,7 +169,7 @@ private suspend fun saveSource(graph: AppGraph, draft: SourceDraft, count: Int):
         url = draft.url.trim(),
         username = draft.username.trim().ifEmpty { null },
         epgUrl = draft.epgUrl.trim().ifEmpty { null },
-        userAgent = draft.userAgent.trim().ifEmpty { null },
+        userAgent = com.c0replayer.core.model.UserAgents.format(com.c0replayer.core.model.UserAgents.parse(draft.userAgent)),
         epgOffsetMinutes = draft.epgOffsetMinutes.coerceIn(SourceRules.MIN_EPG_OFFSET, SourceRules.MAX_EPG_OFFSET),
         sortOrder = existing?.sortOrder ?: count,
         lastSyncedAt = existing?.lastSyncedAt,
@@ -258,7 +258,7 @@ private fun SourceDialog(
                             draft = draft.copy(epgOffsetMinutes = SourceRules.parseOffset(value))
                         }
                     }
-                    Field(texts.userAgent, draft.userAgent) { draft = draft.copy(userAgent = it) }
+                    UserAgentPicker(texts, draft.userAgent, { draft = draft.copy(userAgent = it.orEmpty()) }, texts.userAgent)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(C0reTheme.spacing.m)) {
                     GlassButton(

@@ -91,6 +91,8 @@ data class ChannelEntity(
     @ColumnInfo(defaultValue = "0") val isFavorite: Boolean = false,
     @ColumnInfo(defaultValue = "0") val favoriteOrder: Int = 0,
     @ColumnInfo(defaultValue = "0") val isHidden: Boolean = false,
+    @ColumnInfo(defaultValue = "NULL") val userAgent: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val referrer: String? = null,
 )
 
 /** Partielles Entity für Importe: aktualisiert nur Quelldaten, Favoriten/Ausblendungen bleiben erhalten. */
@@ -110,7 +112,12 @@ data class ChannelImport(
     val catchupSource: String?,
     val sortOrder: Int,
     val syncToken: Long,
+    val userAgent: String? = null,
+    val referrer: String? = null,
 )
+
+/** Pro-Eintrag-Header eines Streams (Abfrageergebnis für die Wiedergabe-Auflösung). */
+data class StreamHeaders(val userAgent: String?, val referrer: String?)
 
 @Entity(
     tableName = "epg_programs",
@@ -167,6 +174,8 @@ data class VodItemEntity(
     val syncToken: Long,
     @ColumnInfo(defaultValue = "NULL") val imdbId: String? = null,
     @ColumnInfo(defaultValue = "NULL") val tmdbId: Long? = null,
+    @ColumnInfo(defaultValue = "NULL") val userAgent: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val referrer: String? = null,
 )
 
 @Entity(

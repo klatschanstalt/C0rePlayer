@@ -121,7 +121,7 @@ class AppGraph(val dataDir: File = AppDirs.data) {
     val connectionTester = SourceConnectionTester(xtream, plex, mediaBrowser, stremio, http)
     val contentResolver = SourceContentResolver(
         sources, database.vodDao(), sessions, xtream, plex, mediaBrowser, stremio,
-        StreamUrlResolver(sources, secureStorage, sessions), secureStorage,
+        StreamUrlResolver(sources, secureStorage, sessions), secureStorage, preferences,
     )
 
     fun close() {

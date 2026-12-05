@@ -71,6 +71,20 @@ class M3uParserTest {
     }
 
     @Test
+    fun mapperKeepsPerEntryUserAgentAndReferrer() {
+        val entry = com.c0replayer.core.parsers.m3u.M3uEntry(title = "A", url = "http://h.invalid/a.ts", userAgent = " Agent/1\u0000 ", referrer = "http://ref.invalid/")
+        val channel = M3uMapper.toChannel(1L, entry, 0)
+        assertThat(channel.userAgent).isEqualTo("Agent/1")
+        assertThat(channel.referrer).isEqualTo("http://ref.invalid/")
+        val vod = M3uMapper.toVod(1L, entry.copy(kind = ContentKind.MOVIE), 0)
+        assertThat(vod.userAgent).isEqualTo("Agent/1")
+        assertThat(vod.referrer).isEqualTo("http://ref.invalid/")
+        val plain = M3uMapper.toChannel(1L, entry.copy(userAgent = null, referrer = null), 0)
+        assertThat(plain.userAgent).isNull()
+        assertThat(plain.referrer).isNull()
+    }
+
+    @Test
     fun detectsGzipTransparently() {
         val bytes = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(sample.toByteArray()) } }.toByteArray()
         val count = parser.parse(bytes.inputStream()) { _, e -> e.count() }

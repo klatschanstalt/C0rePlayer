@@ -12,7 +12,6 @@ import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
-import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.offline.DefaultDownloadIndex
 import androidx.media3.exoplayer.offline.DefaultDownloaderFactory
 import androidx.media3.exoplayer.offline.Download
@@ -31,6 +30,7 @@ import com.c0replayer.core.database.entity.asModel
 import com.c0replayer.core.model.ContentResolver
 import com.c0replayer.core.model.DownloadState
 import com.c0replayer.core.model.OfflineDownload
+import com.c0replayer.core.player.engine.SwitchableHttpDataSourceFactory
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
@@ -251,10 +251,7 @@ class OfflineDownloadManager @Inject constructor(
     private inner class HeaderAwareDownloaderFactory(private val executor: Executor) : DownloaderFactory {
         override fun createDownloader(request: DownloadRequest): Downloader {
             val headers = DownloadRequestData.decode(request.data)
-            val upstream = OkHttpDataSource.Factory(okHttpClient).apply {
-                headers.userAgent?.let(::setUserAgent)
-                headers.referrer?.let { setDefaultRequestProperties(mapOf("Referer" to it)) }
-            }
+            val upstream = SwitchableHttpDataSourceFactory(okHttpClient, headers.userAgent, headers.referrer)
             val cacheFactory = CacheDataSource.Factory()
                 .setCache(cache)
                 .setUpstreamDataSourceFactory(resolving(upstream))

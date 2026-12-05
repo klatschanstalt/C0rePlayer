@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import com.c0replayer.core.model.UserAgents
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -36,7 +37,7 @@ class StreamTypeProbe @Inject constructor(
                 try {
                     val request = Request.Builder().url(url).get()
                         .apply {
-                            userAgent?.let { header("User-Agent", it) }
+                            UserAgents.first(userAgent)?.let { header("User-Agent", it) }
                             referrer?.let { header("Referer", it) }
                         }
                         .build()

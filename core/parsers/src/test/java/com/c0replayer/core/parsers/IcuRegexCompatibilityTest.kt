@@ -53,9 +53,12 @@ class IcuRegexCompatibilityTest {
         val ext = Regex("""($literal)\.toRegex\(""")
         val part = Regex(literal)
         return (ctor.findAll(source) + ext.findAll(source)).map { match ->
-            part.findAll(match.groupValues[1]).joinToString("") { decode(it.value) }
+            // Kotlin-String-Templates (`${...}`) sind zur Laufzeit eingesetzter Text, keine Regex-Klammern.
+            part.findAll(match.groupValues[1]).joinToString("") { decode(it.value) }.replace(template, "X")
         }.toList()
     }
+
+    private val template = Regex("""(?<!\\)\$\{[^}]*}""")
 
     private fun decode(literal: String): String =
         if (literal.startsWith("\"\"\"")) {

@@ -90,13 +90,6 @@ class SettingsVisibilityTest {
     }
 
     @Test
-    fun sourceUserAgent_isExpertOptionUnlessAlreadySet() {
-        assertThat(showSourceUserAgent(expertMode = false, currentUserAgent = "")).isFalse()
-        assertThat(showSourceUserAgent(expertMode = true, currentUserAgent = "")).isTrue()
-        assertThat(showSourceUserAgent(expertMode = false, currentUserAgent = "CustomAgent/1.0")).isTrue()
-    }
-
-    @Test
     fun subtitleBackground_mapsAlphaAndKeepsColor() {
         assertThat(SubtitleBackground.of(0x00000000)).isEqualTo(SubtitleBackground.NONE)
         assertThat(SubtitleBackground.of(0x80000000)).isEqualTo(SubtitleBackground.SEMI)

@@ -5,6 +5,7 @@ import com.c0replayer.core.model.CatchupType
 import com.c0replayer.core.model.Category
 import com.c0replayer.core.model.Channel
 import com.c0replayer.core.model.ContentKind
+import com.c0replayer.core.model.UserAgents
 import com.c0replayer.core.model.VodItem
 
 /** Wandelt M3U-Einträge in Domain-Modelle mit stabilen IDs um (idempotenter Re-Import). */
@@ -44,6 +45,8 @@ object M3uMapper {
             catchupDays = days,
             catchupSource = entry.catchupSource,
             sortOrder = order,
+            userAgent = UserAgents.sanitize(entry.userAgent.orEmpty()),
+            referrer = entry.referrer?.trim()?.takeIf { it.isNotEmpty() && it.none(Char::isISOControl) },
         )
     }
 
@@ -60,6 +63,8 @@ object M3uMapper {
         streamUrl = entry.url,
         containerExtension = entry.url.substringBefore('?').substringAfterLast('.', "").ifEmpty { null },
         addedAt = addedAt,
+        userAgent = UserAgents.sanitize(entry.userAgent.orEmpty()),
+        referrer = entry.referrer?.trim()?.takeIf { it.isNotEmpty() && it.none(Char::isISOControl) },
     )
 
     fun parseCatchupType(raw: String?, timeshift: Int? = null): CatchupType = when (raw?.trim()?.lowercase()) {

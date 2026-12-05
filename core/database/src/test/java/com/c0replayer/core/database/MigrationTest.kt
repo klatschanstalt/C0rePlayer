@@ -210,9 +210,30 @@ class MigrationTest {
     }
 
     @Test
-    fun migrateAll_from1To6() {
+    fun migrate6To7_addsPerEntryHeaderColumns() {
+        helper.createDatabase(DB, 6).use { db ->
+            db.execSQL("INSERT INTO sources (id, name, type, url, epgOffsetMinutes, enabled, sortOrder, createdAt) VALUES (1, 'M3U', 'M3U', 'http://x.invalid/l.m3u', 0, 1, 0, 1)")
+            db.execSQL(
+                "INSERT INTO channels (id, sourceId, remoteId, name, streamUrl, catchupType, catchupDays, sortOrder, syncToken) " +
+                    "VALUES (10, 1, 'r', 'Kanal', 'http://x.invalid/a.ts', 'NONE', 0, 0, 1)",
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 7, true, C0reDatabase.MIGRATION_6_7).use { db ->
+            db.query("SELECT name, userAgent, referrer FROM channels WHERE id = 10").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("Kanal")
+                assertThat(c.isNull(1)).isTrue()
+                assertThat(c.isNull(2)).isTrue()
+            }
+            db.execSQL("UPDATE channels SET userAgent = 'VLC/3', referrer = 'http://r.invalid/' WHERE id = 10")
+            db.query("SELECT userAgent FROM vod_items").use { assertThat(it.count).isEqualTo(0) }
+        }
+    }
+
+    @Test
+    fun migrateAll_from1To7() {
         helper.createDatabase(DB, 1).close()
-        helper.runMigrationsAndValidate(DB, 6, true, *C0reDatabase.ALL_MIGRATIONS).close()
+        helper.runMigrationsAndValidate(DB, 7, true, *C0reDatabase.ALL_MIGRATIONS).close()
     }
 
     private companion object {
