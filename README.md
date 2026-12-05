@@ -85,7 +85,7 @@ Die Screenshots stammen aus UI-Tests der App und zeigen Beispieldaten.
 
 - Programmübersicht mit Markierung der aktuellen Uhrzeit, Erinnerungen und aus dem TV-Guide zusammengestellten Sport- und Eventansichten.
 - Senderfavoriten sowie Kategorien, die du umbenennen, sortieren, ausblenden oder mit einer PIN schützen kannst.
-- Catch-up und Timeshift bei passenden Xtream-, Flussonic- und Shift-Quellen sowie lokale Aufnahmen ungeschützter Streams (HLS, DASH mit fMP4, MPEG-TS, UDP/RTP; RTSP nur auf Windows und Linux).
+- Catch-up und Timeshift bei passenden Xtream-, Flussonic- und Shift-Quellen sowie lokale Aufnahmen ungeschützter Streams (HLS, DASH mit fMP4, RTSP, MPEG-TS, UDP/RTP).
 
 ### Filme und Serien
 

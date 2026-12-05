@@ -1,8 +1,8 @@
 package com.c0replayer.core.player.recording
 
+import android.content.Context
 import androidx.core.net.toUri
 import androidx.media3.common.C
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import com.c0replayer.core.common.dispatchers.C0reDispatchers
@@ -13,6 +13,7 @@ import com.c0replayer.core.player.engine.StreamMimeResolver
 import com.c0replayer.core.player.engine.StreamTypeProbe
 import com.c0replayer.core.player.network.SchemeRoutingDataSourceFactory
 import com.c0replayer.core.player.reconnect.ReconnectBackoff
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.io.OutputStream
 import javax.inject.Inject
@@ -29,7 +30,7 @@ import okhttp3.Request
 /** Verschlüsselter/geschützter Stream – wird bewusst nicht aufgenommen (keine DRM-Umgehung). */
 class ProtectedStreamException : IOException("Geschützter Stream")
 
-/** Format, das nicht aufgenommen werden kann (z. B. RTSP auf Android, DASH ohne fMP4). */
+/** Format, das nicht aufgenommen werden kann (z. B. DASH ohne fMP4, RTSP mit nicht kopierbarem Codec). */
 class UnsupportedRecordingException(message: String) : IOException(message)
 
 /**
@@ -38,6 +39,8 @@ class UnsupportedRecordingException(message: String) : IOException(message)
  *   Init-Segment); Start am Live-Rand. Verschlüsselte Playlists (`#EXT-X-KEY`) → [ProtectedStreamException].
  * - **DASH (fMP4):** MPD laden (Live: periodisch neu), beste Video-/Audio-Repräsentation, Segmente anhängen, Spuren
  *   per [Fmp4Merger] in eine MP4-Datei vereinen ([DashRecorder]). `ContentProtection` → [ProtectedStreamException].
+ * - **RTSP:** unsichtbarer zweiter ExoPlayer kopiert die kodierten Samples ohne Dekodierung in fragmentiertes MP4
+ *   ([RtspRecorder]; H.264/H.265/AV1, AAC/AC-3/E-AC-3/Opus).
  * - **MPEG-TS über HTTP/UDP/RTP:** Bytes unverändert kopieren (RTP wird entpackt), bei Abbruch mit Backoff
  *   neu verbinden.
  * Endet am Zeitpunkt `endAtMs`, bei Abbruch der Coroutine (Stopp durch Nutzer) oder am Ende einer VOD-Playlist.
@@ -47,6 +50,7 @@ class UnsupportedRecordingException(message: String) : IOException(message)
 class StreamRecorder @Inject constructor(
     private val okHttpClient: OkHttpClient,
     private val probe: StreamTypeProbe,
+    @ApplicationContext private val context: Context,
     @Dispatcher(C0reDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) {
     /**
@@ -62,12 +66,11 @@ class StreamRecorder @Inject constructor(
     ) = withContext(ioDispatcher) {
         val mime = StreamMimeResolver.resolve(request.url, null, isLive = true)
             ?: probe.probe(request.url, request.userAgent, request.referrer)
-        when (mime) {
-            MimeTypes.APPLICATION_M3U8 -> recordHls(request, output, now, onContainer, onBytes)
-            MimeTypes.APPLICATION_MPD -> DashRecorder(okHttpClient).record(request, output, now, onContainer, onBytes)
-            // Media3-RTSP reicht RTP-Pakete nur intern an den Player; ein eigener RTSP-Client ist nicht Teil der App.
-            MimeTypes.APPLICATION_RTSP -> throw UnsupportedRecordingException("RTSP ist auf Android nicht aufnehmbar")
-            else -> {
+        when (RecorderRoute.forMime(mime)) {
+            RecorderKind.HLS -> recordHls(request, output, now, onContainer, onBytes)
+            RecorderKind.DASH -> DashRecorder(okHttpClient).record(request, output, now, onContainer, onBytes)
+            RecorderKind.RTSP -> RtspRecorder(context).record(request, output, now, onContainer, onBytes)
+            RecorderKind.RAW_COPY -> {
                 onContainer(RecordedContainer.TS)
                 copyRaw(request, output, now, onBytes)
             }
