@@ -2,7 +2,7 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
-## Unveröffentlicht
+## 2.20.0 – 2026-12-05 · User-Agent-Auswahl, Cast-Relay, HLS-Downloads, DASH-Aufnahme, SSM; eine Android-APK
 ### Neu
 - User-Agent-Auswahl (Android sowie Windows/Linux): Im Quellen-Editor und unter Einstellungen › Wiedergabe lassen sich gängige User-Agents (u. a. VLC, Kodi, TiviMate, IPTV Smarters, ExoPlayer, Browser, Smart-TV) per Auswahlfeld wählen, mehrfach in beliebiger Reihenfolge und mit eigenem Eintrag. Die Reihenfolge ist eine Ersatzkette: Lehnt der Server den ersten ab (HTTP 401/403, bei Playlist und EPG auch 400/406/451), wird der nächste versucht – bei Playlist-/EPG-Abruf, Wiedergabe, Download und Aufnahme. Ein Standard-User-Agent gilt für Quellen ohne eigene Liste. Ohne Auswahl bleibt das bisherige Verhalten; bestehende Einträge und Backups bleiben gültig.
 - M3U-Playlists: User-Agent und Referrer pro Sender bzw. Film/Serie aus der Playlist werden übernommen und haben bei der Wiedergabe Vorrang vor dem User-Agent der Quelle (Datenbank-Migration auf Version 7, vorhandene Daten bleiben erhalten; die Werte erscheinen nach der nächsten Aktualisierung der Playlist).

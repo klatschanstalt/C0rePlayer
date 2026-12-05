@@ -37,8 +37,8 @@ android {
 
     defaultConfig {
         applicationId = "com.c0replayer.mobile"
-        versionCode = 34
-        versionName = "2.19.0"
+        versionCode = 35
+        versionName = "2.20.0"
         // Nur für den Updater-Ende-zu-Ende-Test (android-update-e2e.yml). Die beiden Zeilen oben bleiben Literale, weil
         // Desktop-Build, build-msi.ps1 und release.yml die Version per Regex daraus lesen.
         providers.gradleProperty("c0re.versionCodeOverride").orNull?.toIntOrNull()?.let { versionCode = it }
