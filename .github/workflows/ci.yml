@@ -420,12 +420,13 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
-      # Debug-APKs (ohne R8, Paket-ID *.debug) zum Testen parallel zur Release-Version.
-      - name: Upload Debug-APKs
+      # Debug-APK (ohne R8, Paket-ID *.debug) zum Testen parallel zur Release-Version.
+      - name: Upload Debug-APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: C0rePlayer-debug-apk
-          path: app-mobile/build/outputs/apk/*/debug/*.apk
+          path: app-mobile/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
           retention-days: 14
 
       # Übersprungene Tests sichtbar machen (z. B. Multicast-Test, der nur bei lokaler Multicast-Zustellung läuft).
