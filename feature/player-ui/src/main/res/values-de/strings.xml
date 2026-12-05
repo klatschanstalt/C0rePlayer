@@ -37,6 +37,7 @@
 
     <string name="playerui_cast_unsupported">Dieser Stream kann nicht auf das Cast-Gerät übertragen werden (Format nicht unterstützt).</string>
     <string name="playerui_cast_transfer_failed">Übertragung auf das Cast-Gerät fehlgeschlagen.</string>
+    <string name="playerui_cast_relay_unavailable">Dieser Stream braucht besondere Anfrage-Header. Zum Übertragen ist eine WLAN-/LAN-Verbindung dieses Geräts nötig, es wurde aber keine gefunden.</string>
     <string name="playerui_cast_manage">Cast-Sitzung verwalten</string>
     <string name="playerui_cast_to_device">Auf Gerät streamen</string>
     <string name="playerui_cast_session">Cast-Sitzung</string>

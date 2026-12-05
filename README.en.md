@@ -213,7 +213,7 @@ Add your own playlist, media server, or another supported source. An XMLTV guide
 <details>
 <summary>Which APK should I install on Android TV or Google TV?</summary>
 
-The same APK (`C0rePlayer-android.apk`) includes a TV launcher entry and remote navigation. Google Cast requires a compatible device with Google services.
+The same APK (`C0rePlayer-android.apk`) includes a TV launcher entry and remote navigation. Google Cast requires a compatible device with Google services. Streams with a custom User-Agent or referrer are sent through a local relay in the app (only during the session, local network only); on Windows the firewall may block incoming connections.
 
 </details>
 

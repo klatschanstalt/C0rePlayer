@@ -213,7 +213,7 @@ Füge zuerst deine eigene Playlist, deinen Medienserver oder eine andere unterst
 <details>
 <summary>Welche APK brauche ich für Android TV oder Google TV?</summary>
 
-Dieselbe APK (`C0rePlayer-android.apk`) enthält einen TV-Launcher-Eintrag und unterstützt die Navigation per Fernbedienung. Google Cast setzt ein kompatibles Gerät mit Google-Diensten voraus.
+Dieselbe APK (`C0rePlayer-android.apk`) enthält einen TV-Launcher-Eintrag und unterstützt die Navigation per Fernbedienung. Google Cast setzt ein kompatibles Gerät mit Google-Diensten voraus. Streams mit eigenem User-Agent oder Referrer überträgt ein lokales Relay der App (nur während der Sitzung, nur im lokalen Netz); unter Windows kann die Firewall eingehende Verbindungen blockieren.
 
 </details>
 
