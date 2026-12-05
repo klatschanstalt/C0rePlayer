@@ -156,13 +156,17 @@ class HeaderRelayTest {
     @Test
     fun `stop closes the port and is idempotent`() {
         val url = relay.register(upstream.url("/a.mp4").toString(), "UA", null)!!
-        val port = URI(url).port
+        val uri = URI(url)
         relay.stop()
         relay.stop()
         assertThat(relay.isRunning).isFalse()
         assertThat(relay.register("http://127.0.0.1/x", "UA", null)).isNull()
-        val refused = runCatching { java.net.Socket("127.0.0.1", port).close() }.isFailure
-        assertThat(refused).isTrue()
+        // Freigabe des Ports über erneutes Binden prüfen: Ein Verbindungsversuch auf einen freien Port im
+        // Ephemeral-Bereich kann unter Linux per TCP-Self-Connect gelingen und den Test sporadisch rot machen.
+        val rebound = runCatching {
+            java.net.ServerSocket(uri.port, 1, java.net.InetAddress.getByName(uri.host)).close()
+        }.isSuccess
+        assertThat(rebound).isTrue()
     }
 
     @Test

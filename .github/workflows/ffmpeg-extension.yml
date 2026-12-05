@@ -10,7 +10,7 @@ name: Build FFmpeg-Audio-Erweiterung
 # einen neuen Lauf mit anderen Eingaben starten (neuer Tag).
 # Integrität: Die SHA256-Prüfsumme des AARs steht in app-mobile/libs/media3-decoder-ffmpeg.sha256, der Tag in
 # app-mobile/libs/media3-decoder-ffmpeg.tag (App-CI/Release laden dort; Prüfsumme bleibt das Gate).
-# Bis ein neuer Build existiert, zeigt die .tag-Datei weiter auf den bisherigen Tag ffmpeg-media3-1.11.1;
+# Die .tag-Datei zeigt auf den aktuell genutzten Build (derzeit ffmpeg-media3-1.11.1-573f2b8-r26b);
 # nach einem neuen Build müssen .tag und .sha256 gemeinsam aktualisiert werden.
 # Hinweis: workflow_dispatch steht erst zur Verfügung, wenn diese Datei auf dem Default-Branch liegt.
 
@@ -70,12 +70,12 @@ jobs:
           fi
 
       - name: Repository auschecken (Bauskript)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up JDK 21
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -92,7 +92,7 @@ jobs:
           scripts/build-ffmpeg-extension.sh
 
       - name: Artefakt hochladen
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: media3-decoder-ffmpeg
           path: out/
