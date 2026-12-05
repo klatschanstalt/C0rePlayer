@@ -24,7 +24,6 @@ import com.c0replayer.feature.settings.ClickRow
 import com.c0replayer.feature.settings.DialogConfirmButton
 import com.c0replayer.feature.settings.DialogDismissButton
 import com.c0replayer.feature.settings.GroupDivider
-import com.c0replayer.feature.settings.InfoNote
 import com.c0replayer.feature.settings.InfoRow
 import com.c0replayer.feature.settings.R
 import com.c0replayer.feature.settings.ToggleRow
@@ -38,11 +37,6 @@ internal fun UpdatesSectionContent(viewModel: UpdateViewModel) {
     val status by viewModel.status.collectAsStateWithLifecycle()
     val auto by viewModel.autoCheck.collectAsStateWithLifecycle()
     InfoRow(stringResource(R.string.settings_update_version), viewModel.currentVersion.ifBlank { "-" })
-    if (status is UpdateStatus.Unsupported) {
-        GroupDivider()
-        InfoNote(stringResource(R.string.settings_update_store))
-        return
-    }
     GroupDivider()
     ToggleRow(
         title = stringResource(R.string.settings_update_auto),
@@ -83,7 +77,6 @@ private fun updateStatusText(status: UpdateStatus): String? = when (status) {
     is UpdateStatus.ReadyToInstall, is UpdateStatus.Installing -> stringResource(R.string.settings_update_installing)
     is UpdateStatus.NeedsInstallPermission -> stringResource(R.string.settings_update_permission)
     is UpdateStatus.Error -> stringResource(R.string.settings_update_error, status.message)
-    is UpdateStatus.Unsupported -> stringResource(R.string.settings_update_store)
 }
 
 /**

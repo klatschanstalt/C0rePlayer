@@ -41,19 +41,19 @@ jobs:
       - run: chmod +x gradlew scripts/android-update-e2e.sh
 
       - name: Unit-Test des Override-Parsers
-        run: ./gradlew :app-mobile:testFossDebugUnitTest --tests 'com.c0replayer.mobile.e2e.*' --no-daemon
+        run: ./gradlew :app-mobile:testDebugUnitTest --tests 'com.c0replayer.mobile.e2e.*' --no-daemon
 
       # Beide Builds im selben Job: gleicher Debug-Keystore, damit Android das Update als gleiche App akzeptiert.
       - name: Alte Version bauen (Standard-Version)
         run: |
-          ./gradlew :app-mobile:assembleFossDebug --no-daemon
+          ./gradlew :app-mobile:assembleDebug --no-daemon
           mkdir -p build/update-e2e
-          cp "$(ls app-mobile/build/outputs/apk/foss/debug/*.apk | head -1)" build/update-e2e/old.apk
+          cp "$(ls app-mobile/build/outputs/apk/debug/*.apk | head -1)" build/update-e2e/old.apk
 
       - name: Neue Version bauen (99.0.0 / 9900)
         run: |
-          ./gradlew :app-mobile:assembleFossDebug -Pc0re.versionCodeOverride=9900 -Pc0re.versionNameOverride=99.0.0 --no-daemon
-          cp "$(ls app-mobile/build/outputs/apk/foss/debug/*.apk | head -1)" build/update-e2e/new.apk
+          ./gradlew :app-mobile:assembleDebug -Pc0re.versionCodeOverride=9900 -Pc0re.versionNameOverride=99.0.0 --no-daemon
+          cp "$(ls app-mobile/build/outputs/apk/debug/*.apk | head -1)" build/update-e2e/new.apk
 
       - name: KVM aktivieren
         run: |

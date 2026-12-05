@@ -2,7 +2,7 @@
 """Erzeugt eine CycloneDX-1.6-SBOM aus dem Gradle-Export (scripts/sbom-deps.gradle.kts) und optional den nativen
 Bibliotheken eines APK. SPDX entsteht daraus per `syft convert` (scripts/security-scan.sh).
 
-Nutzung: sbom.py --deps <variante>-runtime.json [--apk <app.apk>] --version <app-version> --out <datei.cdx.json>
+Nutzung: sbom.py --deps release-runtime.json [--apk <app.apk>] --version <app-version> --out <datei.cdx.json>
 Desktop (Export-Variante "desktop", Gradle-Task :app-desktop:exportDesktopDependencies):
   sbom.py --deps desktop-runtime.json --version <v> --libmpv-script scripts/fetch-libmpv-windows.sh [--dll libmpv-2.dll] --out <datei>
   Native Komponenten: libmpv (Windows, mit SHA-256 des Archivs bzw. der DLL) und libmpv (Linux, Systemabhängigkeit, extern).

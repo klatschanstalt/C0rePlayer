@@ -1,1 +1,0 @@
-Windows beta: smoother playback in the compatible video mode. Every Windows build is now automatically tested with real playback before release. Android: no functional change.

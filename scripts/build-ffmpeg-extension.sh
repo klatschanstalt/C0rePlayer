@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Baut die Media3-FFmpeg-Audio-Erweiterung (AAR) reproduzierbar aus festen Quellen.
-# Genutzt von .github/workflows/ffmpeg-extension.yml und für Quellcode-Builds (z. B. F-Droid; das Ergebnis
-# wird der App dann per -Pc0re.ffmpegAar=<Pfad> übergeben). Keine Secrets, keine Netzwerkziele außer den
+# Genutzt von .github/workflows/ffmpeg-extension.yml und für lokale Quellcode-Builds (das Ergebnis
+# liegt dann als app-mobile/libs/media3-decoder-ffmpeg-<media3-Version>.aar). Keine Secrets, keine Netzwerkziele außer den
 # beiden Quell-Repositories.
 #
 # Parameter (Umgebungsvariablen):
@@ -15,10 +15,10 @@
 #   HOST_PLATFORM     (optional) Standard: linux-x86_64
 #   WORK_DIR          (optional) Arbeitsverzeichnis für die Quellen, Standard: ./ffmpeg-build-work
 #   OUT_DIR           (optional) Ausgabeverzeichnis, Standard: ./ffmpeg-build-out
-#   MEDIA3_SRC_DIR    (optional) Vorhandener androidx/media-Checkout (z. B. F-Droid-srclib); dann kein git clone.
+#   MEDIA3_SRC_DIR    (optional) Vorhandener androidx/media-Checkout (z. B. ein lokaler Checkout); dann kein git clone.
 #                     Pruefung: HEAD = MEDIA3_COMMIT (falls gesetzt) bzw. Commit des Tags MEDIA3_TAG (falls vorhanden).
 #   MEDIA3_COMMIT     (optional) Erwarteter Media3-Commit (40 Zeichen) fuer die Pruefung.
-#   FFMPEG_SRC_DIR    (optional) Vorhandener FFmpeg-Checkout (z. B. F-Droid-srclib); dann kein git clone, HEAD muss
+#   FFMPEG_SRC_DIR    (optional) Vorhandener FFmpeg-Checkout (z. B. ein lokaler Checkout); dann kein git clone, HEAD muss
 #                     FFMPEG_COMMIT sein (kein checkout, Quelle bleibt unveraendert; wird nach jni/ffmpeg verlinkt).
 # Determinismus: SOURCE_DATE_EPOCH = FFmpeg-Commit-Datum, -ffile-prefix-map/-fdebug-prefix-map, ARFLAGS=rcD,
 # Gradle ohne Build-/Configuration-Cache.

@@ -1,1 +1,0 @@
-New: hide locked categories (with PIN), subtitle position, forced subtitles only, local subtitle file, dialog boost and stereo downmix.

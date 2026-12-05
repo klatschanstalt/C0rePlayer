@@ -40,7 +40,7 @@ import com.c0replayer.core.player.cast.NoOpCastController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.compositionLocalOf
 
-/** Cast-Schnittstelle für [CastButton]; Standard ohne Cast (Tests, Variante `foss`). */
+/** Cast-Schnittstelle für [CastButton]; Standard ohne Cast (Tests, Vorschauen). */
 val LocalCastController = compositionLocalOf<CastController> { NoOpCastController }
 
 /**

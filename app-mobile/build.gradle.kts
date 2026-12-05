@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.c0re.android.compose)
     alias(libs.plugins.c0re.android.hilt)
     alias(libs.plugins.kotlin.serialization)
-    // Screenshot-Tests (Shell, Onboarding); Bilder nur mit recordRoborazziPlayDebug.
+    // Screenshot-Tests (Shell, Onboarding); Bilder nur mit recordRoborazziDebug.
     alias(libs.plugins.roborazzi)
 }
 
@@ -45,35 +45,11 @@ android {
         providers.gradleProperty("c0re.versionNameOverride").orNull?.takeIf { it.isNotBlank() }?.let { versionName = it }
     }
 
-    // Reproduzierbarkeit (F-Droid): Der Google-verschluesselte Abhaengigkeits-Block (DEPENDENCY_INFO) ist nicht
-    // deterministisch und wird von F-Droid abgelehnt; die DSL gilt variantenuebergreifend (auch fuer das Play-AAB).
+    // Kein Google-verschluesselter Abhaengigkeits-Block (DEPENDENCY_INFO) in der APK: Privatsphaere und
+    // deterministische Artefakte.
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
-    }
-
-    // Verteilungsvarianten (gleiche Paket-ID/Signatur, versionNameSuffix leer):
-    // - play: GitHub-/Play-Variante mit Google Cast (:core:cast) und vorgebauter FFmpeg-AAR.
-    // - foss: ohne Google-Play-Dienste (kein :core:cast/GMS), FFmpeg nur über -Pc0re.ffmpegAar=<Pfad>.
-    flavorDimensions += "distribution"
-    productFlavors {
-        create("play") {
-            dimension = "distribution"
-            buildConfigField("String", "DISTRIBUTION", "\"play\"")
-        }
-        create("foss") {
-            dimension = "distribution"
-            buildConfigField("String", "DISTRIBUTION", "\"foss\"")
-        }
-    }
-
-    // Play-Bundle (bundlePlayRelease): ABI- und Dichte-Splits fuer kleinere Downloads. Kein Sprach-Split,
-    // damit die In-App-Sprachwahl alle Ressourcen behaelt. Native Bibliotheken bleiben fuer 16-KB-Seiten
-    // unkomprimiert/ausgerichtet (AGP-Standard, geprueft durch scripts/check-16kb.sh).
-    bundle {
-        abi { enableSplit = true }
-        density { enableSplit = true }
-        language { enableSplit = false }
     }
 
     buildFeatures {
@@ -180,27 +156,16 @@ dependencies {
     debugImplementation(platform(libs.androidx.compose.bom))
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
-    // Google Cast (media3-cast, play-services-cast) nur in der Variante play; foss bleibt GMS-frei
-    // (geprüft von scripts/check-foss-deps.sh in ci.yml). Hilt-Bindung je Variante in src/play bzw. src/foss.
-    add("playImplementation", project(":core:cast"))
+    // Google Cast (media3-cast, play-services-cast); Hilt-Bindung in src/main/.../di/CastBindingModule.kt.
+    implementation(project(":core:cast"))
 
-    // FFmpeg-Audio-Erweiterung (AC-3/E-AC-3/DTS/TrueHD/MP2 per Software), siehe docs/fdroid/README.md.
+    // FFmpeg-Audio-Erweiterung (AC-3/E-AC-3/DTS/TrueHD/MP2 per Software), siehe scripts/build-ffmpeg-extension.sh.
     // Wird von DefaultRenderersFactory (EXTENSION_RENDERER_MODE_ON) per Reflection gefunden. Fehlt das AAR,
-    // baut/läuft die App ohne Software-Audio-Decoder.
-    // - play: vorgebaute, per SHA-256 geprüfte AAR aus app-mobile/libs (CI lädt sie vom unveränderlichen Release-Tag).
-    // - foss: keine vorgebaute AAR; wer aus dem Quellcode baut (z. B. F-Droid, scripts/build-ffmpeg-extension.sh),
-    //   übergibt den Pfad per -Pc0re.ffmpegAar=<Pfad zur AAR>.
-    val playFfmpegAar = file("libs/media3-decoder-ffmpeg-${libs.versions.media3.get()}.aar")
-    if (playFfmpegAar.isFile) {
-        add("playImplementation", files(playFfmpegAar))
-        add("playImplementation", libs.media3.decoder.get())
-    }
-    val fossFfmpegAar = providers.gradleProperty("c0re.ffmpegAar").orNull
-        ?.takeIf { it.isNotBlank() }
-        ?.let { rootProject.file(it) }
-    if (fossFfmpegAar != null) {
-        require(fossFfmpegAar.isFile) { "c0re.ffmpegAar zeigt auf keine Datei: $fossFfmpegAar" }
-        add("fossImplementation", files(fossFfmpegAar))
-        add("fossImplementation", libs.media3.decoder.get())
+    // baut/läuft die App ohne Software-Audio-Decoder. Vorgebaute, per SHA-256 geprüfte AAR aus app-mobile/libs
+    // (CI lädt sie vom unveränderlichen Release-Tag).
+    val ffmpegAar = file("libs/media3-decoder-ffmpeg-${libs.versions.media3.get()}.aar")
+    if (ffmpegAar.isFile) {
+        implementation(files(ffmpegAar))
+        implementation(libs.media3.decoder)
     }
 }

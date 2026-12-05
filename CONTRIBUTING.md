@@ -19,10 +19,10 @@ Requirements: JDK 21 and the Android SDK.
 git clone https://github.com/klatschanstalt/C0rePlayer.git
 cd C0rePlayer
 cp secrets.properties.example secrets.properties   # optional: your own API keys
-./gradlew :app-mobile:assembleFossDebug --no-daemon
+./gradlew :app-mobile:assembleDebug --no-daemon
 ```
 
-Variants: `play` (Google Cast, prebuilt FFmpeg audio extension) and `foss` (no Google services). Use `:app-mobile:assemblePlayDebug` for the play variant.
+The Android app is a single variant with Google Cast and the prebuilt FFmpeg audio extension.
 
 ## Desktop app (Windows and Linux)
 
@@ -41,8 +41,8 @@ CI (`.github/workflows/ci.yml`) is the reference. Before opening a pull request,
 
 ```bash
 ./gradlew testDebugUnitTest --no-daemon
-./gradlew :app-mobile:assemblePlayDebug :app-mobile:assembleFossDebug --no-daemon
-./gradlew :app-mobile:lintPlayDebug :app-mobile:lintFossDebug --no-daemon
+./gradlew :app-mobile:assembleDebug --no-daemon
+./gradlew :app-mobile:lintDebug --no-daemon
 ```
 
 Screenshot tests use Roborazzi. If you cannot run Gradle locally, open the pull request anyway and let CI check it.

@@ -5,8 +5,7 @@
 # Nutzung: scripts/render-previews.sh [--strict] [<build-referenz> …]
 #   Build-Referenz = Gradle-Projektpfad, optional mit Variante nach „@“ (Android CLI 1.1, GradleProjectAndVariant):
 #     :core:designsystem            Bibliothek (Variante debug)
-#     :app-mobile@fossDebug         App mit Flavor (ohne @ wählt die CLI „debug“, das es hier nicht gibt;
-#                                   „:app-mobile:fossDebug“ würde als Projektpfad gelesen)
+#     :app-mobile@debug             App
 #   Ohne Referenz: alle Module mit Previews.
 # Ausgabe: build/previews/<modul>/ (PNG + Komponentenbaum-JSON) und build/previews/report.md.
 # Ressourcen wie scripts/gradle-local.sh: kein Daemon, 2 Worker, begrenzter Heap, ein Build gleichzeitig.
@@ -25,7 +24,7 @@ DEFAULT_REFS=(
   :feature:search
   :feature:settings
   :feature:player-ui
-  :app-mobile@fossDebug
+  :app-mobile@debug
 )
 if [ "$#" -gt 0 ]; then REFS=("$@"); else REFS=("${DEFAULT_REFS[@]}"); fi
 

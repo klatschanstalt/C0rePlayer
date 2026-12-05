@@ -1,5 +1,0 @@
-• In-app mini player: the stream keeps playing in a floating, movable window
-• New navigation: Home, Live TV, Movies, Series, Settings
-• Profile switching on the main screens
-• New home screen and redesigned settings
-• Fixed: Picture-in-Picture on minimize; no video after leaving the player

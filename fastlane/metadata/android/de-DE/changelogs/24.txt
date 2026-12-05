@@ -1,1 +1,0 @@
-Einheitliches Design auf Android, Windows und Linux; neuer Updater: Für Installationen von GitHub prüft die App auf neue Versionen und installiert sie per Fingertipp (nicht bei Google Play oder F-Droid).

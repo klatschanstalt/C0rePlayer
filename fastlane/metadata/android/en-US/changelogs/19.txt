@@ -1,1 +1,0 @@
-Windows beta: in kids profiles, locked categories no longer flash briefly when lists open. Additional automated tests for Cast and the mini player. Android: no functional change.

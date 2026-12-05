@@ -401,7 +401,6 @@
     <string name="settings_update_installing">Installation läuft…</string>
     <string name="settings_update_permission">Installation durch diese App erlauben, dann erneut tippen</string>
     <string name="settings_update_error">Update fehlgeschlagen: %1$s</string>
-    <string name="settings_update_store">Updates kommen über den Store, aus dem die App installiert wurde.</string>
     <string name="settings_update_install">Herunterladen und installieren</string>
     <string name="settings_update_later">Später</string>
     <string name="settings_update_dialog_title">Update %1$s verfügbar</string>

@@ -1,1 +1,0 @@
-Desktop: automatischer Neuaufbau unterbrochener Streams, signierte Updates, stabileres Schließen des Players. Android: keine Funktionsänderung.

@@ -1,1 +1,0 @@
-Neu: C0rePlayer gibt es jetzt auch als Beta für Windows 10 und 11 (GitHub Releases). Die Android-App nutzt dafür denselben Kern für Quellen-Abgleich, Datenbank und Suche; an Funktionen und Daten ändert sich nichts.

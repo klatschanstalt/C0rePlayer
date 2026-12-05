@@ -29,7 +29,7 @@ The privacy policy is available at [c0re.pw/privacy](https://c0re.pw/privacy/).
 
 ## Release integrity
 
-- Releases are built and signed in GitHub Actions. Before publishing, the release workflow verifies that the tag `v<major>.<minor>.<patch>` equals the versionName, that the versionCode is higher than the previous release, the package ID, and the **signing certificate** (SHA-256 pinned against the value of the previous release; the workflow aborts on any mismatch). The play APK, foss APK, AAB and universal APK must carry the identical certificate.
+- Releases are built and signed in GitHub Actions. Before publishing, the release workflow verifies that the tag `v<major>.<minor>.<patch>` equals the versionName, that the versionCode is higher than the previous release, the package ID, and the **signing certificate** (SHA-256 pinned against the value of the previous release; the workflow aborts on any mismatch).
 - Assets: `SHA256SUMS` (with a detached OpenPGP signature `SHA256SUMS.asc`, made with the archive key below; the desktop updater verifies it before installing), a build provenance attestation, separate R8 mappings and a software bill of materials (resolved runtime dependencies).
 - Write permissions are limited to the publishing job; build and tests run without them.
 - Release gate: emulator smoke test and upgrade test; 16 KB page-size alignment check.
@@ -57,7 +57,7 @@ Signing certificate SHA-256 fingerprint (public value):
 
 ## SBOM and vulnerability checks
 
-- The SBOM is generated from the **actually resolved** Gradle runtime graphs (foss and play release, transitive, SHA-256 per artifact) plus the native libraries of the release APK, in CycloneDX 1.6 and SPDX 2.3. Vulnerabilities are checked with Grype (optionally cross-checked with Trivy) and secrets with gitleaks over history and working tree. CI additionally runs an R8 configuration analysis and stores an SBOM artifact.
+- The SBOM is generated from the **actually resolved** Gradle runtime graphs (release, transitive, SHA-256 per artifact) plus the native libraries of the release APK, in CycloneDX 1.6 and SPDX 2.3. Vulnerabilities are checked with Grype (optionally cross-checked with Trivy) and secrets with gitleaks over history and working tree. CI additionally runs an R8 configuration analysis and stores an SBOM artifact.
 - Limits: native libraries (FFmpeg JNI, AndroidX `.so`) are inventoried by hash only and not CVE-checked. A scan with zero findings means only "no known CVE in the databases at scan time".
 
 ## Known open issues

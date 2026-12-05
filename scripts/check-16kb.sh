@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prüft 16-KB-Seitengröße für native Bibliotheken in APKs (Google Play Pflicht ab Nov 2025).
+# Prüft 16-KB-Seitengröße für native Bibliotheken in APKs (Pflicht für Android 15+ mit 16-KB-Seiten).
 #  - ZIP-Ausrichtung: zipalign -c -P 16 -v 4
 #  - ELF-LOAD-Alignment >= 0x4000 für alle lib/<abi>/*.so
 # arm64-v8a und x86_64: Pflicht (Fehler). armeabi-v7a und x86: nur Warnung (FFmpeg-JNI dort 4 KB).

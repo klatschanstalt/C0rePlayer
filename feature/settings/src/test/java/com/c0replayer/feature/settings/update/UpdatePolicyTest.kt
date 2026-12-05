@@ -5,23 +5,8 @@ import org.junit.Test
 
 class UpdatePolicyTest {
     @Test
-    fun storeInstallersDisableUpdater() {
-        assertThat(UpdatePolicy.isStoreInstall("com.android.vending")).isTrue()
-        assertThat(UpdatePolicy.isStoreInstall("org.fdroid.fdroid")).isTrue()
-        assertThat(UpdatePolicy.isStoreInstall("org.fdroid.basic")).isTrue()
-    }
-
-    @Test
-    fun sideloadInstallersKeepUpdaterActive() {
-        assertThat(UpdatePolicy.isStoreInstall(null)).isFalse()
-        assertThat(UpdatePolicy.isStoreInstall("com.google.android.packageinstaller")).isFalse()
-        assertThat(UpdatePolicy.isStoreInstall("com.android.chrome")).isFalse()
-    }
-
-    @Test
-    fun assetFollowsDistribution() {
-        assertThat(UpdatePolicy.assetName("foss")).isEqualTo("C0rePlayer-android-foss.apk")
-        assertThat(UpdatePolicy.assetName("play")).isEqualTo("C0rePlayer-android.apk")
+    fun assetIsAndroidApk() {
+        assertThat(UpdatePolicy.ASSET).isEqualTo("C0rePlayer-android.apk")
     }
 
     @Test

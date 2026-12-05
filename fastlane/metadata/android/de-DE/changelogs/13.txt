@@ -1,7 +1,0 @@
-• D-Pad-Fokus auf Karten, Programm-(EPG-)Zellen und Mini-Player sauber abgerundet, ohne überlappenden Text.
-• Besserer Kontrast für ausgewählte Tabs und „Alle anzeigen“; größere Filter-Chips (48 dp).
-• Korrekte Einzahl/Mehrzahl in Meldungen (Deutsch/Englisch).
-• Eingabefelder modernisiert; Passwort-/PIN-Felder sicher maskiert.
-• Sender-Shortcuts lernen aus der Nutzung.
-• Aufnahmen enden bei der Android-15-Zeitbegrenzung für Hintergrunddienste sauber.
-• Guava auf mindestens 33.8.0 angehoben…

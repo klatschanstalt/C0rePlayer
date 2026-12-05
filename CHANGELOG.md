@@ -2,6 +2,10 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## Unveröffentlicht
+### Geändert
+- Store-Vertrieb (Google Play, F-Droid) eingestellt: Es gibt nur noch eine Android-APK mit Google Cast (`C0rePlayer-android.apk`), verteilt über GitHub Releases und den eingebauten Updater. Die Varianten `play`/`foss`, das App-Bundle und die Store-Metadaten entfallen. Paket-ID, Signatur und Nutzerdaten bleiben unverändert; bisherige foss-Installationen wechseln per Updater automatisch (Übergangsdatei `C0rePlayer-android-foss.apk` im Release). Auf Geräten ohne Google-Dienste läuft die App weiter, nur ohne Cast.
+
 ## 2.19.0 – 2026-12-05 · Vollständige Backups, Windows und Linux ohne Beta
 ### Neu
 - Backups (Android und Windows/Linux) sichern jetzt auch Kindersicherungs-PIN (nur als Hash), OpenSubtitles- und Trakt-Zugang sowie den Wiedergabefortschritt von Filmen, Episoden und Sendern. Nach dem Import wird der Fortschritt den neu geladenen Inhalten zugeordnet; ältere Backups bleiben lesbar und lassen vorhandene PIN und Zugänge unverändert. Catch-up-Fortschritt ist weiterhin nicht enthalten. Die Wiederherstellung verlangt bei gesetzter PIN deren Eingabe (Fehlversuchssperre gilt).

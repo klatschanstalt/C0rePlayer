@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Prueft die Lizenzen der aufgeloesten foss-Runtime-Abhaengigkeiten gegen eine Allowlist.
+"""Prueft die Lizenzen der aufgeloesten Release-Runtime-Abhaengigkeiten gegen eine Allowlist.
 
 Aufruf: check-licenses.py DEPS_TXT ALLOWLIST OUT_MD [GRADLE_CACHE_DIR]
-DEPS_TXT: Ausgabe von `gradlew :app-mobile:dependencies --configuration fossReleaseRuntimeClasspath -q`.
+DEPS_TXT: Ausgabe von `gradlew :app-mobile:dependencies --configuration releaseRuntimeClasspath -q`.
 Exit 1 bei nicht erlaubter/unbekannter Lizenz (ohne Ausnahme) oder fehlendem POM.
 """
 import os
@@ -147,7 +147,7 @@ def evaluate(deps, cache, allowed, exceptions):
 
 
 def render(rows, errors):
-    out = ["# Lizenzen foss-Runtime-Classpath", "",
+    out = ["# Lizenzen Release-Runtime-Classpath", "",
            f"{len(rows)} Artefakte, {errors} Verstoesse.", "",
            "| Artefakt | Version | Lizenz | Status |", "|---|---|---|---|"]
     out += [f"| {a} | {v} | {l} | {s} |" for a, v, l, s in rows]

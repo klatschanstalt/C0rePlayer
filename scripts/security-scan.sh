@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sicherheits-QA ohne Doppel-Scans: jedes Werkzeug hat eine eigene Aufgabe.
-#   1. Gradle-Export der tatsächlich aufgelösten Runtime-Abhängigkeiten (foss/play Release, inkl. transitiv)
+#   1. Gradle-Export der tatsächlich aufgelösten Runtime-Abhängigkeiten (Release, inkl. transitiv)
 #   2. CycloneDX 1.6 (scripts/sbom.py, inkl. nativer .so aus dem Release-APK) → SPDX 2.3 per Syft
 #   3. Syft: Inventar des fertigen Release-APK (was tatsächlich ausgeliefert wird)
 #   4. Grype: CVEs auf der Abhängigkeits-SBOM (primärer Schwachstellen-Scan)
@@ -32,15 +32,12 @@ FFMPEG_TAG="$(tr -d '[:space:]' < app-mobile/libs/media3-decoder-ffmpeg.tag 2>/d
 echo "== 1/6 Gradle: aufgelöste Abhängigkeiten"
 scripts/gradle-local.sh -q --init-script scripts/sbom-deps.gradle.kts :app-mobile:exportReleaseDependencies
 
-for variant in foss play; do
-  apk=""
-  case "$variant" in
-    foss) apk="$(find "$APK_DIR" -maxdepth 1 -name '*foss*.apk' 2>/dev/null | head -1)" ;;
-    play) apk="$(find "$APK_DIR" -maxdepth 1 -name '*.apk' ! -name '*foss*' 2>/dev/null | head -1)" ;;
-  esac
+for variant in android; do
+  # Die Übergangskopie C0rePlayer-android-foss.apk ist byte-identisch und wird nicht separat gescannt.
+  apk="$(find "$APK_DIR" -maxdepth 1 -name '*.apk' ! -name '*foss*' 2>/dev/null | head -1)"
   cdx="$OUT/c0replayer-$variant-$VERSION.cdx.json"
   echo "== 2/6 SBOM $variant (APK: ${apk:-keins})"
-  python3 -I scripts/sbom.py --deps "app-mobile/build/sbom/${variant}Release-runtime.json" \
+  python3 -I scripts/sbom.py --deps "app-mobile/build/sbom/release-runtime.json" \
     ${apk:+--apk "$apk"} ${FFMPEG_TAG:+--ffmpeg-version "$FFMPEG_TAG"} --version "$VERSION" --out "$cdx"
   syft convert "$cdx" -o "spdx-json=$OUT/c0replayer-$variant-$VERSION.spdx.json" -q
   if [ -n "$apk" ]; then

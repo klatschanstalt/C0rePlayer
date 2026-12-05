@@ -384,33 +384,24 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # FFmpeg-Audio-Erweiterung (nur Variante play) vom unveränderlichen Tag aus app-mobile/libs/media3-decoder-ffmpeg.tag;
+      # FFmpeg-Audio-Erweiterung vom unveränderlichen Tag aus app-mobile/libs/media3-decoder-ffmpeg.tag;
       # die im Repo festgeschriebene SHA-256 bleibt das Gate.
       - name: FFmpeg-Erweiterung laden und prüfen
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/fetch-ffmpeg-aar.sh
 
-      # Verifikationsbefehl, seit den Varianten play/foss mit flavor-spezifischen
-      # App-Tasks (Bibliotheksmodule behalten testDebugUnitTest).
-      - name: Unit tests & Debug-APKs (play, foss)
-        run: >
-          ./gradlew testDebugUnitTest
-          :app-mobile:testPlayDebugUnitTest :app-mobile:testFossDebugUnitTest
-          :app-mobile:assemblePlayDebug :app-mobile:assembleFossDebug --no-daemon
+      - name: Unit tests & Debug-APK
+        run: ./gradlew testDebugUnitTest :app-mobile:assembleDebug --no-daemon
 
-      # Die Variante foss darf weder GMS noch Firebase, Play-Dienste oder media3-cast enthalten.
-      - name: Abhängigkeits-Prüfung foss
-        run: bash scripts/check-foss-deps.sh
-
-      # 16-KB-Seiten (Google Play): arm64-v8a/x86_64 Pflicht, armeabi-v7a/x86 nur Warnung.
-      - name: 16-KB-Seitenprüfung (Debug-APKs)
-        run: bash scripts/check-16kb.sh app-mobile/build/outputs/apk/play/debug/*.apk app-mobile/build/outputs/apk/foss/debug/*.apk
+      # 16-KB-Seiten (Android 15+): arm64-v8a/x86_64 Pflicht, armeabi-v7a/x86 nur Warnung.
+      - name: 16-KB-Seitenprüfung (Debug-APK)
+        run: bash scripts/check-16kb.sh app-mobile/build/outputs/apk/debug/*.apk
 
       # Designsystem-Galerie (LIGHT/DARK/OLED) als PNGs aufnehmen; reiner Render-Lauf ohne Vergleich.
       # Alle Module mit Roborazzi-Plugin (Designsystem, Feature-Screens, App-Shell).
       - name: Design-Screenshots (Roborazzi)
-        run: ./gradlew recordRoborazziDebug :app-mobile:recordRoborazziPlayDebug --no-daemon
+        run: ./gradlew recordRoborazziDebug --no-daemon
 
       - name: Upload Design-Screenshots
         if: always()
@@ -452,27 +443,27 @@ jobs:
           path: '**/build/reports/tests/'
           retention-days: 7
 
-      - name: Lizenzpruefung foss (Unit-Test)
+      - name: Lizenzpruefung (Unit-Test)
         run: python3 -I -m unittest discover -s scripts/tests -p 'test_*.py'
 
-      - name: Lizenzpruefung foss (aufgeloeste Abhaengigkeiten)
+      - name: Lizenzpruefung (aufgeloeste Abhaengigkeiten)
         run: |
-          ./gradlew :app-mobile:dependencies --configuration fossReleaseRuntimeClasspath -q --no-daemon > deps.txt
-          ./gradlew --init-script scripts/resolve-poms.gradle.kts resolveFossPoms --no-daemon -q
+          ./gradlew :app-mobile:dependencies --configuration releaseRuntimeClasspath -q --no-daemon > deps.txt
+          ./gradlew --init-script scripts/resolve-poms.gradle.kts resolveReleasePoms --no-daemon -q
           GRADLE_CACHE="$(cat gradle-cache-dir.txt)"
           echo "Gradle-Cache: $GRADLE_CACHE"
           set +e
-          python3 -I scripts/check-licenses.py deps.txt docs/licenses-allowlist.txt licenses-foss.md "$GRADLE_CACHE"
+          python3 -I scripts/check-licenses.py deps.txt docs/licenses-allowlist.txt licenses.md "$GRADLE_CACHE"
           rc=$?
-          [ -f licenses-foss.md ] && cat licenses-foss.md >> "$GITHUB_STEP_SUMMARY"
+          [ -f licenses.md ] && cat licenses.md >> "$GITHUB_STEP_SUMMARY"
           exit $rc
 
-      - name: Upload Lizenzliste foss
+      - name: Upload Lizenzliste
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: licenses-foss
-          path: licenses-foss.md
+          name: licenses
+          path: licenses.md
           retention-days: 30
           if-no-files-found: ignore
 
@@ -501,7 +492,7 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # FFmpeg-Audio-Erweiterung (nur Variante play) vom unveränderlichen Tag aus app-mobile/libs/media3-decoder-ffmpeg.tag;
+      # FFmpeg-Audio-Erweiterung vom unveränderlichen Tag aus app-mobile/libs/media3-decoder-ffmpeg.tag;
       # die im Repo festgeschriebene SHA-256 bleibt das Gate.
       - name: FFmpeg-Erweiterung laden und prüfen
         env:
@@ -511,7 +502,7 @@ jobs:
       # Lint über App und alle Module; bekannte Altlasten stehen in app-mobile/lint-baseline.xml.
       # lint.baselines.continue: fehlt die Baseline, wird sie erzeugt statt abzubrechen.
       - name: Lint
-        run: ./gradlew :app-mobile:lintPlayDebug :app-mobile:lintFossDebug -Dlint.baselines.continue=true --no-daemon
+        run: ./gradlew :app-mobile:lintDebug -Dlint.baselines.continue=true --no-daemon
 
       - name: Upload Lint-Bericht
         if: always()
@@ -519,8 +510,7 @@ jobs:
         with:
           name: lint-report
           path: |
-            app-mobile/build/reports/lint-results-playDebug.html
-            app-mobile/build/reports/lint-results-fossDebug.html
+            app-mobile/build/reports/lint-results-debug.html
             app-mobile/lint-baseline.xml
           retention-days: 14
           if-no-files-found: ignore

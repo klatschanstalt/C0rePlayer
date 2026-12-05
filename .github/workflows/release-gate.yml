@@ -1,6 +1,6 @@
 name: Release-Gate
 
-# CP-07: signierte playRelease-APK auf API-34-x86_64-Emulator: Start ohne Absturz, Upgrade vom Vorgänger-Release
+# CP-07: signierte Release-APK auf API-34-x86_64-Emulator: Start ohne Absturz, Upgrade vom Vorgänger-Release
 # (Datenbank-Migration), UI-Smoke. Aufgerufen von release.yml; manuell mit der run_id eines release.yml-Laufs.
 on:
   workflow_call:

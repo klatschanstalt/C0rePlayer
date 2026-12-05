@@ -4,7 +4,7 @@ plugins {
 }
 
 // Google-Cast-Implementierung von CastController. Einziges Modul mit media3-cast/play-services-cast;
-// nur die App-Variante "play" bindet es ein (siehe app-mobile/build.gradle.kts), "foss" bleibt GMS-frei.
+// von :app-mobile eingebunden; ohne Google-Dienste auf dem Gerät bleibt Cast inaktiv.
 android {
     namespace = "com.c0replayer.core.cast"
 }

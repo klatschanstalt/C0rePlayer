@@ -1,1 +1,0 @@
-Windows beta: the installer now works on PCs without the Visual C++ runtime (previously failed with “A DLL required for this install …”). Android: no functional change.

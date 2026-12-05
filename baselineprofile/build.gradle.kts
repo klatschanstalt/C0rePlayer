@@ -16,8 +16,6 @@ android {
     defaultConfig {
         minSdk = 29
         targetSdk = 37
-        // :app-mobile hat die Dimension "distribution"; gemessen wird die Variante play.
-        missingDimensionStrategy("distribution", "play")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

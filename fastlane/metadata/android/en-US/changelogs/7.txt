@@ -1,5 +1,0 @@
-• Complete Liquid Glass redesign in blue, black, white and gray
-• Design system v2, all screens reworked
-• Animated transitions, smooth light/dark switch, haptics
-• 90/120 Hz outside playback
-• Dialogs with credentials are protected from screenshots

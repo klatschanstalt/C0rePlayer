@@ -1,1 +1,0 @@
-Neu: Lautstärke angleichen, „In externem Player öffnen“ im Player-Menü. Verbessert: Hängende Streams werden erkannt und neu aufgebaut; „Nur Hardware“ nutzt ausschließlich Hardware-Decoder.

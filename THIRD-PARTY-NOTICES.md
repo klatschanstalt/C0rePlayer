@@ -35,7 +35,7 @@ SPDX identifier and official URL, see `licenses/README.txt`).
 
 ### FFmpeg
 - Contained in libmpv (see above); no separate copy in the desktop packages.
-- Android (play variant): a separately built Media3 FFmpeg audio-decoder extension, LGPL-2.1-or-later, built
+- Android: a separately built Media3 FFmpeg audio-decoder extension, LGPL-2.1-or-later, built
   without `--enable-gpl` and `--enable-nonfree` (`.github/workflows/ffmpeg-extension.yml`,
   `scripts/build-ffmpeg-extension.sh`). Build info, LGPL text and a NOTICE are published with the pre-release
   that hosts the AAR. Text: `licenses/LGPL-2.1.txt`.
@@ -69,8 +69,8 @@ Transitive dependencies are not listed individually here; see the SBOM of the re
 
 ## Android app
 The Android app lists its open-source components in Settings → About → Open-source licenses (maintained
-file `feature/settings/src/main/assets/open-source-licenses.txt`). The foss variant contains no Google Play
-services; the play variant additionally contains Google Cast (Play services) and the FFmpeg audio extension.
+file `feature/settings/src/main/assets/open-source-licenses.txt`). The app additionally contains Google Cast (Play services; inactive on devices without them) and the
+FFmpeg audio extension.
 
 ## Source code for the LGPL libraries
 For the LGPL-licensed libmpv build distributed in the Windows packages, the corresponding source code is available:
