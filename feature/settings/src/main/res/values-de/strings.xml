@@ -18,7 +18,6 @@
     <string name="settings_manage_categories_summary">Umbenennen, sortieren, ausblenden, sperren</string>
     <string name="settings_sync">Synchronisieren</string>
     <string name="settings_sync_error">Fehler: %1$s</string>
-    <string name="settings_sync_nothing_found">Keine Inhalte gefunden</string>
     <string name="settings_last_synced">Zuletzt synchronisiert: %1$s</string>
     <string name="settings_never_synced">Noch nicht synchronisiert</string>
     <plurals name="settings_count_channels">
@@ -287,7 +286,6 @@
     </plurals>
 
     <!-- Importbericht -->
-    <string name="settings_import_report">Importiert %1$d · übersprungen %2$d · fehlerhaft %3$d · Duplikate %4$d</string>
     <string name="settings_qr_scan">Per QR hinzufügen</string>
     <string name="settings_qr_scan_summary">Eine auf einem anderen Gerät geteilte Quelle scannen</string>
     <string name="settings_qr_share">Per QR teilen</string>
@@ -312,18 +310,6 @@
     <string name="settings_qr_no_camera">Dieses Gerät hat keine Kamera.</string>
     <string name="settings_source_cleartext_warning">Achtung: Diese Adresse nutzt http:// - die Verbindung ist unverschlüsselt und Zugangsdaten bzw. Token werden im Klartext übertragen. Nutze https://, falls der Server es unterstützt.</string>
     <string name="settings_theme_oled">OLED</string>
-    <plurals name="settings_chip_skipped">
-        <item quantity="one">%1$d übersprungen</item>
-        <item quantity="other">%1$d übersprungen</item>
-    </plurals>
-    <plurals name="settings_chip_failed">
-        <item quantity="one">%1$d fehlerhaft</item>
-        <item quantity="other">%1$d fehlerhaft</item>
-    </plurals>
-    <plurals name="settings_chip_duplicates">
-        <item quantity="one">%1$d Duplikat</item>
-        <item quantity="other">%1$d Duplikate</item>
-    </plurals>
     <string name="settings_group_general">Allgemein</string>
     <string name="settings_group_profiles">Profile &amp; Jugendschutz</string>
     <string name="settings_group_integrations">Integrationen</string>
