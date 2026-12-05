@@ -438,3 +438,16 @@ jobs:
           name: "C0rePlayer ${{ github.ref_name }}"
           generate_release_notes: true
           files: release-dist/*
+
+  # Release-Aufbewahrung: erst nach erfolgreichem publish das neue Release prüfen (Assets, Prüfsummen, Signatur,
+  # Latest, latest/download), danach nur die zwei neuesten Produkt-Releases behalten. Tags bleiben erhalten,
+  # Pre-Releases (Toolchain-Builds) und Drafts werden nie angefasst. Schlägt die Prüfung fehl, wird nichts gelöscht.
+  retention:
+    needs: publish
+    if: startsWith(github.ref, 'refs/tags/')
+    uses: ./.github/workflows/release-retention.yml
+    permissions:
+      contents: write # Release löschen
+    with:
+      expect_latest: ${{ github.ref_name }}
+      dry_run: false
