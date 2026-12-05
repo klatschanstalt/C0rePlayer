@@ -85,7 +85,7 @@ Screenshots come from the app's UI tests and show sample data.
 
 - Program grid with a current-time marker, reminders, and sports and event collections based on guide data.
 - Favorite channels and categories you can rename, reorder, hide, or lock with a PIN.
-- Catch-up and timeshift on compatible Xtream, Flussonic, and shift sources, plus local recording for unprotected streams.
+- Catch-up and timeshift on compatible Xtream, Flussonic, and shift sources, plus local recording of unprotected streams (HLS, DASH with fMP4, MPEG-TS, UDP/RTP; RTSP on Windows and Linux only).
 
 ### Movies and series
 
@@ -103,7 +103,7 @@ Screenshots come from the app's UI tests and show sample data.
 - Windows and Linux: audio device, passthrough to an AV receiver, loudness normalization, quality profiles, tone mapping and a track menu with external subtitles.
 - Windows and Linux: adaptive playback that tries alternative decoder settings on decoder or output problems, plus optional handoff to external players such as VLC or mpv (only after confirmation).
 - System diagnostics under Settings → Playback with a sanitized export; the [compatibility overview](docs/compatibility.md) shows which codecs and containers are tested automatically.
-- HDR, Dolby Vision, refresh-rate matching, UDP/RTP multicast, and Google Cast depend on device, source, network permissions, or Google services on the device. Multi-View capacity also depends on available hardware decoders.
+- HDR, Dolby Vision, refresh-rate matching, UDP/RTP multicast (including source-specific, e.g. `udp://source@group:port`), and Google Cast depend on device, source, network permissions, or Google services on the device. Multi-View capacity also depends on available hardware decoders.
 
 ### Interface and profiles
 

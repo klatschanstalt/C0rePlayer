@@ -85,7 +85,7 @@ Die Screenshots stammen aus UI-Tests der App und zeigen Beispieldaten.
 
 - Programmübersicht mit Markierung der aktuellen Uhrzeit, Erinnerungen und aus dem TV-Guide zusammengestellten Sport- und Eventansichten.
 - Senderfavoriten sowie Kategorien, die du umbenennen, sortieren, ausblenden oder mit einer PIN schützen kannst.
-- Catch-up und Timeshift bei passenden Xtream-, Flussonic- und Shift-Quellen sowie lokale Aufnahmen ungeschützter Streams.
+- Catch-up und Timeshift bei passenden Xtream-, Flussonic- und Shift-Quellen sowie lokale Aufnahmen ungeschützter Streams (HLS, DASH mit fMP4, MPEG-TS, UDP/RTP; RTSP nur auf Windows und Linux).
 
 ### Filme und Serien
 
@@ -103,7 +103,7 @@ Die Screenshots stammen aus UI-Tests der App und zeigen Beispieldaten.
 - Windows und Linux: Audiogerät, Passthrough zum AV-Receiver, Lautstärke angleichen, Qualitätsprofile, Tone-Mapping und Spurmenü mit externen Untertiteln.
 - Windows und Linux: adaptive Wiedergabe mit alternativen Decoder-Einstellungen bei Decoder- oder Ausgabeproblemen sowie optionale Übergabe an externe Player wie VLC oder mpv (nur nach Rückfrage).
 - Systemdiagnose unter Einstellungen → Wiedergabe mit bereinigtem Export; die [Kompatibilitätsübersicht](docs/compatibility.de.md) zeigt, welche Codecs und Container automatisch getestet sind.
-- HDR, Dolby Vision, Anpassung der Bildwiederholrate, UDP/RTP-Multicast sowie Google Cast abhängig von Gerät, Quelle, Netzwerkberechtigungen oder Google-Diensten auf dem Gerät. Bei Multi-View bestimmt unter anderem die verfügbare Decoderleistung die Anzahl gleichzeitiger Streams.
+- HDR, Dolby Vision, Anpassung der Bildwiederholrate, UDP/RTP-Multicast (auch quellenspezifisch, z. B. `udp://quelle@gruppe:port`) sowie Google Cast abhängig von Gerät, Quelle, Netzwerkberechtigungen oder Google-Diensten auf dem Gerät. Bei Multi-View bestimmt unter anderem die verfügbare Decoderleistung die Anzahl gleichzeitiger Streams.
 
 ### Oberfläche und Profile
 

@@ -190,7 +190,7 @@ class MpvPlayer(
         // Heruntergeladenes HLS mit separater Audiospur (<name>.audio.ts|mp4): als externe Audiodatei laden; sonst leeren.
         val audio = com.c0replayer.desktop.app.HlsSidecar.audioFor(java.io.File(url))
         lib.mpv_set_property_string(handle, "audio-files", audio?.absolutePath.orEmpty())
-        val result = lib.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
+        val result = lib.mpv_command(handle, arrayOf("loadfile", com.c0replayer.core.model.MulticastUrl.toFfmpegUrl(url), "replace", null))
         if (result < 0) _state.update { it.copy(buffering = false, error = sanitize(lib.mpv_error_string(result))) }
     }
 
