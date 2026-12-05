@@ -1,10 +1,5 @@
 package com.c0replayer.core.designsystem.glass
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
@@ -16,7 +11,6 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.c0replayer.core.designsystem.theme.C0reBrand
-import com.c0replayer.core.designsystem.theme.C0reTheme
 
 /**
  * Feine Licht-Reflexionskante: ein Gradient-Stroke, oben hell und nach unten ausblendend, plus optionaler
@@ -52,22 +46,3 @@ private val ZeroGlow: () -> Float = { 0f }
 private const val EDGE_FADE_FRACTION = 0.6f
 private const val GLOW_WIDTH_FACTOR = 3f
 private const val GLOW_MAX_ALPHA = 0.55f
-
-/**
- * Container mit Lichtkante und animiertem Blau-Glow bei [glowing] (Fokus, Auswahl, Hervorhebung).
- * Bei reduzierter Bewegung wechselt der Glow ohne Animation.
- */
-@Composable
-fun GlowBorder(
-    modifier: Modifier = Modifier,
-    shape: Shape = RectangleShape,
-    glowing: Boolean = false,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    val glow by animateFloatAsState(
-        targetValue = if (glowing) 1f else 0f,
-        animationSpec = C0reTheme.motion.effects(),
-        label = "c0reGlowBorder",
-    )
-    Box(modifier = modifier.glassHighlight(shape = shape, glowAlpha = { glow }), content = content)
-}

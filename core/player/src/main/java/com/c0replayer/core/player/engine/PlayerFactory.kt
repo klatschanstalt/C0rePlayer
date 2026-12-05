@@ -65,9 +65,6 @@ class PlayerFactory @Inject constructor(
         val subtitleOffset: SubtitleOffset = SubtitleOffset(),
     )
 
-    fun dataSourceFactory(userAgent: String? = null, referrer: String? = null): DataSource.Factory =
-        cachingDataSourceFactory(SwitchableHttpDataSourceFactory(okHttpClient, userAgent, referrer))
-
     private fun cachingDataSourceFactory(http: DataSource.Factory): DataSource.Factory =
         // UDP/RTP direkt (eigene DataSource mit RTP-Entpackung); alles andere bevorzugt aus dem
         // Offline-Cache, sonst über das Netz.

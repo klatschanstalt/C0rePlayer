@@ -54,13 +54,6 @@ interface VodDao {
     @Query("SELECT * FROM vod_items WHERE kind = :kind ORDER BY addedAt DESC, id DESC")
     fun pagingRecentlyAdded(kind: ContentKind): PagingSource<Int, VodItemEntity>
 
-    /** Wie [pagingRecentlyAdded], aber ohne Titel aus [excludedCategoryIds] (gesperrt/ausgeblendet). */
-    @Query(
-        "SELECT * FROM vod_items WHERE kind = :kind AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds)) " +
-            "ORDER BY addedAt DESC, id DESC",
-    )
-    fun pagingRecentlyAddedExcluding(kind: ContentKind, excludedCategoryIds: List<Long>): PagingSource<Int, VodItemEntity>
-
     /** Paging: Titel einer Kategorie alphabetisch (Index categoryId+title). */
     @Query("SELECT * FROM vod_items WHERE categoryId = :categoryId ORDER BY title COLLATE NOCASE, id")
     fun pagingByCategory(categoryId: Long): PagingSource<Int, VodItemEntity>

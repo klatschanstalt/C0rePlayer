@@ -20,7 +20,6 @@
     <string name="settings_manage_categories_summary">Rename, sort, hide, lock</string>
     <string name="settings_sync">Synchronize</string>
     <string name="settings_sync_error">Error: %1$s</string>
-    <string name="settings_sync_nothing_found">No content found</string>
     <string name="settings_last_synced">Last synced: %1$s</string>
     <string name="settings_never_synced">Not synced yet</string>
     <plurals name="settings_count_channels">
@@ -307,7 +306,6 @@
     </plurals>
 
     <!-- Importbericht -->
-    <string name="settings_import_report">Imported %1$d · skipped %2$d · failed %3$d · duplicates %4$d</string>
     <string name="settings_qr_scan">Add via QR</string>
     <string name="settings_qr_scan_summary">Scan a source shared from another device</string>
     <string name="settings_qr_share">Share via QR</string>
@@ -332,18 +330,6 @@
     <string name="settings_qr_no_camera">This device has no camera.</string>
     <string name="settings_source_cleartext_warning">Warning: this address uses http:// - the connection is unencrypted and credentials or tokens are sent in plain text. Use https:// if the server supports it.</string>
     <string name="settings_theme_oled">OLED</string>
-    <plurals name="settings_chip_skipped">
-        <item quantity="one">%1$d skipped</item>
-        <item quantity="other">%1$d skipped</item>
-    </plurals>
-    <plurals name="settings_chip_failed">
-        <item quantity="one">%1$d failed</item>
-        <item quantity="other">%1$d failed</item>
-    </plurals>
-    <plurals name="settings_chip_duplicates">
-        <item quantity="one">%1$d duplicate</item>
-        <item quantity="other">%1$d duplicates</item>
-    </plurals>
     <string name="settings_group_general">General</string>
     <string name="settings_group_profiles">Profiles &amp; parental controls</string>
     <string name="settings_group_integrations">Integrations</string>

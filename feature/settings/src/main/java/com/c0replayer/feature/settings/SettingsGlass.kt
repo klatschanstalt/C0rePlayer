@@ -191,24 +191,6 @@ internal fun InfoNote(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Kleine Statuspille (Importbericht) in Blau oder Grau. */
-@Composable
-internal fun InfoPill(text: String, accent: Boolean, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val tint = if (accent) colors.primary else colors.onSurfaceVariant
-    Text(
-        text,
-        style = MaterialTheme.typography.labelMedium,
-        color = tint,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier
-            .clip(CircleShape)
-            .background(tint.copy(alpha = 0.14f))
-            .padding(horizontal = C0reTheme.spacing.m, vertical = C0reTheme.spacing.xs),
-    )
-}
-
 @Composable
 internal fun SliderRow(title: String, value: Float, range: ClosedFloatingPointRange<Float>, label: String, steps: Int = 0, onChange: (Float) -> Unit) {
     StepperRow(title, value, range, label, steps, onChange)

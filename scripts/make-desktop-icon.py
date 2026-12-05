@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Erzeugt das Windows-App-Icon (app-desktop/icons/c0replayer.ico + .png) aus der Geometrie des
+"""Erzeugt das Windows-App-Icon (app-desktop/icons/c0replayer.ico), das Fenster-Icon
+(app-desktop/src/main/resources/c0replayer.png) und die Linux-Icons aus der Geometrie des
 Android-Adaptive-Icons (core/designsystem/res/drawable/c0re_logo_*): Verlauf #0B3D91 -> #3D8BFF,
 "0"-Ring mit Kern und ausgespartem Play-Dreieck. Benoetigt Pillow. Aufruf: python3 scripts/make-desktop-icon.py"""
 import sys
@@ -68,7 +69,7 @@ def main() -> int:
     img.paste(Image.new("RGBA", (S, S), (255, 255, 255, 255)), (0, 0), mask)
     zoom = img
     big = zoom.resize((512, 512), Image.LANCZOS)
-    big.save(root / "c0replayer.png")
+    big.save(root.parent / "src" / "main" / "resources" / "c0replayer.png")
     zoom.save(root / "c0replayer.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
     # Linux (hicolor-Icon-Theme, App-ID pw.c0re.C0rePlayer)
     linux = Path(__file__).resolve().parent.parent / "packaging" / "linux" / "icons"

@@ -32,27 +32,26 @@ FFMPEG_TAG="$(tr -d '[:space:]' < app-mobile/libs/media3-decoder-ffmpeg.tag 2>/d
 echo "== 1/6 Gradle: aufgelöste Abhängigkeiten"
 scripts/gradle-local.sh -q --init-script scripts/sbom-deps.gradle.kts :app-mobile:exportReleaseDependencies
 
-for variant in android; do
-  # Die Übergangskopie C0rePlayer-android-foss.apk ist byte-identisch und wird nicht separat gescannt.
-  apk="$(find "$APK_DIR" -maxdepth 1 -name '*.apk' ! -name '*foss*' 2>/dev/null | head -1)"
-  cdx="$OUT/c0replayer-$variant-$VERSION.cdx.json"
-  echo "== 2/6 SBOM $variant (APK: ${apk:-keins})"
-  python3 -I scripts/sbom.py --deps "app-mobile/build/sbom/release-runtime.json" \
-    ${apk:+--apk "$apk"} ${FFMPEG_TAG:+--ffmpeg-version "$FFMPEG_TAG"} --version "$VERSION" --out "$cdx"
-  syft convert "$cdx" -o "spdx-json=$OUT/c0replayer-$variant-$VERSION.spdx.json" -q
-  if [ -n "$apk" ]; then
-    echo "== 3/6 Syft-Inventar $(basename "$apk")"
-    syft scan "file:$apk" -o "cyclonedx-json=$OUT/apk-$variant-$VERSION.syft.cdx.json" -q
-  fi
-  echo "== 4/6 Grype $variant"
-  GRYPE_DB_AUTO_UPDATE=false grype "sbom:$cdx" -o json --file "$OUT/grype-$variant.json" -q || true
-  jq -r '"Grype \(.source.target.name? // "sbom"): \(.matches|length) Treffer " + ([.matches[].vulnerability.severity] | group_by(.) | map("\(.[0])=\(length)") | join(" "))' "$OUT/grype-$variant.json"
-  if [ "$CROSS" = 1 ]; then
-    echo "== 5/6 Trivy-Gegenprüfung $variant"
-    trivy sbom --skip-db-update --skip-java-db-update --quiet --format json -o "$OUT/trivy-$variant.json" "$cdx" || true
-    jq -r '"Trivy: \([.Results[]?.Vulnerabilities[]?] | length) Treffer"' "$OUT/trivy-$variant.json"
-  fi
-done
+variant=android
+# Die Übergangskopie C0rePlayer-android-foss.apk ist byte-identisch und wird nicht separat gescannt.
+apk="$(find "$APK_DIR" -maxdepth 1 -name '*.apk' ! -name '*foss*' 2>/dev/null | head -1)"
+cdx="$OUT/c0replayer-$variant-$VERSION.cdx.json"
+echo "== 2/6 SBOM $variant (APK: ${apk:-keins})"
+python3 -I scripts/sbom.py --deps "app-mobile/build/sbom/release-runtime.json" \
+  ${apk:+--apk "$apk"} ${FFMPEG_TAG:+--ffmpeg-version "$FFMPEG_TAG"} --version "$VERSION" --out "$cdx"
+syft convert "$cdx" -o "spdx-json=$OUT/c0replayer-$variant-$VERSION.spdx.json" -q
+if [ -n "$apk" ]; then
+  echo "== 3/6 Syft-Inventar $(basename "$apk")"
+  syft scan "file:$apk" -o "cyclonedx-json=$OUT/apk-$variant-$VERSION.syft.cdx.json" -q
+fi
+echo "== 4/6 Grype $variant"
+GRYPE_DB_AUTO_UPDATE=false grype "sbom:$cdx" -o json --file "$OUT/grype-$variant.json" -q || true
+jq -r '"Grype \(.source.target.name? // "sbom"): \(.matches|length) Treffer " + ([.matches[].vulnerability.severity] | group_by(.) | map("\(.[0])=\(length)") | join(" "))' "$OUT/grype-$variant.json"
+if [ "$CROSS" = 1 ]; then
+  echo "== 5/6 Trivy-Gegenprüfung $variant"
+  trivy sbom --skip-db-update --skip-java-db-update --quiet --format json -o "$OUT/trivy-$variant.json" "$cdx" || true
+  jq -r '"Trivy: \([.Results[]?.Vulnerabilities[]?] | length) Treffer"' "$OUT/trivy-$variant.json"
+fi
 
 echo "== 6/6 gitleaks"
 gitleaks git --no-banner --redact -c .gitleaks.toml -f json -r "$OUT/gitleaks-history.json" . || true
