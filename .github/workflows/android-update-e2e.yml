@@ -22,6 +22,8 @@ concurrency:
 
 jobs:
   update-e2e:
+    # Release-PRs ändern nur die Version; Emulator-Prüfung übernimmt das Release-Gate des Tags.
+    if: ${{ !startsWith(github.head_ref, 'release/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

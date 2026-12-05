@@ -15,6 +15,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Ermittelt, welche Bereiche ein PR berührt; Push auf main/Dispatch prüft immer alles.
+  # deep = langsame Tiefenprüfungen (Updater-E2E, Codec-Matrix, Distro-Installationen): nur bei
+  # Packaging-/Updater-Änderungen, auf main, per Dispatch oder mit PR-Label `full-ci`.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      android: ${{ steps.f.outputs.android }}
+      desktop: ${{ steps.f.outputs.desktop }}
+      deep: ${{ steps.f.outputs.deep }}
+    steps:
+      - id: f
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          FULL: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+        run: |
+          if [ "$EVENT" != "pull_request" ] || [ "$FULL" = "true" ]; then
+            printf 'android=true\ndesktop=true\ndeep=true\n' >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' > files.txt
+          cat files.txt
+          shared='^(core/|build-logic/|gradle/|gradlew|settings\.gradle\.kts|build\.gradle\.kts|gradle\.properties|\.github/workflows/ci\.yml)'
+          android=false; desktop=false; deep=false
+          grep -Eq "$shared|^(app-mobile/|feature/|baselineprofile/|scripts/)" files.txt && android=true
+          grep -Eq "$shared|^(app-desktop/|packaging/|feature/[^/]+/src/main/res/|scripts/)" files.txt && desktop=true
+          grep -Eq '^(packaging/|app-desktop/installer/|app-desktop/build\.gradle\.kts|scripts/(fetch-libmpv|build-deb|build-arch|make-repo|.*update.*|.*linux.*|.*windows.*)|core/network/.*/update/|app-desktop/src/main/kotlin/com/c0replayer/desktop/app/DesktopUpdater|gradle/libs\.versions\.toml|\.github/workflows/ci\.yml)' files.txt && deep=true
+          printf 'android=%s\ndesktop=%s\ndeep=%s\n' "$android" "$desktop" "$deep" | tee -a "$GITHUB_OUTPUT"
+
   public-hygiene:
     # Öffentliches Repo: keine internen Dateien, keine Secrets (Index + gesamte Historie)
     runs-on: ubuntu-latest
@@ -40,6 +73,8 @@ jobs:
 
   # Windows-Desktop-Vorschau (:app-desktop): Tests, MSI + portables ZIP, Headless-Selbsttest der gebündelten libmpv.
   desktop-windows:
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
     runs-on: windows-latest
     timeout-minutes: 40
     defaults:
@@ -119,6 +154,7 @@ jobs:
           if ($u.ExitCode -ne 0) { throw "Deinstallation fehlgeschlagen ($($u.ExitCode))" }
 
       - name: Updater-Ende-zu-Ende (MSI 99.0.0 per lokalem Release-Server über installierte Version)
+        if: needs.changes.outputs.deep == 'true'
         shell: pwsh
         run: |
           $msi = (Get-ChildItem app-desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1).FullName
@@ -163,6 +199,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "E2E-Test fehlgeschlagen (Exitcode $($p.ExitCode))" }
 
       - name: Codec-/Container-Matrix (Information, macht den Job bei einzelnen Codec-Fehlern nicht rot)
+        if: needs.changes.outputs.deep == 'true'
         shell: pwsh
         timeout-minutes: 20
         run: |
@@ -203,6 +240,8 @@ jobs:
   # Linux (:app-desktop): .deb (Debian 12+/Ubuntu 22.04+ und Derivate) und Arch-Paket, Installationstests in
   # Containern der unterstützten Distributionen, Selbst- und E2E-Test der installierten App unter X11 (Xvfb).
   desktop-linux:
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -230,6 +269,7 @@ jobs:
         run: bash scripts/build-arch-in-container.sh
 
       - name: Signierte Paketquellen (APT + pacman) mit kurzlebigem Testschlüssel
+        if: needs.changes.outputs.deep == 'true'
         run: |
           export GNUPGHOME="$RUNNER_TEMP/gnupg" && mkdir -m 700 -p "$GNUPGHOME"
           gpg --batch --quiet --passphrase '' --quick-gen-key "C0rePlayer CI Test <ci@example.invalid>" rsa3072 sign 1d
@@ -240,9 +280,11 @@ jobs:
           bash scripts/build-linux-repos.sh
 
       - name: Installation über die signierten Quellen (Debian 12, Ubuntu 22.04/24.04, Arch)
+        if: needs.changes.outputs.deep == 'true'
         run: bash scripts/test-linux-repos.sh
 
       - name: Installation und Selbsttest in Debian 12, Ubuntu 22.04, Ubuntu 24.04, Arch
+        if: needs.changes.outputs.deep == 'true'
         run: bash scripts/test-linux-packages.sh
 
       - name: Installiertes Paket – Selbst- und E2E-Test unter X11 (Ubuntu 24.04)
@@ -265,6 +307,7 @@ jobs:
           test "$code" -eq 0
 
       - name: Codec-/Container-Matrix unter X11 (Information, macht den Job bei einzelnen Codec-Fehlern nicht rot)
+        if: needs.changes.outputs.deep == 'true'
         timeout-minutes: 20
         run: |
           sudo apt-get install -y -qq ffmpeg >/dev/null
@@ -280,6 +323,7 @@ jobs:
           test "$code" -eq 0 && test -s linux-codec-matrix.json
 
       - name: Updater-Ende-zu-Ende (deb 99.0.0 per lokalem Release-Server über installierte Version)
+        if: needs.changes.outputs.deep == 'true'
         run: |
           rel="$PWD/build/update-release"; mkdir -p "$rel" build/deb-99
           dpkg-deb -R app-desktop/build/linux/C0rePlayer-linux-amd64.deb build/deb-99/root
@@ -317,6 +361,8 @@ jobs:
             app-desktop/build/screens/*.png
 
   test-and-build:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -375,23 +421,6 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
-      # Lint über App und alle Module; bekannte Altlasten stehen in app-mobile/lint-baseline.xml.
-      # lint.baselines.continue: fehlt die Baseline, wird sie erzeugt statt abzubrechen.
-      - name: Lint
-        run: ./gradlew :app-mobile:lintPlayDebug :app-mobile:lintFossDebug -Dlint.baselines.continue=true --no-daemon
-
-      - name: Upload Lint-Bericht
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: lint-report
-          path: |
-            app-mobile/build/reports/lint-results-playDebug.html
-            app-mobile/build/reports/lint-results-fossDebug.html
-            app-mobile/lint-baseline.xml
-          retention-days: 14
-          if-no-files-found: ignore
-
       # Debug-APKs (ohne R8, Paket-ID *.debug) zum Testen parallel zur Release-Version.
       - name: Upload Debug-APKs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -445,4 +474,53 @@ jobs:
           name: licenses-foss
           path: licenses-foss.md
           retention-days: 30
+          if-no-files-found: ignore
+
+  # Lint parallel zu Tests/APKs (eigener Runner, gleicher Gradle-Cache).
+  lint:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # Nur Läufe auf main schreiben den Cache, PRs lesen ihn nur.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      # FFmpeg-Audio-Erweiterung (nur Variante play) vom unveränderlichen Tag aus app-mobile/libs/media3-decoder-ffmpeg.tag;
+      # die im Repo festgeschriebene SHA-256 bleibt das Gate.
+      - name: FFmpeg-Erweiterung laden und prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/fetch-ffmpeg-aar.sh
+
+      # Lint über App und alle Module; bekannte Altlasten stehen in app-mobile/lint-baseline.xml.
+      # lint.baselines.continue: fehlt die Baseline, wird sie erzeugt statt abzubrechen.
+      - name: Lint
+        run: ./gradlew :app-mobile:lintPlayDebug :app-mobile:lintFossDebug -Dlint.baselines.continue=true --no-daemon
+
+      - name: Upload Lint-Bericht
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: lint-report
+          path: |
+            app-mobile/build/reports/lint-results-playDebug.html
+            app-mobile/build/reports/lint-results-fossDebug.html
+            app-mobile/lint-baseline.xml
+          retention-days: 14
           if-no-files-found: ignore
