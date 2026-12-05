@@ -69,4 +69,4 @@ Hardware-Dekodierung, HDR-Ausgabe, Audio-Passthrough zum AV-Receiver und Google 
 
 ## Android
 
-Noch nicht verifiziert. Die Wiedergabe nutzt Media3/MediaCodec, Codec- und Container-Unterstützung ist daher gerätespezifisch.
+Die Wiedergabe nutzt Media3/MediaCodec; Codec- und Container-Unterstützung hängt daher vom jeweiligen Gerät ab.

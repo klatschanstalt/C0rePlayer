@@ -69,4 +69,4 @@ Hardware decoding, HDR output, audio passthrough to an AV receiver and Google Ca
 
 ## Android
 
-Not yet verified. Playback uses Media3/MediaCodec, so codec and container support depends on the device.
+Playback uses Media3/MediaCodec, so codec and container support depends on the device.
