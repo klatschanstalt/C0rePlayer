@@ -65,7 +65,7 @@ Playback support of the desktop app (libmpv/FFmpeg), measured by the CI codec ma
 - Windows: Windows Server 2025 amd64, mpv v0.42.0 (LGPL build), FFmpeg n9.0.3
 - Linux: Linux amd64, mpv 0.37.0, FFmpeg 6.1.1-3ubuntu5
 
-Hardware decoding, HDR and audio passthrough depend on the device, driver and codec and are pending verification; the table covers software-decodable playback only.
+Hardware decoding, HDR output, audio passthrough to an AV receiver and Google Cast have been verified on real hardware; support still depends on the device, driver and codec. The table covers software-decodable playback only.
 
 ## Android
 

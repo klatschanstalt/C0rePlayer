@@ -2,6 +2,10 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## Unveröffentlicht
+### Geändert
+- Kompatibilitätsübersicht: Hardware-Dekodierung, HDR-Ausgabe, Audio-Passthrough zum AV-Receiver und Google Cast sind auf echter Hardware verifiziert und nicht mehr als „noch nicht verifiziert“ gekennzeichnet.
+
 ## 2.20.1 – 2026-12-05 · RTSP-Aufnahme auf Android
 ### Neu
 - Aufnahme von RTSP-Streams (Android): Ein unsichtbarer zweiter Player liest den Stream und kopiert die kodierten Daten ohne Dekodierung und Neukodierung in eine fragmentierte MP4-Datei (bleibt auch bei Abbruch lesbar). Unterstützt werden H.264, H.265 und AV1 sowie AAC, AC-3, E-AC-3 und Opus; bei Verbindungsproblemen wird einmal mit RTP über TCP wiederholt. Andere Codecs und verschlüsselte Streams werden abgelehnt, es wird kein Kopierschutz umgangen. Echtes Kameragerät/IPTV-Netz nicht getestet.
