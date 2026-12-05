@@ -7,6 +7,7 @@ Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatsc
 - Sync-Warnungen (z. B. fehlgeschlagener EPG-Import, übersprungene Einträge, Teilfehler einzelner Bereiche) werden nach einer Aktualisierung wieder angezeigt – auf Android im Aktualisieren-Fenster, unter Windows und Linux in der Quellenübersicht.
 
 ### Geändert
+- Release-Aufbewahrung: Auf der Releases-Seite bleiben nur die zwei neuesten Versionen. Nach jeder Veröffentlichung prüft der Release-Workflow das neue Release (Dateien, Prüfsummen, Signatur, Latest-Links) und entfernt erst danach ältere Releases; Git-Tags bleiben erhalten.
 - Abhängigkeiten aktualisiert: Compose BOM 2026.12.00, Hilt 2.61, KSP 2.3.15, Haze 2.2.0, Roborazzi 1.81.0, action-gh-release 3.0.5.
 - Kompatibilitätsübersicht: Hardware-Dekodierung, HDR-Ausgabe, Audio-Passthrough zum AV-Receiver und Google Cast sind auf echter Hardware verifiziert und nicht mehr als „noch nicht verifiziert“ gekennzeichnet.
 

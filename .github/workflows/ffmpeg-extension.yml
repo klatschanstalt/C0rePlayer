@@ -10,7 +10,7 @@ name: Build FFmpeg-Audio-Erweiterung
 # einen neuen Lauf mit anderen Eingaben starten (neuer Tag).
 # Integrität: Die SHA256-Prüfsumme des AARs steht in app-mobile/libs/media3-decoder-ffmpeg.sha256, der Tag in
 # app-mobile/libs/media3-decoder-ffmpeg.tag (App-CI/Release laden dort; Prüfsumme bleibt das Gate).
-# Bis ein neuer Build existiert, zeigt die .tag-Datei weiter auf den bisherigen Tag ffmpeg-media3-1.11.1;
+# Die .tag-Datei zeigt auf den aktuell genutzten Build (derzeit ffmpeg-media3-1.11.1-573f2b8-r26b);
 # nach einem neuen Build müssen .tag und .sha256 gemeinsam aktualisiert werden.
 # Hinweis: workflow_dispatch steht erst zur Verfügung, wenn diese Datei auf dem Default-Branch liegt.
 
