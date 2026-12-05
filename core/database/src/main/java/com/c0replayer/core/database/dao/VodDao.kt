@@ -5,12 +5,21 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
 import com.c0replayer.core.database.entity.EpisodeEntity
+import com.c0replayer.core.database.entity.StreamHeaders
 import com.c0replayer.core.database.entity.VodItemEntity
 import com.c0replayer.core.model.ContentKind
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface VodDao {
+    /** Pro-Eintrag-Header (User-Agent/Referrer aus der M3U-Playlist) des Kanals mit dieser Stream-URL. */
+    @Query("SELECT userAgent, referrer FROM channels WHERE sourceId = :sourceId AND streamUrl = :url LIMIT 1")
+    suspend fun channelHeadersByUrl(sourceId: Long, url: String): StreamHeaders?
+
+    /** Pro-Eintrag-Header des VOD-Eintrags (Film/Serie) mit dieser Stream-URL. */
+    @Query("SELECT userAgent, referrer FROM vod_items WHERE sourceId = :sourceId AND streamUrl = :url LIMIT 1")
+    suspend fun vodHeadersByUrl(sourceId: Long, url: String): StreamHeaders?
+
     @Upsert
     suspend fun upsertAll(items: List<VodItemEntity>)
 

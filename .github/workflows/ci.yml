@@ -392,7 +392,8 @@ jobs:
         run: bash scripts/fetch-ffmpeg-aar.sh
 
       - name: Unit tests & Debug-APK
-        run: ./gradlew testDebugUnitTest :app-mobile:assembleDebug --no-daemon
+        # Reine JVM-Module haben kein testDebugUnitTest – ihre Tests explizit mitlaufen lassen.
+        run: ./gradlew testDebugUnitTest :core:model:test :core:foundation:test :core:parsers:test :core:network:test :app-mobile:assembleDebug --no-daemon
 
       # 16-KB-Seiten (Android 15+): arm64-v8a/x86_64 Pflicht, armeabi-v7a/x86 nur Warnung.
       - name: 16-KB-Seitenprüfung (Debug-APK)

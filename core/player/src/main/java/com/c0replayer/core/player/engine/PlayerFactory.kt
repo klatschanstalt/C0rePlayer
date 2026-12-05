@@ -9,7 +9,11 @@ import android.content.Context
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
+import android.net.Uri
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -23,6 +27,7 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import com.c0replayer.core.model.ChannelLayout
 import com.c0replayer.core.model.DecoderMode
 import com.c0replayer.core.model.PlayerSettings
+import com.c0replayer.core.model.UserAgents
 import com.c0replayer.core.player.audio.AudioDelayProcessor
 import com.c0replayer.core.player.audio.DownmixProcessor
 import com.c0replayer.core.player.audio.DynamicRangeCompressor
@@ -180,15 +185,77 @@ class SwitchableHttpDataSourceFactory(
         private set
 
     fun update(userAgent: String?, referrer: String?) {
+        if (userAgent != headers.first) preferredIndex = 0
         headers = userAgent to referrer
     }
 
+    /** Index des zuletzt erfolgreichen User-Agents (nur im Speicher); wird bei Listenwechsel zurückgesetzt. */
+    @Volatile
+    private var preferredIndex = 0
+
     override fun createDataSource(): DataSource {
-        val (userAgent, referrer) = headers
-        return OkHttpDataSource.Factory(okHttpClient).apply {
-            userAgent?.let(::setUserAgent)
+        val (rawUserAgent, referrer) = headers
+        val agents = UserAgents.parse(rawUserAgent)
+        fun build(agent: String?): DataSource = OkHttpDataSource.Factory(okHttpClient).apply {
+            agent?.let(::setUserAgent)
             referrer?.let { setDefaultRequestProperties(mapOf("Referer" to it)) }
         }.createDataSource()
+        if (agents.size <= 1) return build(agents.firstOrNull())
+        return UserAgentFallbackDataSource(agents, preferredIndex.coerceIn(0, agents.lastIndex), ::build) { preferredIndex = it }
+    }
+}
+
+/**
+ * [DataSource] mit User-Agent-Fallback: Antwortet der Server beim Öffnen mit 401/403
+ * ([UserAgents.PLAYBACK_RETRY_CODES]), wird die Verbindung mit dem nächsten User-Agent der Liste erneut
+ * geöffnet – ohne den Player neu zu bauen. Der zuerst gewählte (zuletzt erfolgreiche) Eintrag wird bevorzugt.
+ */
+@UnstableApi
+class UserAgentFallbackDataSource(
+    private val agents: List<String>,
+    private val startIndex: Int,
+    private val create: (String) -> DataSource,
+    private val onSuccess: (Int) -> Unit = {},
+) : DataSource {
+    private var current: DataSource? = null
+    private val listeners = mutableListOf<TransferListener>()
+
+    override fun addTransferListener(transferListener: TransferListener) {
+        listeners += transferListener
+        current?.addTransferListener(transferListener)
+    }
+
+    override fun open(dataSpec: DataSpec): Long {
+        val order = listOf(startIndex) + agents.indices.filter { it != startIndex }
+        for ((position, index) in order.withIndex()) {
+            val source = create(agents[index])
+            listeners.forEach(source::addTransferListener)
+            try {
+                val length = source.open(dataSpec)
+                current = source
+                onSuccess(index)
+                return length
+            } catch (e: HttpDataSource.InvalidResponseCodeException) {
+                runCatching { source.close() }
+                if (e.responseCode !in UserAgents.PLAYBACK_RETRY_CODES || position == order.lastIndex) throw e
+            }
+        }
+        throw IllegalStateException("Keine User-Agent-Variante")
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+        current?.read(buffer, offset, length) ?: C.RESULT_END_OF_INPUT
+
+    override fun getUri(): Uri? = current?.uri
+
+    override fun getResponseHeaders(): Map<String, List<String>> = current?.responseHeaders ?: emptyMap()
+
+    override fun close() {
+        try {
+            current?.close()
+        } finally {
+            current = null
+        }
     }
 }
 

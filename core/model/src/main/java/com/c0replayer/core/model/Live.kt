@@ -41,6 +41,9 @@ data class Channel(
     val isFavorite: Boolean = false,
     val isHidden: Boolean = false,
     val sortOrder: Int = 0,
+    /** Pro-Eintrag-Header aus der Playlist (`#EXTVLCOPT`/`http-user-agent`); haben Vorrang vor der Quelle. */
+    val userAgent: String? = null,
+    val referrer: String? = null,
 ) {
     val hasCatchup: Boolean get() = catchupType != CatchupType.NONE && catchupDays > 0
 }

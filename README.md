@@ -31,6 +31,7 @@ Verbinde deine IPTV-Playlists und Medienserver in einer App. Durchsuche deine Bi
 - **Live-TV planen.** Sieh im zweidimensionalen TV-Guide, was gerade läuft und was als Nächstes kommt. Lege Erinnerungen an, speichere Lieblingssender und greife bei kompatiblen Quellen auf bereits ausgestrahlte Sendungen zu.
 - **Deine Quellen gemeinsam durchsuchen.** Finde Sender, TV-Sendungen, Filme und Serien über die Volltextsuche. Nutze alle Quellen in einer Ansicht oder schränke die Bibliothek auf eine Playlist ein.
 - **Mehrere Streams im Blick behalten.** Zeige mit Multi-View bis zu vier kompatible Streams gleichzeitig an. Für Nebenbei-Wiedergabe stehen je nach Gerät Bild-in-Bild, ein In-App-Miniplayer und Hintergrundton zur Verfügung.
+- **Kompatibilität mit deinem Anbieter einstellen.** Wähle für jede Quelle oder als Standard einen oder mehrere gängige User-Agents (oder trage einen eigenen ein). Lehnt der Server den ersten ab, probiert die App automatisch den nächsten.
 - **Auf dem Fernseher mit der Fernbedienung navigieren.** Die Oberfläche passt sich an verschiedene Bildschirmgrößen an. Auf Android TV und Google TV lässt sie sich per Steuerkreuz bedienen. Auf mobilen Geräten stehen Touch, Hoch- und Querformat sowie Split-Screen zur Verfügung.
 
 ## So sieht die App aus

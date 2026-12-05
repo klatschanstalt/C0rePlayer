@@ -23,7 +23,7 @@ object SourceTransfer {
     private const val PREFIX_ENCRYPTED = "C0RP-SRC1E:"
     private const val MAX_TEXT_LENGTH = 8_000
     private const val MAX_NAME = 100
-    private const val MAX_UA = 200
+    private const val MAX_UA = 2000
     private const val CODE_LENGTH = 12
     private const val CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
     private const val MAX_EPG_OFFSET = 24 * 60
@@ -150,7 +150,7 @@ object SourceTransfer {
             url = url,
             username = p.username?.trim()?.ifEmpty { null },
             epgUrl = p.epgUrl?.trim()?.takeIf { isHttpUrl(it) },
-            userAgent = p.userAgent?.trim()?.take(MAX_UA)?.ifEmpty { null },
+            userAgent = com.c0replayer.core.model.UserAgents.format(com.c0replayer.core.model.UserAgents.parse(p.userAgent.orEmpty().take(MAX_UA))),
             epgOffsetMinutes = p.epgOffsetMinutes.coerceIn(-MAX_EPG_OFFSET, MAX_EPG_OFFSET),
         )
         return Transferred(source, p.credentials)

@@ -453,4 +453,7 @@
     <string name="settings_unlock_categories_confirm">Unlock</string>
     <string name="settings_unlock_categories_title">Enter PIN</string>
     <string name="settings_unlock_categories_message">Locked categories will be shown for this session.</string>
+    <string name="settings_user_agent_default">C0rePlayer default</string>
+    <string name="settings_default_user_agent">Default user agent</string>
+    <string name="settings_default_user_agent_summary">Used for streams, downloads and recordings of sources without their own user agent. Several entries form a fallback chain: if the server rejects the first (HTTP 401/403), the next one is tried.</string>
 </resources>

@@ -22,4 +22,12 @@
     <string name="c0re_back">Back</string>
     <string name="c0re_decrease">Decrease</string>
     <string name="c0re_increase">Increase</string>
+    <string name="c0re_multi_reset">Reset</string>
+    <string name="c0re_multi_done">Done</string>
+    <string name="c0re_multi_order_hint">Order = fallback sequence: the next entry is tried if the server rejects the first.</string>
+    <string name="c0re_multi_move_up">Move %1$s up</string>
+    <string name="c0re_multi_move_down">Move %1$s down</string>
+    <string name="c0re_multi_remove">Remove %1$s</string>
+    <string name="c0re_multi_custom_label">Custom value</string>
+    <string name="c0re_multi_add">Add</string>
 </resources>

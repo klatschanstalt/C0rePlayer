@@ -31,6 +31,7 @@ Bring your IPTV playlists and media servers into one app. Search your library, s
 - **Plan your live TV viewing.** See what's on now and what's coming up in the two-dimensional program guide. Set reminders, favorite channels, and catch up on earlier programs when your source supports it.
 - **Search across your sources.** Use full-text search to find channels, programs, movies, and series. Browse all sources together or filter the library to a single playlist.
 - **Keep several streams in view.** Watch up to four compatible streams at once with Multi-View. For viewing while you do something else, use Picture-in-Picture, the in-app mini player, or background audio, depending on your device.
+- **Tune compatibility with your provider.** Pick one or more common user agents per source or as a default, or enter your own. If the server rejects the first one, the app automatically tries the next.
 - **Navigate from the couch.** The layout adapts to different screens and supports remote and D-pad controls on Android TV and Google TV. Mobile layouts support touch, portrait and landscape, and split-screen.
 
 ## See the app

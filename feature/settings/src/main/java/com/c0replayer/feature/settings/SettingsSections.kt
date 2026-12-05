@@ -39,6 +39,7 @@ enum class SettingKey {
     DIALOG_BOOST,
     CHANNEL_LAYOUT,
     EXTERNAL_PLAYER_OFFER,
+    DEFAULT_USER_AGENT,
 
     // Untertitel – PlayerFactory (Sprache, an/aus) und VideoSurface (Stil)
     SUBTITLES_ENABLED,
@@ -131,6 +132,7 @@ fun visibleSettings(
             add(SettingKey.DIALOG_BOOST)
             add(SettingKey.CHANNEL_LAYOUT)
             add(SettingKey.EXTERNAL_PLAYER_OFFER)
+            add(SettingKey.DEFAULT_USER_AGENT)
         }
         SettingsSection.SUBTITLES -> {
             add(SettingKey.SUBTITLES_ENABLED)
@@ -198,9 +200,6 @@ fun visibleSettings(
         }
     }
 }
-
-/** Der User-Agent im Quellen-Editor ist eine Expertenoption – außer, er ist bereits gesetzt (dann nie verstecken). */
-fun showSourceUserAgent(expertMode: Boolean, currentUserAgent: String): Boolean = expertMode || currentUserAgent.isNotBlank()
 
 /** Zweispaltiges Layout (Bereichsliste links, Unterseite rechts) ab dieser Breite (Material „expanded“). */
 const val SETTINGS_TWO_PANE_MIN_WIDTH_DP = 840

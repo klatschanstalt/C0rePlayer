@@ -5,9 +5,10 @@ import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
-import androidx.media3.datasource.okhttp.OkHttpDataSource
 import com.c0replayer.core.common.dispatchers.C0reDispatchers
 import com.c0replayer.core.common.dispatchers.Dispatcher
+import com.c0replayer.core.model.UserAgents
+import com.c0replayer.core.player.engine.SwitchableHttpDataSourceFactory
 import com.c0replayer.core.player.engine.StreamMimeResolver
 import com.c0replayer.core.player.engine.StreamTypeProbe
 import com.c0replayer.core.player.network.SchemeRoutingDataSourceFactory
@@ -72,10 +73,7 @@ class StreamRecorder @Inject constructor(
 
     private suspend fun copyRaw(request: RecordingRequest, output: OutputStream, now: () -> Long, onBytes: (Long) -> Unit) {
         val factory = SchemeRoutingDataSourceFactory(
-            OkHttpDataSource.Factory(okHttpClient).apply {
-                request.userAgent?.let(::setUserAgent)
-                request.referrer?.let { setDefaultRequestProperties(mapOf("Referer" to it)) }
-            },
+            SwitchableHttpDataSourceFactory(okHttpClient, request.userAgent, request.referrer),
         )
         val buffer = ByteArray(BUFFER_SIZE)
         val backoff = ReconnectBackoff()
@@ -203,7 +201,7 @@ class StreamRecorder @Inject constructor(
 
     private fun httpRequest(url: String, request: RecordingRequest): Request = Request.Builder().url(url)
         .apply {
-            request.userAgent?.let { header("User-Agent", it) }
+            UserAgents.first(request.userAgent)?.let { header("User-Agent", it) }
             request.referrer?.let { header("Referer", it) }
         }
         .build()

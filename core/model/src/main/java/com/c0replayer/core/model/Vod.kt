@@ -23,6 +23,9 @@ data class VodItem(
     /** Externe IDs (z. B. für Trakt-Scrobbling); nur gesetzt, wenn die Quelle sie liefert. */
     val imdbId: String? = null,
     val tmdbId: Long? = null,
+    /** Pro-Eintrag-Header aus der Playlist; haben Vorrang vor der Quelle. */
+    val userAgent: String? = null,
+    val referrer: String? = null,
 )
 
 @Serializable

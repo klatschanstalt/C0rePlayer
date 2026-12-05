@@ -66,8 +66,8 @@ val Texts.stSubtitleOutlineSummary get() = t("Dunkler Rand um die Buchstaben fü
 
 val Texts.stExpertMode get() = t("Expertenmodus", "Expert mode")
 val Texts.stExpertModeSummary get() = t(
-    "Fortgeschrittene Wiedergabe-Optionen und den User-Agent von Quellen anzeigen",
-    "Show advanced playback options and the user agent of sources",
+    "Fortgeschrittene Wiedergabe-Optionen anzeigen",
+    "Show advanced playback options",
 )
 val Texts.stExpertHint get() = t(
     "Die Standardwerte passen für die meisten Geräte. Ändere erweiterte Optionen nur bei Wiedergabeproblemen.",
@@ -171,3 +171,21 @@ val Texts.stTunneling get() = t("Tunneling (4K HDR / Dolby Vision)", "Tunneling 
 val Texts.stTunnelingReason get() = t("Desktop: direkter Hardware-Pfad mit allen verfügbaren Decodern (bei Bildfehlern ausschalten)", "Desktop: direct hardware path with all available decoders (turn off if you see glitches)")
 val Texts.stWifiOnly get() = t("Nur im WLAN", "Wi-Fi only")
 val Texts.stWifiOnlyReason get() = t("Desktop: Hintergrund-Abgleich nicht über getaktete Verbindungen", "Desktop: no background sync on metered connections")
+
+val Texts.stDefaultUserAgent get() = t("Standard-User-Agent", "Default user agent")
+val Texts.stDefaultUserAgentSummary get() = t(
+    "Gilt für Streams, Downloads und Aufnahmen von Quellen ohne eigenen User-Agent. Mehrere Einträge bilden eine Ersatzkette: Lehnt der Server den ersten ab (HTTP 401/403), wird der nächste versucht.",
+    "Used for streams, downloads and recordings of sources without their own user agent. Several entries form a fallback chain: if the server rejects the first (HTTP 401/403), the next one is tried.",
+)
+val Texts.uaDefault get() = t("C0rePlayer-Standard", "C0rePlayer default")
+val Texts.uaReset get() = t("Zurücksetzen", "Reset")
+val Texts.uaDone get() = t("Fertig", "Done")
+val Texts.uaOrderHint get() = t(
+    "Reihenfolge = Ersatzkette: Lehnt der Server den ersten Eintrag ab, wird der nächste versucht.",
+    "Order = fallback sequence: the next entry is tried if the server rejects the first.",
+)
+val Texts.uaCustom get() = t("Eigener Wert", "Custom value")
+val Texts.uaAdd get() = t("Hinzufügen", "Add")
+fun Texts.uaMoveUp(name: String) = t("$name nach oben", "Move $name up")
+fun Texts.uaMoveDown(name: String) = t("$name nach unten", "Move $name down")
+fun Texts.uaRemove(name: String) = t("$name entfernen", "Remove $name")
