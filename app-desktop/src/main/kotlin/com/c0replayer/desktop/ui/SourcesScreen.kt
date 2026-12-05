@@ -26,6 +26,7 @@ import com.c0replayer.core.common.AppResult
 import com.c0replayer.core.data.sync.SourceSessions
 import com.c0replayer.core.data.sync.SyncPhase
 import com.c0replayer.core.data.sync.SyncStatus
+import com.c0replayer.core.data.sync.SyncWarning
 import com.c0replayer.core.model.ContentKind
 import com.c0replayer.core.model.SourceConfig
 import com.c0replayer.core.model.SourceCredentials
@@ -320,15 +321,28 @@ private fun SyncStatusBanner(status: SyncStatus, sources: List<SourceConfig>, te
             )
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = C0reTheme.spacing.xs))
         }
-        is SyncStatus.Finished -> Text(
-            "${name(status.sourceId)}: " + texts.syncDone(status.report.channels, status.report.movies, status.report.series, status.report.programs),
-            color = MaterialTheme.colorScheme.primary,
-        )
+        is SyncStatus.Finished -> Column {
+            Text(
+                "${name(status.sourceId)}: " + texts.syncDone(status.report.channels, status.report.movies, status.report.series, status.report.programs),
+                color = MaterialTheme.colorScheme.primary,
+            )
+            status.report.warnings.forEach { warning ->
+                Text(warning.text(strings), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         is SyncStatus.Failed -> {
             val message = if (status.kind.usesDetail) strings.get(status.kind.messageRes(), status.detail.orEmpty()) else strings.get(status.kind.messageRes())
             Text("${name(status.sourceId)}: $message", color = MaterialTheme.colorScheme.error)
         }
     }
+}
+
+/** Lokalisierter Text einer Sync-Warnung (gleiche Ressourcen wie Android, `feature/home/SyncMessages.kt`). */
+internal fun SyncWarning.text(strings: AndroidStrings): String {
+    val area = areaRes()?.let { strings.get(it) }
+    val failureText = failure?.let { kind -> if (kind.usesDetail) strings.get(kind.messageRes(), detail.orEmpty()) else strings.get(kind.messageRes()) }
+    val args = formatArgs(area, failureText)
+    return pluralQuantity()?.let { strings.plural(messageRes(), it, *args) } ?: strings.get(messageRes(), *args)
 }
 
 private fun SyncPhase.label(texts: Texts) = when (this) {
