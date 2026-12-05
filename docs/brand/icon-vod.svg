@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="vod">
-  <rect x="1" y="1" width="62" height="62" rx="16" fill="#1F6BFF" fill-opacity="0.12" stroke="#3D8BFF" stroke-opacity="0.6" stroke-width="1.5"/>
-  <g transform="translate(8 8) scale(0.75)" fill="none" stroke="#3D8BFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="10" width="48" height="44" rx="6"/><path d="M8 22h48M8 42h48M20 10v12M32 10v12M44 10v12M20 42v12M32 42v12M44 42v12"/></g>
-</svg>
