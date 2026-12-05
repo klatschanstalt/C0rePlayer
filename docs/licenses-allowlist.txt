@@ -19,3 +19,4 @@ com.google.android.gms:play-services-cast # Abhaengigkeit des Cast-SDK (Google-D
 com.google.android.gms:play-services-base # Abhaengigkeit des Cast-SDK (Google-Dienste, Android SDK License)
 com.google.android.gms:play-services-basement # Abhaengigkeit des Cast-SDK (Google-Dienste, Android SDK License)
 com.google.android.gms:play-services-tasks # Abhaengigkeit des Cast-SDK (Google-Dienste, Android SDK License)
+com.google.android.gms:play-services-flags # Abhaengigkeit des Cast-SDK (Google-Dienste, Android SDK License)
