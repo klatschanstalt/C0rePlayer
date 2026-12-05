@@ -210,6 +210,13 @@ internal fun SyncSheetContent(sourceId: Long, status: SyncStatus, onDone: () -> 
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                    r.warnings.forEach { warning ->
+                        Text(
+                            syncWarningText(warning),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 status is SyncStatus.Failed && status.sourceId == sourceId ->
                     Text(
