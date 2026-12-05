@@ -187,7 +187,7 @@ class MpvPlayer(
         // Startposition als Eigenschaft statt loadfile-Option: der Index-Parameter von loadfile existiert erst ab
         // mpv 0.38 (Ubuntu 24.04 hat 0.37, Ubuntu 22.04 0.34); "start" gilt für die nächste Datei, "none" setzt zurück.
         lib.mpv_set_property_string(handle, "start", if (startSec > 1) "%.1f".format(java.util.Locale.ROOT, startSec) else "none")
-        val result = lib.mpv_command(handle, arrayOf("loadfile", url, "replace", null))
+        val result = lib.mpv_command(handle, arrayOf("loadfile", com.c0replayer.core.model.MulticastUrl.toFfmpegUrl(url), "replace", null))
         if (result < 0) _state.update { it.copy(buffering = false, error = sanitize(lib.mpv_error_string(result))) }
     }
 

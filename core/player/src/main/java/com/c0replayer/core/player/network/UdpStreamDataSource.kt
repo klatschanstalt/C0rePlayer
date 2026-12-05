@@ -7,6 +7,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.UdpDataSource
+import com.c0replayer.core.model.MulticastUrl
 import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -22,17 +23,20 @@ fun isUdpScheme(scheme: String?): Boolean = scheme?.lowercase() in setOf("udp", 
 /**
  * Empfängt IPTV über `udp://` und `rtp://` (Unicast oder Multicast, z. B. `udp://@239.0.0.1:1234`).
  * RTP-Header werden pro Paket entfernt ([RtpPacket]), sodass ExoPlayer reines MPEG-TS sieht.
+ * Mit Quelle (`udp://quelle@gruppe:port`, `?sources=`) wird per Source-Specific Multicast beigetreten ([SsmReceiver]).
  * Für Multicast über WLAN muss die Engine zusätzlich einen `MulticastLock` halten.
  */
 @UnstableApi
 class UdpStreamDataSource(
     private val socketTimeoutMs: Int = DEFAULT_SOCKET_TIMEOUT_MS,
+    private val ssmFactory: (Boolean) -> MembershipChannel = ::NioMembershipChannel,
 ) : BaseDataSource(/* isNetwork = */ true) {
 
     private val buffer = ByteArray(MAX_PACKET_SIZE)
     private val packet = DatagramPacket(buffer, 0, MAX_PACKET_SIZE)
     private var socket: DatagramSocket? = null
     private var multicastGroup: InetSocketAddress? = null
+    private var ssmReceiver: SsmReceiver? = null
     private var uri: Uri? = null
     private var readPosition = 0
     private var readEnd = 0
@@ -41,15 +45,19 @@ class UdpStreamDataSource(
     override fun open(dataSpec: DataSpec): Long {
         uri = dataSpec.uri
         val host = dataSpec.uri.host?.takeIf { it.isNotBlank() }
-        val port = dataSpec.uri.port.takeIf { it in 1..65535 }
+        val port = (MulticastUrl.parse(dataSpec.uri.toString())?.port ?: dataSpec.uri.port).takeIf { it in 1..65535 }
             ?: throw UdpDataSource.UdpDataSourceException(
                 // Fehlender Port ist ein dauerhafter Konfigurationsfehler, kein Netzwerkproblem → kein Reconnect.
                 IOException("UDP/RTP-Adresse ohne Port"), PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK,
             )
         transferInitializing(dataSpec)
         try {
-            val address = host?.let(InetAddress::getByName)
-            socket = if (address != null && address.isMulticastAddress) {
+            val ssmTarget = MulticastUrl.parse(dataSpec.uri.toString())?.takeIf { it.isSourceSpecific }
+            val address = if (ssmTarget == null) host?.let(InetAddress::getByName) else null
+            socket = if (ssmTarget != null) {
+                // Source-Specific Multicast (`udp://quelle@gruppe:port`): Beitritt über NIO mit Quelle (IGMPv3/MLDv2).
+                SsmReceiver.open(ssmTarget, ssmFactory).also { ssmReceiver = it }.socket
+            } else if (address != null && address.isMulticastAddress) {
                 MulticastSocket(port).apply {
                     // Interface null = Standard-Interface des Systems (wie das veraltete joinGroup(InetAddress)).
                     val group = InetSocketAddress(address, port)
@@ -111,6 +119,8 @@ class UdpStreamDataSource(
             // Socket wird ohnehin geschlossen.
         }
         multicastGroup = null
+        ssmReceiver?.close()
+        ssmReceiver = null
         current?.close()
         if (opened) {
             opened = false

@@ -29,13 +29,15 @@ import okhttp3.Request
 /** Verschlüsselter/geschützter Stream – wird bewusst nicht aufgenommen (keine DRM-Umgehung). */
 class ProtectedStreamException : IOException("Geschützter Stream")
 
-/** Format, das nicht aufgenommen werden kann (z. B. DASH, RTSP). */
+/** Format, das nicht aufgenommen werden kann (z. B. RTSP auf Android, DASH ohne fMP4). */
 class UnsupportedRecordingException(message: String) : IOException(message)
 
 /**
  * Schreibt einen ungeschützten Live-Stream in eine Datei:
  * - **HLS:** Playlist zyklisch laden, neue Segmente in Reihenfolge anhängen (bei fMP4 zuerst das
  *   Init-Segment); Start am Live-Rand. Verschlüsselte Playlists (`#EXT-X-KEY`) → [ProtectedStreamException].
+ * - **DASH (fMP4):** MPD laden (Live: periodisch neu), beste Video-/Audio-Repräsentation, Segmente anhängen, Spuren
+ *   per [Fmp4Merger] in eine MP4-Datei vereinen ([DashRecorder]). `ContentProtection` → [ProtectedStreamException].
  * - **MPEG-TS über HTTP/UDP/RTP:** Bytes unverändert kopieren (RTP wird entpackt), bei Abbruch mit Backoff
  *   neu verbinden.
  * Endet am Zeitpunkt `endAtMs`, bei Abbruch der Coroutine (Stopp durch Nutzer) oder am Ende einer VOD-Playlist.
@@ -62,8 +64,9 @@ class StreamRecorder @Inject constructor(
             ?: probe.probe(request.url, request.userAgent, request.referrer)
         when (mime) {
             MimeTypes.APPLICATION_M3U8 -> recordHls(request, output, now, onContainer, onBytes)
-            MimeTypes.APPLICATION_MPD, MimeTypes.APPLICATION_RTSP ->
-                throw UnsupportedRecordingException("Format nicht aufnehmbar: $mime")
+            MimeTypes.APPLICATION_MPD -> DashRecorder(okHttpClient).record(request, output, now, onContainer, onBytes)
+            // Media3-RTSP reicht RTP-Pakete nur intern an den Player; ein eigener RTSP-Client ist nicht Teil der App.
+            MimeTypes.APPLICATION_RTSP -> throw UnsupportedRecordingException("RTSP ist auf Android nicht aufnehmbar")
             else -> {
                 onContainer(RecordedContainer.TS)
                 copyRaw(request, output, now, onBytes)
