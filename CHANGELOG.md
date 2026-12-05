@@ -5,6 +5,7 @@ Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatsc
 ## Unveröffentlicht
 ### Behoben
 - Sync-Warnungen (z. B. fehlgeschlagener EPG-Import, übersprungene Einträge, Teilfehler einzelner Bereiche) werden nach einer Aktualisierung wieder angezeigt – auf Android im Aktualisieren-Fenster, unter Windows und Linux in der Quellenübersicht.
+- Google Cast mit Header-Relay: Nach dem Beenden einer Cast-Sitzung ist der Relay-Port sofort wieder frei, statt kurzzeitig belegt zu bleiben.
 
 ### Geändert
 - Release-Aufbewahrung: Auf der Releases-Seite bleiben nur die zwei neuesten Versionen. Nach jeder Veröffentlichung prüft der Release-Workflow das neue Release (Dateien, Prüfsummen, Signatur, Latest-Links) und entfernt erst danach ältere Releases; Git-Tags bleiben erhalten.
