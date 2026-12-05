@@ -43,6 +43,7 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation(libs.compose.mp.ui.test)
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
 }
 
 // Tests schreiben nie ins Benutzerprofil: Datenordner im Build-Verzeichnis.

@@ -76,11 +76,17 @@ object EndToEndTest {
                 val software = play(lib, RenderMode.Software, null, request.url, ::log)
                 val native = playNative(lib, request.url, ::log)
                 val download = download(graph, request, movie.sourceId, media, ::log)
+                val hlsRequest = request.copy(
+                    url = "$base/hls.m3u8",
+                    progress = request.progress?.copy(contentKey = "e2e-hls", persistentUrl = "$base/hls.m3u8"),
+                )
+                log("[HLS-Download] start")
+                val hlsDownload = download(graph, hlsRequest, movie.sourceId, media, ::log)
                 log("[Aufnahme] start")
                 val recording = record(lib, graph, "$base/live", ::log)
                 val multi = multiView(lib, request.url, ::log)
                 val mini = miniPlayer(lib, request, ::log)
-                software && native && download && recording && multi && mini
+                software && native && download && hlsDownload && recording && multi && mini
             } finally {
                 graph.close()
             }
@@ -335,6 +341,22 @@ object EndToEndTest {
             respond(ex, 200, body.toByteArray(), "audio/x-mpegurl")
         }
         server.createContext("/${media.name}") { ex -> serveRange(ex, media) }
+        // HLS-VOD-Simulation: drei BYTERANGE-Segmente der Mediendatei (Verkettung ergibt exakt die Datei).
+        server.createContext("/hls.m3u8") { ex ->
+            val total = media.length()
+            val part = total / 3
+            val lens = listOf(part, part, total - 2 * part)
+            val body = buildString {
+                append("#EXTM3U\n#EXT-X-VERSION:4\n#EXT-X-TARGETDURATION:10\n#EXT-X-MEDIA-SEQUENCE:0\n")
+                var off = 0L
+                for (len in lens) {
+                    append("#EXTINF:7.0,\n#EXT-X-BYTERANGE:$len@$off\n${media.name}\n")
+                    off += len
+                }
+                append("#EXT-X-ENDLIST\n")
+            }
+            respond(ex, 200, body.toByteArray(), "application/vnd.apple.mpegurl")
+        }
         // Live-Sender-Simulation: liefert fortlaufend in etwa Echtzeit-Bitrate (wie ein IPTV-Stream), ohne Range.
         server.createContext("/live") { ex -> serveLive(ex, media) }
         server.executor = java.util.concurrent.Executors.newFixedThreadPool(4)

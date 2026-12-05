@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.c0replayer.core.model.DownloadState
+import com.c0replayer.desktop.app.HlsFailure
 import com.c0replayer.desktop.app.AppGraph
 import com.c0replayer.desktop.app.DownloadManager
 import com.c0replayer.desktop.app.LiveRecorder
@@ -64,6 +65,9 @@ fun DownloadsScreen(
             GlassCard(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(C0reTheme.spacing.l)) {
                 Text(d.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                 val status = when {
+                    d.failure == HlsFailure.LIVE -> texts.downloadLive
+                    d.failure == HlsFailure.DRM -> texts.downloadDrm
+                    d.failure == HlsFailure.DISK_FULL -> texts.downloadDiskFull
                     d.unsupported -> texts.downloadUnsupported
                     d.state == DownloadState.COMPLETED -> "${texts.downloaded} · ${sizeText(d.bytesDownloaded)}"
                     d.state == DownloadState.PAUSED -> "${texts.downloadPaused} · ${(d.progress * 100).toInt()} %"

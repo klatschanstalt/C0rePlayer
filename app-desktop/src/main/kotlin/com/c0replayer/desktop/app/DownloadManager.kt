@@ -31,8 +31,10 @@ data class DownloadItem(
     val bytesDownloaded: Long,
     val totalBytes: Long,
     val fileName: String,
-    /** `true` bei HLS/nicht unterstuetzten Quellen. */
+    /** `true`, wenn der Download nie moeglich ist (HLS-Live-Stream, DRM): kein Fortsetzen. */
     val unsupported: Boolean = false,
+    /** Grund des Fehlschlags bei HLS-Downloads (fuer die Anzeige), sonst `null`. */
+    val failure: HlsFailure? = null,
 ) {
     val progress: Float get() = if (totalBytes > 0) (bytesDownloaded.toFloat() / totalBytes).coerceIn(0f, 1f) else 0f
 }
@@ -40,7 +42,7 @@ data class DownloadItem(
 /**
  * Datei-Downloads (mp4/mkv/ts ...) ueber OkHttp mit Pause/Fortsetzen per HTTP-Range. Persistenz in
  * `downloads/index.properties` (nur credential-freie URL; beim Fortsetzen wird neu aufgeloest).
- * HLS (m3u8) wird als nicht unterstuetzt gemeldet.
+ * HLS-VOD (m3u8) laedt [HlsDownloader] segmentweise (TS/fMP4, AES-128); Live und DRM werden abgelehnt.
  */
 class DownloadManager(private val graph: AppGraph) {
     private val dir = File(graph.dataDir, "downloads").apply { mkdirs() }
@@ -66,21 +68,17 @@ class DownloadManager(private val graph: AppGraph) {
                 ?.let { return it.id }
         }
         val id = UUID.randomUUID().toString()
-        val ext = extensionOf(target.persistentUrl)
+        // HLS: Platzhalter-Endung ts; die endgueltige Endung (ts/mp4) steht erst nach dem Lesen der Playlist fest.
+        val ext = if (HlsParser.isHlsUrl(target.persistentUrl)) "ts" else extensionOf(target.persistentUrl)
         val item = DownloadItem(
             id, target.contentKey, request.title, kindLabel, DownloadState.QUEUED, 0, 0,
             fileName = "${safe(request.title)}_${id.take(6)}.$ext",
-            unsupported = ext == "m3u8",
-        )
+)
         synchronized(lock) {
             meta[id] = Meta(sourceId, target.persistentUrl)
             _items.update { listOf(item) + it }
         }
-        if (item.unsupported) {
-            update(id) { it.copy(state = DownloadState.FAILED) }
-        } else {
-            launch(id, request.url, request.userAgent, request.referrer)
-        }
+        launch(id, request.url, request.userAgent, request.referrer)
         persist()
         return id
     }
@@ -95,7 +93,7 @@ class DownloadManager(private val graph: AppGraph) {
         val item = _items.value.firstOrNull { it.id == id } ?: return
         if (item.state == DownloadState.DOWNLOADING || item.state == DownloadState.COMPLETED || item.unsupported) return
         val m = synchronized(lock) { meta[id] } ?: return
-        update(id) { it.copy(state = DownloadState.QUEUED) }
+        update(id) { it.copy(state = DownloadState.QUEUED, failure = null) }
         val job = graph.scope.launch(Dispatchers.IO) {
             val stream = try {
                 graph.contentResolver.resolvePlayback(m.sourceId, m.persistentUrl)
@@ -122,7 +120,13 @@ class DownloadManager(private val graph: AppGraph) {
             meta.remove(id)
             _items.update { list -> list.filterNot { it.id == id } }
         }
-        item?.let { File(dir, it.fileName).delete(); File(dir, it.fileName + ".part").delete() }
+        item?.let {
+            File(dir, it.fileName).delete()
+            File(dir, it.fileName + ".part").delete()
+            // HLS: Teile (.part), Audiodatei (<stem>.audio.*), Sidecar (<stem>.hls) und Temp-Ordner.
+            val stem = it.fileName.substringBeforeLast('.')
+            dir.listFiles()?.filter { f -> f.name.startsWith("$stem.") }?.forEach { f -> f.deleteRecursively() }
+        }
         persist()
     }
 
@@ -145,8 +149,12 @@ class DownloadManager(private val graph: AppGraph) {
         val item = _items.value.firstOrNull { it.id == id } ?: return
         val part = File(dir, item.fileName + ".part")
         val target = File(dir, item.fileName)
+        if (HlsParser.isHlsUrl(url)) {
+            runHls(id, url, ua, ref)
+            return
+        }
         try {
-            update(id) { it.copy(state = DownloadState.DOWNLOADING) }
+            update(id) { it.copy(state = DownloadState.DOWNLOADING, failure = null) }
             var offset = if (part.isFile) part.length() else 0L
             // User-Agent-Liste: bei 401/403 wird der nächste Eintrag versucht.
             val agents = UserAgents.parse(ua).ifEmpty { listOf(null) }
@@ -167,8 +175,8 @@ class DownloadManager(private val graph: AppGraph) {
             checkNotNull(response).use { resp ->
                 if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
                 val type = resp.header("Content-Type").orEmpty().lowercase()
-                if ("mpegurl" in type) {
-                    update(id) { it.copy(state = DownloadState.FAILED, unsupported = true) }
+                if (HlsParser.isHlsContentType(type) || (offset == 0L && HlsParser.looksLikeHls(resp.peekBody(16).string()))) {
+                    runHls(id, url, ua, ref)
                     return
                 }
                 if (offset > 0 && resp.code != 206) {
@@ -210,6 +218,39 @@ class DownloadManager(private val graph: AppGraph) {
         }
     }
 
+    /** HLS-VOD-Download ueber [HlsDownloader]; Pause/Abbruch ueber Coroutine-Cancel, Fortsetzen per Sidecar. */
+    private suspend fun runHls(id: String, url: String, ua: String?, ref: String?) {
+        val item = _items.value.firstOrNull { it.id == id } ?: return
+        val stem = File(dir, item.fileName.substringBeforeLast('.'))
+        try {
+            update(id) { it.copy(state = DownloadState.DOWNLOADING, failure = null) }
+            var lastUi = 0L
+            val result = HlsDownloader(graph.okHttp, UserAgents.parse(ua), ref).download(url, stem) { p ->
+                val now = System.currentTimeMillis()
+                if (now - lastUi > 300) {
+                    lastUi = now
+                    update(id) { it.copy(bytesDownloaded = p.bytes, totalBytes = p.estimatedTotal) }
+                }
+            }
+            update(id) {
+                it.copy(
+                    state = DownloadState.COMPLETED, fileName = result.video.name,
+                    bytesDownloaded = result.bytes, totalBytes = result.bytes, failure = null,
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: HlsException) {
+            val never = e.failure == HlsFailure.LIVE || e.failure == HlsFailure.DRM
+            update(id) { it.copy(state = DownloadState.FAILED, unsupported = never, failure = e.failure) }
+        } catch (_: Exception) {
+            update(id) { it.copy(state = DownloadState.FAILED, failure = HlsFailure.NETWORK) }
+        } finally {
+            synchronized(lock) { jobs.remove(id) }
+            persist()
+        }
+    }
+
     private fun update(id: String, f: (DownloadItem) -> DownloadItem) {
         _items.update { list -> list.map { if (it.id == id) f(it) else it } }
     }
@@ -231,6 +272,7 @@ class DownloadManager(private val graph: AppGraph) {
                     p["$i.src"] = m.sourceId.toString()
                     p["$i.url"] = m.persistentUrl
                     p["$i.unsup"] = it.unsupported.toString()
+                    it.failure?.let { f -> p["$i.failure"] = f.name }
                 }
                 indexFile.writer(Charsets.UTF_8).use { p.store(it, null) }
             }
@@ -254,9 +296,12 @@ class DownloadManager(private val graph: AppGraph) {
                 list += DownloadItem(
                     id, p.getProperty("$i.key").orEmpty(), p.getProperty("$i.title").orEmpty(),
                     p.getProperty("$i.kind").orEmpty(), fixed,
-                    if (fixed == DownloadState.PAUSED) partLen else p.getProperty("$i.bytes")?.toLongOrNull() ?: 0L,
+                    p.getProperty("$i.bytes")?.toLongOrNull().let { saved ->
+                        if (fixed == DownloadState.PAUSED) maxOf(partLen, saved ?: 0L) else saved ?: 0L
+                    },
                     p.getProperty("$i.total")?.toLongOrNull() ?: 0L, file,
                     p.getProperty("$i.unsup") == "true",
+                    p.getProperty("$i.failure")?.let { f -> runCatching { HlsFailure.valueOf(f) }.getOrNull() },
                 )
                 meta[id] = Meta(p.getProperty("$i.src")?.toLongOrNull() ?: 0L, p.getProperty("$i.url").orEmpty())
                 i++
