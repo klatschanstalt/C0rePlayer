@@ -21,6 +21,8 @@ permissions:
 
 jobs:
   r8-and-sbom:
+    # Release-PRs ändern nur die Version; Emulator-Prüfung übernimmt das Release-Gate des Tags.
+    if: ${{ !startsWith(github.head_ref, 'release/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -73,6 +75,8 @@ jobs:
   # UI-Smoke auf dem Emulator für den Stand dieses Branches: release-artige Benchmark-APKs (R8 an, gleiche Paket-ID,
   # debug-signiert) für play und foss – Frischinstallation, Start, Crash-/ANR-Prüfung, UI-Dump (scripts/release-gate-emulator.sh).
   emulator-smoke:
+    # Release-PRs ändern nur die Version; Emulator-Prüfung übernimmt das Release-Gate des Tags.
+    if: ${{ !startsWith(github.head_ref, 'release/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -127,6 +131,8 @@ jobs:
   # Geräte-Journeys (scripts/device-journeys.sh): Touch/IME/Drehung/Kaltstart/Perfetto auf dem Telefon,
   # D-Pad-Fokus und Leanback auf Android TV. Emulatoren laufen in der CI.
   device-journeys:
+    # Release-PRs ändern nur die Version; Emulator-Prüfung übernimmt das Release-Gate des Tags.
+    if: ${{ !startsWith(github.head_ref, 'release/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:

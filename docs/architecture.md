@@ -55,7 +55,7 @@ Convention plugins in `build-logic` (`c0re.android.*`, plus `c0re.jvm.library`/`
 
 | Workflow | Purpose |
 |---|---|
-| `ci.yml` | Push/PR: public-tree and secret checks, unit/Robolectric/Roborazzi tests, debug APKs, lint, licence and foss checks; Windows job builds MSI/ZIP and runs install, self- and E2E tests; Linux job builds .deb/Arch packages, installs them in distro containers and runs self- and E2E tests under Xvfb |
+| `ci.yml` | Push/PR: public-tree and secret checks; a `changes` job runs only the affected parts on pull requests (Android: unit/Robolectric/Roborazzi tests, debug APKs, licence checks, lint as a parallel job; desktop: Windows MSI/ZIP with install, self- and E2E tests, Linux .deb/Arch packages with self- and E2E tests under Xvfb). Slow deep checks (updater E2E, codec matrix, installs in Debian/Ubuntu/Arch containers) run on `main`, on manual dispatch, for packaging/updater changes or with the PR label `full-ci` |
 | `qa.yml` | Manual: R8 configuration analysis, SBOM, emulator smoke tests, phone/TV journeys with Perfetto triage |
 | `release.yml` | Tag `v*`: signed APKs and AAB, validation, 16 KB page check, `SHA256SUMS`, emulator release gate, build provenance, GitHub release |
 | `release-gate.yml` | Reusable: emulator smoke and upgrade test of the release candidate |
