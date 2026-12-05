@@ -1,0 +1,15 @@
+# Zeilenenden einheitlich: LF im Repository und im Arbeitsbaum, Windows-Batchdateien mit CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binärdateien nie normalisieren oder zeilenweise vergleichen.
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+*.jar binary
+*.gpg binary
+*.ttf binary
+*.otf binary
+*.zip binary
