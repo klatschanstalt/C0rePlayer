@@ -2,7 +2,7 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
-## Unveröffentlicht
+## 2.20.2 – 2026-12-06 · Sync-Warnungen, Cast-Relay, Abhängigkeiten
 ### Behoben
 - Sync-Warnungen (z. B. fehlgeschlagener EPG-Import, übersprungene Einträge, Teilfehler einzelner Bereiche) werden nach einer Aktualisierung wieder angezeigt – auf Android im Aktualisieren-Fenster, unter Windows und Linux in der Quellenübersicht.
 - Google Cast mit Header-Relay: Nach dem Beenden einer Cast-Sitzung ist der Relay-Port sofort wieder frei, statt kurzzeitig belegt zu bleiben.
