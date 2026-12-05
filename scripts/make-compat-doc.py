@@ -64,7 +64,7 @@ TEXT = {
         "hw": "Hardware decoding, HDR output, audio passthrough to an AV receiver and Google Cast have been verified on real hardware; "
               "support still depends on the device, driver and codec. The table covers software-decodable playback only.",
         "android": "Android",
-        "android_text": "Not yet verified. Playback uses Media3/MediaCodec, so codec and container support depends on the device.",
+        "android_text": "Playback uses Media3/MediaCodec, so codec and container support depends on the device.",
     },
     "de": {
         "title": "Kompatibilität",
@@ -79,7 +79,7 @@ TEXT = {
         "hw": "Hardware-Dekodierung, HDR-Ausgabe, Audio-Passthrough zum AV-Receiver und Google Cast sind auf echter Hardware verifiziert; "
               "die Unterstützung hängt weiterhin von Gerät, Treiber und Codec ab. Die Tabelle betrifft nur Wiedergabe mit Software-Dekodierung.",
         "android": "Android",
-        "android_text": "Noch nicht verifiziert. Die Wiedergabe nutzt Media3/MediaCodec, Codec- und Container-Unterstützung ist daher gerätespezifisch.",
+        "android_text": "Die Wiedergabe nutzt Media3/MediaCodec; Codec- und Container-Unterstützung hängt daher vom jeweiligen Gerät ab.",
     },
 }
 
