@@ -51,7 +51,7 @@ Convention plugins in `build-logic` (`c0re.android.*`, plus `c0re.jvm.library`/`
 |---|---|
 | `ci.yml` | Push/PR: public-tree and secret checks; a `changes` job runs only the affected parts on pull requests (Android: unit/Robolectric/Roborazzi tests, debug APKs, licence checks, lint as a parallel job; desktop: Windows MSI/ZIP with install, self- and E2E tests, Linux .deb/Arch packages with self- and E2E tests under Xvfb). Slow deep checks (updater E2E, codec matrix, installs in Debian/Ubuntu/Arch containers) run on `main`, on manual dispatch, for packaging/updater changes or with the PR label `full-ci` |
 | `qa.yml` | Manual: R8 configuration analysis, SBOM, emulator smoke tests, phone/TV journeys with Perfetto triage |
-| `release.yml` | Tag `v*`: signed APK, validation, 16 KB page check, `SHA256SUMS`, emulator release gate, build provenance, GitHub release |
+| `release.yml` | Tag `v*` (only after a green `ci.yml` run for the same commit; tests are not repeated): signed APK, validation, 16 KB page check, `SHA256SUMS`, emulator release gate, build provenance, GitHub release |
 | `release-gate.yml` | Reusable: emulator smoke and upgrade test of the release candidate |
 | `release-retention.yml` | Reusable (after `publish`) and manual dry run: verifies the new release (assets, checksums, signature, latest links), then keeps only the two newest product releases; tags, pre-releases and drafts stay |
 | `perf.yml` | Manual: macrobenchmark (cold start, APK size, method count) |
