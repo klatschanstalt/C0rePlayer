@@ -2,6 +2,10 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## Unveröffentlicht
+### Geändert
+- Kotlin 2.5.0 (inkl. Compose-Compiler-Plugin); Hilt liest die neuen Kotlin-Metadaten über eine an Kotlin gekoppelte `kotlin-metadata-jvm`-Version.
+
 ## 2.20.2 – 2026-12-06 · Sync-Warnungen, Cast-Relay, Abhängigkeiten
 ### Behoben
 - Sync-Warnungen (z. B. fehlgeschlagener EPG-Import, übersprungene Einträge, Teilfehler einzelner Bereiche) werden nach einer Aktualisierung wieder angezeigt – auf Android im Aktualisieren-Fenster, unter Windows und Linux in der Quellenübersicht.

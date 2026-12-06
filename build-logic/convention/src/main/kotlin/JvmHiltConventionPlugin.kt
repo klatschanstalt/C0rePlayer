@@ -14,6 +14,7 @@ class JvmHiltConventionPlugin : Plugin<Project> {
         with(target) {
             pluginManager.apply("com.google.devtools.ksp")
             val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
+            alignKotlinMetadataWithKotlin(libs)
             dependencies {
                 add("implementation", libs.findLibrary("hilt-core").get())
                 add("ksp", libs.findLibrary("hilt-compiler").get())

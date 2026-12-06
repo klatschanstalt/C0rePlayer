@@ -1,7 +1,7 @@
 [versions]
 guava = "33.8.0-android"
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 # Nur für das Kompilieren von build-logic (kompatibel mit Gradles eingebettetem Kotlin); zur Laufzeit gilt "kotlin".
 kotlinBuildLogic = "2.4.21"
 ksp = "2.3.15"
