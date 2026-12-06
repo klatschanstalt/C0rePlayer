@@ -2,7 +2,7 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
-## Unveröffentlicht
+## 2.20.5 – 2026-12-06 · Schnellerer Release-Lauf
 ### Geändert
 - Schnellerer Release-Lauf: Ein Release startet nur für Commits, deren CI bereits grün ist; die Unit-Tests und der doppelte Linux-Paket-Selbsttest laufen dort nicht noch einmal.
 
