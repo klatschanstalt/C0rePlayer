@@ -5,6 +5,7 @@ Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatsc
 ## Unveröffentlicht
 ### Geändert
 - Kotlin 2.5.0 (inkl. Compose-Compiler-Plugin); Hilt liest die neuen Kotlin-Metadaten über eine an Kotlin gekoppelte `kotlin-metadata-jvm`-Version.
+- Release-Workflows: actions/download-artifact v8 (bricht bei abweichender Prüfsumme eines Artefakts ab).
 
 ## 2.20.2 – 2026-12-06 · Sync-Warnungen, Cast-Relay, Abhängigkeiten
 ### Behoben
