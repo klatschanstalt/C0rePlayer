@@ -33,8 +33,7 @@ echo "== 1/6 Gradle: aufgelöste Abhängigkeiten"
 scripts/gradle-local.sh -q --init-script scripts/sbom-deps.gradle.kts :app-mobile:exportReleaseDependencies
 
 variant=android
-# Die Übergangskopie C0rePlayer-android-foss.apk ist byte-identisch und wird nicht separat gescannt.
-apk="$(find "$APK_DIR" -maxdepth 1 -name '*.apk' ! -name '*foss*' 2>/dev/null | head -1)"
+apk="$(find "$APK_DIR" -maxdepth 1 -name '*.apk' 2>/dev/null | head -1)"
 cdx="$OUT/c0replayer-$variant-$VERSION.cdx.json"
 echo "== 2/6 SBOM $variant (APK: ${apk:-keins})"
 python3 -I scripts/sbom.py --deps "app-mobile/build/sbom/release-runtime.json" \

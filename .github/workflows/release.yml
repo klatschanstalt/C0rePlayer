@@ -69,9 +69,6 @@ jobs:
           mkdir -p "$DIST"
           O=app-mobile/build/outputs
           cp $O/apk/release/app-mobile-release.apk "$DIST/C0rePlayer-android.apk"
-          # Übergang: Installationen der früheren foss-Variante (bis 2.19.x) fragen beim Update diesen Dateinamen an.
-          # Byte-identische Kopie; entfernen, wenn sie nicht mehr gebraucht wird (z. B. ab 2027).
-          cp "$DIST/C0rePlayer-android.apk" "$DIST/C0rePlayer-android-foss.apk"
           # R8-Mapping als separates Asset (nicht Teil der APK).
           cp $O/mapping/release/mapping.txt "$DIST/C0rePlayer-android-mapping.txt"
           ls -l "$DIST"

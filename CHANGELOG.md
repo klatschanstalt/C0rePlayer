@@ -2,6 +2,10 @@
 
 Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases).
 
+## Unveröffentlicht
+### Entfernt
+- Übergangskopie `C0rePlayer-android-foss.apk` entfällt. Wer noch die frühere foss-Variante (bis 2.19.x) nutzt, installiert einmal `C0rePlayer-android.apk` von Hand (gleiche Paket-ID und Signatur, Daten bleiben erhalten); danach aktualisiert der eingebaute Updater wieder automatisch.
+
 ## 2.20.3 – 2026-12-06 · Kotlin 2.5.0, SQLite 2.7.1 (Desktop)
 ### Geändert
 - Desktop-Datenbank: gebündeltes SQLite (androidx.sqlite) 2.7.1.
