@@ -4,6 +4,7 @@ Zweisprachige Release Notes (EN/DE): [GitHub Releases](https://github.com/klatsc
 
 ## Unveröffentlicht
 ### Geändert
+- Desktop-Datenbank: gebündeltes SQLite (androidx.sqlite) 2.7.1.
 - Kotlin 2.5.0 (inkl. Compose-Compiler-Plugin); Hilt liest die neuen Kotlin-Metadaten über eine an Kotlin gekoppelte `kotlin-metadata-jvm`-Version.
 - Release-Workflows: actions/download-artifact v8 (bricht bei abweichender Prüfsumme eines Artefakts ab).
 
