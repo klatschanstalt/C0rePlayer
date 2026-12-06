@@ -125,7 +125,6 @@ Open **[GitHub Releases](https://github.com/klatschanstalt/C0rePlayer/releases/l
 ### Android
 
 - **`C0rePlayer-android.apk`.** The single Android APK for phones, tablets, and Android TV, with Google Cast and additional FFmpeg software decoding for AC‑3, E‑AC‑3, DTS, and MP2. On devices without Google services it runs without Cast.
-- **`C0rePlayer-android-foss.apk`.** Byte-identical transition copy of the same APK: installations of the former foss variant (up to 2.19.x) request this file name when updating. For a new install, use `C0rePlayer-android.apk`.
 
 The APK uses the package ID `com.c0replayer.mobile` and the same signing certificate as all earlier versions. Install a compatible update over the existing app to keep your sources and settings. The built-in updater (Settings → Updates) can do this for you.
 

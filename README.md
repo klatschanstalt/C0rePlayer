@@ -125,7 +125,6 @@ Die Screenshots stammen aus UI-Tests der App und zeigen Beispieldaten.
 ### Android
 
 - **`C0rePlayer-android.apk`.** Die eine Android-APK für Smartphone, Tablet und Android TV, mit Google Cast und zusätzlichen FFmpeg-Softwaredecodern für AC‑3, E‑AC‑3, DTS und MP2. Auf Geräten ohne Google-Dienste läuft sie ohne Cast.
-- **`C0rePlayer-android-foss.apk`.** Byte-identische Übergangskopie derselben APK: Installationen der früheren foss-Variante (bis 2.19.x) fragen beim Update diesen Dateinamen an. Neu installierst du `C0rePlayer-android.apk`.
 
 Die APK verwendet die Paket-ID `com.c0replayer.mobile` und dasselbe Signaturzertifikat wie alle früheren Versionen. Ein kompatibles Update kannst du über die vorhandene App installieren, damit Quellen und Einstellungen erhalten bleiben. Der eingebaute Updater (Einstellungen → Updates) erledigt das auf Wunsch automatisch.
 

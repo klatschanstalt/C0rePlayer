@@ -36,7 +36,7 @@ app-desktop ──► core:parsers, core:network, core:foundation, core:model   
 ## Android build
 One variant, application ID `com.c0replayer.mobile`: Google Cast (`:core:cast`, Hilt binding `CastManager` → `CastController` in `app-mobile/src/main`; the Cast button stays inactive without Google services) and the prebuilt FFmpeg audio AAR from `app-mobile/libs` (SHA-256 verified). Distribution is only via GitHub Releases and the built-in updater.
 
-Common tasks: `:app-mobile:assembleDebug`, `testDebugUnitTest`, `:app-mobile:lintDebug`. Release assets: `C0rePlayer-android.apk`, `C0rePlayer-android-foss.apk` (byte-identical transition copy for installations of the former foss variant, up to 2.19.x) and `SHA256SUMS`.
+Common tasks: `:app-mobile:assembleDebug`, `testDebugUnitTest`, `:app-mobile:lintDebug`. Release assets: `C0rePlayer-android.apk` and `SHA256SUMS`.
 
 ## Core flows
 - **Sync:** `SyncScheduler` → `SourceSyncWorker` → `SourceSyncRepository` → parser/client → `BatchWriter` (sync token) → `removeStale`.

@@ -26,7 +26,7 @@ for doc in docs:
             problems.append(f"{doc.relative_to(ROOT)}: Link/Bild fehlt: {target}")
 
 release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-assets = sorted(set(re.findall(r"C0rePlayer-(?:android(?:-foss)?\.apk|windows-x64(?:-portable)?\.(?:msi|zip)|linux-[a-z0-9_]+\.(?:deb|pkg\.tar\.zst))", release)))
+assets = sorted(set(re.findall(r"C0rePlayer-(?:android\.apk|windows-x64(?:-portable)?\.(?:msi|zip)|linux-[a-z0-9_]+\.(?:deb|pkg\.tar\.zst))", release)))
 if not assets:
     problems.append("release.yml: keine Release-Dateien gefunden (Muster pruefen)")
 for readme in ("README.md", "README.en.md"):
