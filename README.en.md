@@ -250,6 +250,8 @@ The app is free. Any separate media service or IPTV access is subject to that pr
 
 If you enjoy C0rePlayer, you can star the repository or share it with someone who would use it. [Project on GitHub](https://github.com/klatschanstalt/C0rePlayer)
 
-## Third-party components
+## License
 
-The Android app uses the Media3 FFmpeg audio extension. The Windows packages include libmpv with FFmpeg. See [Third-party notices](THIRD-PARTY-NOTICES.md), [licenses/](licenses/), and the app settings for notices and license texts. Releases include CycloneDX software bills of materials for Android and desktop.
+New versions of C0rePlayer are subject to the [Freeware License Terms](LICENSE). Versions previously released under MIT keep their license.
+
+The Android app uses the Media3 FFmpeg audio extension. The Windows packages include libmpv with FFmpeg. [LGPL sources and relinking materials](https://github.com/klatschanstalt/C0rePlayer-third-party) are available by version. See [Third-party notices](THIRD-PARTY-NOTICES.md), [licenses/](licenses/), and the app settings for notices and license texts. Releases include CycloneDX software bills of materials for Android and desktop.

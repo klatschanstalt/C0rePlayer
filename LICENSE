@@ -1,0 +1,97 @@
+# C0rePlayer – Lizenzbedingungen (Freeware)
+
+Stand: 10.12.2026 · Rechteinhaber: Jérôme Gerhard, Mittelstraße 83, 66287 Quierschied, Deutschland („Rechteinhaber“)
+
+## 1. Gegenstand
+
+Diese Bedingungen gelten für die Programmdateien von C0rePlayer für Android, Windows und Linux
+(„Software“), wie sie über die offiziellen Downloadquellen bereitgestellt werden
+(https://github.com/klatschanstalt/C0rePlayer, https://c0re.pw und die dort genannten Paketquellen).
+Bestandteile von Drittanbietern unterliegen ihren eigenen Lizenzen (Ziffer 5).
+
+## 2. Erlaubte Nutzung
+
+Der Rechteinhaber räumt jeder Person das einfache, unentgeltliche, nicht übertragbare Recht ein,
+die Software auf beliebig vielen eigenen Geräten zu installieren und für private
+Zwecke zu nutzen. Eine gewerbliche oder berufliche Nutzung bedarf der vorherigen
+schriftlichen Zustimmung des Rechteinhabers.
+
+## 3. Weitergabe
+
+Die Software darf nur unverändert, vollständig, unentgeltlich und zusammen mit diesen
+Lizenzbedingungen weitergegeben werden. Der Verkauf, die Vermietung, die Bündelung mit
+kostenpflichtigen Angeboten und die Verbreitung über App-Stores oder Download-Portale bedürfen der
+vorherigen schriftlichen Zustimmung des Rechteinhabers.
+
+## 4. Einschränkungen
+
+Soweit nicht ausdrücklich erlaubt oder gesetzlich zwingend gestattet (insbesondere §§ 69d, 69e UrhG),
+ist es untersagt,
+
+- die Software zu verändern, zu übersetzen, zu dekompilieren oder zu disassemblieren,
+- Urheberrechts-, Marken- oder Lizenzhinweise zu entfernen,
+- die Software oder Teile davon als eigenes Produkt auszugeben,
+- Name, Logo und Marke „C0rePlayer“ ohne Zustimmung zu verwenden.
+
+## 5. Bestandteile von Drittanbietern (LGPL)
+
+Die Software enthält Bibliotheken unter eigenen Lizenzen, darunter FFmpeg und libmpv unter der
+GNU Lesser General Public License (LGPL). Eine Übersicht steht in THIRD-PARTY-NOTICES.md und in der
+App unter „Open-Source-Lizenzen“.
+
+Für diese Bibliotheken gilt abweichend von Ziffer 4: Es ist erlaubt, die Software für den eigenen
+Gebrauch zu verändern, soweit dies nötig ist, um die LGPL-Bibliotheken durch eigene oder geänderte
+Fassungen zu ersetzen, und die Software zur Fehlersuche an solchen Änderungen zu analysieren
+(Reverse Engineering). Die vollständigen Quellen, Build-Skripte und Materialien zum Neu-Linken der
+LGPL-Bibliotheken für jede veröffentlichte Version stehen mindestens drei Jahre lang kostenlos unter
+https://github.com/klatschanstalt/C0rePlayer-third-party bereit.
+
+## 6. Inhalte
+
+Die Software enthält keine Sender, Streams oder Medieninhalte. Nutzerinnen und Nutzer sind allein
+dafür verantwortlich, nur Quellen zu verwenden, zu deren Nutzung sie berechtigt sind.
+
+## 7. Haftung
+
+Die Software wird unentgeltlich überlassen. Der Rechteinhaber haftet nur für Vorsatz und grobe
+Fahrlässigkeit. Die Haftung für Schäden aus der Verletzung von Leben, Körper oder Gesundheit, nach dem
+Produkthaftungsgesetz sowie für arglistig verschwiegene Mängel bleibt unberührt.
+
+## 8. Schlussbestimmungen
+
+Es gilt das Recht der Bundesrepublik Deutschland. Sollte eine Bestimmung unwirksam sein, bleibt die
+Wirksamkeit der übrigen unberührt. Versionen von C0rePlayer, die früher unter der MIT-Lizenz
+veröffentlicht wurden, behalten ihre damalige Lizenz.
+
+---
+
+# C0rePlayer – License Terms (Freeware) · English translation
+
+This English translation is provided for convenience. In case of conflict, the German version prevails.
+
+1. **Scope.** These terms apply to the C0rePlayer program files for Android, Windows and Linux
+   ("Software") as distributed through the official download sources. Third-party components are
+   governed by their own licenses (section 5).
+2. **Permitted use.** You may install the Software on any number of your own devices and use it free
+   of charge for private purposes. This right is non-exclusive and non-transferable. Commercial or
+   professional use requires prior written consent.
+3. **Redistribution.** You may only redistribute the Software unmodified, complete, free of charge and
+   together with these terms. Selling, renting, bundling with paid offerings, or distributing through
+   app stores or download portals requires prior written consent.
+4. **Restrictions.** Except as expressly permitted or allowed by mandatory law, you may not modify,
+   translate, decompile or disassemble the Software, remove copyright, trademark or license notices,
+   present the Software as your own product, or use the name, logo or trademark "C0rePlayer" without
+   consent.
+5. **Third-party components (LGPL).** The Software includes libraries under their own licenses,
+   including FFmpeg and libmpv under the GNU LGPL (see THIRD-PARTY-NOTICES.md). Notwithstanding
+   section 4, you may modify the Software for your own use as needed to replace these LGPL libraries
+   with your own or modified versions, and reverse engineer it for debugging such modifications.
+   Complete sources, build scripts and relinking materials for every published version are available
+   free of charge for at least three years at https://github.com/klatschanstalt/C0rePlayer-third-party.
+6. **Content.** The Software contains no channels, streams or media. You are solely responsible for
+   using only sources you are entitled to use.
+7. **Liability.** The Software is provided free of charge. Liability is limited to intent and gross
+   negligence, except for injury to life, body or health, product liability, and fraudulently concealed
+   defects.
+8. **Final provisions.** German law applies. Versions previously released under the MIT License keep
+   that license.
